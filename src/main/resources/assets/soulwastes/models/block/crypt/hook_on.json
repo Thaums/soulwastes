@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/tripwire_hook_on",
+  "textures": {
+    "wood": "soulwastes:block/crypt/iron",
+    "particle": "soulwastes:block/crypt/iron"
+  }
+}

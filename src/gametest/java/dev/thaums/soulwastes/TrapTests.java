@@ -43,7 +43,12 @@ public class TrapTests {
             h.assertTrue(CursedChest.locked(level,lock.above(),level.getBlockState(lock.above())),
                     "the offering was not locked");
             h.assertTrue(level.getBlockState(floor.offset(0,-3,4)).is(SoulBlocks.CHEST)
-                    && level.getBlockState(floor.offset(-4,-1,4)).is(Blocks.LADDER),"no back way to the lower tomb");
+                    && level.isEmptyBlock(floor.offset(-4,0,4)),"closed ossuary entrance");
+            var flyer=WastesMobs.RIPPER.create(level,net.minecraft.world.entity.EntitySpawnReason.LOAD);
+            for (int step=0; step<=16; step++) {
+                flyer.snapTo(new Vec3(floor.getX()-3,floor.getY()-3+step*0.25,floor.getZ()+4));
+                h.assertTrue(level.noCollision(flyer),"ossuary shaft too small to fly through");
+            }
             level.removeBlock(lock,false);
             level.removeBlock(floor.offset(0,2,3),false);
         });

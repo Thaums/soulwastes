@@ -196,6 +196,8 @@ public class DeepTests {
             var box=new BoundingBox(entrance).inflatedBy(8,21,8);
             new RuinBuilder(level,box,entrance,seed).build(Ruins.Kind.MAUSOLEUM,0,false,true,1);
             var center=entrance.below(16);
+            for (var q : BlockPos.betweenClosed(center.offset(-4,-3,3),center.offset(-3,3,4)))
+                h.assertTrue(level.isEmptyBlock(q),"blocked flight opening in mausoleum "+seed+" at "+q);
             var seen=walk(level,entrance.north(4).above(),box);
             h.assertTrue(seen.contains(center.offset(3,1,-6)) && seen.contains(center.offset(-1,1,-4)),
                     "blocked mausoleum stairs "+seed);

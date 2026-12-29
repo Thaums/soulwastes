@@ -8,7 +8,7 @@ Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and th
 
 ## Finding the [Soul Wastes](https://imgur.com/a/U8oatjJ)
 
-Explore **new Nether chunks** with the standard Nether generator to see the **Alpha.23** catacombs and mausoleums. Enable **Generate Structures** for all three ruins. Existing chunks keep their terrain and buildings, including any exposed rooms from earlier versions. For a complete new maze, look for a catacomb entrance at least 48 blocks from previously generated chunks.
+Explore **new Nether chunks** with the standard Nether generator to see the **Alpha.24** catacombs and mausoleums. Enable **Generate Structures** for all three ruins. Existing chunks keep their terrain and buildings, including any exposed rooms from earlier versions. For a complete new maze, look for a catacomb entrance at least 48 blocks from previously generated chunks.
 
 Follow the exposed strips of Soul Sandstone for firmer footing through the groves. Thin ledges run along the cliffs above patches of deep sand. Look for three kinds of [sandstone formations](https://imgur.com/a/J6fnH3c). Low boulders spread out in steps, narrow pillars carry overhanging slabs of rock, and arches span the gaps between banks. Small Spoul Shrooms grow on their ledges.
 
@@ -33,7 +33,7 @@ To visit the alpha.10 terrain screenshots on seed `1`, enter the Nether in spect
 ### [Shrines, Mausoleums and Catacombs](https://imgur.com/a/JA4YshC)
 
 - **Shrines** have two overgrown pillars and a scatter of fallen masonry. Look for a stash buried in the sand beside the ruins.
-- **Mausoleums** come in five forms. Family tombs have rows of small sarcophagi. Noble tombs have a carved pediment, grand tombs have side colonnades, ruined tombs have lost part of the roof and sunken tombs begin two blocks below the surrounding ground. Pass the hooded mourners and descend to the offering chest. Look behind the screen for the canopied tomb. A wooden hatch in the west aisle leads to the lower ossuary.
+- **Mausoleums** come in five forms. Family tombs have rows of small sarcophagi. Noble tombs have a carved pediment, grand tombs have side colonnades, ruined tombs have lost part of the roof and sunken tombs begin two blocks below the surrounding ground. Pass the hooded mourners and descend to the offering chest. Look behind the screen for the canopied tomb. Fly down through the two-by-two opening in the west aisle to reach the lower ossuary.
 - **Catacombs** have a tall gateway and a broad staircase with switchbacks. The stairs enter the highest of three to five floors. Follow the narrow upper passages to one of six burial shafts. Each has a 13-block-wide interior and 20 blocks of open height. Take the stairs along the outside walls, crossing the balcony between flights. The broken spans stop short of the centre.
 
 ### Exploring the catacombs in Alpha.23
@@ -46,7 +46,7 @@ Three Ripper Guards follow separate circuits. Each crosses the bottom floor, fli
 
 As of **Alpha.21**, guards meeting head-on bear right to pass in wide halls. In tight arches they can brush past each other without knocking one another off course. A guard that keeps circling near a turn aims for the waypoint directly before resuming its route. These changes also apply to guards in existing saves.
 
-Existing structures keep their layout, including the older single-floor and ladder-connected designs. The default guard nameplate is hidden, including when you aim at a guard. Names you give them with a name tag still appear.
+Previously generated rooms retain their original layout and any ladders already placed. New rooms have open flight passages. The default guard nameplate is hidden, including when you aim at a guard. Names you give them with a name tag still appear.
 
 To watch a patrol from the upper gallery, enter the Nether in spectator mode on a fresh Alpha.17 world with seed `1` and run `/tp @s 3374.25 15.12 990.75 -135 36`. A guard enters from the lower north passage, climbs the shaft and heads back along the upper passage. Allow a couple of minutes for a full circuit.
 
@@ -56,8 +56,10 @@ Sneak past the patrols and the two guards stationed at the vault. The double Cur
 
 Ruins generated since Alpha.22 use working redstone. Existing structure starts keep their original layout, including when the rest of the structure generates later. Ordinary crafted chests still follow the normal Cursed Chest rules.
 
+In **Alpha.24**, the hardware takes its appearance from the supporting masonry. Bells on chiseled Soul Sandstone have a weathered metal body. Tripwire hooks backed by that block have iron fittings, and horizontal dispensers on it have a carved face. Cut Soul Sandstone supports the matching pressure plates and marks the hinged grates. This applies to old traps and player builds with the same mounts. All these devices still use their vanilla items, sounds and redstone behaviour.
+
 - **Vault** — One lock rings a bell and the other wakes the dead. Follow each observer's output away from the lock and remove the repeater before mining the redstone block. You can also take the bell or remove its chiseled base. A triggered Grave Seal turns to soul sand and releases up to two Spoul Ghouls where there is space. It stays spent.
-- **Mausoleum** — About half are trapped. Their offering chest has a Ghoul or splash poison trap. Removing the skull on the sarcophagus can wake another pair. Watch for pressure plates next to iron floor panels. The pit has a ladder out. A plate in the lower chamber can raise a piston gate and wake the dead. Leave the plate to reopen the gate.
+- **Mausoleum** — About half are trapped. Their offering chest has a Ghoul or splash poison trap. Removing the skull on the sarcophagus can wake another pair. Watch for pressure plates next to iron floor panels. Fly out through the opening in the west aisle after the plates reset. A plate in the lower chamber can raise a piston gate and wake the dead. Leave the plate to reopen the gate.
 - **Catacombs** — Watch the lower corridors for strings between hook posts. Some power two dispensers, others fire darts and sound an alarm. Each dispenser holds three poisoned arrows. Use shears on the string to disarm it. Disturbing a bone block in a burial niche can also trigger a seal. Some side tombs have a trapped lock or a concealed ossuary. Rippers ignore both tripwires and pressure plates.
 - **Alarm** — A vanilla bell on chiseled Soul Sandstone attracts idle Rippers within 40 blocks, including wild ones. Redstone, projectiles and hand ringing all work. The bell gives away its location. Sneaking and breaking line of sight still work. Rippers that can reach the sound search for 20–40 seconds, then guards retrace their flight to resume the interrupted patrol or return to their vault post. You can lure guards away from a door this way.
 

@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -20,8 +21,12 @@ public final class RipperAlarm {
     private Vec3 center;
     private int travel = 600, remaining, pause;
 
+    public static boolean isAlarm(BlockGetter level, BlockPos pos) {
+        return level.getBlockState(pos.below()).is(SoulBlocks.CHISELED);
+    }
+
     public static void ring(ServerLevel level, BlockPos pos) {
-        if (!level.getBlockState(pos.below()).is(SoulBlocks.CHISELED)) return;
+        if (!isAlarm(level,pos)) return;
         for (var mob : level.getEntitiesOfClass(Ripper.class,new AABB(pos).inflate(RANGE)))
             if (mob.isAlive() && mob.distanceToSqr(Vec3.atCenterOf(pos))<=RANGE*RANGE) mob.hear(pos);
     }

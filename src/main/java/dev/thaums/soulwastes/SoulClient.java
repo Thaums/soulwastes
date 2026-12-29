@@ -50,6 +50,7 @@ public final class SoulClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        RuinHardware.register();
         KeyMappingHelper.registerKeyMapping(LEAVE);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (LEAVE.consumeClick()) {

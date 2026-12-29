@@ -57,7 +57,7 @@ final class TombTraps {
     }
 
     // Two pressure plates in the approach open the adjacent floor leaves.
-    // A separate ladder and a side crawlway remain usable after they close.
+    // The separate flight opening stays clear after the leaves close.
     void pit(int x, int z) {
         for (int dx=0; dx<2; dx++) {
             b.put(x+dx,0,z-1,CUT);

@@ -4,7 +4,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.RotationSegment;
 import net.minecraft.world.level.block.state.properties.SlabType;
 
@@ -176,8 +175,9 @@ final class BurialRooms {
             b.put(x,0,-2,SOUL_SAND);
             b.put(x,1,-2,BONES);
             b.sleeper(x,1,-2);
-            b.put(-x,1,3,OVERGROWN);
-            b.put(-x,1,2,SHROOM);
+            // Keep the west corner clear for the flight opening.
+            b.put(3,1,3,OVERGROWN);
+            b.put(3,1,2,SHROOM);
         }
     }
 
@@ -231,7 +231,7 @@ final class BurialRooms {
         for (int side : new int[]{-1,1}) {
             b.put(side*3,7,side*3,CAP);
             b.put(side*3,6,side*3,fringe(true));
-            b.put(side*3,1,-side*3,SHROOM);
+            if (style!=2 || side>0) b.put(side*3,1,-side*3,SHROOM);
         }
     }
 
@@ -284,8 +284,8 @@ final class BurialRooms {
     }
 
     private void ossuary(boolean trapped, int pitX) {
-        // Stay inside the four-block foundation. The west ladder climbs
-        // into a side aisle, giving a second way in behind the tomb.
+        // Stay inside the foundation. Keep the flight opening independent
+        // of the pressure plates so a closing pit cannot seal the room.
         for (int x=-5; x<=2; x++) for (int z=-2; z<=5; z++) {
             b.put(x,-4,z,Math.abs(x+z)%3==0 ? SOUL_SAND : NETHER_BRICKS);
             for (int y=-3; y<=-1; y++) {
@@ -305,11 +305,12 @@ final class BurialRooms {
         b.put(-1,-2,4,fringe(true));
         b.put(0,-4,4,CUT);
         b.chest(0,-3,4,Ruins.CRYPT);
-        for (int y=-3; y<=-1; y++) b.put(-4,y,4,LADDER.defaultBlockState().setValue(LadderBlock.FACING,Direction.EAST));
-        b.put(-4,0,4,DARK_OAK_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.HALF,Half.TOP)
-                .setValue(TrapDoorBlock.FACING,Direction.EAST));
-        b.put(-4,1,4,CAVE_AIR);
-        b.put(-4,2,4,CAVE_AIR);
+        // Two blocks across in both axes clear a Ripper's 1.9-wide body.
+        for (int x=-4; x<=-3; x++) for (int z=3; z<=4; z++) {
+            for (int y=0; y<=3; y++) b.put(x,y,z,CAVE_AIR);
+            b.put(x,-4,z,SMOOTH);
+        }
+        b.put(-2,0,3,CHISELED);
         if (trapped) {
             traps.pit(pitX,-1);
             traps.gate(0,-4,3);

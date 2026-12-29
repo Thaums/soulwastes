@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/dispenser",
+  "textures": {
+    "front": "soulwastes:block/crypt/death_mask",
+    "side": "soulwastes:block/cut_soul_sandstone",
+    "top": "soulwastes:block/soul_sandstone_top",
+    "particle": "soulwastes:block/crypt/death_mask"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/bell_floor",
+  "textures": {
+    "particle": "soulwastes:block/crypt/iron",
+    "bar": "soulwastes:block/crypt/iron",
+    "post": "soulwastes:block/cut_soul_sandstone"
+  }
+}

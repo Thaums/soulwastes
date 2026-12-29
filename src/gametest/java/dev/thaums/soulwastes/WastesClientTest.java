@@ -204,6 +204,28 @@ public class WastesClientTest implements FabricClientGameTest {
                 context.getInput().lookAt(yaw,4);
                 context.waitTicks(chapel ? 90 : 45);
                 context.takeScreenshot(chapel ? "mausoleum" : "burial-passage");
+                if (!chapel) {
+                    var forward=Direction.fromYRot(visit.yaw());
+                    var side=forward.getClockWise();
+                    var hook=visit.hall().relative(side,2);
+                    var bell=visit.hall().relative(side,3).above();
+                    context.runOnClient(mc -> {
+                        for (var at : new BlockPos[]{hook,bell,visit.hall().relative(side,-3).above()}) {
+                            var state=mc.level.getBlockState(at);
+                            if (RuinHardware.variant(state)==null || !RuinHardware.mounted(mc.level,at,state))
+                                throw new AssertionError("Missing crypt finish at "+at+" for "+state);
+                            if (RuinHardware.mounted(mc.level,at.above(2),state))
+                                throw new AssertionError("Unrelated block picked up trap finish");
+                        }
+                    });
+                    var close=visit.hall().relative(forward,-2).relative(side);
+                    server.runOnServer(game -> game.getPlayerList().getPlayers().getFirst().teleportTo(
+                            game.getLevel(Level.NETHER),close.getX()+0.5,close.getY(),close.getZ()+0.5,Set.of(),visit.yaw()+40,15,true));
+                    context.waitFor(mc -> mc.player.blockPosition().equals(close),480);
+                    context.getInput().lookAt(visit.yaw()+40,15);
+                    context.waitTicks(36);
+                    context.takeScreenshot("alarm-bell");
+                }
             }
             context.getInput().pressKey(o -> o.keyToggleGui);
         }

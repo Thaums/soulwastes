@@ -1,7 +1,6 @@
 package dev.thaums.soulwastes;
 
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.block.LadderBlock;
 
 import java.util.Set;
 
@@ -9,7 +8,6 @@ import static dev.thaums.soulwastes.CatacombPlan.*;
 import static dev.thaums.soulwastes.RuinBuilder.*;
 import static dev.thaums.soulwastes.SoulBlocks.*;
 import static net.minecraft.world.level.block.Blocks.CAVE_AIR;
-import static net.minecraft.world.level.block.Blocks.LADDER;
 import static net.minecraft.world.level.block.Blocks.NETHER_BRICKS;
 import static net.minecraft.world.level.block.Blocks.NETHER_BRICK_FENCE;
 import static net.minecraft.world.level.block.Blocks.SOUL_SAND;
@@ -58,9 +56,6 @@ final class FlightGallery {
             b.put(3*sx,4,z,SpoulVine.link());
             b.put(3*sx,3,z,fringe(true));
             if (sx==sz) {
-                // Ladders and their backing piers are in the same x column.
-                var ladder = LADDER.defaultBlockState().setValue(LadderBlock.FACING,sz>0 ? Direction.NORTH : Direction.SOUTH);
-                for (int y=1; y<=RISE; y++) b.put(x,y,3*sz,ladder);
                 b.put(x,6,z,CHISELED);
             } else {
                 b.put(x,6,3*sz,SLAB);
