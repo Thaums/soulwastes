@@ -73,6 +73,15 @@ public final class SoulBlocks {
     }
 
     public static final Block GLASS = block("soul_glass", BUILDING, Blocks.GLASS, PhaseEffect.Glass::new);
+    static final Block WARD_STONE = block("warded_soul_sandstone", null, Blocks.SANDSTONE,
+            p -> new Block(ward(p)));
+    static final CryptWard WARD = block("crypt_ward", null, Blocks.GLASS,
+            p -> new CryptWard(ward(p)));
+
+    private static Properties ward(Properties p) {
+        return p.strength(-1.0f,3600000.0f).pushReaction(PushReaction.IMMOVEABLE).noLootTable();
+    }
+
     static final Block STEM = block("spoul_stem", NATURAL, Blocks.MUSHROOM_STEM, RotatedPillarBlock::new);
     static final Block CAP = block("spoul_cap", NATURAL, Blocks.BROWN_MUSHROOM_BLOCK, Block::new);
     static final SpoulShroom SHROOM = block("spoul_shroom", NATURAL, Blocks.NETHER_SPROUTS, SpoulShroom::new);

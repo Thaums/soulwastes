@@ -4,6 +4,11 @@ import net.minecraft.core.*;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
@@ -66,6 +71,24 @@ final class RuinBuilder {
         level.addFreshEntity(soul);
     }
 
+    void vessel(BlockPos at,Direction facing) {
+        var pos=origin.offset(at);
+        if (!clip.isInside(pos)) return;
+        var stand=EntityTypes.ARMOR_STAND.create(level.getLevel(),EntitySpawnReason.STRUCTURE);
+        if (stand==null) return;
+        stand.snapTo(pos,facing.toYRot(),0);
+        stand.setShowArms(true);
+        stand.setNoBasePlate(true);
+        stand.setItemSlot(EquipmentSlot.HEAD,new ItemStack(Items.SKELETON_SKULL));
+        for (var slot : new EquipmentSlot[]{EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET}) {
+            var garment=new ItemStack(slot==EquipmentSlot.CHEST ? Items.LEATHER_CHESTPLATE
+                    : slot==EquipmentSlot.LEGS ? Items.LEATHER_LEGGINGS : Items.LEATHER_BOOTS);
+            garment.set(DataComponents.DYED_COLOR,new DyedItemColor(0x392C2B));
+            stand.setItemSlot(slot,garment);
+        }
+        level.addFreshEntity(stand);
+    }
+
     void patrol(List<BlockPos> circuit) {
         if (clip.isInside(origin.offset(circuit.getFirst()))) {
             var route = circuit.stream().map(origin::offset).toList();
@@ -86,11 +109,15 @@ final class RuinBuilder {
     }
 
     void build(Ruins.Kind kind, int extra, boolean tiered, boolean burials, int levels) {
+        build(kind,extra,tiered,burials,levels,true);
+    }
+
+    void build(Ruins.Kind kind, int extra, boolean tiered, boolean burials, int levels, boolean spiral) {
         // Rooms, loot and patrols share one translated origin. The gateway stays at the surface.
         var lower = extra == 0 ? this : new RuinBuilder(level, clip, origin.below(extra), seed);
         if (levels>=3 && kind==Ruins.Kind.CATACOMBS) {
             var bottom = lower.origin.above(FLOOR-DeepPlan.top(levels));
-            new DeepCatacomb(new RuinBuilder(level,clip,bottom,seed),seed,levels).build();
+            new DeepCatacomb(new RuinBuilder(level,clip,bottom,seed),seed,levels,spiral).build();
         } else if (kind != Ruins.Kind.SHRINE) lower.underground(kind,tiered,burials);
         if (intersects(0,0,7)) {
             pack(-6,6,extra>0 ? -7 : -6,6,kind == Ruins.Kind.SHRINE ? -6 : FLOOR+9-extra,-3);

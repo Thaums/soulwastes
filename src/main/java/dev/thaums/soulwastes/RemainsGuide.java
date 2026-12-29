@@ -85,7 +85,9 @@ final class RemainsGuide {
         if (level.getBlockEntity(grave) instanceof CursedChest.Storage c && Ruins.SEALED.equals(c.getLootTable())) {
             for (var dir : Direction.Plane.HORIZONTAL) {
                 var window=grave.relative(dir,DeepPlan.Room.SEALED.radius);
-                if (!level.hasChunkAt(window) || !level.getBlockState(window).is(SoulBlocks.GLASS)) continue;
+                if (!level.hasChunkAt(window)) continue;
+                var state=level.getBlockState(window);
+                if (!state.is(SoulBlocks.GLASS) && !state.is(SoulBlocks.WARD)) continue;
                 var outside=Vec3.atBottomCenterOf(window.relative(dir)).add(0,0.52,0);
                 if (room(level,outside)) return outside;
             }

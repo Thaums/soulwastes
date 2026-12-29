@@ -1,0 +1,139 @@
+{
+  "variants": {
+    "facing=north,panel=0": {
+      "model": "soulwastes:block/crypt_ward_0"
+    },
+    "facing=east,panel=0": {
+      "model": "soulwastes:block/crypt_ward_0",
+      "y": 90
+    },
+    "facing=south,panel=0": {
+      "model": "soulwastes:block/crypt_ward_0",
+      "y": 180
+    },
+    "facing=west,panel=0": {
+      "model": "soulwastes:block/crypt_ward_0",
+      "y": 270
+    },
+    "facing=north,panel=1": {
+      "model": "soulwastes:block/crypt_ward_1"
+    },
+    "facing=east,panel=1": {
+      "model": "soulwastes:block/crypt_ward_1",
+      "y": 90
+    },
+    "facing=south,panel=1": {
+      "model": "soulwastes:block/crypt_ward_1",
+      "y": 180
+    },
+    "facing=west,panel=1": {
+      "model": "soulwastes:block/crypt_ward_1",
+      "y": 270
+    },
+    "facing=north,panel=2": {
+      "model": "soulwastes:block/crypt_ward_2"
+    },
+    "facing=east,panel=2": {
+      "model": "soulwastes:block/crypt_ward_2",
+      "y": 90
+    },
+    "facing=south,panel=2": {
+      "model": "soulwastes:block/crypt_ward_2",
+      "y": 180
+    },
+    "facing=west,panel=2": {
+      "model": "soulwastes:block/crypt_ward_2",
+      "y": 270
+    },
+    "facing=north,panel=3": {
+      "model": "soulwastes:block/crypt_ward_3"
+    },
+    "facing=east,panel=3": {
+      "model": "soulwastes:block/crypt_ward_3",
+      "y": 90
+    },
+    "facing=south,panel=3": {
+      "model": "soulwastes:block/crypt_ward_3",
+      "y": 180
+    },
+    "facing=west,panel=3": {
+      "model": "soulwastes:block/crypt_ward_3",
+      "y": 270
+    },
+    "facing=north,panel=4": {
+      "model": "soulwastes:block/crypt_ward_4"
+    },
+    "facing=east,panel=4": {
+      "model": "soulwastes:block/crypt_ward_4",
+      "y": 90
+    },
+    "facing=south,panel=4": {
+      "model": "soulwastes:block/crypt_ward_4",
+      "y": 180
+    },
+    "facing=west,panel=4": {
+      "model": "soulwastes:block/crypt_ward_4",
+      "y": 270
+    },
+    "facing=north,panel=5": {
+      "model": "soulwastes:block/crypt_ward_5"
+    },
+    "facing=east,panel=5": {
+      "model": "soulwastes:block/crypt_ward_5",
+      "y": 90
+    },
+    "facing=south,panel=5": {
+      "model": "soulwastes:block/crypt_ward_5",
+      "y": 180
+    },
+    "facing=west,panel=5": {
+      "model": "soulwastes:block/crypt_ward_5",
+      "y": 270
+    },
+    "facing=north,panel=6": {
+      "model": "soulwastes:block/crypt_ward_6"
+    },
+    "facing=east,panel=6": {
+      "model": "soulwastes:block/crypt_ward_6",
+      "y": 90
+    },
+    "facing=south,panel=6": {
+      "model": "soulwastes:block/crypt_ward_6",
+      "y": 180
+    },
+    "facing=west,panel=6": {
+      "model": "soulwastes:block/crypt_ward_6",
+      "y": 270
+    },
+    "facing=north,panel=7": {
+      "model": "soulwastes:block/crypt_ward_7"
+    },
+    "facing=east,panel=7": {
+      "model": "soulwastes:block/crypt_ward_7",
+      "y": 90
+    },
+    "facing=south,panel=7": {
+      "model": "soulwastes:block/crypt_ward_7",
+      "y": 180
+    },
+    "facing=west,panel=7": {
+      "model": "soulwastes:block/crypt_ward_7",
+      "y": 270
+    },
+    "facing=north,panel=8": {
+      "model": "soulwastes:block/crypt_ward_8"
+    },
+    "facing=east,panel=8": {
+      "model": "soulwastes:block/crypt_ward_8",
+      "y": 90
+    },
+    "facing=south,panel=8": {
+      "model": "soulwastes:block/crypt_ward_8",
+      "y": 180
+    },
+    "facing=west,panel=8": {
+      "model": "soulwastes:block/crypt_ward_8",
+      "y": 270
+    }
+  }
+}

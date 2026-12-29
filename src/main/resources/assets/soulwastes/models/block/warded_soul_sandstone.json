@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "soulwastes:block/warded_soul_sandstone"
+  }
+}

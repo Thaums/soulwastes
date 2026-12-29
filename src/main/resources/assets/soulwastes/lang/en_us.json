@@ -68,5 +68,8 @@
   "block.soulwastes.fractured_soul_sandstone": "Fractured Soul Sandstone",
   "block.soulwastes.rooted_soul_sandstone": "Rooted Soul Sandstone",
   "block.soulwastes.soul_sandstone_rubble": "Soul Sandstone Rubble",
-  "block.soulwastes.spoul_roots": "Spoul Roots"
+  "block.soulwastes.spoul_roots": "Spoul Roots",
+  "block.soulwastes.crypt_ward": "Crypt Ward",
+  "block.soulwastes.warded_soul_sandstone": "Warded Soul Sandstone",
+  "soulwastes.crypt_ward": "Drink a Potion of Phasing or possess the armor stand to cross the ward."
 }

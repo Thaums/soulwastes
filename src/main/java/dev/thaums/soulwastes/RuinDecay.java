@@ -287,7 +287,7 @@ final class RuinDecay {
         }
     }
 
-    static void shaft(RuinBuilder b,int turn,int[] decks,long seed) {
+    static void shaft(RuinBuilder b,int turn,int[] decks,long seed,boolean spiral) {
         int firstDeck=decks[1];
         var rise=Direction.from2DDataValue((turn+1)&3);
         var flight=new RuinDecay(b,rise,seed);
@@ -320,8 +320,7 @@ final class RuinDecay {
         bank.fruit(3,firstDeck-1,5,1);
         bank.fruit(5,firstDeck-1,4,1);
         bank.put(4,firstDeck-2,6,ROOTS);
-        // Grow shelves along the inside corners. The staircase follows the
-        // outside walls, and the broken bridge tips occupy the cardinal axes.
+        // Keep shelf growth off the inner corners used by spiral treads.
         for (int i=1;i<decks.length;i++) {
             int y=decks[i];
             for (int j=0;j<4;j++) {
@@ -332,7 +331,7 @@ final class RuinDecay {
                 corner.put(3,y+1,4,SHROOM);
                 corner.put(4,y+1,3,RUBBLE);
                 corner.put(4,y-1,3,ROOTS);
-                if (bank.random.nextBoolean()) {
+                if (!spiral && bank.random.nextBoolean()) {
                     corner.put(3,y,3,CAP);
                     corner.put(3,y+1,3,SHROOM);
                     corner.fruit(3,y,3,1);

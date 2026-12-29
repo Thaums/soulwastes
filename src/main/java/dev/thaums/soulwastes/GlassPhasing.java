@@ -49,6 +49,9 @@ final class GlassPhasing {
         double needed = 0;
         for (var pos : BlockPos.betweenClosed(sweep)) {
             var state = level.getBlockState(pos);
+            // The ward handles authorised movement directly. Never launch
+            // or squeeze into the solid masonry beside the door.
+            if (CryptWard.protectedBlock(state)) return Path.NONE;
             if (state.isAir() || tier > 0 && state.is(SoulBlocks.GLASS)) continue;
             var shape = state.getCollisionShape(level, pos);
             if (shape.isEmpty()) continue;

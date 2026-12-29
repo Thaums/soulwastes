@@ -81,7 +81,7 @@ public class WastesClientTest implements FabricClientGameTest {
             world.getConnection().waitForChunksDownload();
             var server = world.getServer();
             record Visit(BlockPos vault, BlockPos chapel, BlockPos hall, BlockPos shaft, BlockPos floor, float yaw,
-                         Direction growth, BlockPos grotto, Direction breach) {}
+                         Direction growth, BlockPos grotto, Direction breach, BlockPos seal, Direction inward) {}
             var visit = server.computeOnServer(game -> {
                 var p = game.getPlayerList().getPlayers().getFirst();
                 var level = game.getLevel(Level.NETHER);
@@ -116,7 +116,7 @@ public class WastesClientTest implements FabricClientGameTest {
                     boolean glazed=l.to().room()==DeepPlan.Room.SEALED;
                     if (!(level.getBlockEntity(chest) instanceof CursedChest.Storage c)
                             || !(glazed ? Ruins.SEALED : Ruins.CRYPT).equals(c.getLootTable())
-                            || !level.getBlockState(wall.above()).is(glazed ? SoulBlocks.GLASS : Blocks.SOUL_SAND))
+                            || !level.getBlockState(wall.above()).is(glazed ? SoulBlocks.WARD : Blocks.SOUL_SAND))
                         throw new AssertionError("Broken concealed chamber at "+chest);
                 }
                 var line = plan.links.stream().filter(DeepPlan.Link::wired).findFirst().orElseThrow();
@@ -146,8 +146,10 @@ public class WastesClientTest implements FabricClientGameTest {
                 p.setGameMode(GameType.SPECTATOR);
                 p.teleportTo(level,at.getX()+0.5,at.getY(),at.getZ()-4.5,Set.of(),0,2,true);
                 var cave=plan.links.stream().filter(l->l.to().room()==DeepPlan.Room.COLLAPSED).findFirst().orElseThrow();
+                var crypt=plan.links.stream().filter(l->l.to().room()==DeepPlan.Room.SEALED).findFirst().orElseThrow();
+                var door=floor.offset(crypt.to().at()).relative(crypt.dir().getOpposite(),crypt.to().room().radius);
                 return new Visit(at,chamber.above(RuinBuilder.FLOOR),wire,floor.offset(plan.west,0,0),floor,yaw,
-                        (catacombs.seed&1)==0 ? Direction.SOUTH : Direction.NORTH,floor.offset(cave.to().at()),cave.dir());
+                        (catacombs.seed&1)==0 ? Direction.SOUTH : Direction.NORTH,floor.offset(cave.to().at()),cave.dir(),door,crypt.dir());
             });
             var vault = visit.vault();
             context.waitFor(mc -> mc.level.dimension()==Level.NETHER && mc.level.getBlockState(vault).is(SoulBlocks.CHEST), 480);
@@ -178,6 +180,8 @@ public class WastesClientTest implements FabricClientGameTest {
             var direction=visit.growth();
             for (var view : new View[]{
                     new View("burial-shaft",visit.shaft().offset(-1,1,-2),-24,-51),
+                    new View("spiral-stair",visit.shaft().offset(0,5,1),-135,-16),
+                    new View("crypt-ward",visit.seal().relative(visit.inward(),-4).above(),visit.inward().toYRot(),2),
                     new View("processional-hall",visit.floor().relative(direction,8).above(),direction.toYRot(),-10),
                     new View("vault-collapse",visit.floor().relative(direction,-9).above(),direction.getOpposite().toYRot(),-7),
                     new View("burial-grotto",visit.grotto().relative(visit.breach(),-3).above(),visit.breach().toYRot(),-5)}) {

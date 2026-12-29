@@ -15,6 +15,12 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.phys.AABB;
 import java.util.*;
 
 import static dev.thaums.soulwastes.DeepPlan.*;
@@ -60,8 +66,12 @@ public class DeepTests {
             int extra=64+RuinBuilder.FLOOR-RuinSite.base(64)-top(levels);
             var piece=new Ruins.Piece(Ruins.Kind.CATACOMBS,entrance,i,extra,levels);
             var copy=(Ruins.Piece)Ruins.PIECE.load(ctx,piece.createTag(ctx));
-            h.assertTrue(copy.levels==levels && copy.extraDescent()==extra && copy.getLocatorPosition().equals(entrance)
+            h.assertTrue(copy.spiral && copy.levels==levels && copy.extraDescent()==extra && copy.getLocatorPosition().equals(entrance)
                     && new DeepPlan(copy.seed,copy.levels).links.equals(plan.links),"changed on reload");
+            var old=piece.createTag(ctx);
+            old.remove("Spiral");
+            var legacy=(Ruins.Piece)Ruins.PIECE.load(ctx,old);
+            h.assertTrue(!legacy.spiral && legacy.levels==levels,"upgraded a partial ruin");
         }
         h.succeed();
     }
@@ -99,6 +109,7 @@ public class DeepTests {
 
     @GameTest public void shaftStairways(GameTestHelper h) {
         var level=h.getLevel();
+        var player=SpiritTests.player(h,1.5);
         for (int n=3; n<=5; n++) {
             var center=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(-54+(n-3)*25);
             var plan=new DeepPlan(n,n);
@@ -108,6 +119,33 @@ public class DeepTests {
             var seen=walk(level,center.east(5).above(),box);
             for (int y : plan.decks) for (var side : Direction.Plane.HORIZONTAL)
                 h.assertTrue(seen.contains(center.relative(side,5).above(y+1)),"blocked staircase in "+n+" floors at "+y);
+            int turn=Math.floorMod(n ^ new BlockPos(plan.west,0,0).hashCode(),4);
+            player.snapTo(Vec3.atBottomCenterOf(center.offset(SpiralStair.point(turn,0,0)).above()));
+            for (int i=0;i<n-1;i++) {
+                int y=plan.decks[i];
+                for (int j=0;j<=12;j++) {
+                    var q=SpiralStair.point(turn,i,j);
+                    var at=center.offset(q).above(y+1);
+                    var tread=level.getBlockState(at);
+                    if (tread.is(SoulBlocks.STAIRS)) {
+                        var dir=tread.getValue(StairBlock.FACING);
+                        h.assertTrue(j>0 && q.relative(dir.getOpposite()).equals(SpiralStair.point(turn,i,j-1)),
+                                "backwards stair at "+at);
+                        y++;
+                        at=at.above();
+                    }
+                    h.assertTrue(seen.contains(at),"inaccessible tread at "+at);
+                    // Walk a real player up without jumping or resetting at a turn.
+                    if (j>0) {
+                        var delta=q.subtract(SpiralStair.point(turn,i,j-1));
+                        var step=Vec3.atLowerCornerOf(delta).scale(0.1).add(0,-0.08,0);
+                        for (int k=0;k<10;k++) player.move(MoverType.SELF,step);
+                        h.assertTrue(player.position().distanceTo(Vec3.atBottomCenterOf(at))<0.01,
+                                "player stuck at "+player.position()+" climbing to "+at);
+                    }
+                }
+                h.assertTrue(y==plan.decks[i+1],"flight missed landing");
+            }
             for (int y=1; y<=20; y++)
                 h.assertTrue(clear(level,center.above(y)),"shaft blocked");
         }
@@ -175,6 +213,7 @@ public class DeepTests {
             if (accessible==secret) throw new AssertionError("Unexpected access to "+s+" in "+plan.decks.length+" storeys");
         }
         for (var route : plan.circuits) checkPatrol(level,route.stream().map(floor::offset).toList());
+        for (var l : plan.links) if (l.to().room()==Room.SEALED) checkWard(level,floor.offset(l.to().at()),l);
         checkDecay(level,floor,plan);
     }
 
@@ -312,6 +351,82 @@ public class DeepTests {
         ghoul.customServerAiStep(level);
         h.assertTrue(ghoul.getAttached(WastesMobs.POSE)!=SpoulGhoul.DORMANT,"disturbed sleeper stayed dormant");
         ghoul.discard();
+        h.succeed();
+    }
+
+    private static void checkWard(ServerLevel level, BlockPos center, Link link) {
+        int r=link.to().room().radius, top=link.to().height()+1;
+        var out=link.dir().getOpposite();
+        var gate=center.relative(out,r);
+        var right=link.dir().getClockWise();
+        for (var pos : BlockPos.betweenClosed(center.offset(-r,-1,-r),center.offset(r,top,r))) {
+            var offset=pos.subtract(center);
+            int y=offset.getY();
+            if (y!=-1 && y!=top && Math.max(Math.abs(offset.getX()),Math.abs(offset.getZ()))<r) continue;
+            var state=level.getBlockState(pos);
+            int s=offset.getX()*right.getStepX()+offset.getZ()*right.getStepZ();
+            if (y>0 && y<=3 && Math.abs(s)<=1 && pos.equals(gate.relative(right,s).above(y))) {
+                if (!state.is(SoulBlocks.WARD) || state.getValue(CryptWard.PANEL)!=3*(3-y)+s+1
+                        || state.getValue(BlockStateProperties.HORIZONTAL_FACING)!=out)
+                    throw new AssertionError("Missing ward panel at "+pos);
+            } else if (!state.is(SoulBlocks.WARD_STONE)) throw new AssertionError("Hole in crypt shell at "+pos);
+            if (state.getDestroySpeed(level,pos)>=0 || state.getPistonPushReaction()!=PushReaction.IMMOVEABLE)
+                throw new AssertionError("Movable ward at "+pos);
+        }
+    }
+
+    @GameTest public void crossingCryptWard(GameTestHelper h) {
+        var p=SpiritTests.player(h,1.5);
+        var level=p.level();
+        var plan=new DeepPlan(7,4);
+        var link=plan.links.stream().filter(l->l.to().room()==Room.SEALED).findFirst().orElseThrow();
+        var center=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(260).east(70);
+        var origin=center.subtract(link.to().at());
+        var box=new BoundingBox(center).inflatedBy(11,10,11);
+        new DeepCatacomb(new RuinBuilder(level,box,origin,7),7,4).build();
+        checkWard(level,center,link);
+        var inward=link.dir();
+        var out=inward.getOpposite();
+        var gate=center.relative(out,link.to().room().radius).above();
+        var stands=level.getEntitiesOfClass(ArmorStand.class,new AABB(gate).inflate(4));
+        h.assertTrue(stands.size()==1,"missing or duplicate crypt vessel");
+        var start=Vec3.atBottomCenterOf(gate.relative(out));
+        var move=Vec3.atLowerCornerOf(inward.getUnitVec3i()).scale(2);
+        var end=start.add(move);
+        p.snapTo(start);
+        p.move(MoverType.SELF,move);
+        h.assertTrue(p.position().distanceTo(start)<0.3 && new GlassPhasing(p,inward).path(p)==GlassPhasing.Path.NONE,
+                "unassisted player passed the ward");
+        p.snapTo(start);
+        p.addEffect(new MobEffectInstance(PhaseEffect.EFFECT,200,0));
+        p.move(MoverType.SELF,move);
+        h.assertTrue(p.position().distanceTo(end)<0.01,"Phasing I could not enter");
+        p.removeEffect(PhaseEffect.EFFECT);
+        p.move(MoverType.SELF,move.scale(-1));
+        h.assertTrue(p.position().distanceTo(start)<0.01,"trapped when phasing expired");
+        p.addEffect(new MobEffectInstance(PhaseEffect.EFFECT,200,1));
+        p.move(MoverType.SELF,move.scale(0.5));
+        p.removeEffect(PhaseEffect.EFFECT);
+        p.move(MoverType.SELF,move.scale(0.5));
+        h.assertTrue(p.position().distanceTo(end)<0.01,"wedged when phasing expired mid-crossing");
+        p.move(MoverType.SELF,move.scale(-1));
+        p.move(MoverType.SELF,move);
+        h.assertTrue(p.position().distanceTo(start)<0.3,"ward stayed open on return");
+        p.snapTo(start.subtract(move));
+        h.assertTrue(Spirits.separate(p,false),"could not leave body");
+        p.snapTo(start);
+        p.move(MoverType.SELF,move);
+        h.assertTrue(p.position().distanceTo(start)<0.3 && Phasing.destination(p,inward)==null,
+                "unhosted soul bypassed the ward");
+        Spirits.enter(p,stands.getFirst());
+        h.assertTrue(p.hasAttached(SoulWastes.HOST),"cannot possess crypt vessel");
+        p.snapTo(start);
+        p.move(MoverType.SELF,move);
+        h.assertTrue(p.position().distanceTo(end)<0.01,"possessed vessel could not enter");
+        Spirits.exitHost(p);
+        p.move(MoverType.SELF,move.scale(-1));
+        h.assertTrue(p.position().distanceTo(start)<0.01,"soul trapped after leaving host");
+        Spirits.enter(p,Spirits.of(p).body);
         h.succeed();
     }
 

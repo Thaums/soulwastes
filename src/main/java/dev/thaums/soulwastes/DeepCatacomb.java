@@ -17,10 +17,16 @@ final class DeepCatacomb {
     private final RuinBuilder b;
     private final DeepPlan plan;
     private final long seed;
+    private final boolean spiral;
 
     DeepCatacomb(RuinBuilder b,long seed,int levels) {
+        this(b,seed,levels,true);
+    }
+
+    DeepCatacomb(RuinBuilder b,long seed,int levels,boolean spiral) {
         this.b=b;
         this.seed=seed;
+        this.spiral=spiral;
         plan=new DeepPlan(seed,levels);
     }
 
@@ -64,6 +70,9 @@ final class DeepCatacomb {
         }
         for (var l : plan.links) passage(l);
         for (var l : plan.links) RuinDecay.passage(b,l,seed);
+        if (spiral) for (var l : plan.links) {
+            if (l.to().room()==Room.SEALED) CryptWard.build(b,l);
+        }
         for (var circuit : plan.circuits) b.patrol(circuit);
     }
 
@@ -138,7 +147,7 @@ final class DeepCatacomb {
                 }
             }
         }
-        for (int i=1; i<plan.decks.length; i++) {
+        if (!spiral) for (int i=1; i<plan.decks.length; i++) {
             int y=plan.decks[i];
             // Broken spans project from alternating lips. Leave the central
             // three columns free for a climbing or banking Ripper.
@@ -156,10 +165,13 @@ final class DeepCatacomb {
             local.put(x,20,z,CAP);
             local.put(x,19,z,SpoulVine.link());
             local.put(x,18,z,fringe(true));
+            // Keep the pair of graves under the high side of the helix.
+            if (spiral && z==SpiralStair.point(turn,0,3).getZ()) continue;
             local.put(x,1,z,(x*z>0 ? TOMB : CRACKED).facing(z<0 ? Direction.SOUTH : Direction.NORTH));
             if (x*z<0) local.put(x,0,z,SAND);
         }
-        RuinDecay.shaft(local,turn,plan.decks,seed ^ center.asLong());
+        RuinDecay.shaft(local,turn,plan.decks,seed ^ center.asLong(),spiral);
+        if (spiral) SpiralStair.build(local,plan.decks,turn);
     }
 
     // Each turn climbs around one corner. The next flight starts beyond
@@ -250,10 +262,10 @@ final class DeepCatacomb {
             }
         }
         if (l.to().room()==Room.SEALED || l.to().room()==Room.COLLAPSED) {
-            // Terminate the excavation in a glazed face or a cave-in. The
-            // room beyond remains intact, even across a chunk boundary.
+            // Legacy saves keep the old glass entrance. New wards are built
+            // after the last pass of rubble and fungal growth.
             boolean glazed=l.to().room()==Room.SEALED;
-            for (int s=0; s<2; s++) for (int j=1; j<=2; j++) {
+            if (!glazed || !spiral) for (int s=0; s<2; s++) for (int j=1; j<=2; j++) {
                 var q=p.relative(d,end).relative(side,s);
                 b.put(q.getX(),q.getY()+j,q.getZ(),glazed ? SoulBlocks.GLASS : s==0 && j==1 ? CUT : SOUL_SAND);
                 if (!glazed) {

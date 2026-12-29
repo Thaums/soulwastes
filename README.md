@@ -8,7 +8,7 @@ Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and th
 
 ## Finding the [Soul Wastes](https://imgur.com/a/U8oatjJ)
 
-Explore **new Nether chunks** with the standard Nether generator to see the **Alpha.25** catacombs and mausoleums. Enable **Generate Structures** for all three ruins. Existing chunks keep their terrain and buildings, including any exposed rooms from earlier versions. For a complete new maze, look for a catacomb entrance at least 48 blocks from previously generated chunks.
+Explore **new Nether chunks** with the standard Nether generator to see the **Alpha.26** catacombs and mausoleums. Enable **Generate Structures** for all three ruins. Existing chunks keep their terrain and buildings, including any exposed rooms from earlier versions. For a complete new maze, look for a catacomb entrance at least 48 blocks from previously generated chunks.
 
 Follow the exposed strips of Soul Sandstone for firmer footing through the groves. Thin ledges run along the cliffs above patches of deep sand. Look for three kinds of [sandstone formations](https://imgur.com/a/J6fnH3c). Low boulders spread out in steps, narrow pillars carry overhanging slabs of rock, and arches span the gaps between banks. Small Spoul Shrooms grow on their ledges.
 
@@ -34,7 +34,18 @@ To visit the alpha.10 terrain screenshots on seed `1`, enter the Nether in spect
 
 - **Shrines** have two overgrown pillars and a scatter of fallen masonry. Look for a stash buried in the sand beside the ruins.
 - **Mausoleums** come in five forms. Family tombs have rows of small sarcophagi. Noble tombs have a carved pediment, grand tombs have side colonnades, ruined tombs have lost part of the roof and sunken tombs begin two blocks below the surrounding ground. Pass the hooded mourners and descend to the offering chest. Look behind the screen for the canopied tomb. Fly down through the two-by-two opening in the west aisle to reach the lower ossuary.
-- **Catacombs** have a tall gateway and a broad staircase with switchbacks. The stairs enter the highest of three to five floors. Follow the narrow upper passages to one of six burial shafts. Each has a 13-block-wide interior and 20 blocks of open height. Take the stairs along the outside walls, crossing the balcony between flights. The broken spans stop short of the centre.
+- **Catacombs** have a tall gateway and a broad staircase with switchbacks. The stairs enter the highest of three to five floors. Follow the narrow upper passages to one of six burial shafts. Each has a 13-block-wide interior and 20 blocks of open height. A continuous Soul Sandstone staircase spirals around the inside of each shaft. Every half-turn reaches a balcony on the opposite side. The broken bridges stop short of the central flight path.
+
+### Sealed crypts in Alpha.26
+
+Follow a Kind Soul down a narrow passage on the top floor. Look for a glowing face in a bronze circle, flanked by two hooded mourners. Interact with the seal for a hint. There are two ways through.
+
+- Drink a Potion of Phasing I or II and walk through the seal.
+- Cross while possessing a host. If you arrive in your own body, eat a Spoul Fruit and right-click the skull-headed armor stand beside the doorway. Hold forward and jump to hop through. The stand has hands and can open the Cursed Chest.
+
+The ward checks each player separately. Ordinary Soul Glass tricks and a free soul's wall crossing cannot open it. Warded Soul Sandstone protects the walls, floor and roof from mining, pistons and explosions. You can leave through the seal even if the potion wears off or you abandon your host.
+
+Previously started catacombs retain their older stairs and Soul Glass entrances, including parts that generate after the update.
 
 ### Fungal growth and cave-ins in Alpha.25
 
@@ -46,9 +57,9 @@ You can collect Fractured Soul Sandstone, Rooted Soul Sandstone, Soul Sandstone 
 
 ### Exploring the catacombs
 
-The lowest floor has two vaulted processional halls, seven blocks wide and eight high. Burial galleries lead to the vault, crypts and a Ghoul nest. The spawner and chest lie under the sand between the mushrooms. Upstairs, each floor has its own crossings, side aisles and dead ends. Squeeze through the two-block excavations to find passages that bypass the main halls. Look for cave-ins hiding intact chambers and for sealed crypts visible through Soul Glass. A Potion of Phasing lets you pass through the glass. You can also slip in as a spirit or dig your own way through.
+The lowest floor has two vaulted processional halls, seven blocks wide and eight high. Burial galleries lead to the vault, crypts and a Ghoul nest. The spawner and chest lie under the sand between the mushrooms. Upstairs, each floor has its own crossings, side aisles and dead ends. Squeeze through the two-block excavations to find passages that bypass the main halls. Look for cave-ins hiding intact chambers. You can dig through the rubble in these passages.
 
-Watch for skeletal remains in the niches, skulls stacked in ossuary blocks and four kinds of Soul Sandstone sarcophagus. Cracked or open tombs sometimes have Possessed Soul Sand beneath them. Spoul Ghouls sleep among the bones until you approach, attack them or disturb their resting place. Idle Lost Souls hover over nearby graves. Timid Souls hide in niches and Kind Souls can lead you to a sealed crypt, waiting outside its window.
+Watch for skeletal remains in the niches, skulls stacked in ossuary blocks and four kinds of Soul Sandstone sarcophagus. Cracked or open tombs sometimes have Possessed Soul Sand beneath them. Spoul Ghouls sleep among the bones until you approach, attack them or disturb their resting place. Idle Lost Souls hover over nearby graves. Timid Souls hide in niches and Kind Souls can lead you to a sealed crypt, waiting outside its ward.
 
 Three Ripper Guards follow separate circuits. Each crosses the bottom floor, flies up a shaft, returns through an elevated passage and dives down the other shaft. Watch for guards coming round blind corners. They sometimes pause to inspect a grave. Wild Rippers can still spawn inside wherever the usual spawn conditions are met.
 
@@ -254,4 +265,4 @@ With JDK 25 on your path, run the wrapper from the project root. On Windows use 
 ./gradlew runClientGameTest
 ```
 
-The installable JAR is in `build/libs/`. GameTests are in a separate source set and are excluded from the mod JAR. Server tests cover terrace continuity, arch clearance on slopes, overhangs, branching canopies, cultivated growing space, cliff shelves, fruit regrowth, Ripper landings, guard routes and reloads, alarm response through shafts, trap disarming, pressure plates, tripwires, ruin placement on cliffs, maze connectivity, shallow and deep stairways, shrine caches, the Ghoul spawner, vault locks and both guide rewards. The client suite needs a working graphics backend and generates a fresh Nether to check terrain, all three ruins, rock cover above and below the shafts, walking routes from the entrance landing, sealed chambers, the buried Ghoul nest, the vault guards, patrols with entity collisions and nameplate visibility. The server also generates all three floor counts and all five mausoleum designs.
+The installable JAR is in `build/libs/`. GameTests are in a separate source set and are excluded from the mod JAR. Server tests cover terrace continuity, arch clearance on slopes, overhangs, branching canopies, cultivated growing space, cliff shelves, fruit regrowth, Ripper landings, guard routes and reloads, alarm response through shafts, trap disarming, pressure plates, tripwires, ruin placement on cliffs, maze connectivity, spiral stair treads and landings, the crypt shell and entry rules, shrine caches, the Ghoul spawner, vault locks and both guide rewards. The client suite needs a working graphics backend and generates a fresh Nether to check terrain, all three ruins, rock cover above and below the shafts, walking routes from the entrance landing, sealed chambers, the buried Ghoul nest, the vault guards, patrols with entity collisions and nameplate visibility. The server also generates all three floor counts and all five mausoleum designs.

@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": {
+      "sprite": "soulwastes:block/crypt_ward_7",
+      "force_translucent": true
+    }
+  }
+}

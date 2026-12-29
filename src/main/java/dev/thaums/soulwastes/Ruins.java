@@ -110,6 +110,7 @@ final class Ruins extends Structure {
         final boolean tiered;
         final boolean burials;
         final int levels;
+        final boolean spiral;
 
         Piece(Kind kind, BlockPos entrance, long seed) {
             this(kind, entrance, seed, 0);
@@ -125,6 +126,7 @@ final class Ruins extends Structure {
             this.kind = kind;
             this.seed = seed;
             this.levels = levels;
+            spiral = levels>=3;
             tiered = kind==Kind.CATACOMBS;
             burials = kind!=Kind.SHRINE;
         }
@@ -135,6 +137,8 @@ final class Ruins extends Structure {
             tiered = tag.getBooleanOr("Galleries",false);
             burials = tag.getBooleanOr("Burials",false);
             levels = Math.clamp(tag.getIntOr("DepthLevels",0),0,5);
+            // Never put half of a seal or staircase into a partially generated ruin.
+            spiral = tag.getBooleanOr("Spiral",false);
             seed = tag.getLongOr("LayoutSeed", 0L);
         }
 
@@ -143,6 +147,7 @@ final class Ruins extends Structure {
             tag.putBoolean("Burials",burials);
             tag.putString("Ruin", kind.name());
             tag.putInt("DepthLevels",levels);
+            tag.putBoolean("Spiral",spiral);
             tag.putLong("LayoutSeed", seed);
         }
 
@@ -158,7 +163,7 @@ final class Ruins extends Structure {
 
         @Override public void postProcess(WorldGenLevel level, StructureManager manager, ChunkGenerator generator,
                                           RandomSource random, BoundingBox clip, ChunkPos chunk, BlockPos reference) {
-            new RuinBuilder(level, clip, getLocatorPosition(), seed).build(kind, extraDescent(), tiered, burials, levels);
+            new RuinBuilder(level, clip, getLocatorPosition(), seed).build(kind, extraDescent(), tiered, burials, levels, spiral);
         }
     }
 }

@@ -39,6 +39,7 @@ final class Phasing {
         Integer layer = null;
         for (BlockPos pos : BlockPos.betweenClosed(box.expandTowards(move))) {
             var state = level.getBlockState(pos);
+            if (CryptWard.protectedBlock(state)) return null;
             if (state.getCollisionShape(level, pos).isEmpty()) continue;
             var b = state.getBlock();
             if (b == Blocks.BEDROCK || b == Blocks.OBSIDIAN || b == Blocks.CRYING_OBSIDIAN || b == Blocks.BARRIER)
