@@ -5,6 +5,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Client animation history. Each Ripper samples its own tracked position once per tick. */
 final class FlightMotion {
+    final RipperSpine spine = new RipperSpine();
     private Vec3 previous;
     private Vec3 velocity = Vec3.ZERO;
     private float heading, oldHeading, pitch, oldPitch, bank, oldBank;
@@ -47,6 +48,7 @@ final class FlightMotion {
         float incline = magnitude < 0.012 ? 0 : (float)-Math.atan2(velocity.y, horizontal);
         pitch += Math.clamp((incline - pitch) * (magnitude < 0.012 ? 0.13f : 0.32f), -0.21f, 0.21f);
         bank += 0.23f * (-turn * 0.032f * (0.5f + 0.5f * speed) - bank);
+        spine.tick(step, heading * Mth.DEG_TO_RAD, pitch, bank, turn * Mth.DEG_TO_RAD, pitch - oldPitch, reset);
         stroke += 0.105f + 0.16f * speed;
         windup = Mth.approach(windup, pose == Ripper.WINDUP ? 1 : 0, pose == Ripper.WINDUP ? 0.05f : 0.22f);
         rage = Mth.approach(rage, pose == Ripper.RAGE ? 1 : 0, 0.16f);

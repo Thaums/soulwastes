@@ -17,6 +17,47 @@ import net.minecraft.world.phys.Vec3;
 import static dev.thaums.soulwastes.SoulWastes.*;
 
 public class MobTests {
+    @GameTest public void ripperHeadLeadsAndMantleTrails(GameTestHelper h) {
+        var flight = new FlightMotion();
+        var spine = flight.spine;
+        var pos = new Vec3(20000000, 72, -20000000);
+        for (int i = 0; i < 9; i++) flight.tick(pos = pos.add(0, 0, 0.15), 0, Ripper.IDLE);
+        flight.tick(pos = pos.add(-0.15, 0, 0), 90, Ripper.DETECTED);
+        h.assertTrue(spine.head.yaw(1) > 0 && spine.back.yaw(1) < 0
+                && Math.abs(spine.fringe.yaw(1)) < Math.abs(spine.back.yaw(1)), "whole body turned in lockstep");
+        h.assertTrue(spine.head.yaw(0) == 0 && spine.head.yaw(0.5f) > 0
+                && spine.head.yaw(0.5f) < spine.head.yaw(1), "head lead skipped interpolation");
+        for (int i = 0; i < 12; i++) flight.tick(pos = pos.add(-0.15, 0, 0), 90, Ripper.DETECTED);
+        h.assertTrue(spine.fringe.yaw(1) < spine.train.yaw(1) && spine.train.yaw(1) < spine.back.yaw(1)
+                && spine.back.yaw(1) < 0, "bend failed to travel down the mantle");
+        for (int i = 0; i < 35; i++) flight.tick(pos, 90, Ripper.IDLE);
+        h.assertTrue(Math.abs(spine.fringe.yaw(1)) < 0.01 && Math.abs(spine.head.yaw(1)) < 0.01,
+                "mantle did not settle at rest");
+        h.succeed();
+    }
+
+    @GameTest public void ripperSpineReversalAndReset(GameTestHelper h) {
+        var flight = new FlightMotion();
+        var s = flight.spine;
+        var joints = java.util.List.of(s.head, s.back, s.train, s.fringe);
+        var pos = Vec3.ZERO;
+        for (int i = 0; i < 9; i++) flight.tick(pos = pos.add(0, 0, 0.15), 0, Ripper.IDLE);
+        for (int i = 0; i < 18; i++) {
+            pos = i < 10 ? pos.add(0, 0, -0.51) : pos.add(0, 0.35, 0);
+            flight.tick(pos, 180, Ripper.RAGE);
+            for (var joint : joints) {
+                h.assertTrue(Math.abs(joint.yaw(1) - joint.yaw(0)) < 0.16
+                        && Math.abs(joint.pitch(1) - joint.pitch(0)) < 0.16, "joint snapped on reversal");
+            }
+        }
+        h.assertTrue(s.head.pitch(1) < 0 && s.back.pitch(1) > 0, "climb lost vertical follow-through");
+        flight.tick(pos.add(12, 3, 1), -47, Ripper.IDLE);
+        for (var joint : joints)
+            h.assertTrue(joint.yaw(0) == 0 && joint.pitch(0) == 0 && joint.yaw(1) == 0 && joint.pitch(1) == 0,
+                    "teleport left stale joint history");
+        h.succeed();
+    }
+
     @GameTest public void ripperFlightTracksVelocity(GameTestHelper h) {
         var flight = new FlightMotion();
         var pos = Vec3.ZERO;

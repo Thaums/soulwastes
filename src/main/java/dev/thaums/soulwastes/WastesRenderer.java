@@ -39,6 +39,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     static final class State extends LivingEntityRenderState {
         int pose;
         float pitch, bank, stroke, speed, windup, rage;
+        float hoodYaw, hoodPitch, backYaw, backPitch, trainYaw, trainPitch, fringeYaw, fringePitch;
         float depth, reach;
     }
 
@@ -56,6 +57,15 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             state.stroke = flight.initialized() ? flight.stroke(delta) : state.ageInTicks * 0.105f;
             state.windup = flight.windup(delta);
             state.rage = flight.rage(delta);
+            var spine = flight.spine;
+            state.hoodYaw = spine.head.yaw(delta);
+            state.hoodPitch = spine.head.pitch(delta);
+            state.backYaw = spine.back.yaw(delta);
+            state.backPitch = spine.back.pitch(delta);
+            state.trainYaw = spine.train.yaw(delta);
+            state.trainPitch = spine.train.pitch(delta);
+            state.fringeYaw = spine.fringe.yaw(delta);
+            state.fringePitch = spine.fringe.pitch(delta);
         } else if (mob instanceof SpoulGhoul ghoul) {
             state.depth = ghoul.depth(delta);
             state.reach = ghoul.reach(delta);

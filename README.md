@@ -64,7 +64,7 @@ Guides search loaded chunks within 48 blocks for unopened Buried Remains. They i
 
 ## Hunting and gathering
 
-**Alpha.12** updates the three mob models and animations in existing chunks, including mobs already in a save. Combat ranges, movement speeds and hitboxes are unchanged.
+The mob models and animations from **Alpha.12** and the Ripper flight changes in **Alpha.13** work in existing chunks, including mobs already in a save. Combat ranges, movement speeds and hitboxes are unchanged.
 
 All three mobs spawn in the Soul Wastes. You can also use their spawn eggs or summon them with `/summon soulwastes:spoul_ghoul`, `/summon soulwastes:lost_soul` and `/summon soulwastes:ripper`.
 
@@ -94,7 +94,7 @@ All Angry Souls share a five-minute scare cooldown per player.
 
 ### [The Ripper](https://imgur.com/a/tRBHLfp) and [Ripper Claw](https://imgur.com/a/R87hHR4)
 
-Look for a dark hood with a single pale mark. Its eyes light up when it spots prey and its face turns red in a rage. The Ripper banks into turns and pitches with its flight path. Its torn mantle and hooked claws trail the turn. Watch for both claws lifting together before a strike.
+Look for a dark hood with a single pale mark. Its eyes light up when it spots prey and its face turns red in a rage. The hood leads each turn, climb and dive. The shoulders bank after it, then the bend travels down the back to the torn edge of the mantle. When the Ripper hovers, the mantle settles back into a droop. Watch for both claws lifting together before a strike.
 
 Sneak to evade the Ripper. It consumes stray Lost Souls and winds up a claw strike when it closes in on you. The strike sends your spirit flying, leaving the inventory with the body. A Ripper chasing an exposed spirit swings continuously and can damage it on contact. Fly back and use your body to reclaim it. If a Lost Soul gets there first, **punch your body once**, then use it. Player invaders follow the PvP rules above.
 

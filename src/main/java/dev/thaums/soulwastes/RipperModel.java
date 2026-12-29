@@ -32,13 +32,13 @@ final class RipperModel extends EntityModel<WastesRenderer.State> {
 
         // Nested sections let the bend travel down the back without opening gaps.
         var back = body.addOrReplaceChild("back", CubeListBuilder.create()
-                .texOffs(0,23).addBox(-5.5f,-4.5f,-2,11,9,10), PartPose.offset(0,0,7));
+                .texOffs(0,23).addBox(-5.5f,-4.5f,-2,11,9,10), PartPose.offset(0,0,RipperSpine.SHOULDERS));
         var train = back.addOrReplaceChild("train", CubeListBuilder.create()
-                .texOffs(44,23).addBox(-5,-4,-2,10,8,10), PartPose.offset(0,0,7));
+                .texOffs(44,23).addBox(-5,-4,-2,10,8,10), PartPose.offset(0,0,RipperSpine.BACK));
         train.addOrReplaceChild("fringe", CubeListBuilder.create()
                 .texOffs(0,44).addBox(-5,-3.9f,-1,10,0,10)
                 .texOffs(42,44).addBox(-4.95f,-3.8f,-1,0,7,10)
-                .texOffs(64,44).addBox(4.95f,-3.8f,-1,0,7,10), PartPose.offset(0,0,7.5f));
+                .texOffs(64,44).addBox(4.95f,-3.8f,-1,0,7,10), PartPose.offset(0,0,RipperSpine.TRAIN));
 
         for (int side : new int[]{-1, 1}) {
             var arm = body.addOrReplaceChild(side == 1 ? "left" : "right", CubeListBuilder.create()
@@ -73,16 +73,18 @@ final class RipperModel extends EntityModel<WastesRenderer.State> {
         flight.xRot = state.pitch;
         body.zRot = state.bank;
         body.xRot = sin(t + 1.2f) * (0.028f + 0.05f * speed);
-        head.xRot = -body.xRot * 0.7f - 0.12f * state.windup;
-        head.yRot = -state.bank * 0.42f;
+        head.xRot = state.hoodPitch - body.xRot * 0.7f - 0.12f * state.windup;
+        head.yRot = state.hoodYaw;
 
-        float wave = 0.07f + speed * 0.14f;
-        back.xRot = -0.17f * lift + wave * sin(t - 0.45f);
-        train.xRot = -0.33f - 0.22f * lift + wave * sin(t - 1.35f);
-        fringe.xRot = -0.14f + 1.3f * wave * sin(t - 2.35f);
-        back.yRot = -0.55f * state.bank;
-        train.yRot = -0.72f * state.bank;
-        fringe.yRot = -0.42f * state.bank + 0.06f * sin(t - 2.8f);
+        // The idle drape unfurls in flight, leaving room for the joints to bend on dives.
+        float drape = 1 - Math.min(1, speed * 2.6f);
+        float wave = 0.07f + speed * 0.11f;
+        back.xRot = state.backPitch - 0.17f * drape + wave * sin(t - 0.45f);
+        train.xRot = state.trainPitch - 0.14f - 0.41f * drape + wave * sin(t - 1.35f);
+        fringe.xRot = state.fringePitch - 0.14f + 1.3f * wave * sin(t - 2.35f);
+        back.yRot = state.backYaw;
+        train.yRot = state.trainYaw;
+        fringe.yRot = state.fringeYaw + 0.06f * sin(t - 2.8f);
         left.animate(state);
         right.animate(state);
     }
