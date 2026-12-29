@@ -6,9 +6,9 @@ Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and th
 
 **Multiplayer warning** — With PvP enabled, another player can possess your vacated body, use your equipment and take items. The invader can keep playing in it indefinitely, even while the owner is offline. The displaced owner can fly to the invader as a free spirit and right-click to reclaim the body. Turning off PvP prevents player-to-player possession and scythe extraction.
 
-## Finding the [Soul Wastes](https://imgur.com/a/U8oatjJ) in alpha.10
+## Finding the [Soul Wastes](https://imgur.com/a/U8oatjJ) in alpha.11
 
-Explore **new Nether chunks** with the standard Nether generator to see the new terrain. Enable **Generate Structures** for the three ruins. Existing chunks keep their terrain and buildings. The updated Soul Sandstone textures also apply to blocks you've already placed.
+Explore **new Nether chunks** with the standard Nether generator to see the redesigned ruins. Enable **Generate Structures** for all three. Existing chunks keep their terrain and buildings. For a complete new maze, look for a catacomb entrance at least 48 blocks from previously generated chunks.
 
 Follow the exposed strips of Soul Sandstone for firmer footing through the groves. Thin ledges run along the cliffs above patches of deep sand. Look for three kinds of [sandstone formations](https://imgur.com/a/J6fnH3c). Low boulders spread out in steps, narrow pillars carry overhanging slabs of rock, and arches span the gaps between banks. Small Spoul Shrooms grow on their ledges.
 
@@ -32,11 +32,29 @@ To visit the alpha.10 terrain screenshots on seed `1`, enter the Nether in spect
 
 ### [Shrines, Mausoleums and Catacombs](https://imgur.com/a/JA4YshC)
 
-- **Shrines** have a broken arch and a stash buried in the sand beside the ruined pillars.
-- **Mausoleums** have a spiral staircase down to a single crypt with a Cursed Chest. Look for the gap in the low brick railing to start the descent.
-- **Catacombs** open onto a branching maze of crypts and dark passages. Watch for Possessed Soul Sand and patrolling Ripper Guards. A Spoul Ghoul nest hides both a spawner and a chest under the sand.
+- **Shrines** have two overgrown pillars and a scatter of fallen masonry. Look for a stash buried in the sand beside the ruins.
+- **Mausoleums** have two lamps flanking a sunken gateway. Descend the broad stairs, turn left on the landing and follow the second flight down to a single crypt with a Cursed Chest.
+- **Catacombs** have a taller gateway with a second pair of broken columns behind it. The stairs open into a hall with four exits. Follow the brick borders along the sandy corridors and look for burial shelves in the side rooms. Watch for Possessed Soul Sand and patrolling Ripper Guards. In the overgrown chamber, the Spoul Ghoul spawner and chest lie under the sand between the mushrooms.
 
-Sneak past the patrols and the two guards stationed at the vault. Mine both redstone blocks beneath the double Cursed Chest to unlock it. You have to stand up to open it the first time, so plan your way out.
+Sneak past the patrols and the two guards stationed at the vault. The double Cursed Chest sits on a stepped dais under a cluster of glowing fruit. Mine both redstone blocks beneath it to unlock it. You have to stand up to open it the first time, so plan your way out.
+
+<details>
+<summary>Alpha.11 ruin screenshots on seed 1 (includes hidden rooms)</summary>
+
+Use these camera positions in spectator mode in a fresh Nether with structures enabled.
+
+| View | Position and camera angle |
+| --- | --- |
+| Overgrown Shrine | `/tp @s 41.5 78 -416.5 172 0` |
+| Mausoleum Gate | `/tp @s -633.5 63 -321.5 -15 15` |
+| Mausoleum Crypt | `/tp @s -634.5 45 -307.5 -154 -4` |
+| Catacomb Stairs | `/tp @s -584.5 52 -431.5 -8 18` |
+| Entrance Hall | `/tp @s -581.5 34 -421.5 134 -8` |
+| Catacomb Passage | `/tp @s -583.5 34 -435.5 180 -4` |
+| Ghoul Nest | `/tp @s -619.5 34 -382.5 102 -6` |
+| Guarded Vault | `/tp @s -543.5 34 -456.5 180 -6` |
+
+</details>
 
 ### [Buried Remains](https://imgur.com/a/D0k7uGO)
 
@@ -195,4 +213,4 @@ With JDK 25 on your path, run the wrapper from the project root. On Windows use 
 ./gradlew runClientGameTest
 ```
 
-The installable JAR is in `build/libs/`. GameTests are in a separate source set and are excluded from the mod JAR. Server tests cover terrace continuity, arch clearance on slopes, overhangs, branching canopies, cultivated growing space, cliff shelves, fruit regrowth, maze connectivity, the Ghoul spawner, vault locks and both guide rewards. The client suite needs a working graphics backend and generates a fresh Nether to check terrain, all three ruins, the buried Ghoul nest and the vault guards.
+The installable JAR is in `build/libs/`. GameTests are in a separate source set and are excluded from the mod JAR. Server tests cover terrace continuity, arch clearance on slopes, overhangs, branching canopies, cultivated growing space, cliff shelves, fruit regrowth, maze connectivity, both stair flights, shrine caches, the Ghoul spawner, vault locks and both guide rewards. The client suite needs a working graphics backend and generates a fresh Nether to check terrain, all three ruins, the buried Ghoul nest and the vault guards.

@@ -37,10 +37,9 @@ public final class SoulBlocks {
 
     public static final Block SANDSTONE = block("soul_sandstone", BUILDING, Blocks.SANDSTONE, Block::new);
     static final Block SLAB = block("soul_sandstone_slab", BUILDING, Blocks.SANDSTONE, SlabBlock::new);
-    static {
-        block("soul_sandstone_stairs", BUILDING, Blocks.SANDSTONE, p -> new StairBlock(SANDSTONE.defaultBlockState(), p) {});
-        block("soul_sandstone_wall", BUILDING, Blocks.SANDSTONE, WallBlock::new);
-    }
+    static final Block STAIRS = block("soul_sandstone_stairs", BUILDING, Blocks.SANDSTONE,
+            p -> new StairBlock(SANDSTONE.defaultBlockState(), p) {});
+    static final Block WALL = block("soul_sandstone_wall", BUILDING, Blocks.SANDSTONE, WallBlock::new);
     static final Block CUT = sandstone("cut_soul_sandstone", false);
     static final Block SMOOTH = sandstone("smooth_soul_sandstone", true);
     static final Block CHISELED = block("chiseled_soul_sandstone", BUILDING, Blocks.CHISELED_SANDSTONE, Block::new);

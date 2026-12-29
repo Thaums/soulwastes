@@ -44,6 +44,70 @@ public class WastesTests {
         h.succeed();
     }
 
+    private void checkTread(GameTestHelper h, BlockPos p, Direction up) {
+        var level = h.getLevel();
+        var tread = level.getBlockState(p);
+        h.assertTrue(tread.is(SoulBlocks.STAIRS) && tread.getValue(StairBlock.FACING)==up,
+                "missing or reversed stair at "+p);
+        for (int y=1; y<=3; y++)
+            h.assertTrue(level.getBlockState(p.above(y)).getCollisionShape(level,p.above(y)).isEmpty(),
+                    "low ceiling above "+p);
+    }
+
+    @GameTest public void fallenShrine(GameTestHelper h) {
+        var level = h.getLevel();
+        var at = h.absolutePos(new BlockPos(0,220,0));
+        var clip = new BoundingBox(at).inflatedBy(7,10,7);
+        new RuinBuilder(level,clip,at,81).build(Ruins.Kind.SHRINE);
+        int buried = 0, carvings = 0, vines = 0;
+        for (var q : BlockPos.betweenClosed(at.offset(-6,-3,-6),at.offset(6,6,6))) {
+            var state = level.getBlockState(q);
+            if (state.is(SoulBlocks.CHEST)) {
+                h.assertTrue(level.getBlockState(q.above()).is(Blocks.SOUL_SAND)
+                        && level.getBlockState(q.above(2)).is(Blocks.SOUL_SAND), "exposed shrine cache");
+                buried++;
+            }
+            if (state.is(SoulBlocks.CHISELED)) carvings++;
+            if (state.is(SoulBlocks.VINE)) {
+                h.assertTrue(state.canSurvive(level,q), "detached shrine growth");
+                vines++;
+            }
+        }
+        h.assertTrue(buried==1 && carvings>=3 && vines>=2, "incomplete shrine");
+        h.succeed();
+    }
+
+    @GameTest public void ruinStairs(GameTestHelper h) {
+        var level = h.getLevel();
+        var at = h.absolutePos(new BlockPos(0,265,0));
+        for (var kind : List.of(Ruins.Kind.CATACOMBS,Ruins.Kind.MAUSOLEUM)) {
+            var clip = new BoundingBox(at).inflatedBy(8,20,8);
+            new RuinBuilder(level,clip,at,kind.ordinal()+39).build(kind);
+            for (int z=-3; z<=3; z++) for (int x=-1; x<=1; x++)
+                checkTread(h,at.offset(x,-3-z,z),Direction.NORTH);
+            for (int x=-1; x<=4; x++) {
+                var landing = at.offset(x,-7,4);
+                h.assertTrue(level.getBlockState(landing).isSolid() && level.isEmptyBlock(landing.above())
+                        && level.isEmptyBlock(landing.above(2)), "blocked turn on the landing");
+            }
+            for (int z=3; z>=-5; z--) for (int x=3; x<=4; x++)
+                checkTread(h,at.offset(x,z-10,z),Direction.SOUTH);
+            var base = at.above(RuinBuilder.FLOOR);
+            for (int x=2; x<=4; x++) for (int y=1; y<=2; y++)
+                h.assertTrue(level.isEmptyBlock(base.offset(x,y,-6)), "sealed stair exit");
+            if (kind==Ruins.Kind.CATACOMBS) {
+                for (var dir : Direction.Plane.HORIZONTAL) for (int i=0;i<=8;i++)
+                    for (int y=1; y<=2; y++)
+                        h.assertTrue(level.isEmptyBlock(base.relative(dir,i).above(y)), "blocked "+dir+" aisle");
+            } else {
+                h.assertTrue(level.getBlockState(base.offset(0,1,-5)).is(SoulBlocks.CHEST)
+                        && level.isEmptyBlock(base.offset(0,2,-5)), "missing or obstructed mausoleum chest");
+            }
+            at = at.above(32);
+        }
+        h.succeed();
+    }
+
     @GameTest public void vaultAndGhoulNest(GameTestHelper h) {
         var level = h.getLevel();
         var origin = h.absolutePos(new BlockPos(0,170,0));
@@ -68,6 +132,13 @@ public class WastesTests {
                         && spawner.getSpawner().getOrCreateDisplayEntity(level,center.below()) instanceof SpoulGhoul,
                         "missing concealed Ghoul spawner");
                 h.assertTrue(level.getBlockState(center.east(2).below()).is(SoulBlocks.CHEST), "missing nest loot");
+                h.assertTrue(level.getBlockState(center).is(Blocks.SOUL_SAND)
+                        && level.getBlockState(center.east(2)).is(Blocks.SOUL_SAND),"exposed nest loot or spawner");
+                for (var q : BlockPos.betweenClosed(center.offset(-5,0,-5),center.offset(5,7,5))) {
+                    var state = level.getBlockState(q);
+                    if (state.is(SoulBlocks.SHROOM) || state.is(SoulBlocks.VINE))
+                        h.assertTrue(state.canSurvive(level,q),"unsupported fungus at "+q);
+                }
                 var p = SpiritTests.player(h,1.5);
                 p.snapTo(Vec3.atBottomCenterOf(center.above()));
                 var spawner = (SpawnerBlockEntity)level.getBlockEntity(center.below());
@@ -79,6 +150,8 @@ public class WastesTests {
             } else {
                 var at = center.above();
                 var state = level.getBlockState(at);
+                h.assertTrue(level.getBlockState(center.north(2)).is(SoulBlocks.STAIRS)
+                        && level.isEmptyBlock(center.north(3)), "vault dais is flush with the floor");
                 h.assertTrue(state.is(SoulBlocks.CHEST) && CursedChest.locked(level,at,state), "vault is unlocked");
                 var joined = ChestBlock.getContainer(SoulBlocks.CHEST,state,level,at,false);
                 h.assertTrue(joined != null && joined.getContainerSize()==54, "vault not double");
