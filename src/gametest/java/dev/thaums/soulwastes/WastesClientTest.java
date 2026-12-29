@@ -92,10 +92,15 @@ public class WastesClientTest implements FabricClientGameTest {
         data.store("Post",BlockPos.CODEC,post);
         data.store("Turn",BlockPos.CODEC,post.relative(plan.exits(cell).iterator().next(),13));
         var patrol = GuardPatrol.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data.buildResult()));
+        var wild = WastesMobs.RIPPER.create(level,EntitySpawnReason.NATURAL);
+        for (var pos : new BlockPos[]{post,post.above(RISE)}) {
+            wild.snapTo(Vec3.atBottomCenterOf(pos));
+            if (!wild.checkSpawnRules(level,EntitySpawnReason.NATURAL)
+                    || !wild.checkSpawnRules(level,EntitySpawnReason.CHUNK_GENERATION))
+                throw new AssertionError("Wild Ripper blocked in a gallery at "+pos);
+        }
         var guard = WastesMobs.RIPPER.create(level,EntitySpawnReason.LOAD);
         guard.snapTo(Vec3.atBottomCenterOf(post));
-        if (guard.checkSpawnRules(level,EntitySpawnReason.NATURAL))
-            throw new AssertionError("Extra wild Ripper spawned in a gallery");
         boolean upstairs = false, descended = false, rested = false, rounded = false;
         Vec3 before = Vec3.ZERO;
         int still = 0;
