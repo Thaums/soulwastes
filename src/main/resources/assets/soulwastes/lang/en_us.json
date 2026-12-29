@@ -1,0 +1,16 @@
+{
+  "soulwastes.free": "Right-click your body to return, or an empty host to possess it",
+  "soulwastes.host": "Controlling %s  •  Sneak and use to leave",
+  "soulwastes.booted": "The original soul reclaimed its body",
+  "soulwastes.final": "Your amulet broke. Fly to safety before your spirit fades.",
+  "soulwastes.pass": "Pass on",
+  "item.soulwastes.spoul_fruit": "Spoul Fruit",
+  "item.soulwastes.amulet_of_preservation": "Amulet of Preservation",
+  "item.soulwastes.soul_casing": "Soul Casing",
+  "item.soulwastes.soul_scythe": "Soul Scythe",
+  "item.soulwastes.bottled_kind_soul": "Bottled Kind Soul",
+  "item.soulwastes.bottled_neutral_soul": "Bottled Neutral Soul",
+  "item.soulwastes.bottled_angry_soul": "Bottled Angry Soul",
+  "item.soulwastes.bottled_timid_soul": "Bottled Timid Soul",
+  "item.soulwastes.bottled_teasing_soul": "Bottled Teasing Soul"
+}

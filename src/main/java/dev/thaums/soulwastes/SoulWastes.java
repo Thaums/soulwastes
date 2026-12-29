@@ -1,0 +1,156 @@
+package dev.thaums.soulwastes;
+
+import com.mojang.serialization.Codec;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.attachment.v1.*;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.*;
+import net.fabricmc.fabric.api.event.player.*;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.DoorBlock;
+
+import java.util.function.Function;
+
+public final class SoulWastes implements ModInitializer {
+    static Identifier id(String name) {
+        return Identifier.fromNamespaceAndPath("soulwastes", name);
+    }
+
+    // Synced state also tells the client which interactions to predict.
+    public static final int NORMAL = 0, FREE = 1, MOB = 2, ZOMBIE = 3, VILLAGER = 4,
+            BORROWED = 5, AFTERLIFE = 6, LOOSE = 7, BODY = 8;
+    static final AttachmentType<Integer> FORM = synced("form");
+    public static final AttachmentType<Integer> HOST = synced("host");
+    static final AttachmentType<Integer> METER = synced("preservation");
+    static final AttachmentType<Integer> FLASH = synced("damage_flash");
+    public static final AttachmentType<Boolean> EMPTY = AttachmentRegistry.createPersistent(id("empty"), Codec.BOOL);
+    // Persistent codecs must be available before the very first entity is read.
+    static final AttachmentType<ItemContainerContents> PACK =
+            AttachmentRegistry.createPersistent(id("pack"), ItemContainerContents.CODEC);
+    static final AttachmentType<Integer> FLAGS = AttachmentRegistry.createPersistent(id("prior_flags"), Codec.INT);
+    static final TicketType ANCHOR = Registry.register(BuiltInRegistries.TICKET_TYPE, id("body"),
+            new TicketType(60, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION));
+
+    static AttachmentType<Integer> synced(String name) {
+        return AttachmentRegistry.create(id(name), b -> b.syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
+    }
+
+    public static int form(Entity entity) {
+        return entity.getAttachedOrElse(FORM, NORMAL);
+    }
+
+    public static boolean occupied(LivingEntity entity) { return !entity.level().isClientSide() && Spirits.occupied(entity); }
+
+    public static boolean shieldStand(LivingEntity entity, DamageSource source, float amount) {
+        return occupied(entity) && !Spirits.damage(entity, source, amount);
+    }
+
+    public static boolean ghost(Entity e) {
+        int f = form(e);
+        return f == FREE || f == AFTERLIFE || f == LOOSE;
+    }
+
+    public static boolean canCollect(Player p) {
+        int f = form(p);
+        return f == NORMAL || f == BORROWED || f == VILLAGER || f == ZOMBIE;
+    }
+
+    static boolean hands(Player p) {
+        return form(p) == NORMAL || form(p) == BORROWED || form(p) == VILLAGER;
+    }
+
+    static Item item(String name, Item.Properties properties, Function<Item.Properties, Item> factory) {
+        var key = ResourceKey.create(Registries.ITEM, id(name));
+        return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(properties.setId(key)));
+    }
+
+    static final Item FRUIT = item("spoul_fruit", new Item.Properties().food(
+            new FoodProperties.Builder().nutrition(3).saturationModifier(0.3f).alwaysEdible().build()),
+            properties -> new Item(properties) {
+                @Override
+                public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity user) {
+                    ItemStack result = super.finishUsingItem(stack, level, user);
+                    // Wait for vanilla to write the consumed stack back into the hand.
+                    if (user instanceof ServerPlayer p && form(p) == NORMAL) Spirits.queue(p);
+                    return result;
+                }
+            });
+    static final Item SCYTHE = item("soul_scythe", new Item.Properties()
+            .sword(ToolMaterial.STONE, 3, -2.4f).durability(384), SoulScythe::new);
+    static final Item AMULET = item("amulet_of_preservation", new Item.Properties()
+            .stacksTo(1).equippable(EquipmentSlot.HEAD), Item::new);
+    static final Item CASING = item("soul_casing", new Item.Properties().stacksTo(1).fireResistant(), Possessions.Casing::new);
+
+    @Override
+    public void onInitialize() {
+        LostSouls.register();
+        HostAction.register();
+        CreativeModeTabEvents.modifyOutputEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB,
+                Identifier.withDefaultNamespace("tools_and_utilities"))).register(output -> {
+            output.accept(FRUIT);
+            output.accept(SCYTHE);
+            output.accept(AMULET);
+            for (var bottle : LostSouls.bottles.values()) output.accept(bottle);
+        });
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            Spirits.tick();
+            LooseSouls.tick();
+            LostSouls.tick();
+        });
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            Spirits.stop();
+            LooseSouls.stop();
+            LostSouls.stop();
+        });
+        ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+            if (entity instanceof LivingEntity e) HostControl.recover(e);
+        });
+        ServerPlayerEvents.LEAVE.register(Spirits::disconnect);
+        ServerPlayerEvents.JOIN.register(Spirits::recover);
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register(Spirits::damage);
+        ServerLivingEntityEvents.ALLOW_DEATH.register(Spirits::allowDeath);
+        AttackBlockCallback.EVENT.register((p, level, hand, pos, side) ->
+                hands(p) || form(p) == ZOMBIE && level.getBlockState(pos).getBlock() instanceof DoorBlock
+                        ? InteractionResult.PASS : InteractionResult.FAIL);
+        AttackEntityCallback.EVENT.register((p, level, hand, target, hit) ->
+                ghost(p) ? InteractionResult.FAIL : InteractionResult.PASS);
+        UseEntityCallback.EVENT.register((p, level, hand, target, hit) -> {
+            if (form(p) == FREE) {
+                if (p instanceof ServerPlayer sp && target instanceof LivingEntity body) Spirits.enter(sp, body);
+                return InteractionResult.SUCCESS;
+            }
+            if (hands(p) && LostSouls.interact(p, hand, target)) return InteractionResult.SUCCESS;
+            if (form(target) == BODY || form(target) == LOOSE) return InteractionResult.FAIL;
+            return use(p);
+        });
+        UseBlockCallback.EVENT.register((p, level, hand, hit) -> use(p));
+        UseItemCallback.EVENT.register((p, level, hand) -> use(p));
+    }
+
+    private static InteractionResult use(Player player) {
+        if (form(player) != NORMAL && player.isShiftKeyDown()) {
+            if (player instanceof ServerPlayer p) Spirits.exitHost(p);
+            return InteractionResult.SUCCESS;
+        }
+        if (hands(player)) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer p) Spirits.ability(p);
+        return InteractionResult.SUCCESS;
+    }
+}

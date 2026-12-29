@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "soulwastes_tests",
+  "version": "1.0.0",
+  "entrypoints": {
+    "fabric-client-gametest": ["dev.thaums.soulwastes.SpiritClientTest"],
+    "fabric-gametest": ["dev.thaums.soulwastes.SpiritTests"]
+  }
+}

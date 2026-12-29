@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "soulwastes",
+  "version": "${version}",
+  "name": "Soul Wastes",
+  "description": "Leave your body, harvest souls and take possession of empty hosts.",
+  "authors": ["Thaums"],
+  "contributors": ["Endergy (original concept)"],
+  "contact": {"sources": "https://github.com/Thaums/soulwastes"},
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.thaums.soulwastes.SoulWastes"],
+    "client": ["dev.thaums.soulwastes.SoulClient"]
+  },
+  "mixins": ["soulwastes.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.20.1", "fabric-api": ">=0.170.1",
+    "minecraft": "26.4.1", "java": ">=25"
+  }
+}
