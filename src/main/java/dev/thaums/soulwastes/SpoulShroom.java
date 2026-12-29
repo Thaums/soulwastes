@@ -12,9 +12,6 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import java.util.ArrayList;
-import java.util.List;
-
 final class SpoulShroom extends Block implements BonemealableBlock {
     // 0 is a single fungus. The lower and upper halves of a pair are 1 and 2.
     static final IntegerProperty STAGE = IntegerProperty.create("stage", 0, 2);
@@ -68,42 +65,6 @@ final class SpoulShroom extends Block implements BonemealableBlock {
         var root = level.getBlockState(pos).getValue(STAGE) == 2 ? pos.below() : pos;
         var floor = level.getBlockState(root.below());
         if (!floor.is(Blocks.SOUL_SAND) && !floor.is(Blocks.SOUL_SOIL) && !floor.is(SoulBlocks.SAND)) return false;
-        return giant(level, root, level.getRandom(), false);
-    }
-
-    // Validate the whole trunk and cap before consuming a soul or touching the world.
-    static boolean giant(LevelAccessor level, BlockPos root, RandomSource random, boolean shelf) {
-        int height = shelf ? 0 : 4 + random.nextInt(4);
-        int radius = shelf ? 2 : 2 + random.nextInt(2);
-        var top = root.above(height);
-        if (top.getY() >= level.getMaxY()) return false;
-        for (int i = 0; i < height; i++) {
-            var s = level.getBlockState(root.above(i));
-            if (!s.isAir() && !(i < 2 && s.is(SoulBlocks.SHROOM))) return false;
-        }
-        List<BlockPos> cap = new ArrayList<>();
-        List<BlockPos> rim = new ArrayList<>();
-        for (int x = -radius; x <= radius; x++) for (int z = -radius; z <= radius; z++) {
-            int d = x*x + z*z;
-            if (d > radius*radius + 1) continue;
-            var pos = top.offset(x, 0, z);
-            if (!level.isEmptyBlock(pos)) {
-                if (shelf) continue;
-                return false;
-            }
-            cap.add(pos);
-            if (d >= (radius - 1) * (radius - 1) + 1 && level.isEmptyBlock(pos.below())) rim.add(pos.below());
-        }
-        if (cap.size() < 6 || rim.isEmpty()) return false;
-        for (int i = 0; i < height; i++)
-            level.setBlock(root.above(i), SoulBlocks.STEM.defaultBlockState(), UPDATE_CLIENTS);
-        for (var pos : cap) level.setBlock(pos, SoulBlocks.CAP.defaultBlockState(), UPDATE_CLIENTS);
-        int first = random.nextInt(rim.size());
-        for (int i = 0; i < rim.size(); i++) {
-            if (i != first && random.nextInt(3) != 0) continue;
-            boolean fruit = i == first || random.nextBoolean();
-            level.setBlock(rim.get(i), SoulBlocks.VINE.defaultBlockState().setValue(SpoulVine.FRUIT, fruit ? 2 : 0), UPDATE_CLIENTS);
-        }
-        return true;
+        return SpoulGrowth.tree(level, root, level.getRandom(), false);
     }
 }

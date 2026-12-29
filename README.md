@@ -6,11 +6,11 @@ Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and th
 
 **Multiplayer warning** — With PvP enabled, another player can possess your vacated body, use your equipment and take items. The invader can keep playing in it indefinitely, even while the owner is offline. The displaced owner can fly to the invader as a free spirit and right-click to reclaim the body. Turning off PvP prevents player-to-player possession and scythe extraction.
 
-## Finding the [Soul Wastes](https://imgur.com/a/U8oatjJ) in alpha.7
+## Finding the [Soul Wastes](https://imgur.com/a/U8oatjJ) in alpha.8
 
-Explore **new Nether chunks** with the standard Nether generator. Enable **Generate Structures** for the three ruins. The mod's terrain, plants, buried treasure and natural mob spawns have moved from Soul Sand Valleys into the Soul Wastes. Previously generated blocks and chests stay where they are.
+Explore **new Nether chunks** with the standard Nether generator. Enable **Generate Structures** for the three ruins. The new textures and crimson fog also apply in existing Soul Wastes chunks. Older terrain, mushrooms and chests stay where they are.
 
-Look for a forest of glowing Spoul Shrooms on soul sand. Patches of exposed Soul Sandstone make good paths through the sand. The same stone forms [arches and boulders](https://imgur.com/a/J6fnH3c) among the mushrooms.
+Follow the pale hanging fruit through the darker groves. Low terraces leave paths between colonies of Spoul Shrooms. Look up for shelves on cliff faces and check the tops of caps and [sandstone formations](https://imgur.com/a/J6fnH3c) for smaller fungi. The arches have uneven supports and loose rocks at their feet.
 
 With commands enabled, run these in the Nether. The last column gives example entrance coordinates (X, Y, Z) from a fresh world on seed `1`.
 
@@ -21,9 +21,11 @@ With commands enabled, run these in the Nether. The last column gives example en
 | Mausoleum | `/locate structure soulwastes:mausoleum` | `-632 60 -312` |
 | Catacombs | `/locate structure soulwastes:catacombs` | `-584 49 -424` |
 
+For a look at the landscape on that seed, face west at `15 94 -449` to see a sandstone arch beside a giant Spoul Shroom. Face south at `-561 53 -443` for a grove near the Catacombs. These views use the standard Nether generator in fresh alpha.8 chunks.
+
 ### [Shrines, Mausoleums and Catacombs](https://imgur.com/a/JA4YshC)
 
-- **Shrines** mark a stash buried in the sand beside the ruined pillars.
+- **Shrines** have a broken arch and a stash buried in the sand beside the ruined pillars.
 - **Mausoleums** have a spiral staircase down to a single crypt with a Cursed Chest. Look for the gap in the low brick railing to start the descent.
 - **Catacombs** open onto a branching maze of crypts and dark passages. Watch for Possessed Soul Sand and patrolling Ripper Guards. A Spoul Ghoul nest hides both a spawner and a chest under the sand.
 
@@ -84,16 +86,18 @@ Brew Soul Paste into an awkward potion for three minutes of Phasing I. Use redst
 
 ### [Spoul Shrooms](https://imgur.com/a/DYLlYO5)
 
-Look for small fungi, two-block clusters, giant shrooms and shelves on cliff faces. Bone meal turns a small shroom into a pair. On soul sand, possessed soul sand or soul soil, use any bottled soul on either form to grow a giant. Leave a clear space seven blocks wide and eight blocks tall. The soul is the sacrifice and you keep the bottle. If there isn't enough room the bottle stays full.
+Wild giants have twisting stems five to thirteen blocks tall. Taller specimens can grow several tiers of caps. Cliff colonies grow outward from the rock.
 
-- Right-click a glowing vine under a cap to harvest a Spoul Fruit. That vine regrows fruit over time while the cap remains in place.
+Bone meal turns a small shroom into a pair. On soul sand, possessed soul sand or soul soil, use any bottled soul on either form to grow a compact giant. Leave a clear space seven blocks wide and eight blocks tall. The soul is the sacrifice and you keep the bottle. If there isn't enough room the bottle stays full.
+
+- Right-click the glowing tip of a vine to harvest a Spoul Fruit. Wild vines can hang up to three blocks below a cap. Leave the stalk and cap intact for fruit to regrow. Ripe vines emit light level 11. A harvested fruit placed as a lamp still emits level 13.
 - Shears collect a vine. Planted vines are decorative, even when attached to a cap.
 - Eat [Spoul Fruit](https://imgur.com/a/RvIl7GS) to leave your body, or sneak and use it on a floor or ceiling to place a light. Break the support to make it hover.
 - Giant shrooms yield `spoul_stem` and `spoul_cap` for building.
 
 ### [Soul Sandstone](https://imgur.com/a/dbEYkEQ)
 
-Soul Sandstone appears beneath soul sand and in walkable surface patches. Four soul sand in a square craft one Soul Sandstone. Smelt it for smooth stone, craft four in a square for cut stone or stack two regular slabs for the chiseled face. Use a crafting table or stonecutter for slabs, stairs and walls. Cut stone has a slab variant. Smooth stone has slabs and stairs.
+Soul Sandstone forms deep beds under soul sand, exposed paths, cliff faces and overhangs. Four soul sand in a square craft one Soul Sandstone. Smelt it for smooth stone, craft four in a square for cut stone or stack two regular slabs for the chiseled face. Use a crafting table or stonecutter for slabs, stairs and walls. Cut stone has a slab variant. Smooth stone has slabs and stairs.
 
 ### [Soul Glass](https://imgur.com/a/xc8u2Fw)
 
@@ -184,4 +188,4 @@ With JDK 25 on your path, run the wrapper from the project root. On Windows use 
 ./gradlew runClientGameTest
 ```
 
-The installable JAR is in `build/libs/`. GameTests are in a separate source set and are excluded from the mod JAR. Server tests cover maze connectivity, the Ghoul spawner, vault locks and both guide rewards. The client suite needs a working graphics backend and generates a fresh Nether to check biome placement, all three ruins and the vault guards.
+The installable JAR is in `build/libs/`. GameTests are in a separate source set and are excluded from the mod JAR. Server tests cover branching canopies, cliff shelves, fruit regrowth, maze connectivity, the Ghoul spawner, vault locks and both guide rewards. The client suite needs a working graphics backend and generates a fresh Nether to check terrain, all three ruins, the buried Ghoul nest and the vault guards.

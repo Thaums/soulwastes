@@ -7,6 +7,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.item.*;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -54,9 +55,14 @@ public class WastesTests {
         var plan = new CatacombPlan(loaded.seed);
         for (int cell=0; cell<CELLS; cell++) {
             if (plan.room(cell)!=Room.VAULT && plan.room(cell)!=Room.NEST) continue;
-            var center = origin.offset(x(cell),RuinBuilder.FLOOR,z(cell));
+            // The corner rooms are 40 blocks out in both axes. Test each clip
+            // over the ticking GameTest chunk so its entities can be queried
+            // immediately, even when the template borders an unloaded chunk.
+            var center = ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(
+                    origin.getY() + RuinBuilder.FLOOR + (plan.room(cell)==Room.NEST ? 16 : 0));
+            var entrance = center.offset(-x(cell),-RuinBuilder.FLOOR,-z(cell));
             var clip = new BoundingBox(center).inflatedBy(7,10,7);
-            new RuinBuilder(level,clip,origin,loaded.seed).build(loaded.kind);
+            new RuinBuilder(level,clip,entrance,loaded.seed).build(loaded.kind);
             if (plan.room(cell)==Room.NEST) {
                 h.assertTrue(level.getBlockEntity(center.below()) instanceof SpawnerBlockEntity spawner
                         && spawner.getSpawner().getOrCreateDisplayEntity(level,center.below()) instanceof SpoulGhoul,
@@ -97,6 +103,59 @@ public class WastesTests {
         boolean cap = false;
         for (int y=4;y<=7;y++) cap |= level.getBlockState(at.above(y)).is(SoulBlocks.SANDSTONE);
         h.assertTrue(cap, "arch has no span");
+        h.succeed();
+    }
+
+    @GameTest public void wildCanopy(GameTestHelper h) {
+        var level = h.getLevel();
+        var root = h.absolutePos(new BlockPos(0,95,0));
+        level.setBlockAndUpdate(root.below(), Blocks.SOUL_SAND.defaultBlockState());
+        h.assertTrue(SpoulGrowth.tree(level,root,RandomSource.create(4),true),"failed giant");
+        var blocks = new HashSet<BlockPos>();
+        var tiers = new HashSet<Integer>();
+        int fruits = 0;
+        boolean bend = false, undergrowth = false;
+        for (var p : BlockPos.betweenClosed(root.offset(-9,0,-9),root.offset(9,16,9))) {
+            var s = level.getBlockState(p);
+            if (s.is(SoulBlocks.CAP) || s.is(SoulBlocks.STEM)) blocks.add(p.immutable());
+            if (s.is(SoulBlocks.STEM) && (p.getX()!=root.getX() || p.getZ()!=root.getZ())) bend = true;
+            if (s.is(SoulBlocks.CAP)) tiers.add(p.getY());
+            if (s.is(SoulBlocks.SHROOM) && level.getBlockState(p.below()).is(SoulBlocks.CAP)) undergrowth = true;
+            if (s.is(SoulBlocks.VINE) && s.getValue(SpoulVine.FRUIT)==2) fruits++;
+        }
+        h.assertTrue(bend && tiers.size()>=4 && undergrowth,"missing branches, tiers or small fungi");
+        h.assertTrue(fruits>0 && fruits<=6,"fruit count outside canopy budget");
+        var queue = new ArrayDeque<BlockPos>();
+        queue.add(root);
+        while (!queue.isEmpty()) {
+            var p = queue.remove();
+            if (blocks.remove(p)) for (var dir : Direction.values()) queue.add(p.relative(dir));
+        }
+        h.assertTrue(blocks.isEmpty(),"disconnected stem or floating cap");
+        h.succeed();
+    }
+
+    @GameTest public void cliffShelfAndStalk(GameTestHelper h) {
+        var level = h.getLevel();
+        var wall = h.absolutePos(new BlockPos(0,65,0));
+        for (var pos : BlockPos.betweenClosed(wall.offset(0,-5,-4),wall.offset(0,4,4)))
+            level.setBlockAndUpdate(pos, SoulBlocks.SANDSTONE.defaultBlockState());
+        h.assertTrue(SpoulGrowth.shelf(level,wall,Direction.EAST,RandomSource.create(33)),"missing cliff shelf");
+        h.assertTrue(level.getBlockState(wall.east()).is(SoulBlocks.STEM)
+                && level.getBlockState(wall.east(2)).is(SoulBlocks.CAP),"shelf separated from wall");
+        var cap = wall.south(6);
+        level.setBlockAndUpdate(cap,SoulBlocks.CAP.defaultBlockState());
+        var tip = cap.below(3);
+        level.setBlockAndUpdate(cap.below(),SpoulVine.link());
+        level.setBlockAndUpdate(cap.below(2),SpoulVine.link());
+        var bare = SoulBlocks.VINE.defaultBlockState().setValue(SpoulVine.FRUIT,1);
+        level.setBlockAndUpdate(tip,bare);
+        var random = RandomSource.create(6);
+        for (int i=0;i<24 && level.getBlockState(tip)==bare;i++)
+            SoulBlocks.VINE.randomTick(bare,level,tip,random);
+        h.assertTrue(level.getBlockState(tip).getLightEmission()==11,"long vine failed to regrow");
+        level.removeBlock(cap,false);
+        h.assertTrue(level.isEmptyBlock(tip) && level.isEmptyBlock(cap.below()),"unsupported vine survived");
         h.succeed();
     }
 

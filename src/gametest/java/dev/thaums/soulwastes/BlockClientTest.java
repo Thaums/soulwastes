@@ -28,7 +28,7 @@ public class BlockClientTest implements FabricClientGameTest {
                 p.teleportTo(base.getX()+0.5, base.getY(), base.getZ()-4.5);
                 var root = base.offset(-4,0,4);
                 level.setBlockAndUpdate(root.below(), Blocks.SOUL_SAND.defaultBlockState());
-                if (!SpoulShroom.giant(level, root, RandomSource.create(53), false)) throw new AssertionError("Giant blocked");
+                if (!SpoulGrowth.tree(level, root, RandomSource.create(53), false)) throw new AssertionError("Giant blocked");
                 level.setBlockAndUpdate(base.offset(-3,0,1), SoulBlocks.SHROOM.defaultBlockState());
                 SoulBlocks.SHROOM.plant(level, base.offset(-5,0,1), true);
                 var chest = SoulBlocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH);

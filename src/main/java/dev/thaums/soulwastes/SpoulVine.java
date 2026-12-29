@@ -21,12 +21,20 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 final class SpoulVine extends Block {
-    // 0 decorative (including all player placements), 1 harvested, 2 ripe.
-    static final IntegerProperty FRUIT = IntegerProperty.create("fruit", 0, 2);
-    private static final VoxelShape VINE = box(1, 3, 1, 15, 16, 15);
+    // Preserve the old three states. Only generated chains get a stalk segment.
+    static final IntegerProperty FRUIT = IntegerProperty.create("fruit", 0, 3);
+    private static final VoxelShape VINE = box(2, 0, 2, 14, 16, 14);
     SpoulVine(Properties p) {
-        super(p.noCollision().randomTicks().lightLevel(s -> s.getValue(FRUIT) == 2 ? 13 : 0));
+        super(p.noCollision().randomTicks().lightLevel(s -> s.getValue(FRUIT) == 2 ? 11 : 0));
         registerDefaultState(defaultBlockState().setValue(FRUIT, 0));
+    }
+
+    static BlockState link() {
+        return SoulBlocks.VINE.defaultBlockState().setValue(FRUIT, 3);
+    }
+
+    private boolean stalk(BlockState state) {
+        return state.is(this) && state.getValue(FRUIT) == 3;
     }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -38,7 +46,8 @@ final class SpoulVine extends Block {
     }
 
     @Override protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-        return level.getBlockState(pos.above()).isFaceSturdy(level, pos.above(), Direction.DOWN);
+        var above = level.getBlockState(pos.above());
+        return stalk(above) || above.isFaceSturdy(level, pos.above(), Direction.DOWN);
     }
 
     @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks,
@@ -49,7 +58,10 @@ final class SpoulVine extends Block {
     @Override protected boolean isRandomlyTicking(BlockState state) { return state.getValue(FRUIT) == 1; }
 
     @Override protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (state.getValue(FRUIT) == 1 && level.getBlockState(pos.above()).is(SoulBlocks.CAP) && random.nextInt(3) == 0)
+        if (state.getValue(FRUIT) != 1 || random.nextInt(3) != 0) return;
+        var support = pos.above();
+        for (int i=0; i<2 && stalk(level.getBlockState(support)); i++) support = support.above();
+        if (level.getBlockState(support).is(SoulBlocks.CAP))
             level.setBlockAndUpdate(pos, state.setValue(FRUIT, 2));
     }
 

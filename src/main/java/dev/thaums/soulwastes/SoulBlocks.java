@@ -35,17 +35,21 @@ public final class SoulBlocks {
         return block;
     }
 
-    public static final Block SANDSTONE = sandstone("soul_sandstone", true, true);
-    static final Block CUT = sandstone("cut_soul_sandstone", false, false);
-    static final Block SMOOTH = sandstone("smooth_soul_sandstone", true, false);
+    public static final Block SANDSTONE = block("soul_sandstone", BUILDING, Blocks.SANDSTONE, Block::new);
+    static final Block SLAB = block("soul_sandstone_slab", BUILDING, Blocks.SANDSTONE, SlabBlock::new);
+    static {
+        block("soul_sandstone_stairs", BUILDING, Blocks.SANDSTONE, p -> new StairBlock(SANDSTONE.defaultBlockState(), p) {});
+        block("soul_sandstone_wall", BUILDING, Blocks.SANDSTONE, WallBlock::new);
+    }
+    static final Block CUT = sandstone("cut_soul_sandstone", false);
+    static final Block SMOOTH = sandstone("smooth_soul_sandstone", true);
     static final Block CHISELED = block("chiseled_soul_sandstone", BUILDING, Blocks.CHISELED_SANDSTONE, Block::new);
 
-    private static Block sandstone(String name, boolean stairs, boolean wall) {
+    private static Block sandstone(String name, boolean stairs) {
         var base = name.startsWith("smooth") ? Blocks.SMOOTH_SANDSTONE : Blocks.SANDSTONE;
         var full = block(name, BUILDING, base, Block::new);
         if (stairs) block(name + "_stairs", BUILDING, base, p -> new StairBlock(full.defaultBlockState(), p) {});
         block(name + "_slab", BUILDING, base, SlabBlock::new);
-        if (wall) block(name + "_wall", BUILDING, base, WallBlock::new);
         return full;
     }
 

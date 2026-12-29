@@ -8,6 +8,9 @@
     },
     "fruit=2": {
       "model": "soulwastes:block/spoul_vine_ripe"
+    },
+    "fruit=3": {
+      "model": "soulwastes:block/spoul_vine_stalk"
     }
   }
 }

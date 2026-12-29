@@ -26,33 +26,71 @@ final class SoulTerrain implements Feature {
 
     @Override public MapCodec<SoulTerrain> codec() { return CODEC; }
 
-    // Work before structures and ores, on every exposed floor of the Nether.
-    // This leaves the dimension's shared material rules intact for other mods.
+    // A two-block apron keeps an exposed cliff face continuous across chunk edges.
+    // Read the original cavity before raising any terraces. Only write our own chunk.
+    private static final int WIDTH = 20, LAYER = WIDTH * WIDTH;
+    private static final int[] FACES = {1, -1, WIDTH, -WIDTH, -LAYER};
+    private static boolean substrate(Block b) {
+        return b == Blocks.NETHERRACK || b == Blocks.GRAVEL || b == Blocks.SOUL_SAND || b == Blocks.SOUL_SOIL;
+    }
+
+    private static boolean exposed(boolean[] open, int i) {
+        for (int step : FACES) if (open[i+step] || open[i+step*2]) return true;
+        return false;
+    }
+
     @Override public boolean place(WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos origin) {
+        int ox = origin.getX(), oz = origin.getZ();
         var chunk = level.getChunk(origin);
         var at = new BlockPos.MutableBlockPos();
+        int bottom = Math.max(5, level.getMinY()+2), top = Math.min(125, level.getMaxY()-1);
+        if (bottom >= top) return false;
+        boolean[] open = new boolean[LAYER * (top+2)];
+        for (int dx=-2; dx<18; dx++) for (int dz=-2; dz<18; dz++) {
+            var column = level.getChunk(at.set(ox+dx, bottom, oz+dz));
+            int index = dx+2 + (dz+2)*WIDTH;
+            for (int y=bottom-2; y<=top+1; y++) {
+                var s = column.getBlockState(at.setY(y));
+                open[index + y*LAYER] = s.isAir() || s.is(Blocks.LAVA);
+            }
+        }
+
         boolean placed = false;
-        for (int x = origin.getX(); x < origin.getX()+16; x++) for (int z = origin.getZ(); z < origin.getZ()+16; z++) {
-            int air = 0;
-            for (int y = Math.min(level.getMaxY(), 123); y > level.getMinY()+5; y--) {
-                at.set(x, y, z);
-                var state = chunk.getBlockState(at);
-                if (state.isAir()) { air++; continue; }
-                boolean surface = air > 0 && (state.is(Blocks.NETHERRACK) || state.is(Blocks.GRAVEL)
-                        || state.is(Blocks.SOUL_SAND) || state.is(Blocks.SOUL_SOIL));
+        long seed = level.getSeed();
+        for (int x=ox; x<ox+16; x++) for (int z=oz; z<oz+16; z++) {
+            int index = x-ox+2 + (z-oz+2)*WIDTH;
+            double relief = field(seed+101, x, z, 16)*0.7 + field(seed+107, x, z, 7)*0.3;
+            int lift = Math.clamp((int)((relief-0.38)*6), 0, 3);
+            int deposit = 6 + (int)(field(seed+113,x,z,12)*5);
+            int air = 0, depth = 0, sand = 0;
+            for (int y=top; y>=bottom; y--) {
+                at.set(x,y,z);
+                var block = chunk.getBlockState(at);
+                if (block.isAir()) { air++; depth = 0; continue; }
+                int room = air;
                 air = 0;
-                if (!surface || !level.getBiome(at).is(BIOME)) continue;
-                // Broad seed-dependent rock patches, with some broken edges.
-                double grain = field(level.getSeed(), x, y, z) + random.nextDouble() * 0.12;
-                boolean rock = grain < 0.45;
-                Block top = rock ? SoulBlocks.SANDSTONE : random.nextInt(100) < 2 ? SoulBlocks.SAND : Blocks.SOUL_SAND;
-                level.setBlock(at, top.defaultBlockState(), Block.UPDATE_CLIENTS);
-                for (int d = 1; d <= 3; d++) {
-                    at.set(x, y-d, z);
-                    var under = chunk.getBlockState(at);
-                    if (!under.is(Blocks.NETHERRACK) && !under.is(Blocks.GRAVEL) && !under.is(Blocks.SOUL_SAND)) break;
-                    var block = d == 1 && !rock && grain > 0.54 ? Blocks.SOUL_SAND : SoulBlocks.SANDSTONE;
-                    level.setBlock(at, block.defaultBlockState(), Block.UPDATE_CLIENTS);
+                if (!substrate(block.getBlock())) { depth = 0; continue; }
+                if (room == 0 && depth == 0 && !exposed(open, index + y*LAYER)) continue;
+                if (!level.getBiome(at).is(BIOME)) { depth = 0; continue; }
+                if (room > 0) {
+                    // Keep low tunnels open. Broad rises leave lower paths winding between them.
+                    int rise = Math.min(lift, Math.max(0, room-6));
+                    double rock = field(seed + 43L*(y>>4), x, z, 9) + random.nextDouble()*0.10;
+                    sand = rock < 0.42 ? 0 : rock > 0.57 ? 3 : 1;
+                    depth = deposit;
+                    for (int dy = rise; dy >= 0; dy--) {
+                        Block surface = sand > 0 ? Blocks.SOUL_SAND : SoulBlocks.SANDSTONE;
+                        if (dy == rise && surface == Blocks.SOUL_SAND && random.nextInt(48) == 0)
+                            surface = SoulBlocks.SAND;
+                        level.setBlock(at.setY(y+dy), surface.defaultBlockState(), Block.UPDATE_CLIENTS);
+                        sand--;
+                    }
+                } else {
+                    // Banded sandstone and compressed soul sand line walls, overhangs and the roof.
+                    boolean soft = depth > 0 ? sand-- > 0 : field(seed+193,x+2*y,z-y,15) > 0.69;
+                    level.setBlock(at, (soft ? Blocks.SOUL_SAND : SoulBlocks.SANDSTONE).defaultBlockState(),
+                            Block.UPDATE_CLIENTS);
+                    if (depth > 0) depth--;
                 }
                 placed = true;
             }
@@ -60,15 +98,19 @@ final class SoulTerrain implements Feature {
         return placed;
     }
 
-    private static double field(long seed, int x, int y, int z) {
-        int i = x >> 3, j = z >> 3;
-        double u = (x & 7) / 8.0, v = (z & 7) / 8.0;
-        seed += (y >> 4) * 3432918353L;
+    // Smooth lattice noise in world coordinates. Separate salts keep rock, relief
+    // and mushroom density independent without seeding a RandomSource per voxel.
+    static double field(long seed, int x, int z, int size) {
+        int i = Math.floorDiv(x,size), j = Math.floorDiv(z,size);
+        double u = Math.floorMod(x,size)/(double)size, v = Math.floorMod(z,size)/(double)size;
+        u *= u*(3-2*u);
+        v *= v*(3-2*v);
         return (1-v) * ((1-u)*sample(seed,i,j) + u*sample(seed,i+1,j))
                 + v * ((1-u)*sample(seed,i,j+1) + u*sample(seed,i+1,j+1));
     }
 
     private static double sample(long seed, int i, int j) {
-        return RandomSource.create(seed ^ i*341873128712L ^ j*132897987541L).nextDouble();
+        long h = seed + i*341873128712L + j*132897987541L;
+        return (net.minecraft.world.level.levelgen.RandomSupport.mixStafford13(h) >>> 11) * 0x1.0p-53;
     }
 }

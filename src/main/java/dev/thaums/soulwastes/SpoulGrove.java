@@ -10,6 +10,7 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.feature.Feature;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 final class SpoulGrove implements Feature {
@@ -19,108 +20,116 @@ final class SpoulGrove implements Feature {
     @Override public boolean place(WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos origin) {
         var floors = new ArrayList<BlockPos>();
         var at = new BlockPos.MutableBlockPos();
-        // A new sample for each column keeps the upper shelves from starving
-        // the lower floors. Crypt interiors are cut out of cave air.
-        for (int i = 0; i < 48; i++) {
-            int x = origin.getX() + random.nextInt(16);
-            int z = origin.getZ() + random.nextInt(16);
+        // Collect several elevations per column. A cliff colony can grow far
+        // above any floor, even if the only thing below it is a lava lake.
+        var shelves = new ArrayList<BlockPos>();
+        var chunk = level.getChunk(origin);
+        for (int dx=0; dx<16; dx++) for (int dz=0; dz<16; dz++) {
+            int x = origin.getX()+dx, z = origin.getZ()+dz;
             int free = 0;
-            for (int y = 123; y >= 30; y--) {
+            for (int y=124; y>=30; y--) {
                 at.set(x,y,z);
-                var state = level.getBlockState(at);
+                var state = chunk.getBlockState(at);
                 if (state.is(Blocks.AIR)) { free++; continue; }
-                if (free >= 2 && (state.is(Blocks.SOUL_SAND) || state.is(SoulBlocks.SANDSTONE))
-                        && level.getBiome(at).is(SoulTerrain.BIOME)) floors.add(at.immutable());
+                if ((state.is(Blocks.SOUL_SAND) || state.is(SoulBlocks.SANDSTONE))
+                        && (free>=2 || random.nextInt(24)==0) && level.getBiome(at).is(SoulTerrain.BIOME)) {
+                    if (free>=2) floors.add(at.immutable());
+                    else shelves.add(at.immutable());
+                }
                 free = 0;
             }
         }
-        if (floors.isEmpty()) return false;
+        if (floors.isEmpty() && shelves.isEmpty()) return false;
+        for (int i=floors.size()-1; i>0; i--) Collections.swap(floors,i,random.nextInt(i+1));
         if (random.nextInt(3) == 0) {
             boolean arch = random.nextBoolean();
-            for (int i = 0; i < Math.min(12, floors.size()); i++)
+            for (int i = 0; i < Math.min(14, floors.size()); i++)
                 if (formation(level, floors.get(i), random, arch)) break;
         }
-        if (random.nextInt(4) == 0) {
-            for (var floor : floors) {
-                if (!level.getBlockState(floor).is(Blocks.SOUL_SAND) || !level.isEmptyBlock(floor.above())) continue;
-                var pos = floor.below(1 + random.nextInt(2));
-                if (!ground(level, pos) || !ground(level, pos.below()) || !ground(level, pos.above())) continue;
-                boolean enclosed = true;
-                for (var dir : Direction.Plane.HORIZONTAL) if (!ground(level, pos.relative(dir))) enclosed = false;
-                if (!enclosed) continue;
-                Ruins.chest(level, pos, Ruins.REMAINS, random.nextLong());
-                if (random.nextInt(3) == 0) {
-                    // Start out in the grove, far enough away to lead a player.
-                    var start = floors.stream().filter(p -> p.distSqr(floor) >= 64
-                            && Math.abs(p.getY()-floor.getY()) <= 4 && level.isEmptyBlock(p.above(2))).findFirst();
-                    var soul = start.isPresent() ? WastesMobs.SOUL.create(level.getLevel(), EntitySpawnReason.STRUCTURE) : null;
-                    if (soul != null) {
-                        soul.setNature(LostSouls.Nature.KIND);
-                        soul.guide.bind(pos);
-                        soul.snapTo(start.get().above(2), random.nextFloat()*360, 0);
-                        level.addFreshEntity(soul);
-                    }
+        if (random.nextInt(4) == 0) bury(level,floors,random);
+
+        for (var anchor : shelves) {
+            if (density(level,anchor) < 0.29 || random.nextInt(3)!=0) continue;
+            for (var dir : Direction.Plane.HORIZONTAL) {
+                var ledge = anchor.relative(dir);
+                if (!level.getBlockState(ledge).is(Blocks.AIR) || !level.isEmptyBlock(ledge.below(2)) || !level.isEmptyBlock(ledge.above())) continue;
+                if (!SpoulGrowth.shelf(level,anchor,dir,random)) continue;
+                // Follow the same wall with smaller outcrops, offset vertically.
+                if (random.nextBoolean()) {
+                    var other = anchor.above(3+random.nextInt(3)).relative(dir.getClockWise(),random.nextInt(5)-2);
+                    if (natural(level,other) && level.getBiome(other).is(SoulTerrain.BIOME))
+                        SpoulGrowth.shelf(level,other,dir,random);
                 }
                 break;
             }
         }
+
+        // Establish the canopy before scattering the smaller fungi. The two
+        // scales of noise create open stretches separated by crowded groves.
         for (var floor : floors) {
+            double density = density(level,floor);
+            if (density < 0.32 || random.nextDouble() > (density-0.3)*0.062) continue;
             var root = floor.above();
-            if (!level.isEmptyBlock(root)) continue;
-            int roll = random.nextInt(32);
-            if (roll < 3 && SpoulShroom.giant(level, root, random, false)) continue;
-            if (roll == 3) {
-                var ledge = root.above(3);
-                for (var dir : Direction.Plane.HORIZONTAL)
-                    if (level.isEmptyBlock(ledge) && level.getBlockState(ledge.relative(dir)).isSolid()
-                            && SpoulShroom.giant(level, ledge, random, true)) break;
+            if (level.getBlockState(root).is(Blocks.AIR) && level.getBlockState(root.above(5)).is(Blocks.AIR))
+                SpoulGrowth.tree(level,root,random,true);
+        }
+        for (var floor : floors) {
+            if (random.nextDouble() > 0.0015 + 0.102*Math.pow(density(level,floor),2)) continue;
+            int count = 2 + random.nextInt(5);
+            for (int i=0; i<count; i++) {
+                var base = i==0 ? floor : floor.offset(random.nextInt(5)-2,0,random.nextInt(5)-2);
+                if (!natural(level,base)) base = base.below();
+                else if (natural(level,base.above())) base = base.above();
+                var root = base.above();
+                if (natural(level,base) && level.getBlockState(root).is(Blocks.AIR)
+                        && level.getBiome(base).is(SoulTerrain.BIOME))
+                    SoulBlocks.SHROOM.plant(level,root,random.nextInt(15)==0 && level.getBlockState(root.above()).is(Blocks.AIR));
             }
-            if (roll < 17 && level.isEmptyBlock(root))
-                SoulBlocks.SHROOM.plant(level, root, random.nextInt(5) == 0 && level.isEmptyBlock(root.above()));
         }
         return true;
+    }
+
+    private static double density(WorldGenLevel level, BlockPos p) {
+        int x = p.getX(), z = p.getZ();
+        long seed = level.getSeed() + (p.getY()>>5)*73L;
+        return 0.7*SoulTerrain.field(seed+317,x,z,21) + 0.3*SoulTerrain.field(seed+337,x,z,7);
+    }
+
+    private static boolean natural(WorldGenLevel level, BlockPos pos) {
+        var s = level.getBlockState(pos);
+        return s.is(Blocks.SOUL_SAND) || s.is(SoulBlocks.SANDSTONE);
+    }
+
+    private static void bury(WorldGenLevel level, List<BlockPos> floors, RandomSource random) {
+        for (var floor : floors) {
+            if (!level.getBlockState(floor).is(Blocks.SOUL_SAND) || !level.isEmptyBlock(floor.above())) continue;
+            var pos = floor.below(1 + random.nextInt(2));
+            if (!ground(level, pos) || !ground(level, pos.below()) || !ground(level, pos.above())) continue;
+            boolean enclosed = true;
+            for (var dir : Direction.Plane.HORIZONTAL) if (!ground(level, pos.relative(dir))) enclosed = false;
+            if (!enclosed) continue;
+            Ruins.chest(level, pos, Ruins.REMAINS, random.nextLong());
+            if (random.nextInt(3) == 0) {
+                // Start out in the grove, far enough away to lead a player.
+                var start = floors.stream().filter(p -> p.distSqr(floor) >= 64
+                        && Math.abs(p.getY()-floor.getY()) <= 4 && level.isEmptyBlock(p.above(2))).findFirst();
+                var soul = start.isPresent() ? WastesMobs.SOUL.create(level.getLevel(), EntitySpawnReason.STRUCTURE) : null;
+                if (soul != null) {
+                    soul.setNature(LostSouls.Nature.KIND);
+                    soul.guide.bind(pos);
+                    soul.snapTo(start.get().above(2), random.nextFloat()*360, 0);
+                    level.addFreshEntity(soul);
+                }
+            }
+            break;
+        }
     }
 
     private static boolean ground(WorldGenLevel level, BlockPos pos) {
-        var s = level.getBlockState(pos);
-        return s.is(Blocks.NETHERRACK) || s.is(Blocks.SOUL_SAND) || s.is(SoulBlocks.SANDSTONE);
+        return natural(level,pos) || level.getBlockState(pos).is(Blocks.NETHERRACK);
     }
 
-    // Check both foundations and the entire silhouette before placing a single block.
     static boolean formation(WorldGenLevel level, BlockPos center, RandomSource random, boolean arch) {
-        List<BlockPos> stones = new ArrayList<>();
-        List<BlockPos> tops = new ArrayList<>();
-        var along = random.nextBoolean() ? Direction.EAST : Direction.SOUTH;
-        var across = along.getClockWise();
-        int span = arch ? 3 + random.nextInt(3) : 1 + random.nextInt(2);
-        int height = arch ? 4 + random.nextInt(3) : 2 + random.nextInt(2);
-        for (int x = -span-1; x <= span+1; x++) for (int z = -1; z <= 1; z++) {
-            var base = center.relative(along, x).relative(across, z);
-            int d = Math.abs(x);
-            int bottom, top;
-            if (arch) {
-                if (d > span && z != 0 || z != 0 && d < span && random.nextInt(3) != 0) continue;
-                bottom = d >= span ? 1 : height - (d == span-1 ? 1 : 0);
-                top = d > span ? 2 : d == span ? height : height + (z == 0 ? 1 : 0);
-            } else {
-                if (d + Math.abs(z) > span+1 || d > span && random.nextBoolean()) continue;
-                bottom = 1;
-                top = Math.max(1, height - d - Math.abs(z) + random.nextInt(2));
-            }
-            if (bottom == 1) {
-                if (ground(level,base)) bottom = 1;
-                else if (level.isEmptyBlock(base) && ground(level,base.below())) bottom = 0;
-                else return false;
-            }
-            for (int y = bottom; y <= top; y++) {
-                var pos = base.above(y);
-                if (!level.ensureCanWrite(pos) || !level.getBlockState(pos).is(Blocks.AIR)) return false;
-                stones.add(pos);
-            }
-            tops.add(base.above(top+1));
-        }
-        for (var pos : stones) level.setBlock(pos, SoulBlocks.SANDSTONE.defaultBlockState(), Block.UPDATE_CLIENTS);
-        for (var pos : tops) if (random.nextBoolean() && level.isEmptyBlock(pos)) SoulBlocks.SHROOM.plant(level, pos, false);
-        return true;
+        return Outcrop.place(level,center,random,arch);
     }
 }

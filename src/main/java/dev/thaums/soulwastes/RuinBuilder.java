@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.loot.LootTable;
 
@@ -88,37 +89,72 @@ final class RuinBuilder {
 
     private void surface(Ruins.Kind kind) {
         boolean shrine = kind == Ruins.Kind.SHRINE;
-        int span = shrine ? 3 : 5;
+        int span = shrine ? 4 : 5;
         var random = RandomSource.create(seed);
         for (int x = -span; x <= span; x++) for (int z = -span; z <= span; z++) {
             int d = Math.max(Math.abs(x), Math.abs(z));
-            if (d == span && random.nextInt(4) == 0 && x != 0) continue;
-            for (int y = 1; y <= 5; y++) put(x,y,z,AIR);
+            if (d == span && Math.abs(x) >= span-1 && random.nextBoolean()) continue;
+            // Reserve the approach from later grove decoration, including
+            // the space directly above the stair opening.
+            for (int y = 1; y <= 6; y++) put(x,y,z,CAVE_AIR);
             for (int y = -1; y >= -7; y--) {
                 if (!inside(x,y,z) || level.getBlockState(origin.offset(x,y,z)).isSolid()) break;
                 put(x,y,z, SoulBlocks.SANDSTONE);
             }
-            put(x,0,z, d == span-1 ? CUT : random.nextInt(4) == 0 ? SMOOTH : SoulBlocks.SANDSTONE);
+            boolean worn = random.nextInt(4)==0;
+            put(x,0,z, d == span-1 && !worn ? CUT : worn && d>=span-1 ? SOUL_SAND : SoulBlocks.SANDSTONE);
+            if (d == span && Math.abs(x)>1 && z!=-span && random.nextInt(3)==0) {
+                if (random.nextBoolean()) put(x,1,z,SLAB);
+                else {
+                    put(x,1,z,random.nextInt(5)==0 ? CHISELED : SoulBlocks.SANDSTONE);
+                    put(x,2,z,SHROOM);
+                }
+            } else if (worn && d == span && x!=0) put(x,1,z,SHROOM);
         }
         for (int sx : new int[]{-1,1}) for (int sz : new int[]{-1,1}) {
             int x = (span-1)*sx, z = (span-1)*sz;
-            int height = sz == -1 || kind == Ruins.Kind.CATACOMBS ? 4 : 1 + random.nextInt(4);
-            for (int y = 1; y <= height; y++) put(x,y,z, y == 2 ? CHISELED : CUT);
-            put(x,height+1,z,SMOOTH);
-            put(x,height+2,z,SHROOM);
+            int height = sz == -1 || kind == Ruins.Kind.CATACOMBS ? 4 : 1 + random.nextInt(3);
+            if (shrine && sz == -1) height = 3;
+            for (int y = 1; y <= height; y++)
+                put(x,y,z, y == 2 ? CHISELED : random.nextBoolean() ? CUT : SoulBlocks.SANDSTONE);
+            if (height < 4 && sz == 1 && random.nextBoolean()) put(x,height+1,z,SLAB);
+            else {
+                put(x,height+1,z,random.nextBoolean() ? SMOOTH : SoulBlocks.SANDSTONE);
+                if (random.nextBoolean()) put(x,height+2,z,SHROOM);
+            }
             if (!shrine) {
-                int length = kind == Ruins.Kind.CATACOMBS ? 4 : 1+random.nextInt(3);
+                int length = kind == Ruins.Kind.CATACOMBS ? 4 : 1+random.nextInt(2);
                 for (int j = 1; j <= length; j++) put(x,height+1,z-sz*j, SoulBlocks.SANDSTONE);
                 put(x,height,z-sz, VINE.defaultBlockState().setValue(SpoulVine.FRUIT, 2));
             }
         }
-        for (int x = -span+2; x <= span-2; x++) {
-            int y = Math.abs(x) <= 1 ? 6 : 5;
-            put(x,y,-span+1, x == 0 ? CHISELED : SoulBlocks.SANDSTONE);
-            if (Math.abs(x) <= 1) put(x,5,-span+1,CUT);
-            if (random.nextBoolean()) put(x,y+1,-span+1,SHROOM);
+        if (shrine) {
+            // A broken arch. One shoulder survives, the opposite half has
+            // toppled into the paving. Leave a navigable gap on both sides.
+            int side = random.nextBoolean() ? 1 : -1;
+            for (int sign : new int[]{1,-1}) {
+                int x = sign*side;
+                put(2*x,3,-3,CUT);
+                put(2*x,4,-3,sign>0 ? SoulBlocks.SANDSTONE : SLAB);
+                put(2*x,2,-3,SLAB.defaultBlockState().setValue(SlabBlock.TYPE,SlabType.TOP));
+                if (sign>0) {
+                    put(x,4,-3,SoulBlocks.SANDSTONE);
+                    put(x,5,-3,SLAB);
+                    light(x,3,-3);
+                } else {
+                    put(x,1,-3,SoulBlocks.SANDSTONE);
+                    put(x,2,-3,SHROOM);
+                }
+            }
+        } else {
+            for (int x = -span+2; x <= span-2; x++) {
+                int y = Math.abs(x) <= 1 ? 6 : 5;
+                put(x,y,-span+1, x == 0 ? CHISELED : SoulBlocks.SANDSTONE);
+                if (Math.abs(x) <= 1) put(x,5,-span+1,random.nextBoolean() ? CUT : SoulBlocks.SANDSTONE);
+                if (random.nextBoolean()) put(x,y+1,-span+1,random.nextInt(3)==0 ? SLAB : SHROOM);
+            }
+            light(0,4,-span+1);
         }
-        light(0,4,-span+1);
         if (kind == Ruins.Kind.CATACOMBS) {
             for (int i = -3; i <= 3; i++) {
                 put(i,5,4,CUT);
@@ -138,11 +174,13 @@ final class RuinBuilder {
         if (!shrine) return;
 
         put(0,1,0,CHISELED);
-        put(0,2,0, SoulBlocks.FRUIT.defaultBlockState().setValue(SpoulVine.Fruit.SIDE, 1));
+        put(0,2,0,SHROOM);
+        put(random.nextBoolean() ? 1 : -1,1,0,SLAB);
         int x = random.nextBoolean() ? 5 : -5, z = random.nextInt(7)-3;
         for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
             for (int y = -3; y <= 0; y++) put(x+i,y,z+j, y == -3 ? SoulBlocks.SANDSTONE : SOUL_SAND);
-            put(x+i,1,z+j,AIR);
+            put(x+i,1,z+j,CAVE_AIR);
+            put(x+i,2,z+j,CAVE_AIR);
         }
         chest(x,-2,z,Ruins.REMAINS);
     }
