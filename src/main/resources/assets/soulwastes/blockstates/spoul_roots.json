@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "soulwastes:block/spoul_roots",
+        "y": 0
+      },
+      {
+        "model": "soulwastes:block/spoul_roots",
+        "y": 90
+      },
+      {
+        "model": "soulwastes:block/spoul_roots",
+        "y": 180
+      },
+      {
+        "model": "soulwastes:block/spoul_roots",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -64,5 +64,9 @@
   "block.soulwastes.sarcophagus": "Soul Sandstone Sarcophagus",
   "block.soulwastes.cracked_sarcophagus": "Cracked Soul Sandstone Sarcophagus",
   "block.soulwastes.open_sarcophagus": "Open Soul Sandstone Sarcophagus",
-  "block.soulwastes.overgrown_sarcophagus": "Overgrown Soul Sandstone Sarcophagus"
+  "block.soulwastes.overgrown_sarcophagus": "Overgrown Soul Sandstone Sarcophagus",
+  "block.soulwastes.fractured_soul_sandstone": "Fractured Soul Sandstone",
+  "block.soulwastes.rooted_soul_sandstone": "Rooted Soul Sandstone",
+  "block.soulwastes.soul_sandstone_rubble": "Soul Sandstone Rubble",
+  "block.soulwastes.spoul_roots": "Spoul Roots"
 }

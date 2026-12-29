@@ -8,7 +8,7 @@ Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and th
 
 ## Finding the [Soul Wastes](https://imgur.com/a/U8oatjJ)
 
-Explore **new Nether chunks** with the standard Nether generator to see the **Alpha.24** catacombs and mausoleums. Enable **Generate Structures** for all three ruins. Existing chunks keep their terrain and buildings, including any exposed rooms from earlier versions. For a complete new maze, look for a catacomb entrance at least 48 blocks from previously generated chunks.
+Explore **new Nether chunks** with the standard Nether generator to see the **Alpha.25** catacombs and mausoleums. Enable **Generate Structures** for all three ruins. Existing chunks keep their terrain and buildings, including any exposed rooms from earlier versions. For a complete new maze, look for a catacomb entrance at least 48 blocks from previously generated chunks.
 
 Follow the exposed strips of Soul Sandstone for firmer footing through the groves. Thin ledges run along the cliffs above patches of deep sand. Look for three kinds of [sandstone formations](https://imgur.com/a/J6fnH3c). Low boulders spread out in steps, narrow pillars carry overhanging slabs of rock, and arches span the gaps between banks. Small Spoul Shrooms grow on their ledges.
 
@@ -36,7 +36,15 @@ To visit the alpha.10 terrain screenshots on seed `1`, enter the Nether in spect
 - **Mausoleums** come in five forms. Family tombs have rows of small sarcophagi. Noble tombs have a carved pediment, grand tombs have side colonnades, ruined tombs have lost part of the roof and sunken tombs begin two blocks below the surrounding ground. Pass the hooded mourners and descend to the offering chest. Look behind the screen for the canopied tomb. Fly down through the two-by-two opening in the west aisle to reach the lower ossuary.
 - **Catacombs** have a tall gateway and a broad staircase with switchbacks. The stairs enter the highest of three to five floors. Follow the narrow upper passages to one of six burial shafts. Each has a 13-block-wide interior and 20 blocks of open height. Take the stairs along the outside walls, crossing the balcony between flights. The broken spans stop short of the centre.
 
-### Exploring the catacombs in Alpha.23
+### Fungal growth and cave-ins in Alpha.25
+
+Look for pale roots in cracks in the Soul Sandstone. Follow the debris past the burial niches on the lowest floor. In one processional hall a giant Spoul Shroom has split a pillar and grown out over the aisle. The other hall has a broken arch and a pile of fallen stone. The more overgrown wing varies between catacombs. In the shafts, sand spills down beside the lowest steps and fungi grow under the balconies.
+
+On the upper floor, dig through the cave-in at the end of a narrow excavation. Beyond the chest, a broken stair leads into a pocket of rock filled with Spoul growth. The cavity is enclosed, so you can explore it without cutting through the outer rock. Ruined and sunken mausoleums also have large shrooms growing through the roof and beside the ceremonial tomb.
+
+You can collect Fractured Soul Sandstone, Rooted Soul Sandstone, Soul Sandstone Rubble and Spoul Roots. Rubble and roots have no collision. The damage and overgrowth form during generation and do not spread into player builds.
+
+### Exploring the catacombs
 
 The lowest floor has two vaulted processional halls, seven blocks wide and eight high. Burial galleries lead to the vault, crypts and a Ghoul nest. The spawner and chest lie under the sand between the mushrooms. Upstairs, each floor has its own crossings, side aisles and dead ends. Squeeze through the two-block excavations to find passages that bypass the main halls. Look for cave-ins hiding intact chambers and for sealed crypts visible through Soul Glass. A Potion of Phasing lets you pass through the glass. You can also slip in as a spirit or dig your own way through.
 

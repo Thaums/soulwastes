@@ -54,6 +54,11 @@ public final class SoulBlocks {
     static final FuneraryStone CRACKED = carving("cracked_sarcophagus",1,12);
     static final FuneraryStone OPEN = carving("open_sarcophagus",1,9);
     static final FuneraryStone OVERGROWN = carving("overgrown_sarcophagus",1,12);
+    static final Block FRACTURED = block("fractured_soul_sandstone", BUILDING, Blocks.SANDSTONE, Block::new);
+    static final Block ROOTED = block("rooted_soul_sandstone", BUILDING, Blocks.SANDSTONE, Block::new);
+    static final Block RUBBLE = block("soul_sandstone_rubble", BUILDING, Blocks.SANDSTONE,
+            p -> new CarpetBlock(p.noCollision().strength(0.3f).pushReaction(PushReaction.POPPED)));
+    static final Block ROOTS = block("spoul_roots", NATURAL, Blocks.HANGING_ROOTS, HangingRootsBlock::new);
 
     private static FuneraryStone carving(String name,int inset,int height) {
         return block(name,BUILDING,Blocks.SANDSTONE,p -> new FuneraryStone(p,inset,height));

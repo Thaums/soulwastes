@@ -63,6 +63,7 @@ final class DeepCatacomb {
             }
         }
         for (var l : plan.links) passage(l);
+        for (var l : plan.links) RuinDecay.passage(b,l,seed);
         for (var circuit : plan.circuits) b.patrol(circuit);
     }
 
@@ -158,6 +159,7 @@ final class DeepCatacomb {
             local.put(x,1,z,(x*z>0 ? TOMB : CRACKED).facing(z<0 ? Direction.SOUTH : Direction.NORTH));
             if (x*z<0) local.put(x,0,z,SAND);
         }
+        RuinDecay.shaft(local,turn,plan.decks,seed ^ center.asLong());
     }
 
     // Each turn climbs around one corner. The next flight starts beyond

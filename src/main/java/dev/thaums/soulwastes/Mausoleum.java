@@ -120,5 +120,6 @@ final class Mausoleum {
                 }
             }
         }
+        RuinDecay.mausoleum(b,style,broken);
     }
 }

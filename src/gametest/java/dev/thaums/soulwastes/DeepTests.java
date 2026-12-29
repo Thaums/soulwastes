@@ -175,6 +175,82 @@ public class DeepTests {
             if (accessible==secret) throw new AssertionError("Unexpected access to "+s+" in "+plan.decks.length+" storeys");
         }
         for (var route : plan.circuits) checkPatrol(level,route.stream().map(floor::offset).toList());
+        checkDecay(level,floor,plan);
+    }
+
+    private static void checkDecay(ServerLevel level,BlockPos floor,DeepPlan plan) {
+        int trunks=0,roots=0,fallen=0;
+        for (var link : plan.links) {
+            if (link.type()!=Passage.PROCESSION) continue;
+            var dir=link.dir();
+            var start=floor.offset(link.from().at());
+            for (int t=link.from().room().radius+2;t<link.length()-link.to().room().radius-1;t++) {
+                for (int x=-3;x<=3;x++) {
+                    var base=start.relative(dir,t).relative(dir.getClockWise(),x);
+                    if (!level.getBlockState(base.above(9)).isSolid())
+                        throw new AssertionError("Open roof over ruined nave at "+base);
+                    for (int y=1;y<=8;y++) {
+                        var pos=base.above(y);
+                        var state=level.getBlockState(pos);
+                        if (state.is(SoulBlocks.STEM)) trunks++;
+                        if (state.is(SoulBlocks.ROOTS)) roots++;
+                        if (state.is(SoulBlocks.RUBBLE)) fallen++;
+                        if (Math.abs(x)<=1 && y<=3 && !clear(level,pos))
+                            throw new AssertionError("Blocked processional aisle at "+pos);
+                        if ((state.is(SoulBlocks.ROOTS) || state.is(SoulBlocks.SHROOM)
+                                || state.is(SoulBlocks.VINE) || state.is(SoulBlocks.RUBBLE)) && !state.canSurvive(level,pos))
+                            throw new AssertionError("Unsupported growth or debris at "+pos+": "+state);
+                    }
+                }
+            }
+        }
+        if (trunks<5 || roots<4 || fallen<4) throw new AssertionError("Missing overgrown or collapsed bay");
+        var cave=plan.links.stream().filter(l->l.to().room()==Room.COLLAPSED).findFirst().orElseThrow();
+        var center=floor.offset(cave.to().at());
+        if (!(level.getBlockEntity(center.above()) instanceof CursedChest.Storage))
+            throw new AssertionError("Collapse buried the loot");
+        checkShell(level,center,cave);
+    }
+
+    private static void checkShell(ServerLevel level,BlockPos center,Link cave) {
+        int h=cave.to().height();
+        for (int z=3;z<=10;z++) for (int x=-4;x<=4;x++) for (int y=-2;y<=h+1;y++) {
+            var pos=center.relative(cave.dir(),z).relative(cave.dir().getClockWise(),x).above(y);
+            var state=level.getBlockState(pos);
+            if (!state.getFluidState().isEmpty() || (y==-2 || y==h+1 || z==10 || Math.abs(x)==4)
+                    && !state.isCollisionShapeFullBlock(level,pos))
+                throw new AssertionError("Leaking grotto at "+pos);
+            if ((state.is(SoulBlocks.SHROOM) || state.is(SoulBlocks.ROOTS) || state.is(SoulBlocks.VINE)
+                    || state.is(SoulBlocks.RUBBLE)) && !state.canSurvive(level,pos))
+                throw new AssertionError("Unattached growth at "+pos);
+        }
+    }
+
+    @GameTest public void splitGrotto(GameTestHelper h) {
+        var level=h.getLevel();
+        var base=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(160).north(96);
+        for (int n=3;n<=5;n++) {
+            var plan=new DeepPlan(n,n);
+            var cave=plan.links.stream().filter(l->l.to().room()==Room.COLLAPSED).findFirst().orElseThrow();
+            var center=base.above(14*(n-3));
+            var origin=center.subtract(cave.to().at());
+            var area=new BoundingBox(center).inflatedBy(10,0,4).encapsulate(center.above(9)).encapsulate(center.below(2));
+            RuinDecay.passage(new RuinBuilder(level,area,origin,n),cave,n);
+            checkShell(level,center,cave);
+            // Recreate the same cavern from strips in reverse order, including
+            // a strip beyond both the old room and corridor bounding boxes.
+            for (int x=10;x>=-10;x--) {
+                var other=center.south(16);
+                var strip=new BoundingBox(other.east(x)).inflatedBy(0,0,4)
+                        .encapsulate(other.east(x).above(9)).encapsulate(other.east(x).below(2));
+                RuinDecay.passage(new RuinBuilder(level,strip,origin.south(16),n),cave,n);
+                for (int y=-2;y<=9;y++) for (int z=-4;z<=4;z++) {
+                    var pos=center.offset(x,y,z);
+                    h.assertTrue(level.getBlockState(pos)==level.getBlockState(pos.south(16)),"grotto seam at "+pos);
+                }
+            }
+        }
+        h.succeed();
     }
 
     @GameTest public void generatedCatacombRoutes(GameTestHelper h) {
@@ -196,6 +272,9 @@ public class DeepTests {
             var box=new BoundingBox(entrance).inflatedBy(8,21,8);
             new RuinBuilder(level,box,entrance,seed).build(Ruins.Kind.MAUSOLEUM,0,false,true,1);
             var center=entrance.below(16);
+            h.assertTrue(level.getBlockState(center.offset(-5,6,0)).is(SoulBlocks.ROOTS)
+                    && level.getBlockState(center.offset(-5,1,1)).is(SoulBlocks.STEM)==(seed>=3),
+                    "wrong degree of mausoleum decay for "+seed);
             for (var q : BlockPos.betweenClosed(center.offset(-4,-3,3),center.offset(-3,3,4)))
                 h.assertTrue(level.isEmptyBlock(q),"blocked flight opening in mausoleum "+seed+" at "+q);
             var seen=walk(level,entrance.north(4).above(),box);

@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "soulwastes:block/fractured_soul_sandstone",
+        "y": 0
+      },
+      {
+        "model": "soulwastes:block/fractured_soul_sandstone",
+        "y": 90
+      },
+      {
+        "model": "soulwastes:block/fractured_soul_sandstone",
+        "y": 180
+      },
+      {
+        "model": "soulwastes:block/fractured_soul_sandstone",
+        "y": 270
+      }
+    ]
+  }
+}

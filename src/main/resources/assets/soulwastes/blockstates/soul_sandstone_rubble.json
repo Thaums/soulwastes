@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "soulwastes:block/soul_sandstone_rubble",
+        "y": 0
+      },
+      {
+        "model": "soulwastes:block/soul_sandstone_rubble",
+        "y": 90
+      },
+      {
+        "model": "soulwastes:block/soul_sandstone_rubble",
+        "y": 180
+      },
+      {
+        "model": "soulwastes:block/soul_sandstone_rubble",
+        "y": 270
+      }
+    ]
+  }
+}

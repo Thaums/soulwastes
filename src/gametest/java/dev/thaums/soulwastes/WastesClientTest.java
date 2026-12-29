@@ -80,7 +80,8 @@ public class WastesClientTest implements FabricClientGameTest {
         try (var world = context.worldBuilder().adjustSettings(s -> s.setGenerateStructures(true)).create()) {
             world.getConnection().waitForChunksDownload();
             var server = world.getServer();
-            record Visit(BlockPos vault, BlockPos chapel, BlockPos hall, BlockPos shaft, BlockPos avenue, float yaw) {}
+            record Visit(BlockPos vault, BlockPos chapel, BlockPos hall, BlockPos shaft, BlockPos floor, float yaw,
+                         Direction growth, BlockPos grotto, Direction breach) {}
             var visit = server.computeOnServer(game -> {
                 var p = game.getPlayerList().getPlayers().getFirst();
                 var level = game.getLevel(Level.NETHER);
@@ -144,7 +145,9 @@ public class WastesClientTest implements FabricClientGameTest {
                 var at = floor.offset(plan.find(DeepPlan.Room.VAULT).at()).above();
                 p.setGameMode(GameType.SPECTATOR);
                 p.teleportTo(level,at.getX()+0.5,at.getY(),at.getZ()-4.5,Set.of(),0,2,true);
-                return new Visit(at,chamber.above(RuinBuilder.FLOOR),wire,floor.offset(plan.west,0,0),floor.south(6),yaw);
+                var cave=plan.links.stream().filter(l->l.to().room()==DeepPlan.Room.COLLAPSED).findFirst().orElseThrow();
+                return new Visit(at,chamber.above(RuinBuilder.FLOOR),wire,floor.offset(plan.west,0,0),floor,yaw,
+                        (catacombs.seed&1)==0 ? Direction.SOUTH : Direction.NORTH,floor.offset(cave.to().at()),cave.dir());
             });
             var vault = visit.vault();
             context.waitFor(mc -> mc.level.dimension()==Level.NETHER && mc.level.getBlockState(vault).is(SoulBlocks.CHEST), 480);
@@ -171,17 +174,22 @@ public class WastesClientTest implements FabricClientGameTest {
             context.getInput().pressKey(o -> o.keyToggleGui);
             context.waitTicks(8);
             context.takeScreenshot("vault-guards");
-            for (boolean well : new boolean[]{true,false}) {
-                var target=well ? visit.shaft().offset(-1,1,-2) : visit.avenue().above();
-                float angle=well ? -51 : -8;
-                float facing=well ? -24 : 0;
+            record View(String name,BlockPos at,float yaw,float pitch) {}
+            var direction=visit.growth();
+            for (var view : new View[]{
+                    new View("burial-shaft",visit.shaft().offset(-1,1,-2),-24,-51),
+                    new View("processional-hall",visit.floor().relative(direction,8).above(),direction.toYRot(),-10),
+                    new View("vault-collapse",visit.floor().relative(direction,-9).above(),direction.getOpposite().toYRot(),-7),
+                    new View("burial-grotto",visit.grotto().relative(visit.breach(),-3).above(),visit.breach().toYRot(),-5)}) {
+                var target=view.at();
+                float facing=view.yaw(), angle=view.pitch();
                 server.runOnServer(game -> game.getPlayerList().getPlayers().getFirst().teleportTo(
                         game.getLevel(Level.NETHER),target.getX()+0.5,target.getY(),target.getZ()+0.5,Set.of(),facing,angle,true));
                 context.waitFor(mc -> mc.player.blockPosition().distSqr(target)<4,480);
                 world.getConnection().waitForChunksDownload();
                 context.getInput().lookAt(facing,angle);
                 context.waitTicks(55);
-                context.takeScreenshot(well ? "burial-shaft" : "processional-hall");
+                context.takeScreenshot(view.name());
             }
             var rim=visit.shaft().offset(2,15,2);
             server.runOnServer(game -> game.getPlayerList().getPlayers().getFirst().teleportTo(
