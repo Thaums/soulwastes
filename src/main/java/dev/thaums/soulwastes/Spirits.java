@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -170,7 +171,10 @@ final class Spirits {
         player.removeAttached(FORM);
         player.removeAttached(METER);
         player.removeAttached(FLASH);
-        player.getInventory().setSelectedSlot(selected);
+        if (player.getInventory().getSelectedSlot() != selected) {
+            player.getInventory().setSelectedSlot(selected);
+            player.connection.send(new ClientboundSetHeldSlotPacket(selected));
+        }
         flight(false);
         if (died) {
             Possessions.death(player, point, body == null);

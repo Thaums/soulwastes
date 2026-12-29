@@ -33,7 +33,7 @@ For a quick test, start in Survival with cheats enabled. The items also appear u
 
 ## The Soul Scythe
 
-Land four successful melee hits on any combination of targets. Each hit raises the pitch of the cue and fills the red handle. Allow less than 2.5 seconds between hits and use a full charge within five seconds. The next strike on an eligible target ejects its spirit. Charge on something tough before trying this on a chicken.
+Land four successful melee hits on any combination of targets. Each hit raises the pitch of the cue and fills the red handle. Each scythe keeps its own charge until you spend it. You can put a partially or fully charged scythe away, leave your body or log out between hits. The next strike on an eligible target ejects its spirit. Charge on something tough before trying this on a chicken.
 
 A mob's spirit flies back and evicts an invader. Strike the loose spirit with the scythe to leave a permanently vacant, motionless body. Killing the original body leaves the spirit to fade. A player's soul and body always live or die together.
 
@@ -42,13 +42,18 @@ A mob's spirit flies back and evicts an invader. Strike the loose spirit with th
 | Host | Controls and limits |
 | --- | --- |
 | Chicken | Low gravity, no fall damage, weak attacks |
-| Zombie | Normal mining rules, one selected stack and worn gear, reduced speed and melee reach, vulnerable to daylight |
+| Zombie | Normal mining rules, reduced speed and melee reach, vulnerable to daylight |
+| Skeleton, pillager, piglin or another equipped mob | Attack, mine and use the host’s gear with the usual controls |
 | Villager | Building and mining with the villager's smaller inventory |
 | Armor stand | Hop to move |
 | Ghast or blaze | Fly and right-click to fire, three-second cooldown |
 | Evoker | Right-click for a line of fangs, four-second cooldown |
 | Other eligible mobs | Basic movement and attacks, flight for selected airborne mobs |
 | Another player | Borrow the body's actual inventory. Two players can swap bodies. |
+
+A host’s main-hand stack appears in the hotbar slot selected when you enter. Scroll back to that slot to use it. Its offhand and armor fill the usual slots. Gear returns to the host when you leave, including any wear or changes you made. Your own items stay with your body. Equipped mobs have one hotbar stack plus their offhand and armor. Villagers also keep their storage. Animal armor and saddles stay on the animal.
+
+Hold use to draw a skeleton’s bow. Hold use to load a pillager’s or piglin’s crossbow, then use it again to fire. Real ammunition takes priority. When the host can normally fire that weapon without arrows, you can too. These extra arrows cannot be picked up. For a host with a special ability, empty both hands to use the ability.
 
 Use a bottled soul on a vacant host, or release it into the air. Released souls look for nearby empty hosts, including player bodies. Undead require direct application. A glass bottle catches a released soul. An occupying lost soul absorbs 12 damage before the host becomes vulnerable.
 

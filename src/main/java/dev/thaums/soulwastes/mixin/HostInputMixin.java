@@ -19,7 +19,7 @@ abstract class HostInputMixin {
     private void soulwastes$hostUse(CallbackInfo ci) {
         var p = Minecraft.getInstance().player;
         if (p == null || !p.hasAttached(SoulWastes.HOST)) return;
-        if (p.isShiftKeyDown() || SoulWastes.form(p) == SoulWastes.MOB) {
+        if (p.isShiftKeyDown() || SoulWastes.useAbility(p)) {
             ClientPlayNetworking.send(new HostAction(p.isShiftKeyDown()));
             rightClickDelay = 4;
             ci.cancel();

@@ -34,9 +34,10 @@ public final class SoulWastes implements ModInitializer {
 
     // Synced state also tells the client which interactions to predict.
     public static final int NORMAL = 0, FREE = 1, MOB = 2, ZOMBIE = 3, VILLAGER = 4,
-            BORROWED = 5, AFTERLIFE = 6, LOOSE = 7, BODY = 8;
+            BORROWED = 5, AFTERLIFE = 6, LOOSE = 7, BODY = 8, EQUIPPED = 9;
     static final AttachmentType<Integer> FORM = synced("form");
     public static final AttachmentType<Integer> HOST = synced("host");
+    public static final AttachmentType<Integer> WEARER = synced("wearer");
     static final AttachmentType<Integer> METER = synced("preservation");
     static final AttachmentType<Integer> FLASH = synced("damage_flash");
     public static final AttachmentType<Boolean> EMPTY = AttachmentRegistry.createPersistent(id("empty"), Codec.BOOL);
@@ -66,17 +67,21 @@ public final class SoulWastes implements ModInitializer {
         return f == FREE || f == AFTERLIFE || f == LOOSE;
     }
 
-    public static boolean canCollect(Player p) {
+    public static boolean usesHostGear(Player p) {
         int f = form(p);
-        return f == NORMAL || f == BORROWED || f == VILLAGER || f == ZOMBIE;
+        return f == ZOMBIE || f == EQUIPPED || f == VILLAGER;
     }
 
-    static boolean canMine(Player p) {
-        return hands(p) || form(p) == ZOMBIE;
+    public static boolean hands(Player p) {
+        return form(p) == NORMAL || form(p) == BORROWED || usesHostGear(p);
     }
 
-    static boolean hands(Player p) {
-        return form(p) == NORMAL || form(p) == BORROWED || form(p) == VILLAGER;
+    public static boolean useAbility(Player p) {
+        if (form(p) == MOB) return true;
+        if (form(p) != EQUIPPED || !p.getMainHandItem().isEmpty() || !p.getOffhandItem().isEmpty()) return false;
+        var host = p.level().getEntity(p.getAttachedOrElse(HOST, -1));
+        return host != null && (host.getType() == EntityTypes.EVOKER || host.getType() == EntityTypes.BLAZE
+                || host.getType() == EntityTypes.GHAST);
     }
 
     static Item item(String name, Item.Properties properties, Function<Item.Properties, Item> factory) {
@@ -130,9 +135,9 @@ public final class SoulWastes implements ModInitializer {
         ServerLivingEntityEvents.ALLOW_DAMAGE.register(Spirits::damage);
         ServerLivingEntityEvents.ALLOW_DEATH.register(Spirits::allowDeath);
         AttackBlockCallback.EVENT.register((p, level, hand, pos, side) ->
-                canMine(p) ? InteractionResult.PASS : InteractionResult.FAIL);
+                hands(p) ? InteractionResult.PASS : InteractionResult.FAIL);
         // A player can change form while a block is already being mined.
-        PlayerBlockBreakEvents.BEFORE.register((level, p, pos, state, blockEntity) -> canMine(p));
+        PlayerBlockBreakEvents.BEFORE.register((level, p, pos, state, blockEntity) -> hands(p));
         AttackEntityCallback.EVENT.register((p, level, hand, target, hit) ->
                 ghost(p) ? InteractionResult.FAIL : InteractionResult.PASS);
         UseEntityCallback.EVENT.register((p, level, hand, target, hit) -> {
@@ -153,7 +158,7 @@ public final class SoulWastes implements ModInitializer {
             if (player instanceof ServerPlayer p) Spirits.exitHost(p);
             return InteractionResult.SUCCESS;
         }
-        if (hands(player)) return InteractionResult.PASS;
+        if (hands(player) && !useAbility(player)) return InteractionResult.PASS;
         if (player instanceof ServerPlayer p) Spirits.ability(p);
         return InteractionResult.SUCCESS;
     }

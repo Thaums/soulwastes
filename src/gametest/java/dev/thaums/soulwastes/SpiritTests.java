@@ -9,6 +9,7 @@ import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -54,7 +56,7 @@ public class SpiritTests {
         Spirits.tick();
         var s = Spirits.of(p);
         h.assertTrue(s != null && p.getAbilities().flying && s.body.isAlive(), "fruit did not separate");
-        h.assertTrue(p.getInventory().isEmpty() && !canCollect(p), "spirit has a physical inventory");
+        h.assertTrue(p.getInventory().isEmpty() && !hands(p), "spirit has a physical inventory");
         h.assertTrue(!s.body.shouldBeSaved(), "temporary body saved");
         float health = p.getHealth();
         p.hurtServer(p.level(), p.damageSources().cactus(), 2);
@@ -132,6 +134,95 @@ public class SpiritTests {
         Spirits.disconnect(p);
         h.assertTrue(!Spirits.occupied(zombie) && zombie.getMainHandItem().getItem() == Items.IRON_SWORD &&
                 p.getInventory().isEmpty() && !p.getAbilities().mayfly, "logout cleanup");
+        h.succeed();
+    }
+
+    @GameTest
+    public void skeletonGearSurvivesSlotChanges(GameTestHelper h) {
+        var p = player(h, 1.5);
+        p.getInventory().setSelectedSlot(6);
+        p.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND, 3));
+        var skeleton = h.spawn(EntityTypes.SKELETON, 2, 2, 1);
+        skeleton.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
+        skeleton.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SPECTRAL_ARROW, 4));
+        skeleton.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        Spirits.separate(p, false);
+        Spirits.enter(p, skeleton);
+        var bow = p.getMainHandItem();
+        h.assertTrue(form(p) == EQUIPPED && bow.is(Items.BOW) && p.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET)
+                && skeleton.getMainHandItem().isEmpty(), "missing or duplicated gear");
+        h.assertTrue(p.getProjectile(bow).is(Items.SPECTRAL_ARROW), "real ammunition must take priority");
+        p.getOffhandItem().shrink(1);
+        bow.setDamageValue(7);
+        p.getInventory().setSelectedSlot(0);
+        Spirits.tick();
+        h.assertTrue(p.getInventory().getItem(6).is(Items.BOW), "scrolling dropped the bow");
+        Spirits.disconnect(p);
+        h.assertTrue(skeleton.getMainHandItem().getDamageValue() == 7 && skeleton.getOffhandItem().getCount() == 3
+                && skeleton.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET) && !skeleton.hasAttached(WEARER),
+                "changed gear did not return");
+        h.assertTrue(p.getMainHandItem().is(Items.DIAMOND) && p.getMainHandItem().getCount() == 3
+                && p.getOffhandItem().isEmpty() && p.getProjectile(bow).isEmpty(), "player pack or ammunition leaked");
+        h.succeed();
+    }
+
+    @GameTest
+    public void pillagerLoadsCrossbow(GameTestHelper h) {
+        var p = player(h, 1.5);
+        var pillager = h.spawn(EntityTypes.PILLAGER, 2, 2, 1);
+        pillager.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.CROSSBOW));
+        h.assertTrue(LooseSouls.rip(pillager, p), "could not extract pillager");
+        Spirits.separate(p, false);
+        Spirits.enter(p, pillager);
+        var weapon = p.getMainHandItem();
+        h.assertTrue(weapon.is(Items.CROSSBOW) && !useAbility(p) && p.getProjectile(weapon).has(DataComponents.INTANGIBLE_PROJECTILE),
+                "pillager cannot use the crossbow");
+        h.assertTrue(UseItemCallback.EVENT.invoker().interact(p, p.level(), InteractionHand.MAIN_HAND)
+                == InteractionResult.PASS, "weapon use was intercepted");
+        p.gameMode.useItem(p, p.level(), weapon, InteractionHand.MAIN_HAND);
+        h.assertTrue(p.isUsingItem(), "crossbow did not start charging");
+        weapon.onUseTick(p.level(), p, weapon.getUseDuration(p) - CrossbowItem.getChargeDuration(weapon, p));
+        h.assertTrue(CrossbowItem.isCharged(weapon), "crossbow did not load");
+        Spirits.exitHost(p);
+        h.assertTrue(CrossbowItem.isCharged(pillager.getMainHandItem()) && p.getInventory().isEmpty(), "charged weapon lost");
+        Spirits.disconnect(p);
+        h.succeed();
+    }
+
+    @GameTest
+    public void equippedHostUsesOffhand(GameTestHelper h) {
+        var p = player(h, 1.5);
+        var mob = h.spawn(EntityTypes.COW, 2, 2, 1);
+        mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+        mob.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        h.assertTrue(LooseSouls.rip(mob, p), "could not extract equipped mob");
+        Spirits.separate(p, false);
+        Spirits.enter(p, mob);
+        h.assertTrue(p.getMainHandItem().is(Items.IRON_SWORD) && p.getOffhandItem().is(Items.SHIELD), "missing hands");
+        p.gameMode.useItem(p, p.level(), p.getOffhandItem(), InteractionHand.OFF_HAND);
+        h.assertTrue(p.isUsingItem() && p.getUseItem().is(Items.SHIELD), "shield blocked");
+        Spirits.boot(mob);
+        h.assertTrue(!p.isUsingItem() && p.getInventory().isEmpty() && mob.getOffhandItem().is(Items.SHIELD)
+                && mob.getMainHandItem().is(Items.IRON_SWORD), "forced exit lost gear");
+        Spirits.disconnect(p);
+        h.succeed();
+    }
+
+    @GameTest
+    public void villagerKeepsStorageAndGearSeparate(GameTestHelper h) {
+        var p = player(h, 1.5);
+        var v = h.spawn(EntityTypes.VILLAGER, 2, 2, 1);
+        v.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_HOE));
+        v.getInventory().setItem(0, new ItemStack(Items.CARROT, 15));
+        h.assertTrue(LooseSouls.rip(v, p), "could not extract villager");
+        Spirits.separate(p, false);
+        Spirits.enter(p, v);
+        Spirits.tick();
+        h.assertTrue(p.getMainHandItem().is(Items.IRON_HOE) && p.getInventory().getItem(1).is(Items.CARROT),
+                "villager inventory overwrote hand");
+        Spirits.disconnect(p);
+        h.assertTrue(v.getMainHandItem().is(Items.IRON_HOE) && v.getInventory().getItem(0).getCount() == 15,
+                "villager inventory lost");
         h.succeed();
     }
 
@@ -254,21 +345,34 @@ public class SpiritTests {
     }
 
     @GameTest
-    public void slayLooseSoulAndCheckTimeout(GameTestHelper h) {
+    public void slayLooseSoulWithStoredCharge(GameTestHelper h) {
         var p = player(h, 1.5);
         var cow = h.spawn(EntityTypes.COW, 2, 2, 1);
         ItemStack tool = new ItemStack(SCYTHE);
         p.setItemInHand(InteractionHand.MAIN_HAND, tool);
         p.attack(cow);
         h.assertTrue(tool.getBarWidth() == 3, "first melee hit did not charge");
-        for (int i = 0; i < 3; i++) tool.hurtEnemy(cow, p);
-        p.tickCount += 101;
-        h.assertTrue(!SoulScythe.charged(p), "charge does not expire");
+        for (int i = 0; i < 3; i++) {
+            p.tickCount += 24000;
+            tool.inventoryTick(p.level(), p, EquipmentSlot.MAINHAND);
+            tool.hurtEnemy(cow, p);
+        }
+        p.tickCount += 24000;
+        tool.inventoryTick(p.level(), p, EquipmentSlot.MAINHAND);
+        h.assertTrue(SoulScythe.charged(p), "charge expired");
+        p.getInventory().setItem(1, new ItemStack(SCYTHE));
+        p.getInventory().setSelectedSlot(1);
+        h.assertTrue(!SoulScythe.charged(p), "another scythe inherited charge");
+        p.getInventory().setSelectedSlot(0);
+        Spirits.separate(p, false);
+        Spirits.enter(p, Spirits.of(p).body);
+        h.assertTrue(SoulScythe.charged(p), "charge lost when stored in body");
         h.assertTrue(LooseSouls.rip(cow, p), "extraction failed");
         var soul = p.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class,
                 cow.getBoundingBox().inflate(1), e -> form(e) == LOOSE).getFirst();
         soul.hurtServer(h.getLevel(), p.damageSources().playerAttack(p), 1);
         h.assertTrue(soul.isRemoved() && cow.hasAttached(EMPTY) && HostControl.available(cow), "vacant body lost");
+        h.assertTrue(!SoulScythe.charged(p), "charge still present after use");
         h.succeed();
     }
 

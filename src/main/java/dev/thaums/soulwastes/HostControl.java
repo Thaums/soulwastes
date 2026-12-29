@@ -11,6 +11,7 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.projectile.EvokerFangs;
@@ -39,11 +40,14 @@ final class HostControl {
 
     final LivingEntity target;
     private final ServerPlayer owner;
-
+    private final int form;
+    private int handSlot;
 
     HostControl(LivingEntity target, ServerPlayer owner) {
         this.target = target;
         this.owner = owner;
+        // Decide once, while the host still has its equipment.
+        form = classify();
         remember(target);
     }
 
@@ -54,10 +58,17 @@ final class HostControl {
                 || e instanceof Mob && (e.hasAttached(EMPTY) || e.typeHolder().is(EntityTypeTags.UNDEAD));
     }
 
-    int form() {
+    int form() { return form; }
+
+    private int classify() {
         if (owner != null) return BORROWED;
         if (target instanceof Zombie) return ZOMBIE;
         if (target instanceof Villager) return VILLAGER;
+        if (target instanceof ArmorStand || target instanceof AbstractPiglin
+                || target.typeHolder().is(EntityTypeTags.SKELETONS) || target.typeHolder().is(EntityTypeTags.ILLAGER))
+            return EQUIPPED;
+        for (var slot : Possessions.GEAR)
+            if (!target.getItemBySlot(slot).isEmpty()) return EQUIPPED;
         return MOB;
     }
 
@@ -80,6 +91,7 @@ final class HostControl {
     }
 
     void start(ServerPlayer p) {
+        target.stopUsingItem();
         if (target instanceof Mob mob) {
             mob.setNoAi(true);
             mob.setTarget(null);
@@ -99,13 +111,12 @@ final class HostControl {
         }
         adjust(p, Attributes.SCALE, Math.clamp(target.getBbHeight() / 1.8, 0.4, 2.2));
         p.teleportTo(target.getX(), target.getY(), target.getZ());
-        Possessions.borrow(p, target, owner);
+        handSlot = Possessions.borrow(p, target, owner);
     }
 
     void tick(ServerPlayer p) {
         if (target instanceof ArmorStand) adjust(p, Attributes.MOVEMENT_SPEED, p.onGround() ? 0 : 0.8);
-        if (form() == VILLAGER) Possessions.spillOverflow(p, ((Villager)target).getInventory().getContainerSize());
-        if (form() == ZOMBIE) Possessions.spillOverflow(p, 1);
+        if (usesHostGear(p)) Possessions.limitInventory(p, target, handSlot);
         if (owner != null) Possessions.display(target, p);
         target.snapTo(p.position(), p.getYRot(), p.getXRot());
         target.setYHeadRot(p.getYRot());
@@ -115,7 +126,7 @@ final class HostControl {
     }
 
     void release(ServerPlayer p) {
-        Possessions.relinquish(p, target, owner);
+        Possessions.relinquish(p, target, owner, handSlot);
         recover(target);
         for (var key : List.of(Attributes.SCALE, Attributes.ATTACK_DAMAGE, Attributes.GRAVITY,
                 Attributes.ENTITY_INTERACTION_RANGE, Attributes.MOVEMENT_SPEED)) {

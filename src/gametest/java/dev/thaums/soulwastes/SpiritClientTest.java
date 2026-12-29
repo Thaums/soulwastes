@@ -4,12 +4,18 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.model.HumanoidModel.ArmPose;
+import net.minecraft.client.renderer.entity.state.IllagerRenderState;
+import net.minecraft.client.renderer.entity.state.SkeletonRenderState;
 import net.minecraft.client.renderer.entity.state.ZombieRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.monster.illager.AbstractIllager.IllagerArmPose;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -43,6 +49,8 @@ public class SpiritClientTest implements FabricClientGameTest {
             context.waitFor(mc -> SoulWastes.form(mc.player) == SoulWastes.NORMAL &&
                     !mc.player.getAbilities().mayfly && mc.player.getMainHandItem().getCount() == 1, 100);
             testZombie(context, world);
+            testRangedMob(context, world, false);
+            testRangedMob(context, world, true);
         }
     }
 
@@ -112,6 +120,78 @@ public class SpiritClientTest implements FabricClientGameTest {
         context.waitTicks(3);
         input.pressKey(o -> o.keyUse);
         context.waitFor(mc -> SoulWastes.form(mc.player) == SoulWastes.FREE, 60);
+        input.releaseKey(o -> o.keyShift);
+    }
+
+    private void testRangedMob(ClientGameTestContext context, TestSingleplayerContext world, boolean crossbow) {
+        var server = world.getServer();
+        var type = crossbow ? EntityTypes.PILLAGER : EntityTypes.SKELETON;
+        var weapon = crossbow ? Items.CROSSBOW : Items.BOW;
+        var feet = server.computeOnServer(game -> {
+            var p = game.getPlayerList().getPlayers().getFirst();
+            var level = p.level();
+            var pos = p.blockPosition().east(4);
+            level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(pos.above(4), Blocks.STONE.defaultBlockState());
+            var mob = type.create(level, EntitySpawnReason.TRIGGERED);
+            mob.snapTo(pos, 0, 0);
+            mob.setNoAi(true);
+            if (crossbow) mob.setAttached(SoulWastes.EMPTY, true);
+            mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(weapon));
+            mob.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+            level.addFreshEntity(mob);
+            p.teleportTo(pos.getX() - 1.5, pos.getY() + 0.3, pos.getZ() + 0.5);
+            return pos;
+        });
+        var input = context.getInput();
+        world.getConnection().waitForClientboundEntityUpdates(type);
+        context.waitTicks(6);
+        input.lookAt(feet.above());
+        context.waitTicks(3);
+        input.pressKey(o -> o.keyUse);
+        context.waitFor(mc -> SoulWastes.form(mc.player) == SoulWastes.EQUIPPED
+                && mc.player.getInventory().getSelectedItem().is(weapon)
+                && mc.player.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET), 80);
+        input.lookAt(0, 0);
+        context.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        input.holdKey(o -> o.keyUse);
+        context.waitFor(mc -> mc.player.getTicksUsingItem() >= (crossbow ? 12 : 20), 50);
+        context.runOnClient(mc -> {
+            var p = mc.player;
+            var host = mc.level.getEntity(p.getAttachedOrElse(SoulWastes.HOST, -1));
+            var pose = mc.getEntityRenderDispatcher().extractEntity(host, 1);
+            if (crossbow) {
+                var pillager = (IllagerRenderState)pose;
+                if (!pillager.getMainHandItemStack().is(Items.CROSSBOW)
+                        || pillager.armPose != IllagerArmPose.CROSSBOW_CHARGE)
+                    throw new AssertionError("Pillager did not raise the crossbow");
+            } else {
+                var skeleton = (SkeletonRenderState)pose;
+                if (!skeleton.getMainHandItemStack().is(Items.BOW) || !skeleton.headEquipment.is(Items.IRON_HELMET)
+                        || skeleton.getArmPose(p.getMainArm()) != ArmPose.BOW_AND_ARROW)
+                    throw new AssertionError("Equipped skeleton did not draw the bow");
+            }
+        });
+        context.takeScreenshot(crossbow ? "pillager-crossbow" : "skeleton-bow");
+        if (crossbow) context.waitFor(mc -> CrossbowItem.isCharged(mc.player.getMainHandItem()), 40);
+        input.releaseKey(o -> o.keyUse);
+        if (crossbow) {
+            context.waitTicks(6);
+            input.pressKey(o -> o.keyUse);
+        }
+        server.waitFor(game -> {
+            var p = game.getPlayerList().getPlayers().getFirst();
+            return !p.level().getEntitiesOfClass(AbstractArrow.class, p.getBoundingBox().inflate(50),
+                    arrow -> arrow.getOwner() == p && Math.abs(arrow.getX() - p.getX()) < 1
+                            && arrow.distanceToSqr(p) > 9
+                            && arrow.pickup == AbstractArrow.Pickup.CREATIVE_ONLY).isEmpty();
+        }, 30);
+        context.waitFor(mc -> mc.player.getMainHandItem().getDamageValue() == 1, 50);
+        context.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+        input.holdKey(o -> o.keyShift);
+        context.waitTicks(3);
+        input.pressKey(o -> o.keyUse);
+        context.waitFor(mc -> SoulWastes.form(mc.player) == SoulWastes.FREE && mc.player.getInventory().isEmpty(), 60);
         input.releaseKey(o -> o.keyShift);
     }
 }

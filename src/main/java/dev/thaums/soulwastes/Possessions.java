@@ -58,48 +58,86 @@ final class Possessions {
         p.inventoryMenu.broadcastFullState();
     }
 
-    static void borrow(ServerPlayer p, LivingEntity host, ServerPlayer owner) {
+    // Reserve the host's original hotbar slot for the whole session. Scrolling
+    // away must never drop the weapon or return a different stack on exit.
+    static int borrow(ServerPlayer p, LivingEntity host, ServerPlayer owner) {
         if (owner != null) {
             give(p, owner.removeAttached(PACK));
-        } else if (host instanceof Villager v) {
-            var store = v.getInventory();
-            for (int i = 0; i < store.getContainerSize(); i++) p.getInventory().setItem(i, store.removeItemNoUpdate(i));
-        } else if (form(p) == ZOMBIE) {
-            for (var slot : GEAR) {
-                p.setItemSlot(slot, host.getItemBySlot(slot));
-                host.setItemSlot(slot, ItemStack.EMPTY);
-            }
+            return -1;
+        }
+        if (!usesHostGear(p)) return -1;
+        var inv = p.getInventory();
+        int handSlot = host instanceof Villager && host.getMainHandItem().isEmpty() ? -1 : inv.getSelectedSlot();
+        for (var slot : GEAR) {
+            var item = host.getItemBySlot(slot);
+            if (item.isEmpty()) continue;
+            host.setItemSlot(slot, ItemStack.EMPTY);
+            p.setItemSlot(slot, item);
+        }
+        if (host instanceof Villager villager) {
+            var store = villager.getInventory();
+            for (int i = 0; i < store.getContainerSize(); i++)
+                inv.setItem(storageSlot(i, handSlot), store.removeItemNoUpdate(i));
+        }
+        host.setAttached(WEARER, p.getId());
+        p.inventoryMenu.broadcastFullState();
+        return handSlot;
+    }
+
+    private static int storageSlot(int i, int handSlot) {
+        return handSlot >= 0 && i >= handSlot ? i + 1 : i;
+    }
+
+    static void limitInventory(ServerPlayer p, LivingEntity host, int handSlot) {
+        Inventory inv = p.getInventory();
+        int storage = host instanceof Villager v ? v.getInventory().getContainerSize() : 0;
+        int end = storageSlot(storage, handSlot);
+        for (int i = end; i < Inventory.INVENTORY_SIZE; ++i) {
+            if (i == handSlot || inv.getItem(i).isEmpty()) continue;
+            // Vanilla may put a pickup into slot zero even if we entered on slot eight.
+            var item = inv.removeItemNoUpdate(i);
+            if (handSlot >= 0 && inv.getItem(handSlot).isEmpty()) inv.setItem(handSlot, item);
+            else spill(p, item, p.position());
         }
     }
 
-    static void relinquish(ServerPlayer p, LivingEntity host, ServerPlayer owner) {
-        p.closeContainer();
+    static void relinquish(ServerPlayer p, LivingEntity host, ServerPlayer owner, int handSlot) {
         p.stopUsingItem();
+        p.closeContainer();
         if (owner != null) {
             display(host, p);
             owner.setAttached(PACK, take(p));
             return;
         }
-        if (host instanceof Villager v) {
-            var store = v.getInventory();
-            for (int i = 0; i < store.getContainerSize(); ++i) store.setItem(i, p.getInventory().removeItemNoUpdate(i));
-        } else if (form(p) == ZOMBIE) {
+        Inventory inv = p.getInventory();
+        if (usesHostGear(p)) {
+            host.removeAttached(WEARER);
+            if (host instanceof Villager v) {
+                var store = v.getInventory();
+                for (int i = 0; i < store.getContainerSize(); ++i)
+                    store.setItem(i, inv.removeItemNoUpdate(storageSlot(i, handSlot)));
+            }
             for (var slot : GEAR) {
-                ItemStack previous = host.getItemBySlot(slot);
+                if (slot == EquipmentSlot.MAINHAND && handSlot < 0) continue;
+                ItemStack item;
+                if (slot == EquipmentSlot.MAINHAND) item = inv.removeItemNoUpdate(handSlot);
+                else {
+                    item = p.getItemBySlot(slot);
+                    p.setItemSlot(slot, ItemStack.EMPTY);
+                }
+                if (item.isEmpty()) continue;
+                if (!host.isAlive()) {
+                    spill(p, item, p.position());
+                    continue;
+                }
+                var previous = host.getItemBySlot(slot);
                 if (!previous.isEmpty()) spill(p, previous, host.position());
-                host.setItemSlot(slot, p.getItemBySlot(slot));
-                p.setItemSlot(slot, ItemStack.EMPTY);
+                host.setItemSlot(slot, item);
             }
         }
-        spillOverflow(p, 0);
-    }
-
-    static void spillOverflow(ServerPlayer p, int keep) {
-        Inventory inv = p.getInventory();
-        for (int i = form(p) == ZOMBIE ? 0 : keep; i < inv.getContainerSize(); ++i) {
-            if (form(p) == ZOMBIE && keep > 0 && (i == inv.getSelectedSlot() || i >= Inventory.INVENTORY_SIZE)) continue;
+        for (int i = 0; i < inv.getContainerSize(); i++)
             if (!inv.getItem(i).isEmpty()) spill(p, inv.removeItemNoUpdate(i), p.position());
-        }
+        p.inventoryMenu.broadcastFullState();
     }
 
     static void death(ServerPlayer p, Vec3 point, boolean casing) {
