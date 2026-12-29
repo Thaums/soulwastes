@@ -103,7 +103,11 @@ public final class SoulWastes implements ModInitializer {
 
     static final Item FRUIT = item("spoul_fruit", new Item.Properties().food(
             new FoodProperties.Builder().nutrition(3).saturationModifier(0.3f).alwaysEdible().build()),
-            properties -> new Item(properties) {
+            properties -> new BlockItem(SoulBlocks.FRUIT, properties) {
+                @Override public InteractionResult useOn(net.minecraft.world.item.context.UseOnContext ctx) {
+                    return ctx.isSecondaryUseActive() ? super.useOn(ctx) : InteractionResult.PASS;
+                }
+
                 @Override
                 public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity user) {
                     ItemStack result = super.finishUsingItem(stack, level, user);
@@ -122,6 +126,7 @@ public final class SoulWastes implements ModInitializer {
     public void onInitialize() {
         // Register the overworld attachment before any save data is loaded.
         BodyStore.register();
+        SoulBlocks.register();
         LostSouls.register();
         HostAction.register();
         CreativeModeTabEvents.modifyOutputEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB,
@@ -133,6 +138,10 @@ public final class SoulWastes implements ModInitializer {
         });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             Spirits.tick();
+            for (var p : server.getPlayerList().getPlayers()) {
+                PossessedSand.tick(p);
+                GlassPhasing.tick(p);
+            }
             LooseSouls.tick();
             LostSouls.tick();
         });

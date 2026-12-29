@@ -1,0 +1,93 @@
+package dev.thaums.soulwastes;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+final class SpoulVine extends Block {
+    // 0 decorative (including all player placements), 1 harvested, 2 ripe.
+    static final IntegerProperty FRUIT = IntegerProperty.create("fruit", 0, 2);
+    private static final VoxelShape VINE = box(1, 3, 1, 15, 16, 15);
+    SpoulVine(Properties p) {
+        super(p.noCollision().randomTicks().lightLevel(s -> s.getValue(FRUIT) == 2 ? 13 : 0));
+        registerDefaultState(defaultBlockState().setValue(FRUIT, 0));
+    }
+
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FRUIT);
+    }
+
+    @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return VINE;
+    }
+
+    @Override protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+        return level.getBlockState(pos.above()).isFaceSturdy(level, pos.above(), Direction.DOWN);
+    }
+
+    @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks,
+                                               BlockPos pos, Direction side, BlockPos other, BlockState next, RandomSource random) {
+        return side == Direction.UP && !canSurvive(state, level, pos) ? Blocks.AIR.defaultBlockState() : state;
+    }
+
+    @Override protected boolean isRandomlyTicking(BlockState state) { return state.getValue(FRUIT) == 1; }
+
+    @Override protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (state.getValue(FRUIT) == 1 && level.getBlockState(pos.above()).is(SoulBlocks.CAP) && random.nextInt(3) == 0)
+            level.setBlockAndUpdate(pos, state.setValue(FRUIT, 2));
+    }
+
+    @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (state.getValue(FRUIT) != 2) return InteractionResult.PASS;
+        if (level instanceof ServerLevel server) {
+            server.setBlockAndUpdate(pos, state.setValue(FRUIT, 1));
+            popResource(server, pos, new ItemStack(SoulWastes.FRUIT));
+            server.playSound(null, pos, SoundEvents.CAVE_VINES_PICK_BERRIES, SoundSource.BLOCKS, 1, 0.8f);
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    static final class Fruit extends Block {
+        static final IntegerProperty SIDE = IntegerProperty.create("support", 0, 2);
+        private static final VoxelShape[] SHAPES = {box(4,4,4,12,12,12), box(4,0,4,12,8,12), box(4,8,4,12,16,12)};
+        Fruit(Properties p) { super(p.noCollision().instabreak().lightLevel(state -> 13)); }
+
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+            builder.add(SIDE);
+        }
+
+        @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
+            Direction dir = context.getClickedFace();
+            if (!dir.getAxis().isVertical()) return null;
+            return defaultBlockState().setValue(SIDE, dir == Direction.UP ? 1 : 2);
+        }
+
+        @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+            return SHAPES[state.getValue(SIDE)];
+        }
+
+        @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks,
+                                                   BlockPos pos, Direction side, BlockPos other, BlockState next, RandomSource random) {
+            int support = state.getValue(SIDE);
+            if ((support == 1 && side == Direction.DOWN || support == 2 && side == Direction.UP) && next.isAir())
+                return state.setValue(SIDE, 0);
+            return state;
+        }
+    }
+}

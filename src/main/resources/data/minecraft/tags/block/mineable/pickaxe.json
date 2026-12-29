@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "soulwastes:soul_sandstone",
+    "soulwastes:smooth_soul_sandstone",
+    "soulwastes:chiseled_soul_sandstone",
+    "soulwastes:cut_soul_sandstone",
+    "soulwastes:soul_sandstone_wall",
+    "soulwastes:soul_sandstone_stairs",
+    "soulwastes:smooth_soul_sandstone_stairs",
+    "soulwastes:soul_sandstone_slab",
+    "soulwastes:cut_soul_sandstone_slab",
+    "soulwastes:smooth_soul_sandstone_slab"
+  ]
+}

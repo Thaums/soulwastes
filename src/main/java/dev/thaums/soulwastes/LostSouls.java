@@ -32,7 +32,27 @@ final class LostSouls {
     static void register() {
         for (Nature n : Nature.values()) {
             String name = "bottled_" + n.name().toLowerCase(Locale.ROOT) + "_soul";
-            bottles.put(n, item(name, new Item.Properties().stacksTo(16), settings -> new Item(settings) {
+            bottles.put(n, item(name, new Item.Properties().stacksTo(16).craftRemainder(Items.GLASS_BOTTLE), settings -> new Item(settings) {
+                @Override public InteractionResult useOn(net.minecraft.world.item.context.UseOnContext ctx) {
+                    var state = ctx.getClickedBlockState();
+                    var pos = ctx.getClickedPos();
+                    if (!state.is(net.minecraft.world.level.block.Blocks.SOUL_SAND) && !state.is(SoulBlocks.SHROOM))
+                        return InteractionResult.PASS;
+                    if (ctx.getLevel() instanceof ServerLevel level && ctx.getPlayer() instanceof ServerPlayer p) {
+                        if (!p.mayUseItemAt(pos, ctx.getClickedFace(), ctx.getItemInHand())) return InteractionResult.FAIL;
+                        boolean success = state.is(SoulBlocks.SHROOM) ? SoulBlocks.SHROOM.grow(level, pos)
+                                : level.setBlockAndUpdate(pos, SoulBlocks.SAND.defaultBlockState());
+                        if (!success) {
+                            p.sendOverlayMessage(Component.translatable("soulwastes.shroom_space"));
+                            return InteractionResult.FAIL;
+                        }
+                        level.sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL, pos.getX() + 0.5,
+                                pos.getY() + 1, pos.getZ() + 0.5, 12, 0.35, 0.5, 0.35, 0.02);
+                        exchange(p, ctx.getHand(), Items.GLASS_BOTTLE);
+                    }
+                    return InteractionResult.SUCCESS;
+                }
+
                 @Override public InteractionResult use(Level level, Player p, InteractionHand hand) {
                     if (p instanceof ServerPlayer sp) {
                         var soul = EntityTypes.ALLAY.create(level, EntitySpawnReason.TRIGGERED);

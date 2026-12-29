@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "charge=0": {
+      "model": "soulwastes:block/possessed_soul_sand_0"
+    },
+    "charge=1": {
+      "model": "soulwastes:block/possessed_soul_sand_1"
+    },
+    "charge=2": {
+      "model": "soulwastes:block/possessed_soul_sand_2"
+    },
+    "charge=3": {
+      "model": "soulwastes:block/possessed_soul_sand_3"
+    },
+    "charge=4": {
+      "model": "soulwastes:block/possessed_soul_sand_4"
+    },
+    "charge=5": {
+      "model": "soulwastes:block/possessed_soul_sand_5"
+    }
+  }
+}

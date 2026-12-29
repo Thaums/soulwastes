@@ -3,7 +3,7 @@
   "id": "soulwastes_tests",
   "version": "1.0.0",
   "entrypoints": {
-    "fabric-client-gametest": ["dev.thaums.soulwastes.SpiritClientTest"],
-    "fabric-gametest": ["dev.thaums.soulwastes.SpiritTests"]
+    "fabric-client-gametest": ["dev.thaums.soulwastes.BlockClientTest", "dev.thaums.soulwastes.SpiritClientTest"],
+    "fabric-gametest": ["dev.thaums.soulwastes.SpiritTests", "dev.thaums.soulwastes.BlockTests"]
   }
 }

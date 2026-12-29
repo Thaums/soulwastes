@@ -1,10 +1,47 @@
 # Soul Wastes
 
-A Fabric mod for Minecraft Java Edition 26.4.1. This alpha implements spirit form, possession and soul extraction from [Endergy’s Soul Wastes](https://www.reddit.com/r/minecraftsuggestions/comments/atnsfs/new_nether_biome_the_soul_wastes_a_fungal_haunted/) and [Spirit Mechanics](https://imgur.com/a/spirit-mechanics-4xxlaDo). The implementation and item sprites are original.
+A Fabric mod for Minecraft Java Edition 26.4.1. This alpha implements five block families, spirit form, possession and soul extraction from [Endergy’s Soul Wastes](https://www.reddit.com/r/minecraftsuggestions/comments/atnsfs/new_nether_biome_the_soul_wastes_a_fungal_haunted/) and [Spirit Mechanics](https://imgur.com/a/spirit-mechanics-4xxlaDo). The implementation and item sprites are original.
 
 Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and the mod on the client and server. Use a test world or back up a save before trying the alpha.
 
 **Multiplayer warning** — With PvP enabled, another player can possess your vacated body, use your equipment and take items. The invader can keep playing in it indefinitely, even while the owner is offline. The displaced owner can fly to the invader as a free spirit and right-click to reclaim the body. Turning off PvP prevents player-to-player possession and scythe extraction.
+
+## New blocks in alpha.5
+
+The new terrain features appear in **newly generated Soul Sand Valley chunks** until the Soul Wastes has a biome of its own. Existing chunks and fortress loot chests stay as they were. Use `/locate biome minecraft:soul_sand_valley` in the Nether to find a valley.
+
+### [Spoul Shrooms](https://imgur.com/a/DYLlYO5)
+
+Look for small fungi, two-block clusters, giant shrooms and shelves on cliff faces. Bone meal turns a small shroom into a pair. On soul sand, possessed soul sand or soul soil, use any bottled soul on either form to grow a giant. Leave a clear space seven blocks wide and eight blocks tall. The soul is the sacrifice and you keep the bottle. If there isn't enough room the bottle stays full.
+
+- Right-click a glowing vine under a cap to harvest a Spoul Fruit. That vine regrows fruit over time while the cap remains in place.
+- Shears collect a vine. Planted vines are decorative, even when attached to a cap.
+- Eat the fruit to leave your body, or sneak and use it on a floor or ceiling to place a light. Removing its support leaves it floating. The earlier fruit recipe is still available.
+- Giant shrooms yield `spoul_stem` and `spoul_cap` for building.
+
+### [Soul Sandstone](https://imgur.com/a/dbEYkEQ)
+
+Soul Sandstone appears beneath soul sand and in walkable surface patches. Four soul sand in a square craft one Soul Sandstone. Smelt it for smooth stone, craft four in a square for cut stone or stack two regular slabs for the chiseled face. Use a crafting table or stonecutter for slabs, stairs and walls. Cut stone has a slab variant. Smooth stone has slabs and stairs.
+
+### [Soul Glass](https://imgur.com/a/xc8u2Fw)
+
+Smelt soul sand to make Soul Glass. Recover it with Silk Touch.
+
+- A window hides entities whose center is behind Soul Glass from your camera's perspective. You can still see blocks behind it. A piece anywhere above a beacon in its beam column hides the beam and preserves the effects.
+- Walk straight into a single layer or hold sneak on top of it to pass through. Leave enough space for your body on the other side.
+- Against two layers, keep pressing to build momentum and release to launch backwards. For a vertical launch, stand on a two-layer floor, hold sneak and release. The charge caps after about two seconds. Ordinary solid blocks in the path prevent passage.
+
+### [Possessed Soul Sand](https://imgur.com/a/tOrXBUc)
+
+Use any bottled soul on ordinary soul sand, or combine them in a crafting grid. The bottle is returned. Watch for moving faces and listen for whispers in natural patches.
+
+Standing on the block slows you and transfers up to four XP points every five ticks. Each block holds 1,395 points, the cost of levels 0 through 30. The eyes brighten as it fills. Stored XP survives a reload. Mining the block releases the XP as orbs and yields ordinary soul sand, even with Silk Touch. Creative players and free spirits do not deposit XP.
+
+### [Cursed Chests](https://imgur.com/a/NVh1wIf)
+
+New Nether fortress loot chests use Cursed Chests and keep their fortress loot. To craft one, put a chest in the center, redstone dust above it and Soul Sandstone below it. Fill the two side columns with six nether brick items.
+
+Redstone power turns the trim red, locks both halves and closes open menus. Remove power to open the chest again. Hoppers, comparators and breaking the chest still work. This is a redstone puzzle mechanism, with no protection against theft by mining.
 
 ## First walk outside your body
 
@@ -80,7 +117,7 @@ Lime makes kind, cyan neutral, red angry, purple timid and yellow teasing.
 
 ## Scope and testing
 
-This alpha focuses on the spirit loop. World generation, Rippers, decorative fruit blocks, custom lost-soul models and exhaustive species-specific abilities remain future work. Loose mob souls use a translucent model of the species. Released bottled souls use allay models. Possession uses one scaled player collision box. The client draws the host model on that player. Some species-specific animations and first-person hand models still use player behavior. Lost-soul personalities last while the host stays loaded. Try swapping bodies on a private test server before enabling this on a shared world.
+A standalone biome, new structures, Rippers, custom lost-soul models and exhaustive species-specific abilities remain future work. Loose mob souls use a translucent model of the species. Released bottled souls use allay models. Possession uses one scaled player collision box. The client draws the host model on that player. Some species-specific animations and first-person hand models still use player behavior. Lost-soul personalities last while the host stays loaded. Try swapping bodies on a private test server before enabling this on a shared world.
 
 With JDK 25 on your path, run the wrapper from the project root. On Windows use `gradlew.bat` in place of `./gradlew`.
 

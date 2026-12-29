@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "NRN",
+    "NCN",
+    "NSN"
+  ],
+  "key": {
+    "N": "minecraft:nether_brick",
+    "R": "minecraft:redstone",
+    "C": "minecraft:chest",
+    "S": "soulwastes:soul_sandstone"
+  },
+  "result": {
+    "id": "soulwastes:cursed_chest",
+    "count": 1
+  }
+}

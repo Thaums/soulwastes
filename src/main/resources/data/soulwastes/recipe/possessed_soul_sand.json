@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:soul_sand",
+    "#soulwastes:bottled_souls"
+  ],
+  "category": "misc",
+  "result": {
+    "id": "soulwastes:possessed_soul_sand",
+    "count": 1
+  }
+}

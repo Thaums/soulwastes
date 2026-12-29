@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "side": "soulwastes:block/smooth_soul_sandstone",
+    "top": "soulwastes:block/smooth_soul_sandstone",
+    "bottom": "soulwastes:block/smooth_soul_sandstone"
+  }
+}

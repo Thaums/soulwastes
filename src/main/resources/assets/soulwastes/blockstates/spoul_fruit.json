@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "support=0": {
+      "model": "soulwastes:block/spoul_fruit_0"
+    },
+    "support=1": {
+      "model": "soulwastes:block/spoul_fruit_1"
+    },
+    "support=2": {
+      "model": "soulwastes:block/spoul_fruit_2"
+    }
+  }
+}

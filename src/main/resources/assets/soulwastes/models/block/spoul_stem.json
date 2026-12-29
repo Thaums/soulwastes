@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "soulwastes:block/spoul_stem",
+    "end": "soulwastes:block/spoul_stem_top"
+  }
+}

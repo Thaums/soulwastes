@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": {
+      "sprite": "soulwastes:block/soul_glass",
+      "force_translucent": true
+    }
+  }
+}

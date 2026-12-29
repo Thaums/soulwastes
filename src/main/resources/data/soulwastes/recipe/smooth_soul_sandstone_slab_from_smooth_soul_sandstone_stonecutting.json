@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "soulwastes:smooth_soul_sandstone",
+  "result": {
+    "id": "soulwastes:smooth_soul_sandstone_slab",
+    "count": 2
+  }
+}

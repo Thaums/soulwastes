@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "soulwastes:block/spoul_shroom"
+    },
+    "stage=1": {
+      "model": "soulwastes:block/spoul_shroom_lower"
+    },
+    "stage=2": {
+      "model": "soulwastes:block/spoul_shroom_upper"
+    }
+  }
+}

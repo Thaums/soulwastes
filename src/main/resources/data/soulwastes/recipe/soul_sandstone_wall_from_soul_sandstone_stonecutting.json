@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "soulwastes:soul_sandstone",
+  "result": {
+    "id": "soulwastes:soul_sandstone_wall",
+    "count": 1
+  }
+}

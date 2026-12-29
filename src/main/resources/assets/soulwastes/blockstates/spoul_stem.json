@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "soulwastes:block/spoul_stem"
+    },
+    "axis=x": {
+      "model": "soulwastes:block/spoul_stem",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "soulwastes:block/spoul_stem",
+      "x": 90
+    }
+  }
+}

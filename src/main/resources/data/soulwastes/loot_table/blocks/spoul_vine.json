@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "soulwastes:spoul_vine"
+        }
+      ],
+      "condition": "minecraft:tool/can_shear"
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "soulwastes:spoul_fruit"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "soulwastes:spoul_vine",
+        "state": {
+          "fruit": "2"
+        }
+      }
+    }
+  ]
+}
