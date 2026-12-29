@@ -44,7 +44,35 @@ public class WastesClientTest implements FabricClientGameTest {
         var origin = piece.getLocatorPosition();
         if (!level.getBiome(origin).is(SoulTerrain.BIOME) || origin.getX()!=pos.getX() || origin.getZ()!=pos.getZ())
             throw new AssertionError("Entrance doesn't match biome or locate result");
+        for (int x : new int[]{-6,6}) for (int z : new int[]{-6,6})
+            requireRock(level,origin.offset(x,-4,z));
         return piece;
+    }
+
+    private static void requireRock(ServerLevel level, BlockPos pos) {
+        var state = level.getBlockState(pos);
+        if (state.isSolid()) return;
+        // A hidden Nether spring can replace one block after the ruins generate.
+        // Accept it only if it is sealed on every face.
+        if (state.is(Blocks.LAVA)) {
+            for (var side : Direction.values()) {
+                if (!level.getBlockState(pos.relative(side)).isSolid())
+                    throw new AssertionError("Open lava against ruin at "+pos);
+            }
+            return;
+        }
+        throw new AssertionError("Exposed ruin at "+pos+" ("+state+")");
+    }
+
+    private static void checkCover(ServerLevel level, BlockPos floor, CatacombPlan.Room room) {
+        int radius = RuinBuilder.radius(room);
+        int below = room==CatacombPlan.Room.VAULT ? -5 : -4;
+        int above = room==CatacombPlan.Room.HALL ? 7 : 9;
+        for (int x=-radius; x<=radius; x++) for (int z=-radius; z<=radius; z++) {
+            requireRock(level,floor.offset(x,below,z));
+            if (room!=CatacombPlan.Room.STAIR || Math.abs(x)>6 || Math.abs(z)>6)
+                requireRock(level,floor.offset(x,above,z));
+        }
     }
 
     @Override public void runTest(ClientGameTestContext context) {
@@ -59,6 +87,7 @@ public class WastesClientTest implements FabricClientGameTest {
                 var shrine = locate(level,Ruins.Kind.SHRINE,biome.getFirst()).getLocatorPosition();
                 var chamber = locate(level,Ruins.Kind.MAUSOLEUM,biome.getFirst()).getLocatorPosition();
                 var catacombs = locate(level,Ruins.Kind.CATACOMBS,biome.getFirst());
+                checkCover(level,chamber.above(RuinBuilder.FLOOR),CatacombPlan.Room.STAIR);
                 if (!level.getBlockState(chamber.offset(0,RuinBuilder.FLOOR+1,-5)).is(SoulBlocks.CHEST))
                     throw new AssertionError("Missing mausoleum treasure");
                 boolean sand = false, stone = false, shroom = false, remains = false;
@@ -73,9 +102,14 @@ public class WastesClientTest implements FabricClientGameTest {
                 if (!sand || !stone || !shroom || !remains) throw new AssertionError("Incomplete shrine surroundings");
                 checkGrove(level,shrine);
                 var plan = new CatacombPlan(catacombs.seed);
+                var floor = catacombs.getLocatorPosition().above(RuinBuilder.FLOOR-catacombs.extraDescent());
+                for (int room=0; room<CatacombPlan.CELLS; room++) {
+                    var center = floor.offset(CatacombPlan.x(room),0,CatacombPlan.z(room));
+                    checkCover(level,center,plan.room(room));
+                }
                 int nest = 0;
                 while (plan.room(nest)!=CatacombPlan.Room.NEST) nest++;
-                var hidden = catacombs.getLocatorPosition().offset(CatacombPlan.x(nest),RuinBuilder.FLOOR-1,CatacombPlan.z(nest));
+                var hidden = floor.offset(CatacombPlan.x(nest),-1,CatacombPlan.z(nest));
                 level.getChunkAt(hidden);
                 if (!(level.getBlockEntity(hidden) instanceof SpawnerBlockEntity spawner)
                         || !(spawner.getSpawner().getOrCreateDisplayEntity(level,hidden) instanceof SpoulGhoul)
@@ -83,7 +117,7 @@ public class WastesClientTest implements FabricClientGameTest {
                     throw new AssertionError("Missing natural Ghoul nest");
                 int cell=0;
                 while (plan.room(cell)!=CatacombPlan.Room.VAULT) cell++;
-                var at = catacombs.getLocatorPosition().offset(CatacombPlan.x(cell),RuinBuilder.FLOOR+1,CatacombPlan.z(cell));
+                var at = floor.offset(CatacombPlan.x(cell),1,CatacombPlan.z(cell));
                 p.setGameMode(GameType.SPECTATOR);
                 p.teleportTo(level,at.getX()+0.5,at.getY(),at.getZ()-4.5,Set.of(),0,2,true);
                 return at;

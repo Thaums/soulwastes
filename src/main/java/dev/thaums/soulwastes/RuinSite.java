@@ -1,0 +1,69 @@
+package dev.thaums.soulwastes;
+
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
+import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
+import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
+
+import static dev.thaums.soulwastes.RuinBuilder.FLOOR;
+
+/** Check the uncarved terrain without loading neighboring chunks during structure starts. */
+final class RuinSite {
+    @FunctionalInterface
+    interface Rock {
+        boolean solid(int radius, int bottom, int top);
+    }
+
+    // Additional stair depth. A negative result rejects this entrance entirely.
+    static int descent(Ruins.Kind kind, int y, Rock rock) {
+        // Include the off-centre shrine cache and the edges of the gateway apron.
+        if (!rock.solid(6, y-6, y-3)) return -1;
+        if (kind == Ruins.Kind.SHRINE) return 0;
+        int floor = y + FLOOR;
+        if (buried(kind, floor, rock)) return 0;
+        if (kind != Ruins.Kind.CATACOMBS) return -1;
+
+        // A 95-block maze seldom fits in a single Nether shelf. Try the deep
+        // rock below the lava sea, but never run stairs across a void to reach it.
+        // Keep the extra drop even so paired switchbacks end on the original side.
+        int deep = 10 - (floor & 1);
+        if (!rock.solid(6, deep+9, y-6) || !buried(kind, deep, rock)) return -1;
+        return floor - deep;
+    }
+
+    private static boolean buried(Ruins.Kind kind, int floor, Rock rock) {
+        // The vault foundation starts four blocks below the floor, and the tallest
+        // room ends eight blocks above it. Check the entire envelope plus cover.
+        return rock.solid(kind.radius, floor-5, floor+10);
+    }
+
+    static Rock terrain(GenerationContext ctx, int x, int z) {
+        var generator = ctx.chunkGenerator();
+        var random = ctx.randomState();
+        if (generator instanceof NoiseBasedChunkGenerator noise) {
+            // Batch the same final density that supplies getBaseColumn. Positive
+            // density is rock. Empty space and lava both fail this test.
+            var density = noise.generatorSettings().value().noiseRouter().finalDensity();
+            return (radius, bottom, top) -> {
+                int width = radius*2 + 1;
+                var volume = new DensityVolume(width, top-bottom+1, width, x-radius, bottom, z-radius);
+                var pool = random.acquireDensityBufferPool();
+                var context = SamplerContext.builder().useBufferArena(pool).enableCaches().build();
+                try (var samples = random.samplersWithContext(context).get(density).sampleVolume(volume)) {
+                    for (int i = 0; i < volume.size(); i++) if (samples.get(i) <= 0) return false;
+                    return true;
+                } finally {
+                    context.clearCaches();
+                    random.releaseDensityBufferPool(pool);
+                }
+            };
+        }
+        return (radius, bottom, top) -> {
+            for (int dx=-radius; dx<=radius; dx++) for (int dz=-radius; dz<=radius; dz++) {
+                var column = generator.getBaseColumn(x+dx, z+dz, ctx.heightAccessor(), random);
+                for (int y=bottom; y<=top; y++) if (!column.isSolid(y)) return false;
+            }
+            return true;
+        };
+    }
+}

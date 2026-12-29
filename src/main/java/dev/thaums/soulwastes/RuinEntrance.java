@@ -21,7 +21,7 @@ final class RuinEntrance {
         random = RandomSource.create(seed);
     }
 
-    void build(Ruins.Kind kind) {
+    void build(Ruins.Kind kind, int extra) {
         boolean shrine = kind == Ruins.Kind.SHRINE;
         int radius = shrine ? 4 : 5;
         for (int x=-radius-1; x<=radius+1; x++) for (int z=-radius-1; z<=radius+1; z++) {
@@ -43,7 +43,7 @@ final class RuinEntrance {
         }
         if (shrine) shrine();
         else {
-            descent();
+            descent(extra);
             gateway(kind == Ruins.Kind.CATACOMBS);
         }
     }
@@ -59,6 +59,10 @@ final class RuinEntrance {
         return side<0 ? Direction.WEST : Direction.EAST;
     }
 
+    private void support(int x, int z) {
+        for (int y=0; y>=-3 && !b.solid(x,y,z); y--) b.put(x,y,z,SANDSTONE);
+    }
+
     private void gateway(boolean catacombs) {
         int damaged = random.nextBoolean() ? 1 : -1;
         for (int side : new int[]{-1,1}) {
@@ -66,6 +70,8 @@ final class RuinEntrance {
             int x = 4*side;
             int height = catacombs || side!=damaged ? 4 : 3;
             post(x,-4,height);
+            support(x,-5);
+            support(x+side,-4);
             b.put(x,1,-5,stairs(Direction.SOUTH,false));
             b.put(x+side,1,-4,SLAB);
             b.put(x,height+1,-4,stairs(face.getOpposite(),false));
@@ -140,9 +146,10 @@ final class RuinEntrance {
 
     // Seven broad treads, a landing, then nine treads back along the east wall.
     // The return flight straddles the eastern passage, leaving an arch below it.
-    private void descent() {
+    private void descent(int extra) {
+        int floor = FLOOR-extra;
         for (int x=-2; x<=5; x++) for (int z=-6; z<=6; z++) {
-            for (int y=-8; y<0; y++) b.put(x,y,z,SANDSTONE);
+            for (int y=-8-extra; y<0; y++) b.put(x,y,z,SANDSTONE);
             if (x<=2 && z>=-3 && z<=1) b.put(x,0,z,SANDSTONE);
         }
         for (int z=-3; z<=3; z++) {
@@ -156,26 +163,54 @@ final class RuinEntrance {
                     b.put(x,j,z,j==y+2 && z%3==0 ? CHISELED : z%3==0 ? CUT : SOUL_SAND);
             }
         }
-        for (int x=-1; x<=4; x++) for (int z=4; z<=5; z++) {
-            b.put(x,-7,z,z==5 || x==2 ? NETHER_BRICKS : CUT);
-            for (int y=-6; y<=-3; y++) b.put(x,y,z,CAVE_AIR);
-        }
-        for (int x : new int[]{0,4}) {
-            b.put(x,-2,5,CAP);
-            b.put(x,-3,5,fringe(true));
+        int landing = -7;
+        landing(landing,4);
+        // Each extra pair returns to the same side of the stairwell. Keep
+        // both straight runs between four and eight treads for headroom.
+        for (int left=extra; left>0;) {
+            int length = flightLength(left);
+            for (int i=0; i<length; i++) {
+                for (int x=3; x<=4; x++) tread(x,landing-i,3-i,Direction.SOUTH);
+                for (int x=-1; x<=1; x++) tread(x,landing-length-i,4-length+i,Direction.NORTH);
+            }
+            landing(landing-length,2-length);
+            landing -= 2*length;
+            left -= 2*length;
+            landing(landing,4);
         }
         for (int z=3; z>=-5; z--) {
-            int y = z-10;
+            int y = z-10-extra;
             for (int x=3; x<=4; x++) {
-                for (int j=FLOOR+1; j<y; j++) {
-                    if (Math.abs(z)<=1 && j<=FLOOR+4) continue;
-                    b.put(x,j,z,j==FLOOR+2 ? CHISELED : CUT);
+                for (int j=floor+1; j<y; j++) {
+                    if (Math.abs(z)<=1 && j<=floor+4) continue;
+                    b.put(x,j,z,j==floor+2 ? CHISELED : CUT);
                 }
-                b.put(x,y,z,stairs(Direction.SOUTH,false));
-                for (int j=y+1; j<=y+4; j++) b.put(x,j,z,CAVE_AIR);
+                tread(x,y,z,Direction.SOUTH);
             }
         }
         // The foot of the stairs meets the north aisle, behind the pillar.
-        for (int x=2; x<=4; x++) for (int y=FLOOR+1; y<=FLOOR+4; y++) b.put(x,y,-6,CAVE_AIR);
+        for (int x=2; x<=4; x++) for (int y=floor+1; y<=floor+4; y++) b.put(x,y,-6,CAVE_AIR);
+    }
+
+    static int flightLength(int remaining) {
+        if (remaining<8 || remaining%2!=0) throw new IllegalArgumentException("Invalid stair depth " + remaining);
+        int pairs = (remaining+15)/16;
+        return remaining/(2*pairs);
+    }
+
+    private void tread(int x, int y, int z, Direction up) {
+        b.put(x,y,z,stairs(up,false));
+        for (int j=1; j<=4; j++) b.put(x,y+j,z,CAVE_AIR);
+    }
+
+    private void landing(int y, int startZ) {
+        for (int x=-1; x<=4; x++) for (int z=startZ; z<=startZ+1; z++) {
+            b.put(x,y,z,z==startZ+1 || x==2 ? NETHER_BRICKS : CUT);
+            for (int j=1; j<=4; j++) b.put(x,y+j,z,CAVE_AIR);
+        }
+        for (int x : new int[]{0,4}) {
+            b.put(x,y+5,startZ+1,CAP);
+            b.put(x,y+4,startZ+1,fringe(true));
+        }
     }
 }

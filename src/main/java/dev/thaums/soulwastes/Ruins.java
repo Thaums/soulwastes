@@ -23,7 +23,7 @@ final class Ruins extends Structure {
     static final StructurePieceType PIECE = (ctx, tag) -> new Piece(tag);
 
     enum Kind {
-        SHRINE(7), MAUSOLEUM(8), CATACOMBS(47);
+        SHRINE(7), MAUSOLEUM(8), CATACOMBS(48);
         final int radius;
         final StructureType<Ruins> type;
         Kind(int radius) {
@@ -63,7 +63,8 @@ final class Ruins extends Structure {
         if (!ctx.couldStructureExistInColumn(x, z, 36, 114)) return Optional.empty();
         var generator = ctx.chunkGenerator();
         var center = generator.getBaseColumn(x, z, ctx.heightAccessor(), ctx.randomState());
-        int floor = -1, best = Integer.MIN_VALUE;
+        record Surface(int y, int score) {}
+        var surfaces = new ArrayList<Surface>();
         for (int y = 36; y <= 114; y++) {
             if (!center.isSolid(y)) continue;
             int air = 0;
@@ -71,18 +72,28 @@ final class Ruins extends Structure {
             if (air < 6) continue;
             int score = air * 2 - Math.abs(64-y)/3;
             for (int i = 1; i <= 18; i++) if (center.isSolid(y-i)) score++;
-            if (score > best) { best = score; floor = y; }
+            surfaces.add(new Surface(y, score));
         }
-        if (floor < 0) return Optional.empty();
-        int supports = 0;
-        for (int dx : new int[]{-4,4}) for (int dz : new int[]{-4,4}) {
-            var corner = generator.getBaseColumn(x+dx,z+dz,ctx.heightAccessor(),ctx.randomState());
-            if ((corner.isSolid(floor-3) || corner.isSolid(floor)) && corner.isEmpty(floor+4)) supports++;
+        surfaces.sort(Comparator.comparingInt(Surface::score).reversed());
+        var rock = RuinSite.terrain(ctx, x, z);
+        for (var surface : surfaces) {
+            int y = surface.y();
+            var entrance = cp.getMiddleBlockPosition(y);
+            if (!ctx.validBiome().test(ctx.noiseBiomeResolver().getNoiseBiome(
+                    QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z)))) continue;
+            int open = 0;
+            for (int dx : new int[]{-4,4}) for (int dz : new int[]{-4,4}) {
+                var corner = generator.getBaseColumn(x+dx,z+dz,ctx.heightAccessor(),ctx.randomState());
+                if (corner.isEmpty(y+4)) open++;
+            }
+            if (open < 3) continue;
+            int extra = RuinSite.descent(kind, y, rock);
+            if (extra < 0) continue;
+            long seed = ctx.random().nextLong();
+            return Optional.of(new GenerationStub(entrance, builder ->
+                    builder.addPiece(new Piece(kind, entrance, seed, extra))));
         }
-        if (supports < 2) return Optional.empty();
-        var entrance = cp.getMiddleBlockPosition(floor);
-        long seed = ctx.random().nextLong();
-        return Optional.of(new GenerationStub(entrance, builder -> builder.addPiece(new Piece(kind, entrance, seed))));
+        return Optional.empty();
     }
 
     // Save the seed with the bounding box. Every chunk regenerates the same
@@ -92,7 +103,11 @@ final class Ruins extends Structure {
         final long seed;
 
         Piece(Kind kind, BlockPos entrance, long seed) {
-            super(PIECE, 0, new BoundingBox(entrance.getX()-kind.radius, entrance.getY()-20, entrance.getZ()-kind.radius,
+            this(kind, entrance, seed, 0);
+        }
+
+        Piece(Kind kind, BlockPos entrance, long seed, int extra) {
+            super(PIECE, 0, new BoundingBox(entrance.getX()-kind.radius, entrance.getY()-21-extra, entrance.getZ()-kind.radius,
                     entrance.getX()+kind.radius, entrance.getY()+8, entrance.getZ()+kind.radius));
             this.kind = kind;
             this.seed = seed;
@@ -110,12 +125,18 @@ final class Ruins extends Structure {
         }
 
         @Override public BlockPos getLocatorPosition() {
-            return new BlockPos(boundingBox.minX()+kind.radius, boundingBox.maxY()-8, boundingBox.minZ()+kind.radius);
+            // Legacy catacombs had a horizontal radius of 47 instead of 48.
+            return boundingBox.getCenter().atY(boundingBox.maxY()-8);
+        }
+
+        int extraDescent() {
+            // The bounds already travel with the piece. Older pieces extend 20 blocks down.
+            return Math.max(0, getLocatorPosition().getY() - 21 - boundingBox.minY());
         }
 
         @Override public void postProcess(WorldGenLevel level, StructureManager manager, ChunkGenerator generator,
                                           RandomSource random, BoundingBox clip, ChunkPos chunk, BlockPos reference) {
-            new RuinBuilder(level, clip, getLocatorPosition(), seed).build(kind);
+            new RuinBuilder(level, clip, getLocatorPosition(), seed).build(kind, extraDescent());
         }
     }
 }

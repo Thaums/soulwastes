@@ -9,6 +9,7 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
@@ -66,6 +67,11 @@ final class Ripper extends Monster {
     @Override public void tick() {
         super.tick();
         if (flight != null) flight.tick(position(), getYRot(), getAttachedOrElse(WastesMobs.POSE, IDLE));
+    }
+
+    @Override protected void checkFallDamage(boolean grounded, BlockState surface, BlockPos pos) {
+        // A powered dive accumulates fall distance even with gravity disabled.
+        resetFallDistance();
     }
 
     @Override public boolean checkSpawnRules(LevelAccessor level, EntitySpawnReason reason) {

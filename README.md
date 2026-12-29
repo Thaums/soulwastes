@@ -8,18 +8,18 @@ Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and th
 
 ## Finding the [Soul Wastes](https://imgur.com/a/U8oatjJ)
 
-Explore **new Nether chunks** with the standard Nether generator to see the redesigned ruins. Enable **Generate Structures** for all three. Existing chunks keep their terrain and buildings. For a complete new maze, look for a catacomb entrance at least 48 blocks from previously generated chunks.
+Explore **new Nether chunks** with the standard Nether generator to see the **Alpha.14** placement changes. Enable **Generate Structures** for all three. Existing chunks keep their terrain and buildings, including any exposed rooms from earlier versions. For a complete new maze, look for a catacomb entrance at least 48 blocks from previously generated chunks.
 
 Follow the exposed strips of Soul Sandstone for firmer footing through the groves. Thin ledges run along the cliffs above patches of deep sand. Look for three kinds of [sandstone formations](https://imgur.com/a/J6fnH3c). Low boulders spread out in steps, narrow pillars carry overhanging slabs of rock, and arches span the gaps between banks. Small Spoul Shrooms grow on their ledges.
 
-With commands enabled, run these in the Nether. The last column gives example entrance coordinates (X, Y, Z) from a fresh world on seed `1`.
+With commands enabled, run these in the Nether. The last column gives example entrance coordinates (X, Y, Z) from a fresh Alpha.14 world on seed `1`.
 
 | Destination | Command | Seed 1 |
 | --- | --- | --- |
 | Soul Wastes | `/locate biome soulwastes:soul_wastes` | All three sites below |
 | Shrine | `/locate structure soulwastes:shrine` | `40 77 -424` |
-| Mausoleum | `/locate structure soulwastes:mausoleum` | `-632 60 -312` |
-| Catacombs | `/locate structure soulwastes:catacombs` | `-584 49 -424` |
+| Mausoleum | `/locate structure soulwastes:mausoleum` | `328 37 -584` |
+| Catacombs | `/locate structure soulwastes:catacombs` | `3416 50 968` |
 
 To visit the alpha.10 terrain screenshots on seed `1`, enter the Nether in spectator mode and use these commands. Chunk generation order can change the exact placement of mushrooms and outcrops.
 
@@ -34,14 +34,14 @@ To visit the alpha.10 terrain screenshots on seed `1`, enter the Nether in spect
 
 - **Shrines** have two overgrown pillars and a scatter of fallen masonry. Look for a stash buried in the sand beside the ruins.
 - **Mausoleums** have two lamps flanking a sunken gateway. Descend the broad stairs, turn left on the landing and follow the second flight down to a single crypt with a Cursed Chest.
-- **Catacombs** have a taller gateway with a second pair of broken columns behind it. The stairs open into a hall with four exits. Follow the brick borders along the sandy corridors and look for burial shelves in the side rooms. Watch for Possessed Soul Sand and patrolling Ripper Guards. In the overgrown chamber, the Spoul Ghoul spawner and chest lie under the sand between the mushrooms.
+- **Catacombs** have a taller gateway with a second pair of broken columns behind it. The stairway can have extra switchbacks to reach solid rock beneath a cavern. It opens into a hall with four exits. Follow the brick borders along the sandy corridors and look for burial shelves in the side rooms. Watch for Possessed Soul Sand and patrolling Ripper Guards. In the overgrown chamber, the Spoul Ghoul spawner and chest lie under the sand between the mushrooms.
 
 Sneak past the patrols and the two guards stationed at the vault. The double Cursed Chest sits on a stepped dais under a cluster of glowing fruit. Mine both redstone blocks beneath it to unlock it. You have to stand up to open it the first time, so plan your way out.
 
 <details>
 <summary>Alpha.11 ruin screenshots on seed 1 (includes hidden rooms)</summary>
 
-Use these camera positions in spectator mode in a fresh Nether with structures enabled.
+These camera positions apply to Alpha.11 through Alpha.13. For newer worlds, use the entrance coordinates above.
 
 | View | Position and camera angle |
 | --- | --- |
@@ -64,7 +64,7 @@ Guides search loaded chunks within 48 blocks for unopened Buried Remains. They i
 
 ## Hunting and gathering
 
-The mob models and animations from **Alpha.12** and the Ripper flight changes in **Alpha.13** work in existing chunks, including mobs already in a save. Combat ranges, movement speeds and hitboxes are unchanged.
+The mob models and animations from **Alpha.12** and the Ripper flight changes in **Alpha.13** work in existing chunks, including mobs already in a save. As of **Alpha.14**, Rippers can dive into the ground without taking fall damage. This also applies to existing Rippers and vault guards.
 
 All three mobs spawn in the Soul Wastes. You can also use their spawn eggs or summon them with `/summon soulwastes:spoul_ghoul`, `/summon soulwastes:lost_soul` and `/summon soulwastes:ripper`.
 
@@ -221,4 +221,4 @@ With JDK 25 on your path, run the wrapper from the project root. On Windows use 
 ./gradlew runClientGameTest
 ```
 
-The installable JAR is in `build/libs/`. GameTests are in a separate source set and are excluded from the mod JAR. Server tests cover terrace continuity, arch clearance on slopes, overhangs, branching canopies, cultivated growing space, cliff shelves, fruit regrowth, maze connectivity, both stair flights, shrine caches, the Ghoul spawner, vault locks and both guide rewards. The client suite needs a working graphics backend and generates a fresh Nether to check terrain, all three ruins, the buried Ghoul nest and the vault guards.
+The installable JAR is in `build/libs/`. GameTests are in a separate source set and are excluded from the mod JAR. Server tests cover terrace continuity, arch clearance on slopes, overhangs, branching canopies, cultivated growing space, cliff shelves, fruit regrowth, Ripper landings, ruin placement on cliffs, maze connectivity, shallow and deep stairways, shrine caches, the Ghoul spawner, vault locks and both guide rewards. The client suite needs a working graphics backend and generates a fresh Nether to check terrain, all three ruins, rock cover around all 25 catacomb rooms, the buried Ghoul nest and the vault guards.

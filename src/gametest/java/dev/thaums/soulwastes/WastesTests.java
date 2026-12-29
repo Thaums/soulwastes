@@ -54,6 +54,59 @@ public class WastesTests {
                     "low ceiling above "+p);
     }
 
+    @GameTest public void ruinSitesRejectCliffs(GameTestHelper h) {
+        for (var kind : Ruins.Kind.values()) {
+            h.assertTrue(RuinSite.descent(kind,60,(r,lo,hi) -> true)==0, "rejected solid ground");
+            h.assertTrue(RuinSite.descent(kind,60,(r,lo,hi) -> r<6)<0, "unsupported apron or cache");
+        }
+        var maze = Ruins.Kind.CATACOMBS;
+        h.assertTrue(RuinSite.descent(Ruins.Kind.MAUSOLEUM,60,(r,lo,hi) -> hi<44 || lo>44)<0,
+                "crypt in a cavern under a thin shelf");
+        h.assertTrue(RuinSite.descent(maze,60,(r,lo,hi) -> r<47)<0, "far rooms over a drop");
+        h.assertTrue(RuinSite.descent(maze,60,(r,lo,hi) -> hi<30 || lo>30 && r<40)<0,
+                "stairs cross a void on the way to deep rock");
+        h.assertTrue(RuinSite.descent(maze,60,(r,lo,hi) -> r<40 || hi<30)==34,
+                "no deeper route with solid stairs");
+        h.succeed();
+    }
+
+    @GameTest public void deepCatacombStairs(GameTestHelper h) {
+        var level = h.getLevel();
+        var at = h.absolutePos(new BlockPos(0,135,0));
+        var ctx = StructurePieceSerializationContext.fromLevel(level);
+        int extra = 34;
+        var piece = new Ruins.Piece(Ruins.Kind.CATACOMBS,at,61,extra);
+        var loaded = (Ruins.Piece)Ruins.PIECE.load(ctx,piece.createTag(ctx));
+        h.assertTrue(loaded.getLocatorPosition().equals(at) && loaded.extraDescent()==extra,
+                "stair depth or surface entrance changed on reload");
+        var clip = new BoundingBox(at).inflatedBy(8,21+extra,8);
+        new RuinBuilder(level,clip,at,loaded.seed).build(loaded.kind,loaded.extraDescent());
+        int y = -7;
+        for (int left=extra; left>0;) {
+            int length = RuinEntrance.flightLength(left);
+            h.assertTrue(length>=4 && length<=8, "invalid switchback length");
+            for (int i=0; i<length; i++) {
+                checkTread(h,at.offset(3,y-i,3-i),Direction.SOUTH);
+                checkTread(h,at.offset(0,y-length-i,4-length+i),Direction.NORTH);
+            }
+            for (int x=-1; x<=4; x++) {
+                for (var turn : List.of(at.offset(x,y,4),at.offset(x,y-length,3-length)))
+                    h.assertTrue(level.getBlockState(turn).isSolid() && level.isEmptyBlock(turn.above())
+                            && level.isEmptyBlock(turn.above(2)), "blocked switchback at "+turn);
+            }
+            y -= 2*length;
+            left -= 2*length;
+        }
+        for (int z=3; z>=-5; z--) checkTread(h,at.offset(3,z-10-extra,z),Direction.SOUTH);
+        var base = at.above(RuinBuilder.FLOOR-extra);
+        h.assertTrue(level.isEmptyBlock(base.offset(3,1,-6)) && level.isEmptyBlock(base.offset(3,2,-6)),
+                "sealed bottom landing");
+        for (var dir : Direction.Plane.HORIZONTAL) for (int i=0;i<=8;i++)
+            for (int j=1; j<=2; j++) h.assertTrue(level.isEmptyBlock(base.relative(dir,i).above(j)),
+                    "blocked deep passage");
+        h.succeed();
+    }
+
     @GameTest public void fallenShrine(GameTestHelper h) {
         var level = h.getLevel();
         var at = h.absolutePos(new BlockPos(0,220,0));

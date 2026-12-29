@@ -17,6 +17,25 @@ import net.minecraft.world.phys.Vec3;
 import static dev.thaums.soulwastes.SoulWastes.*;
 
 public class MobTests {
+    @GameTest public void ripperDivesIntoSolidFloor(GameTestHelper h) {
+        var level = h.getLevel();
+        var floor = arena(h).above(40);
+        for (var pos : BlockPos.betweenClosed(floor.offset(-1, 0, -1), floor.offset(1, 0, 1)))
+            level.setBlockAndUpdate(pos, SoulBlocks.SANDSTONE.defaultBlockState());
+        var ripper = h.spawn(WastesMobs.RIPPER, 1, 2, 1);
+        ripper.snapTo(Vec3.atBottomCenterOf(floor.above(17)));
+        var health = ripper.getHealth();
+        for (int i = 0; i < 34; i++) ripper.move(MoverType.SELF, new Vec3(0, -0.51, 0));
+        h.assertTrue(ripper.onGround() && ripper.getY() == floor.getY()+1, "dive missed the floor");
+        h.assertTrue(ripper.getHealth() == health && ripper.fallDistance == 0, "dive counted as a fall");
+        h.assertTrue(!ripper.causeFallDamage(24, 1, ripper.damageSources().fall())
+                && ripper.getHealth() == health, "block landing bypassed fall immunity");
+        h.assertTrue(ripper.hurtServer(level, ripper.damageSources().generic(), 2)
+                && ripper.getHealth() < health, "ordinary attacks should still damage a Ripper");
+        ripper.discard();
+        h.succeed();
+    }
+
     @GameTest public void ripperHeadLeadsAndMantleTrails(GameTestHelper h) {
         var flight = new FlightMotion();
         var spine = flight.spine;

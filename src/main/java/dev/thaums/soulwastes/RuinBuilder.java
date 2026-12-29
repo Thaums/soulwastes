@@ -39,17 +39,52 @@ final class RuinBuilder {
     }
 
     void build(Ruins.Kind kind) {
+        build(kind, 0);
+    }
+
+    void build(Ruins.Kind kind, int extra) {
+        // Rooms, loot and patrols share one translated origin. The gateway stays at the surface.
+        var lower = extra == 0 ? this : new RuinBuilder(level, clip, origin.below(extra), seed);
+        if (kind != Ruins.Kind.SHRINE) lower.underground(kind);
+        if (intersects(0,0,7)) {
+            pack(-6,6,extra>0 ? -7 : -6,6,kind == Ruins.Kind.SHRINE ? -6 : FLOOR+9-extra,-3);
+            new RuinEntrance(this,seed).build(kind, extra);
+        }
+    }
+
+    // Cave carvers run after the base terrain was checked. Seal local pockets
+    // before carving the rooms, without changing stone or reading another chunk.
+    private void pack(int x0, int x1, int z0, int z1, int bottom, int top) {
+        var pos = new BlockPos.MutableBlockPos();
+        for (int x=Math.max(clip.minX(),origin.getX()+x0); x<=Math.min(clip.maxX(),origin.getX()+x1); x++)
+            for (int z=Math.max(clip.minZ(),origin.getZ()+z0); z<=Math.min(clip.maxZ(),origin.getZ()+z1); z++)
+                for (int y=origin.getY()+bottom; y<=origin.getY()+top; y++) {
+                    pos.set(x,y,z);
+                    if (!clip.isInside(pos)) continue;
+                    var state = level.getBlockState(pos);
+                    if (state.isAir() || !state.getFluidState().isEmpty())
+                        level.setBlock(pos, NETHERRACK.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+    }
+
+    private void underground(Ruins.Kind kind) {
         if (kind == Ruins.Kind.CATACOMBS) {
             var plan = new CatacombPlan(seed);
+            for (int cell=0; cell<CELLS; cell++) {
+                int x = x(cell), z = z(cell);
+                if (!intersects(x,z,STRIDE/2)) continue;
+                int r = radius(plan.room(cell))+1;
+                pack(x-r,x+r,z-r,z+r,FLOOR-5,FLOOR+10);
+                for (var dir : plan.exits(cell)) {
+                    int dx=dir.getStepX()*STRIDE/2, dz=dir.getStepZ()*STRIDE/2;
+                    pack(x+Math.min(-4,dx),x+Math.max(4,dx),z+Math.min(-4,dz),z+Math.max(4,dz),FLOOR-3,FLOOR+7);
+                }
+            }
             for (int cell = 0; cell < CELLS; cell++) {
                 int x = x(cell), z = z(cell);
                 if (!intersects(x, z, STRIDE/2)) continue;
                 var room = plan.room(cell);
-                int r = switch (room) {
-                    case HALL -> 3;
-                    case STAIR, VAULT -> 7;
-                    default -> 6;
-                };
+                int r = radius(room);
                 chamber(x, z, room, r, plan.exits(cell));
                 for (var dir : plan.exits(cell)) passage(x, z, dir, r);
                 if (room == Room.HALL) {
@@ -60,13 +95,19 @@ final class RuinBuilder {
                 }
             }
         } else if (kind == Ruins.Kind.MAUSOLEUM) {
+            pack(-8,8,-8,8,FLOOR-5,FLOOR+10);
             chamber(0, 0, Room.STAIR, 7, Set.of());
             tomb(0, 5);
             mausoleumChest(0, -5);
         }
-        if (intersects(0,0,7)) {
-            new RuinEntrance(this,seed).build(kind);
-        }
+    }
+
+    static int radius(Room room) {
+        return switch (room) {
+            case HALL -> 3;
+            case STAIR, VAULT -> 7;
+            default -> 6;
+        };
     }
 
     private boolean intersects(int x, int z, int r) {
