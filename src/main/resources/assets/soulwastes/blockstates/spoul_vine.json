@@ -11,6 +11,9 @@
     },
     "fruit=3": {
       "model": "soulwastes:block/spoul_vine_stalk"
+    },
+    "fruit=4": {
+      "model": "soulwastes:block/spoul_vine_extension"
     }
   }
 }

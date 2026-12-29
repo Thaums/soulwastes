@@ -16,7 +16,8 @@
     "minecraft:visual/fog_color": "#32090b",
     "minecraft:visual/fog_start_distance": 4.0,
     "minecraft:visual/fog_end_distance": 51.0,
-    "minecraft:visual/ambient_light_color": "#282221",
+    "minecraft:visual/ambient_light_color": "#2c2521",
+    "minecraft:visual/block_light_tint": "#ffe1b8",
     "minecraft:visual/ambient_particles": {
       "modifier": "append",
       "argument": [

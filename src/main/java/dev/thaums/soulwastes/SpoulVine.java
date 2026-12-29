@@ -21,8 +21,9 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 final class SpoulVine extends Block {
-    // Preserve the old three states. Only generated chains get a stalk segment.
-    static final IntegerProperty FRUIT = IntegerProperty.create("fruit", 0, 3);
+    // Keep the original state IDs. Only the link touching the cap needs fronds.
+    static final int STALK = 3, EXTENSION = 4;
+    static final IntegerProperty FRUIT = IntegerProperty.create("fruit", 0, EXTENSION);
     private static final VoxelShape VINE = box(2, 0, 2, 14, 16, 14);
     SpoulVine(Properties p) {
         super(p.noCollision().randomTicks().lightLevel(s -> s.getValue(FRUIT) == 2 ? 11 : 0));
@@ -30,11 +31,15 @@ final class SpoulVine extends Block {
     }
 
     static BlockState link() {
-        return SoulBlocks.VINE.defaultBlockState().setValue(FRUIT, 3);
+        return SoulBlocks.VINE.defaultBlockState().setValue(FRUIT, STALK);
+    }
+
+    static BlockState extension() {
+        return SoulBlocks.VINE.defaultBlockState().setValue(FRUIT, EXTENSION);
     }
 
     private boolean stalk(BlockState state) {
-        return state.is(this) && state.getValue(FRUIT) == 3;
+        return state.is(this) && state.getValue(FRUIT) >= STALK;
     }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {

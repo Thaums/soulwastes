@@ -121,7 +121,14 @@ public class WastesTests {
             if (s.is(SoulBlocks.STEM) && (p.getX()!=root.getX() || p.getZ()!=root.getZ())) bend = true;
             if (s.is(SoulBlocks.CAP)) tiers.add(p.getY());
             if (s.is(SoulBlocks.SHROOM) && level.getBlockState(p.below()).is(SoulBlocks.CAP)) undergrowth = true;
-            if (s.is(SoulBlocks.VINE) && s.getValue(SpoulVine.FRUIT)==2) fruits++;
+            if (s.is(SoulBlocks.VINE) && s.getValue(SpoulVine.FRUIT)==2) {
+                fruits++;
+                h.assertTrue(level.isEmptyBlock(p.below()),"lamp touches lower shelf");
+                var link = p.above();
+                if (level.getBlockState(link).equals(SpoulVine.extension())) link = link.above();
+                h.assertTrue(level.getBlockState(link).equals(SpoulVine.link()),"missing hanging stalk");
+                h.assertTrue(level.getBlockState(link.above()).is(SoulBlocks.CAP),"lamp too far from cap to regrow");
+            }
         }
         h.assertTrue(bend && tiers.size()>=4 && undergrowth,"missing branches, tiers or small fungi");
         h.assertTrue(fruits>0 && fruits<=6,"fruit count outside canopy budget");
@@ -132,6 +139,28 @@ public class WastesTests {
             if (blocks.remove(p)) for (var dir : Direction.values()) queue.add(p.relative(dir));
         }
         h.assertTrue(blocks.isEmpty(),"disconnected stem or floating cap");
+        h.succeed();
+    }
+
+    @GameTest public void compactCanopies(GameTestHelper h) {
+        var level = h.getLevel();
+        var root = h.absolutePos(new BlockPos(0,145,0));
+        level.setBlockAndUpdate(root.below(), Blocks.SOUL_SAND.defaultBlockState());
+        var random = RandomSource.create(222);
+        for (int sample=0; sample<32; sample++) {
+            SoulBlocks.SHROOM.plant(level,root,true);
+            h.assertTrue(SpoulGrowth.tree(level,root,random,false),"clear growing space rejected");
+            int lights = 0;
+            for (var p : BlockPos.betweenClosed(root.offset(-4,0,-4),root.offset(4,8,4))) {
+                var s = level.getBlockState(p);
+                if (s.isAir()) continue;
+                h.assertTrue(Math.abs(p.getX()-root.getX())<=3 && Math.abs(p.getZ()-root.getZ())<=3
+                        && p.getY()<root.getY()+8,"cultivated cap exceeds 7x7x8");
+                if (s.is(SoulBlocks.VINE) && s.getLightEmission()>0) lights++;
+                level.setBlock(p,Blocks.AIR.defaultBlockState(),Block.UPDATE_CLIENTS);
+            }
+            h.assertTrue(lights==1,"expected a single cultivated lamp");
+        }
         h.succeed();
     }
 
@@ -147,7 +176,7 @@ public class WastesTests {
         level.setBlockAndUpdate(cap,SoulBlocks.CAP.defaultBlockState());
         var tip = cap.below(3);
         level.setBlockAndUpdate(cap.below(),SpoulVine.link());
-        level.setBlockAndUpdate(cap.below(2),SpoulVine.link());
+        level.setBlockAndUpdate(cap.below(2),SpoulVine.extension());
         var bare = SoulBlocks.VINE.defaultBlockState().setValue(SpoulVine.FRUIT,1);
         level.setBlockAndUpdate(tip,bare);
         var random = RandomSource.create(6);

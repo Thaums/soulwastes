@@ -1,74 +1,74 @@
 {
+  "ambientocclusion": false,
   "textures": {
     "particle": "soulwastes:block/spoul_vine",
     "vine": "soulwastes:block/spoul_vine",
-    "twig": "soulwastes:block/spoul_stem",
-    "bulb": "soulwastes:block/spoul_bulb"
+    "twig": "soulwastes:block/spoul_stem"
   },
   "elements": [
     {
       "from": [
-        7,
+        7.2,
         0,
-        7
+        7.2
       ],
       "to": [
-        9,
+        8.8,
         16,
-        9
+        8.8
       ],
       "faces": {
-        "down": {
-          "texture": "#twig",
-          "uv": [
-            4,
-            0,
-            6,
-            16
-          ]
-        },
-        "up": {
-          "texture": "#twig",
-          "uv": [
-            4,
-            0,
-            6,
-            16
-          ]
-        },
         "north": {
           "texture": "#twig",
           "uv": [
-            4,
-            0,
             6,
-            16
-          ]
-        },
-        "south": {
-          "texture": "#twig",
-          "uv": [
-            4,
             0,
-            6,
+            8,
             16
           ]
         },
         "east": {
           "texture": "#twig",
           "uv": [
-            4,
-            0,
             6,
+            0,
+            8,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#twig",
+          "uv": [
+            6,
+            0,
+            8,
             16
           ]
         },
         "west": {
           "texture": "#twig",
           "uv": [
-            4,
-            0,
             6,
+            0,
+            8,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#twig",
+          "uv": [
+            6,
+            0,
+            8,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#twig",
+          "uv": [
+            6,
+            0,
+            8,
             16
           ]
         }
@@ -76,14 +76,14 @@
     },
     {
       "from": [
-        0.25,
+        -2,
         0,
-        7.99
+        8
       ],
       "to": [
-        15.75,
+        18,
         16,
-        8.01
+        8
       ],
       "rotation": {
         "origin": [
@@ -107,25 +107,26 @@
         "south": {
           "texture": "#vine",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         }
       },
-      "shade": false
+      "shade_direction_override": "up",
+      "light_emission": 8
     },
     {
       "from": [
-        0.25,
+        -2,
         0,
-        7.99
+        8
       ],
       "to": [
-        15.75,
+        18,
         16,
-        8.01
+        8
       ],
       "rotation": {
         "origin": [
@@ -149,14 +150,15 @@
         "south": {
           "texture": "#vine",
           "uv": [
-            0,
-            0,
             16,
+            0,
+            0,
             16
           ]
         }
       },
-      "shade": false
+      "shade_direction_override": "up",
+      "light_emission": 8
     }
   ]
 }

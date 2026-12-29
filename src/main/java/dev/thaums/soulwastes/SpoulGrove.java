@@ -53,25 +53,27 @@ final class SpoulGrove implements Feature {
             for (var dir : Direction.Plane.HORIZONTAL) {
                 var ledge = anchor.relative(dir);
                 if (!level.getBlockState(ledge).is(Blocks.AIR) || !level.isEmptyBlock(ledge.below(2)) || !level.isEmptyBlock(ledge.above())) continue;
-                if (!SpoulGrowth.shelf(level,anchor,dir,random)) continue;
+                if (!SpoulGrowth.shelf(level,anchor,dir,random.fork())) continue;
                 // Follow the same wall with smaller outcrops, offset vertically.
                 if (random.nextBoolean()) {
                     var other = anchor.above(3+random.nextInt(3)).relative(dir.getClockWise(),random.nextInt(5)-2);
                     if (natural(level,other) && level.getBiome(other).is(SoulTerrain.BIOME))
-                        SpoulGrowth.shelf(level,other,dir,random);
+                        SpoulGrowth.shelf(level,other,dir,random.fork());
                 }
                 break;
             }
         }
 
-        // Establish the canopy before scattering the smaller fungi. The two
-        // scales of noise create open stretches separated by crowded groves.
+        // Establish the canopy before scattering the smaller fungi. Fork at
+        // each candidate so the number of bends and vines doesn't shuffle
+        // subsequent rolls for the rest of the grove.
         for (var floor : floors) {
             double density = density(level,floor);
             if (density < 0.32 || random.nextDouble() > (density-0.3)*0.062) continue;
             var root = floor.above();
-            if (level.getBlockState(root).is(Blocks.AIR) && level.getBlockState(root.above(5)).is(Blocks.AIR))
-                SpoulGrowth.tree(level,root,random,true);
+            var shape = random.fork();
+            if (level.getBlockState(root).is(Blocks.AIR) && level.getBlockState(root.above(5)).is(Blocks.AIR)
+                    && spaced(level,root)) SpoulGrowth.tree(level,root,shape,true);
         }
         for (var floor : floors) {
             if (random.nextDouble() > 0.0015 + 0.102*Math.pow(density(level,floor),2)) continue;
@@ -86,6 +88,13 @@ final class SpoulGrove implements Feature {
                     SoulBlocks.SHROOM.plant(level,root,random.nextInt(15)==0 && level.getBlockState(root.above()).is(Blocks.AIR));
             }
         }
+        return true;
+    }
+
+    // Leave a walking gap between trunks while still allowing the crowns to overlap.
+    private static boolean spaced(WorldGenLevel level, BlockPos root) {
+        for (var p : BlockPos.betweenClosed(root.offset(-3,1,-3),root.offset(3,1,3)))
+            if (p.distSqr(root)<=13 && level.getBlockState(p).is(SoulBlocks.STEM)) return false;
         return true;
     }
 
