@@ -20,6 +20,36 @@ import net.minecraft.world.phys.Vec3;
 import static dev.thaums.soulwastes.SoulWastes.*;
 
 public class MobTests {
+    @GameTest public void ripperSkimsSoulSand(GameTestHelper h) {
+        var level = h.getLevel();
+        var floor = arena(h).above(70);
+        var ripper = h.spawn(WastesMobs.RIPPER,1,2,1);
+        var zombie = h.spawn(EntityTypes.ZOMBIE,3,2,1);
+        var flight = new Vec3(0.12,0,-0.08);
+        for (var block : java.util.List.of(Blocks.SOUL_SAND,SoulBlocks.SAND)) {
+            level.setBlockAndUpdate(floor,block.defaultBlockState());
+            for (double height : new double[]{0.875,1.0,1.25}) {
+                var pos = Vec3.atBottomCenterOf(floor).add(0,height,0);
+                ripper.snapTo(pos);
+                ripper.setDeltaMovement(flight);
+                ripper.move(MoverType.SELF,flight);
+                h.assertTrue(ripper.getDeltaMovement().equals(flight), "Ripper slowed over "+block+" at "+height);
+                zombie.snapTo(pos);
+                zombie.setDeltaMovement(flight);
+                zombie.move(MoverType.SELF,flight);
+                h.assertTrue(zombie.getDeltaMovement().lengthSqr()<flight.lengthSqr(), "ordinary mob ignored "+block);
+            }
+        }
+        level.setBlockAndUpdate(floor,Blocks.HONEY_BLOCK.defaultBlockState());
+        ripper.snapTo(Vec3.atBottomCenterOf(floor.above()));
+        ripper.setDeltaMovement(flight);
+        ripper.move(MoverType.SELF,flight);
+        h.assertTrue(ripper.getDeltaMovement().lengthSqr()<flight.lengthSqr(), "Ripper ignored honey");
+        ripper.discard();
+        zombie.discard();
+        h.succeed();
+    }
+
     @GameTest public void guardResumesAfterReload(GameTestHelper h) {
         var level = h.getLevel();
         var start = arena(h).above(189);

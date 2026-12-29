@@ -68,7 +68,7 @@ Guides search loaded chunks within 48 blocks for unopened Buried Remains. They i
 
 ## Hunting and gathering
 
-The mob models and animations from **Alpha.12** and the Ripper flight changes in **Alpha.13** work in existing chunks, including mobs already in a save. As of **Alpha.14**, Rippers can dive into the ground without taking fall damage. This also applies to existing Rippers and vault guards.
+The mob models and animations from **Alpha.12** and the Ripper flight changes in **Alpha.13** work in existing chunks, including mobs already in a save. As of **Alpha.14**, Rippers can dive into the ground without taking fall damage. As of **Alpha.16**, ordinary and Possessed Soul Sand no longer slow Rippers down, even when they skim the floor. Both changes apply to existing Rippers and guards.
 
 All three mobs spawn in the Soul Wastes. You can also use their spawn eggs or summon them with `/summon soulwastes:spoul_ghoul`, `/summon soulwastes:lost_soul` and `/summon soulwastes:ripper`.
 

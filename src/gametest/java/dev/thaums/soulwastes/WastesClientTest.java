@@ -94,8 +94,8 @@ public class WastesClientTest implements FabricClientGameTest {
         var guard = WastesMobs.RIPPER.create(level,EntitySpawnReason.LOAD);
         guard.snapTo(Vec3.atBottomCenterOf(post));
         boolean first = false, last = false;
-        // Soul sand slows a low-flying mob as it crosses the soft paving.
-        for (int tick=0; tick<4200; tick++) {
+        // A full round trip at patrol speed, including turns over soul sand.
+        for (int tick=0; tick<1800; tick++) {
             patrol.tick(level,guard);
             if (tick==0) {
                 var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
@@ -104,7 +104,10 @@ public class WastesClientTest implements FabricClientGameTest {
                 if (!input.read("Patrol",BlockPos.CODEC.listOf()).orElseThrow().equals(expected))
                     throw new AssertionError("Wrong route after upgrading guard at "+post);
             }
-            guard.move(MoverType.SELF,guard.getDeltaMovement());
+            var motion = guard.getDeltaMovement();
+            guard.move(MoverType.SELF,motion);
+            if (guard.getDeltaMovement().horizontalDistanceSqr()+1e-9 < motion.horizontalDistanceSqr())
+                throw new AssertionError("Patrol slowed at "+guard.position());
             first |= guard.position().distanceToSqr(Vec3.atBottomCenterOf(expected.getFirst()))<0.25;
             last |= guard.position().distanceToSqr(Vec3.atBottomCenterOf(expected.getLast()))<0.25;
             if (first && last && guard.position().distanceToSqr(Vec3.atBottomCenterOf(post))<0.25) return;

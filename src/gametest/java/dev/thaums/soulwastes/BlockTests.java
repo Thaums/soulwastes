@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BeaconBlockEntity;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -63,7 +64,13 @@ public class BlockTests {
         h.assertTrue(loot.size()==1 && loot.getFirst().is(Items.SOUL_SAND),"Silk Touch kept possession");
         h.assertTrue(level.getEntitiesOfClass(ExperienceOrb.class,new AABB(pos)).isEmpty(),"XP leaked on charge change");
         level.destroyBlock(pos,true);
-        int amount = level.getEntitiesOfClass(ExperienceOrb.class,new AABB(pos).inflate(1)).stream().mapToInt(ExperienceOrb::getValue).sum();
+        // Equal-value drops can merge. getValue() is the XP per pickup in that stack.
+        int amount = 0;
+        for (var orb : level.getEntitiesOfClass(ExperienceOrb.class,new AABB(pos).inflate(1))) {
+            var data = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+            orb.saveWithoutId(data);
+            amount += orb.getValue() * data.buildResult().getIntOr("Count",1);
+        }
         h.assertTrue(amount==1395,"XP payout was " + amount);
         h.succeed();
     }

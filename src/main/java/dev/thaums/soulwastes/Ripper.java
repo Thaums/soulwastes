@@ -10,6 +10,7 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.SoulSandBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -54,6 +55,17 @@ final class Ripper extends Monster {
     @Override protected void checkFallDamage(boolean grounded, BlockState surface, BlockPos pos) {
         // A powered dive accumulates fall distance even with gravity disabled.
         resetFallDistance();
+    }
+
+    @Override protected float getBlockSpeedFactor() {
+        float factor = super.getBlockSpeedFactor();
+        if (factor >= 1) return factor;
+        // Vanilla checks the feet first, then the surface up to half a block below.
+        // Possessed Soul Sand is also a SoulSandBlock.
+        var block = level().getBlockState(blockPosition()).getBlock();
+        if (block.getSpeedFactor() == 1)
+            block = level().getBlockState(getBlockPosBelowThatAffectsMyMovement()).getBlock();
+        return block instanceof SoulSandBlock ? 1 : factor;
     }
 
     @Override public boolean checkSpawnRules(LevelAccessor level, EntitySpawnReason reason) {
