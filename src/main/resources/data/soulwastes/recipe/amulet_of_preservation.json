@@ -2,13 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "G G",
-    "GEG",
-    " G "
+    "P P",
+    "PPP",
+    "FCF"
   ],
   "key": {
-    "G": "minecraft:gold_ingot",
-    "E": "minecraft:echo_shard"
+    "C": "soulwastes:ripper_claw",
+    "P": "soulwastes:soul_paste",
+    "F": "soulwastes:spoul_fruit"
   },
   "result": {
     "id": "soulwastes:amulet_of_preservation",

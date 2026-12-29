@@ -128,10 +128,14 @@ public final class SoulWastes implements ModInitializer {
         BodyStore.register();
         SoulBlocks.register();
         LostSouls.register();
+        WastesMobs.register();
+        PhaseEffect.register();
         HostAction.register();
         CreativeModeTabEvents.modifyOutputEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB,
                 Identifier.withDefaultNamespace("tools_and_utilities"))).register(output -> {
             output.accept(FRUIT);
+            output.accept(WastesMobs.CLAW);
+            output.accept(PhaseEffect.PASTE);
             output.accept(SCYTHE);
             output.accept(AMULET);
             for (var bottle : LostSouls.bottles.values()) output.accept(bottle);
@@ -139,6 +143,8 @@ public final class SoulWastes implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             Spirits.tick();
             for (var p : server.getPlayerList().getPlayers()) {
+                PhaseEffect.wear(p);
+                SpoulGhoul.checkGrip(p);
                 PossessedSand.tick(p);
                 GlassPhasing.tick(p);
             }
@@ -151,7 +157,13 @@ public final class SoulWastes implements ModInitializer {
             LostSouls.stop();
         });
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
-            if (entity instanceof LivingEntity e) HostControl.recover(e);
+            if (entity instanceof LivingEntity e) {
+                LostSouls.restore(e);
+                HostControl.recover(e);
+            }
+        });
+        ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
+            if (entity instanceof LivingEntity e) LostSouls.unload(e);
         });
         ServerPlayerEvents.LEAVE.register(Spirits::disconnect);
         ServerPlayerEvents.JOIN.register(Spirits::recover);
@@ -163,8 +175,15 @@ public final class SoulWastes implements ModInitializer {
                 hands(p) ? InteractionResult.PASS : InteractionResult.FAIL);
         // A player can change form while a block is already being mined.
         PlayerBlockBreakEvents.BEFORE.register((level, p, pos, state, blockEntity) -> hands(p));
-        AttackEntityCallback.EVENT.register((p, level, hand, target, hit) ->
-                ghost(p) ? InteractionResult.FAIL : InteractionResult.PASS);
+        AttackEntityCallback.EVENT.register((p, level, hand, target, hit) -> {
+            if (!ghost(p)) return InteractionResult.PASS;
+            if (form(p) == FREE && form(target) == BODY && target instanceof LivingEntity body) {
+                if (p instanceof ServerPlayer sp && Spirits.owner(body) == sp && p.distanceToSqr(body) <= 25
+                        && p.hasLineOfSight(body)) LostSouls.release(body);
+                return InteractionResult.SUCCESS;
+            }
+            return InteractionResult.FAIL;
+        });
         UseEntityCallback.EVENT.register((p, level, hand, target, hit) -> {
             if (form(p) == FREE) {
                 if (p instanceof ServerPlayer sp && target instanceof LivingEntity body) Spirits.enter(sp, body);

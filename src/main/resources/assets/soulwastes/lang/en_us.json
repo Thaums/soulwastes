@@ -33,5 +33,21 @@
   "block.soulwastes.spoul_vine": "Spoul Vine",
   "block.soulwastes.spoul_fruit": "Spoul Fruit",
   "soulwastes.chest_locked": "The curse holds while the chest is powered",
-  "soulwastes.shroom_space": "Plant on soul sand or soil with room for the cap"
+  "soulwastes.shroom_space": "Plant on soul sand or soil with room for the cap",
+  "entity.soulwastes.spoul_ghoul": "Spoul Ghoul",
+  "item.soulwastes.spoul_ghoul_spawn_egg": "Spoul Ghoul Spawn Egg",
+  "entity.soulwastes.lost_soul": "Lost Soul",
+  "item.soulwastes.lost_soul_spawn_egg": "Lost Soul Spawn Egg",
+  "entity.soulwastes.ripper": "Ripper",
+  "item.soulwastes.ripper_spawn_egg": "Ripper Spawn Egg",
+  "item.soulwastes.ripper_claw": "Ripper Claw",
+  "soulwastes.punch_body": "A Lost Soul has your body! Punch it to drive the soul out.",
+  "soulwastes.struggle": "Tap jump repeatedly to escape the Spoul Ghoul!",
+  "item.soulwastes.soul_paste": "Soul Paste",
+  "tag.item.soulwastes.bottled_souls": "Bottled Souls",
+  "effect.soulwastes.phasing": "Phasing",
+  "item.minecraft.potion.effect.phasing": "Potion of Phasing",
+  "item.minecraft.splash_potion.effect.phasing": "Splash Potion of Phasing",
+  "item.minecraft.lingering_potion.effect.phasing": "Lingering Potion of Phasing",
+  "item.minecraft.tipped_arrow.effect.phasing": "Arrow of Phasing"
 }

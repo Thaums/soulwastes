@@ -53,7 +53,7 @@ public final class SoulBlocks {
         return full;
     }
 
-    public static final Block GLASS = block("soul_glass", BUILDING, Blocks.GLASS, p -> new TransparentBlock(p) {});
+    public static final Block GLASS = block("soul_glass", BUILDING, Blocks.GLASS, PhaseEffect.Glass::new);
     static final Block STEM = block("spoul_stem", NATURAL, Blocks.MUSHROOM_STEM, RotatedPillarBlock::new);
     static final Block CAP = block("spoul_cap", NATURAL, Blocks.BROWN_MUSHROOM_BLOCK, Block::new);
     static final SpoulShroom SHROOM = block("spoul_shroom", NATURAL, Blocks.NETHER_SPROUTS, SpoulShroom::new);

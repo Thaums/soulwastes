@@ -64,12 +64,23 @@ final class SpoulVine extends Block {
     }
 
     static final class Fruit extends Block {
+        static final IntegerProperty BOB = IntegerProperty.create("bob", 0, 7);
         static final IntegerProperty SIDE = IntegerProperty.create("support", 0, 2);
         private static final VoxelShape[] SHAPES = {box(4,4,4,12,12,12), box(4,0,4,12,8,12), box(4,8,4,12,16,12)};
         Fruit(Properties p) { super(p.noCollision().instabreak().lightLevel(state -> 13)); }
 
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-            builder.add(SIDE);
+            builder.add(SIDE, BOB);
+        }
+
+        @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
+            if (state.getValue(SIDE) == 0) level.scheduleTick(pos, this, 5);
+        }
+
+        @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+            if (state.getValue(SIDE) != 0) return;
+            level.setBlock(pos, state.cycle(BOB), UPDATE_CLIENTS);
+            level.scheduleTick(pos, this, 5);
         }
 
         @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
@@ -85,8 +96,10 @@ final class SpoulVine extends Block {
         @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks,
                                                    BlockPos pos, Direction side, BlockPos other, BlockState next, RandomSource random) {
             int support = state.getValue(SIDE);
-            if ((support == 1 && side == Direction.DOWN || support == 2 && side == Direction.UP) && next.isAir())
+            if ((support == 1 && side == Direction.DOWN || support == 2 && side == Direction.UP) && next.isAir()) {
+                ticks.scheduleTick(pos, this, 5);
                 return state.setValue(SIDE, 0);
+            }
             return state;
         }
     }

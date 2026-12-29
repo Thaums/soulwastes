@@ -29,7 +29,7 @@ final class LooseSouls {
     }
 
     static boolean rip(Mob body, ServerPlayer attacker) {
-        if (!(body.level() instanceof ServerLevel level) || body.hasAttached(EMPTY) || Spirits.occupied(body)
+        if (!(body.level() instanceof ServerLevel level) || body instanceof LostSoul || body.hasAttached(EMPTY) || Spirits.occupied(body)
                 || body.typeHolder().is(EntityTypeTags.UNDEAD) || body.getType() == EntityTypes.ENDER_DRAGON
                 || body.isPassenger() || body.isVehicle() || !body.isAlive() || form(body) != NORMAL) return false;
         Entity copy = body.getType().create(level, EntitySpawnReason.TRIGGERED);
@@ -59,7 +59,7 @@ final class LooseSouls {
             target.playSound(net.minecraft.sounds.SoundEvents.SOUL_ESCAPE, 1, 0.6f);
             FLYING.remove(target).end(false);
             SoulScythe.spend(attacker);
-        } else LostSouls.slay(target);
+        }
     }
 
     private void end(boolean restore) {

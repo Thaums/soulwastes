@@ -3,6 +3,6 @@
   "package": "dev.thaums.soulwastes.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": ["PlayerMixin", "DetachedEntity", "EntityMixin", "LivingMixin", "ArmorStandMixin", "MannequinMixin", "FortressChestMixin"],
-  "client": ["AvatarPoseAccessor", "SpiritRendererMixin", "HostPortraitMixin", "BorrowedSkinMixin", "HostInputMixin", "SoulSightMixin", "BeaconGlassMixin", "ChestRendererRegistryMixin", "ChestTextureMixin"],
+  "client": ["AvatarPoseAccessor", "SpiritRendererMixin", "HostPortraitMixin", "BorrowedSkinMixin", "HostInputMixin", "SoulSightMixin", "BeaconGlassMixin", "ChestRendererRegistryMixin", "ChestTextureMixin", "MobRenderersMixin", "PhaseFogMixin", "PhasePlayerMixin"],
   "injectors": {"defaultRequire": 1}
 }

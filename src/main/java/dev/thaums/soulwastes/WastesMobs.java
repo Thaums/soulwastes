@@ -1,0 +1,82 @@
+package dev.thaums.soulwastes;
+
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
+import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.*;
+import net.minecraft.resources.*;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.phys.Vec3;
+
+import static dev.thaums.soulwastes.SoulWastes.*;
+
+final class WastesMobs {
+    static final AttachmentType<Integer> POSE = synced("mob_pose");
+    static final EntityType<SpoulGhoul> GHOUL = type("spoul_ghoul", SpoulGhoul::new, MobCategory.MONSTER, 0.85f, 0.93f);
+    static final EntityType<LostSoul> SOUL = type("lost_soul", LostSoul::new, MobCategory.AMBIENT, 0.55f, 0.72f);
+    static final EntityType<Ripper> RIPPER = type("ripper", Ripper::new, MobCategory.MONSTER, 1.9f, 2.5f);
+    static final Item CLAW = item("ripper_claw", new Item.Properties(), Item::new);
+
+    private static <T extends Mob> EntityType<T> type(String name, EntityType.EntityFactory<T> factory,
+                                                      MobCategory category, float width, float height) {
+        var key = ResourceKey.create(Registries.ENTITY_TYPE, id(name));
+        var type = Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.of(factory, category)
+                .sized(width, height).eyeHeight(height * 0.75f).fireImmune().updateInterval(2).build(key));
+        var egg = item(name + "_spawn_egg", new Item.Properties().spawns(type), SpawnEggItem::new);
+        CreativeModeTabEvents.modifyOutputEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB,
+                Identifier.withDefaultNamespace("spawn_eggs"))).register(output -> output.accept(egg));
+        return type;
+    }
+
+    static void register() {
+        FabricDefaultAttributeRegistry.register(GHOUL, Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 18).add(Attributes.MOVEMENT_SPEED, 0.25).add(Attributes.ATTACK_DAMAGE, 3));
+        FabricDefaultAttributeRegistry.register(SOUL, Mob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH, 4).add(Attributes.MOVEMENT_SPEED, 0.2));
+        FabricDefaultAttributeRegistry.register(RIPPER, Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 48).add(Attributes.ATTACK_DAMAGE, 5).add(Attributes.MOVEMENT_SPEED, 0.28));
+        var valley = BiomeSelectors.includeByKey(Biomes.SOUL_SAND_VALLEY);
+        BiomeModifications.addSpawn(valley, MobCategory.MONSTER, GHOUL, 24, 1, 3);
+        BiomeModifications.addSpawn(valley, MobCategory.AMBIENT, SOUL, 35, 2, 4);
+        BiomeModifications.addSpawn(valley, MobCategory.MONSTER, RIPPER, 4, 1, 1);
+    }
+
+    static boolean aboveFloor(LevelAccessor level, BlockPos pos) {
+        for (int i = 1; i <= 8; i++) {
+            var state = level.getBlockState(pos.below(i));
+            if (!state.getFluidState().isEmpty()) return false;
+            if (state.isSolid()) return true;
+        }
+        return false;
+    }
+
+    static boolean prey(ServerPlayer player) {
+        return player.isAlive() && !player.isSpectator() && !player.isCreative();
+    }
+
+    static void face(Mob mob, Vec3 direction) {
+        if (direction.horizontalDistanceSqr() < 1e-6) return;
+        float angle = (float)Math.toDegrees(Math.atan2(-direction.x, direction.z));
+        mob.setYRot(angle);
+        mob.setYBodyRot(angle);
+        mob.setYHeadRot(angle);
+    }
+
+    static void fly(Mob mob, Vec3 destination, double speed) {
+        Vec3 diff = destination.subtract(mob.position());
+        Vec3 motion = diff.length() > speed ? diff.normalize().scale(speed) : diff;
+        if (mob.horizontalCollision && !mob.noPhysics) motion = motion.add(0, 0.12, 0);
+        mob.setDeltaMovement(mob.getDeltaMovement().lerp(motion, 0.42));
+        face(mob, diff);
+    }
+}

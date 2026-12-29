@@ -1,13 +1,34 @@
 {
   "variants": {
-    "support=0": {
-      "model": "soulwastes:block/spoul_fruit_0"
-    },
     "support=1": {
       "model": "soulwastes:block/spoul_fruit_1"
     },
     "support=2": {
       "model": "soulwastes:block/spoul_fruit_2"
+    },
+    "support=0,bob=0": {
+      "model": "soulwastes:block/spoul_fruit_0"
+    },
+    "support=0,bob=1": {
+      "model": "soulwastes:block/spoul_fruit_up"
+    },
+    "support=0,bob=2": {
+      "model": "soulwastes:block/spoul_fruit_high"
+    },
+    "support=0,bob=3": {
+      "model": "soulwastes:block/spoul_fruit_up"
+    },
+    "support=0,bob=4": {
+      "model": "soulwastes:block/spoul_fruit_0"
+    },
+    "support=0,bob=5": {
+      "model": "soulwastes:block/spoul_fruit_down"
+    },
+    "support=0,bob=6": {
+      "model": "soulwastes:block/spoul_fruit_low"
+    },
+    "support=0,bob=7": {
+      "model": "soulwastes:block/spoul_fruit_down"
     }
   }
 }

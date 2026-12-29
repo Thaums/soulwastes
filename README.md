@@ -1,12 +1,57 @@
 # Soul Wastes
 
-A Fabric mod for Minecraft Java Edition 26.4.1. This alpha implements five block families, spirit form, possession and soul extraction from [Endergy’s Soul Wastes](https://www.reddit.com/r/minecraftsuggestions/comments/atnsfs/new_nether_biome_the_soul_wastes_a_fungal_haunted/) and [Spirit Mechanics](https://imgur.com/a/spirit-mechanics-4xxlaDo). The implementation and item sprites are original.
+A Fabric mod for Minecraft Java Edition 26.4.1. This alpha implements three mobs, five block families, phasing potions, spirit form, possession and soul extraction from [Endergy’s Soul Wastes](https://www.reddit.com/r/minecraftsuggestions/comments/atnsfs/new_nether_biome_the_soul_wastes_a_fungal_haunted/) and [Spirit Mechanics](https://imgur.com/a/spirit-mechanics-4xxlaDo). The code, models, animations and textures are original.
 
 Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and the mod on the client and server. Use a test world or back up a save before trying the alpha.
 
 **Multiplayer warning** — With PvP enabled, another player can possess your vacated body, use your equipment and take items. The invader can keep playing in it indefinitely, even while the owner is offline. The displaced owner can fly to the invader as a free spirit and right-click to reclaim the body. Turning off PvP prevents player-to-player possession and scythe extraction.
 
-## New blocks in alpha.5
+## Hunting and gathering in alpha.6
+
+All three mobs spawn in Soul Sand Valleys in the Nether. You can also use their spawn eggs or summon them with `/summon soulwastes:spoul_ghoul`, `/summon soulwastes:lost_soul` and `/summon soulwastes:ripper`. The terrain features and buried loot require new chunks.
+
+### [Spoul Ghouls](https://imgur.com/a/4rZYUdR) and [Soul Paste](https://imgur.com/a/7hIxcwv)
+
+Head for Soul Sandstone to slow down a pursuing Ghoul. In soul sand it resists knockback, dives to evade hits and can pull you two blocks under while biting. On hard ground it has to drag you back to sand first. **Tap jump four times** to break its grip. Holding jump counts once. Killing the Ghoul also releases you.
+
+A Ghoul drops Soul Paste and may drop soul sand or a Spoul Shroom. Equip paste in your boots slot to ignore soul sand slowdown and prevent Possessed Soul Sand from taking your XP. The coating wears away in four visual stages over about 256 blocks of walking.
+
+### [Lost Souls](https://imgur.com/a/7kAZMBY) and [Bottled Souls](https://imgur.com/a/VQyQMev)
+
+Use an empty glass bottle on a Lost Soul. Use the filled bottle in the air to release it. Wild souls last about ten minutes of loaded time. Released souls persist across saves. They usually respect walls unless frightened by a Ripper or a player carrying a scythe. A Soul Scythe can destroy them.
+
+| Personality | In the wild | In a reanimated host |
+| --- | --- | --- |
+| Neutral | Wanders | Strikes back when hit |
+| Timid | Whimpers and flees | Runs from nearby creatures |
+| Kind | Guides you to buried chests and Cursed Chests | Stays passive |
+| Teasing | Circles friends and nearby players, laughing | Follows creatures and makes noise |
+| Angry | Vanishes and jumps out in front of you | Attacks nearby creatures |
+
+All Angry Souls share a five-minute scare cooldown per player. Kind Souls look within 32 blocks in loaded chunks. Some new valleys have Cursed Chests hidden under soul sand with Nether fortress loot.
+
+### [The Ripper](https://imgur.com/a/tRBHLfp) and [Ripper Claw](https://imgur.com/a/R87hHR4)
+
+Sneak to evade the Ripper. It consumes stray Lost Souls and winds up a claw strike when it closes in on you. The strike sends your spirit flying, leaving the inventory with the body. A Ripper chasing an exposed spirit swings continuously and can damage it on contact. Fly back and use your body to reclaim it. If a Lost Soul gets there first, **punch your body once**, then use it. Player invaders follow the PvP rules above.
+
+The Ripper has a 35% chance to drop one claw. For the recipes below, each slash separates rows and a dot marks an empty slot. Use individual nether bricks.
+
+| Output | Pattern | Ingredients |
+| --- | --- | --- |
+| Soul Scythe | `CP / .B / .B` | C claw, P paste, B nether brick |
+| Amulet of Preservation | `P.P / PPP / FCF` | P paste, F Spoul Fruit, C claw |
+
+The temporary alpha.5 recipes have been retired. Harvest fruit from vines and catch souls in bottles.
+
+### [Potions of Phasing](https://imgur.com/a/pbrBj6B)
+
+Brew Soul Paste into an awkward potion for three minutes of Phasing I. Use redstone for eight minutes, or glowstone dust for 90 seconds of Phasing II. Gunpowder and dragon’s breath give splash and lingering versions.
+
+- Walk forward against a wall or hold sneak on a floor. Level I handles thin shapes such as doors, panes and trapdoors. Level II handles one full block. Bedrock, obsidian, crying obsidian, barriers and reinforced deepslate are protected.
+- Soul Glass has no collision at either level. Hold against two layers and release to launch back out. Sneaking on a thick floor launches you upward. You are protected from in-wall suffocation, with dense fog inside the block.
+- Phasing makes you translucent and harder to detect. Each level costs 20% attack damage and 25% armor. Level I prevents upward swimming. At level II you fall through water.
+
+## Blocks and plants
 
 The new terrain features appear in **newly generated Soul Sand Valley chunks** until the Soul Wastes has a biome of its own. Existing chunks and fortress loot chests stay as they were. Use `/locate biome minecraft:soul_sand_valley` in the Nether to find a valley.
 
@@ -16,7 +61,7 @@ Look for small fungi, two-block clusters, giant shrooms and shelves on cliff fac
 
 - Right-click a glowing vine under a cap to harvest a Spoul Fruit. That vine regrows fruit over time while the cap remains in place.
 - Shears collect a vine. Planted vines are decorative, even when attached to a cap.
-- Eat the fruit to leave your body, or sneak and use it on a floor or ceiling to place a light. Removing its support leaves it floating. The earlier fruit recipe is still available.
+- Eat [Spoul Fruit](https://imgur.com/a/RvIl7GS) to leave your body, or sneak and use it on a floor or ceiling to place a light. Break the support to make it hover.
 - Giant shrooms yield `spoul_stem` and `spoul_cap` for building.
 
 ### [Soul Sandstone](https://imgur.com/a/dbEYkEQ)
@@ -100,24 +145,9 @@ Hold use to draw a skeleton’s bow. Hold use to load a pillager’s or piglin�
 
 Use a bottled soul on a vacant host, or release it into the air. Released souls look for nearby empty hosts, including player bodies. Undead require direct application. A glass bottle catches a released soul. An occupying lost soul absorbs 12 damage before the host becomes vulnerable.
 
-Kind souls wander. Neutral souls retaliate. Angry souls attack nearby creatures. Timid souls flee. Teasing souls follow and make noise. Try releasing a neutral soul before eating a fruit to guard your body.
-
-## Temporary crafting recipes
-
-These recipes make the mechanics available before the biome, Ripper and natural soul spawns exist. Each slash separates a crafting row. A dot means an empty slot.
-
-| Output | Pattern | Ingredients |
-| --- | --- | --- |
-| Two Spoul Fruit | `FS` | F crimson fungus, S soul sand |
-| Soul Scythe | `IIE / .S. / S..` | I iron ingot, E echo shard, S stick |
-| Amulet of Preservation | `G.G / GEG / .G.` | G gold ingot, E echo shard |
-| Bottled soul | `D / S / B` | D dye, S soul soil, B glass bottle |
-
-Lime makes kind, cyan neutral, red angry, purple timid and yellow teasing.
-
 ## Scope and testing
 
-A standalone biome, new structures, Rippers, custom lost-soul models and exhaustive species-specific abilities remain future work. Loose mob souls use a translucent model of the species. Released bottled souls use allay models. Possession uses one scaled player collision box. The client draws the host model on that player. Some species-specific animations and first-person hand models still use player behavior. Lost-soul personalities last while the host stays loaded. Try swapping bodies on a private test server before enabling this on a shared world.
+The standalone biome, larger structures and more species-specific abilities remain future work. Loose mob souls use a translucent model of the species. Possession uses one scaled player collision box. The client draws the host model on that player. Some species-specific animations and first-person hand models still use player behavior. Try swapping bodies on a private test server before enabling this on a shared world.
 
 With JDK 25 on your path, run the wrapper from the project root. On Windows use `gradlew.bat` in place of `./gradlew`.
 

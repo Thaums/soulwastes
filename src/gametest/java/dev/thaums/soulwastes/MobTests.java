@@ -1,0 +1,237 @@
+package dev.thaums.soulwastes;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.*;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.alchemy.*;
+import net.minecraft.world.item.crafting.*;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+import static dev.thaums.soulwastes.SoulWastes.*;
+
+public class MobTests {
+    private static BlockPos arena(GameTestHelper h) { return h.absolutePos(new BlockPos(2, 14, 2)); }
+
+    private static ItemStack brew(GameTestHelper h, ItemStack potion, Item reagent) {
+        var in = new BrewingInput(potion, new ItemStack(reagent));
+        var found = h.getLevel().getServer().getRecipeManager().getRecipeFor(RecipeType.BREWING, in, h.getLevel());
+        h.assertTrue(found.isPresent(), "Unbrewable " + potion + " with " + reagent);
+        return found.orElseThrow().value().assemble(in);
+    }
+
+    @GameTest public void brewPhasing(GameTestHelper h) {
+        var awkward = PotionContents.createItemStack(Items.POTION, Potions.AWKWARD);
+        var normal = brew(h, awkward, PhaseEffect.PASTE);
+        var longer = brew(h, normal, Items.REDSTONE);
+        var strong = brew(h, normal, Items.GLOWSTONE_DUST);
+        var cloud = brew(h, brew(h, strong, Items.GUNPOWDER), Items.DRAGON_BREATH);
+        var effect = cloud.get(DataComponents.POTION_CONTENTS).getAllEffects().iterator().next();
+        h.assertTrue(cloud.is(Items.LINGERING_POTION) && effect.is(PhaseEffect.EFFECT) && effect.getAmplifier() == 1,
+                "lost Phasing II while converting potions");
+        h.assertTrue(longer.get(DataComponents.POTION_CONTENTS).getAllEffects().iterator().next().getDuration() == 9600,
+                "missing extended duration");
+        h.succeed();
+    }
+
+    @GameTest public void phasingTiers(GameTestHelper h) {
+        var p = SpiritTests.player(h, 1.5);
+        var pos = arena(h);
+        var level = p.level();
+        var floor = Vec3.atBottomCenterOf(pos.above());
+        level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        p.snapTo(floor);
+        p.addEffect(new MobEffectInstance(PhaseEffect.EFFECT, 900, 0));
+        var thin = new GlassPhasing(p, Direction.DOWN);
+        h.assertTrue(thin.path(p) == GlassPhasing.Path.NONE, "I accepted stone");
+        level.setBlockAndUpdate(pos, Blocks.OAK_TRAPDOOR.defaultBlockState());
+        p.snapTo(floor.add(0, -0.8125, 0));
+        thin = new GlassPhasing(p, Direction.DOWN);
+        h.assertTrue(thin.path(p) == GlassPhasing.Path.THROUGH, "I rejected a trapdoor");
+        level.setBlockAndUpdate(pos, SoulBlocks.GLASS.defaultBlockState());
+        h.assertTrue(level.noCollision(p, p.getBoundingBox()), "phasing collided with soul glass");
+        p.snapTo(floor);
+        p.addEffect(new MobEffectInstance(PhaseEffect.EFFECT, 900, 1));
+        var solid = new GlassPhasing(p, Direction.DOWN);
+        level.setBlockAndUpdate(pos, Blocks.OBSIDIAN.defaultBlockState());
+        h.assertTrue(solid.path(p) == GlassPhasing.Path.NONE, "II accepted obsidian");
+        level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        h.assertTrue(solid.path(p) == GlassPhasing.Path.THROUGH, "II rejected stone");
+        level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+        h.assertTrue(solid.path(p) == GlassPhasing.Path.THICK, "II crossed two blocks");
+        for (int i = 0; i < 30; i++) solid.advance(p, Direction.DOWN);
+        solid.advance(p, null);
+        h.assertTrue(p.getDeltaMovement().y > 0.8 && p.position().distanceToSqr(floor) < 0.01, "no launch");
+        h.succeed();
+    }
+
+    @GameTest public void pasteProtection(GameTestHelper h) {
+        var p = SpiritTests.player(h, 1.5);
+        var pos = arena(h);
+        p.level().setBlockAndUpdate(pos, SoulBlocks.SAND.defaultBlockState());
+        p.snapTo(Vec3.atBottomCenterOf(pos).add(0,0.875,0));
+        p.setOnGround(true);
+        var paste = new ItemStack(PhaseEffect.PASTE);
+        p.setItemSlot(EquipmentSlot.FEET, paste);
+        p.giveExperiencePoints(100);
+        p.tickCount = 10;
+        PossessedSand.tick(p);
+        for (int i = 0; i < 100; i++) PhaseEffect.wear(p);
+        h.assertTrue(p.totalExperience == 100 && paste.getDamageValue() == 0, "paste eroded standing still or leaked XP");
+        var initial = paste.get(DataComponents.EQUIPPABLE);
+        for (int i = 0; i < 64; i++) {
+            p.setPos(p.position().add(i % 2 == 0 ? 1 : -1, 0, 0));
+            PhaseEffect.wear(p);
+        }
+        h.assertTrue(paste.getDamageValue() == 64 && !initial.equals(paste.get(DataComponents.EQUIPPABLE)), "coating did not erode");
+        p.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
+        PossessedSand.tick(p);
+        h.assertTrue(p.totalExperience == 96, "sand didn't resume draining XP");
+        h.succeed();
+    }
+
+    @GameTest public void catchAndRelease(GameTestHelper h) {
+        var p = SpiritTests.player(h, 1.5);
+        for (var n : LostSouls.Nature.values()) {
+            var soul = h.spawn(WastesMobs.SOUL, 2, 2, 1);
+            soul.setNature(n);
+            p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            soul.hurtServer(h.getLevel(), p.damageSources().playerAttack(p), 20);
+            h.assertTrue(soul.isAlive(), "ordinary attack killed a lost soul");
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GLASS_BOTTLE));
+            LostSouls.interact(p, InteractionHand.MAIN_HAND, soul);
+            h.assertTrue(soul.isRemoved() && p.getMainHandItem().is(LostSouls.bottles.get(n)), "wrong bottle");
+            p.gameMode.useItem(p, p.level(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
+            var pet = p.level().getEntitiesOfClass(LostSoul.class, p.getBoundingBox().inflate(3),
+                    e -> e.nature() == n && e.isAlive()).getFirst();
+            h.assertTrue(pet.isPersistenceRequired() && p.getMainHandItem().is(Items.GLASS_BOTTLE), "pet or bottle lost");
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(SCYTHE));
+            pet.hurtServer(h.getLevel(), p.damageSources().playerAttack(p), 2);
+            h.assertTrue(pet.isRemoved(), "scythe did not destroy soul");
+        }
+        h.succeed();
+    }
+
+    @GameTest public void stolenBody(GameTestHelper h) {
+        var p = SpiritTests.player(h, 1.5);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND, 5));
+        Spirits.separate(p, false);
+        var body = Spirits.of(p).body;
+        var soul = h.spawn(WastesMobs.SOUL, 2, 2, 1);
+        soul.setNature(LostSouls.Nature.KIND);
+        soul.setPos(body.position());
+        soul.customServerAiStep(p.level());
+        h.assertTrue(Spirits.occupied(body) && soul.isRemoved(), "soul didn't invade");
+        Spirits.enter(p, body);
+        h.assertTrue(ghost(p), "occupied body reclaimed before eviction");
+        LostSouls.release(body);
+        Spirits.enter(p, body);
+        h.assertTrue(!ghost(p) && p.getMainHandItem().getCount() == 5, "owner inventory lost");
+        h.succeed();
+    }
+
+    @GameTest public void ripperHunt(GameTestHelper h) {
+        var p = SpiritTests.player(h, 1.5);
+        p.snapTo(Vec3.atCenterOf(arena(h).above(28)));
+        var ripper = h.spawn(WastesMobs.RIPPER, 1, 2, 1);
+        ripper.setPos(p.position().add(0, 0, 1.8));
+        ripper.tickCount = 10;
+        p.setShiftKeyDown(true);
+        for (int i = 0; i < 30; i++) ripper.customServerAiStep(p.level());
+        h.assertTrue(!ghost(p), "Ripper saw a sneaking player");
+        p.setShiftKeyDown(false);
+        for (int i = 0; i < 24; i++) ripper.customServerAiStep(p.level());
+        h.assertTrue(ghost(p) && p.distanceToSqr(Spirits.of(p).body) > 36, "no separation or knockback");
+        var before = p.getHealth();
+        ripper.setPos(p.position());
+        for (int i = 0; i < 20; i++) ripper.customServerAiStep(p.level());
+        h.assertTrue(p.getHealth() < before, "Ripper couldn't hurt a free spirit");
+        h.succeed();
+    }
+
+    @GameTest public void ghoulStruggle(GameTestHelper h) {
+        var p = SpiritTests.player(h, 1.5);
+        var floor = arena(h).above(34);
+        for (int i = 0; i < 3; i++) p.level().setBlockAndUpdate(floor.below(i), Blocks.SOUL_SAND.defaultBlockState());
+        var at = Vec3.atBottomCenterOf(floor).add(0, 0.875, 0);
+        p.snapTo(at);
+        var ghoul = h.spawn(WastesMobs.GHOUL, 1, 2, 1);
+        ghoul.setPos(at.add(1, 0, 0));
+        for (int i = 0; i < 55; i++) ghoul.customServerAiStep(p.level());
+        h.assertTrue(p.getY() < at.y - 1.7 && p.getY() >= at.y - 2, "incorrect drag limit");
+        ghoul.hurtServer(p.level(), p.damageSources().generic(), 1);
+        for (int i = 0; i < 8; i++) {
+            p.setLastClientInput(new Input(false, false, false, false, i % 2 == 0, false, false));
+            ghoul.customServerAiStep(p.level());
+            if (i < 6) h.assertTrue(p.getY() < at.y - 1, "released early");
+        }
+        h.assertTrue(p.position().distanceToSqr(at) < 0.001, "jump taps did not free player");
+        h.succeed();
+    }
+
+    @GameTest public void wildSouls(GameTestHelper h) {
+        var p = SpiritTests.player(h, 1.5);
+        var pos = arena(h).above(60);
+        p.snapTo(Vec3.atBottomCenterOf(pos));
+        var soul = h.spawn(WastesMobs.SOUL, 2, 2, 1);
+        soul.setPos(p.position().add(0, 1, 2));
+        soul.setNature(LostSouls.Nature.TIMID);
+        soul.customServerAiStep(p.level());
+        h.assertTrue(soul.getDeltaMovement().z > 0 && soul.noPhysics, "timid soul didn't flee");
+        soul.discard();
+        var angry = h.spawn(WastesMobs.SOUL, 2, 2, 1);
+        angry.setNature(LostSouls.Nature.ANGRY);
+        angry.setPos(p.position().add(0, 1, 2));
+        for (int i = 0; i < 10; i++) angry.customServerAiStep(p.level());
+        h.assertTrue(angry.isInvisible(), "angry soul didn't disappear");
+        for (int i = 0; i < 13; i++) angry.customServerAiStep(p.level());
+        h.assertTrue(!angry.isInvisible() && angry.getAttached(WastesMobs.POSE) == LostSoul.SCARE, "no scare");
+        var second = h.spawn(WastesMobs.SOUL, 2, 2, 1);
+        second.setNature(LostSouls.Nature.ANGRY);
+        second.setPos(angry.position());
+        second.customServerAiStep(p.level());
+        h.assertTrue(second.getAttached(WastesMobs.POSE) == LostSouls.Nature.ANGRY.ordinal()
+                && p.getAttached(LostSoul.SCARED_UNTIL) == p.level().getGameTime() + 6000, "scare cooldown not shared");
+        h.succeed();
+    }
+
+    @GameTest public void guideAndPredator(GameTestHelper h) {
+        var p = SpiritTests.player(h, 1.5);
+        var pos = arena(h).above(88);
+        p.snapTo(Vec3.atBottomCenterOf(pos));
+        var treasure = pos.east(5).below(2);
+        p.level().setBlockAndUpdate(treasure, SoulBlocks.CHEST.defaultBlockState());
+        p.level().setBlockAndUpdate(treasure.above(), Blocks.SOUL_SAND.defaultBlockState());
+        var soul = h.spawn(WastesMobs.SOUL, 2, 2, 1);
+        soul.setPos(p.position().add(0, 1, 0));
+        soul.setNature(LostSouls.Nature.KIND);
+        soul.customServerAiStep(p.level());
+        h.assertTrue(soul.getDeltaMovement().x > 0.045, "guide didn't move toward buried loot");
+        p.setShiftKeyDown(true);
+        var ripper = h.spawn(WastesMobs.RIPPER, 1, 2, 1);
+        ripper.setPos(p.position().add(0, 0, 1.5));
+        ripper.tickCount = 10;
+        ripper.customServerAiStep(p.level());
+        h.assertTrue(soul.isRemoved() && !ghost(p), "Ripper failed to consume a soul");
+        h.succeed();
+    }
+
+    @GameTest public void detachedFruit(GameTestHelper h) {
+        var support = arena(h).above(52);
+        var level = h.getLevel();
+        level.setBlockAndUpdate(support, Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(support.above(), SoulBlocks.FRUIT.defaultBlockState().setValue(SpoulVine.Fruit.SIDE, 1));
+        level.removeBlock(support, false);
+        h.succeedWhen(() -> {
+            var fruit = level.getBlockState(support.above());
+            h.assertTrue(fruit.is(SoulBlocks.FRUIT) && fruit.getValue(SpoulVine.Fruit.SIDE) == 0
+                    && fruit.getValue(SpoulVine.Fruit.BOB) > 0 && fruit.getLightEmission() == 13, "fruit didn't hover");
+        });
+    }
+}

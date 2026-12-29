@@ -54,6 +54,17 @@ final class ValleyFeature implements Feature {
             }
         }
         if (roll < 6) return;
+        // Buried remains give kind souls a destination even outside fortresses.
+        if (level.getBlockState(floor).is(Blocks.SOUL_SAND) && random.nextInt(64) == 0
+                && level.getBlockState(floor.below()).is(SoulBlocks.SANDSTONE)) {
+            var buried = floor.below();
+            level.setBlock(buried, SoulBlocks.CHEST.defaultBlockState(), Block.UPDATE_CLIENTS);
+            if (level.getBlockEntity(buried) instanceof CursedChest.Storage chest) {
+                chest.setLootTable(net.minecraft.world.level.storage.loot.BuiltInLootTables.NETHER_BRIDGE);
+                chest.setLootTableSeed(random.nextLong());
+            }
+            return;
+        }
         BlockPos root = floor.above();
         if (roll < 9 && SpoulShroom.giant(level, root, random, false)) return;
         if (roll == 9) {

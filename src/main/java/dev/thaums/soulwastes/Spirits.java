@@ -91,8 +91,18 @@ final class Spirits {
         return owner == null ? null : owner.player;
     }
 
+    static boolean tearOut(ServerPlayer player) {
+        SpoulGhoul.release(player);
+        var s = of(player);
+        if (s == null) return separate(player, false);
+        if (s.host == null) return false;
+        s.leave(false);
+        return true;
+    }
+
     static boolean separate(ServerPlayer p, boolean finalFlight) {
         if (p.isSpectator() || !p.isAlive() || ACTIVE.containsKey(p)) return false;
+        SpoulGhoul.release(p);
         p.stopRiding();
         p.ejectPassengers();
         String key = finalFlight ? null : UUID.randomUUID().toString();
@@ -150,6 +160,10 @@ final class Spirits {
             return;
         }
         if (target == s.body) {
+            if (LostSouls.occupied(target)) {
+                p.sendOverlayMessage(Component.translatable("soulwastes.punch_body"));
+                return;
+            }
             if (s.reclaimDelay > 0 && p.getBoundingBox().intersects(target.getBoundingBox())) return;
             s.finish(false);
             return;
@@ -287,6 +301,8 @@ final class Spirits {
     }
 
     static void disconnect(ServerPlayer p) {
+        SpoulGhoul.release(p);
+        GlassPhasing.reset(p);
         PENDING.remove(p);
         var s = of(p);
         if (s == null) return;
@@ -341,6 +357,14 @@ final class Spirits {
         if (source.is(DamageTypes.GENERIC_KILL)) return true;
         ServerPlayer attacker = source.getDirectEntity() instanceof ServerPlayer p ? p : null;
         boolean scythe = attacker != null && attacker.getMainHandItem().getItem() == SCYTHE;
+        if (target instanceof LostSoul) {
+            if (scythe || source.getEntity() instanceof Ripper) {
+                burst(target);
+                target.discard();
+            }
+            return false;
+        }
+        if (source.is(DamageTypes.IN_WALL) && PhaseEffect.tier(target) > 0) return false;
         if (form(target) == LOOSE) {
             if (scythe) LooseSouls.slay(target, attacker);
             return false;
@@ -363,7 +387,7 @@ final class Spirits {
                 SoulScythe.spend(attacker);
                 return false;
             }
-            if (s.host == null && !scythe) return false;
+            if (s.host == null && !scythe && !(source.getEntity() instanceof Ripper)) return false;
             if (s.host != null && s.host.ignore(source)) return false;
             s.flash(false);
             return true;

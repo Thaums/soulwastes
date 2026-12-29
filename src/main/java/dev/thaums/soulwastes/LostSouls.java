@@ -3,7 +3,8 @@ package dev.thaums.soulwastes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.EntityTypeTags;
+import com.mojang.serialization.Codec;
+import net.fabricmc.fabric.api.attachment.v1.*;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -23,7 +24,8 @@ final class LostSouls {
     private static final Map<LivingEntity, LostSouls> souls = new HashMap<>();
     final Nature nature;
     final LivingEntity host;
-    final boolean free;
+    private static final AttachmentType<String> INHABITANT = AttachmentRegistry.createPersistent(id("inhabitant"), Codec.STRING);
+    final boolean pet;
     int age;
     float health = 12;
     LivingEntity threat;
@@ -49,21 +51,18 @@ final class LostSouls {
                         level.sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL, pos.getX() + 0.5,
                                 pos.getY() + 1, pos.getZ() + 0.5, 12, 0.35, 0.5, 0.35, 0.02);
                         exchange(p, ctx.getHand(), Items.GLASS_BOTTLE);
+                        return InteractionResult.SUCCESS.heldItemTransformedTo(p.getItemInHand(ctx.getHand()));
                     }
                     return InteractionResult.SUCCESS;
                 }
 
                 @Override public InteractionResult use(Level level, Player p, InteractionHand hand) {
                     if (p instanceof ServerPlayer sp) {
-                        var soul = EntityTypes.ALLAY.create(level, EntitySpawnReason.TRIGGERED);
-                        if (soul == null) return InteractionResult.FAIL;
-                        soul.setPos(p.getEyePosition().add(p.getLookAngle()));
-                        soul.setNoGravity(true);
-                        soul.setAttached(FORM, LOOSE);
-                        soul.setCustomName(Component.translatable("item.soulwastes." + name));
-                        if (!level.addFreshEntity(soul)) return InteractionResult.FAIL;
-                        new LostSouls(n, soul, true);
+                        if (!LostSoul.spawn(sp.level(), p.getEyePosition().add(p.getLookAngle()), n, true))
+                            return InteractionResult.FAIL;
                         exchange(sp, hand, Items.GLASS_BOTTLE);
+                        // ItemStack.use otherwise writes the spent stack back over the bottle.
+                        return InteractionResult.SUCCESS.heldItemTransformedTo(sp.getItemInHand(hand));
                     }
                     return InteractionResult.SUCCESS;
                 }
@@ -71,11 +70,12 @@ final class LostSouls {
         }
     }
 
-    private LostSouls(Nature nature, LivingEntity host, boolean free) {
+    private LostSouls(Nature nature, LivingEntity host, boolean pet) {
         this.nature = nature;
         this.host = host;
-        this.free = free;
-        if (!free) HostControl.remember(host);
+        this.pet = pet;
+        if (!host.hasAttached(FLAGS)) HostControl.remember(host);
+        if (form(host) != BODY) host.setAttached(INHABITANT, nature.name());
         if (host instanceof Mob m) { m.setNoAi(true); m.setTarget(null); }
         host.setSilent(false);
         souls.put(host, this);
@@ -85,11 +85,13 @@ final class LostSouls {
     static boolean interact(Player p, InteractionHand hand, Entity target) {
         if (!(target instanceof LivingEntity e)) return false;
         var stack = p.getItemInHand(hand);
-        if (stack.getItem() == Items.GLASS_BOTTLE && form(e) == LOOSE) {
-            LostSouls soul = souls.get(e);
-            if (p instanceof ServerPlayer sp && soul != null && soul.free) {
-                exchange(sp, hand, bottles.get(soul.nature));
-                slay(e);
+        if (stack.getItem() == Items.GLASS_BOTTLE && e instanceof LostSoul soul && soul.isAlive()) {
+            if (p instanceof ServerPlayer sp) {
+                var bottle = bottles.get(soul.nature());
+                if (p.isCreative()) sp.getInventory().add(new ItemStack(bottle));
+                else exchange(sp, hand, bottle);
+                Spirits.burst(soul);
+                soul.discard();
             }
             return true;
         }
@@ -98,7 +100,7 @@ final class LostSouls {
             if (p instanceof ServerPlayer sp && HostControl.available(e) && !Spirits.occupied(e)) {
                 ServerPlayer owner = Spirits.owner(e);
                 if (owner != null && !sp.canHarmPlayer(owner)) return true;
-                new LostSouls(entry.getKey(), e, false);
+                new LostSouls(entry.getKey(), e, true);
                 exchange(sp, hand, Items.GLASS_BOTTLE);
             }
             return true;
@@ -127,18 +129,34 @@ final class LostSouls {
         return true;
     }
 
-    static void release(LivingEntity e) {
-        var s = souls.remove(e);
-        if (s == null) return;
-        if (s.free) e.discard();
-        else {
-            HostControl.recover(e);
-            Spirits.burst(e);
+    static void invade(LostSoul soul, LivingEntity host) {
+        new LostSouls(soul.nature(), host, soul.isPersistenceRequired());
+        soul.discard();
+    }
+
+    static void restore(LivingEntity e) {
+        String saved = e.getAttached(INHABITANT);
+        if (saved == null || occupied(e)) return;
+        for (var n : Nature.values()) {
+            if (saved.equals(n.name())) {
+                new LostSouls(n, e, true);
+                return;
+            }
         }
     }
 
-    static void slay(LivingEntity entity) { release(entity); }
-    static void stop() { for (var e : List.copyOf(souls.keySet())) release(e); }
+    static void release(LivingEntity e) {
+        var s = souls.remove(e);
+        if (s == null) return;
+        e.removeAttached(INHABITANT);
+        HostControl.recover(e);
+        Spirits.burst(e);
+        if (e.isAlive() && e.level() instanceof ServerLevel level)
+            LostSoul.spawn(level, e.getEyePosition(), s.nature, s.pet);
+    }
+
+    static void unload(LivingEntity e) { souls.remove(e); }
+    static void stop() { souls.clear(); }
     static void tick() {
         for (var soul : List.copyOf(souls.values())) soul.step();
     }
@@ -147,35 +165,27 @@ final class LostSouls {
         if (!host.isAlive()) { release(host); return; }
         if (++age % 5 != 0) return;
         var level = (ServerLevel)host.level();
-        if (free && age > 1200) { release(host); return; }
         if (threat != null && (!threat.isAlive() || threat.distanceToSqr(host) > 144)) threat = null;
         LivingEntity nearest = level.getEntitiesOfClass(LivingEntity.class, host.getBoundingBox().inflate(10), e ->
                 e != host && e.isAlive() && !ghost(e) && !e.isSpectator() && !(e instanceof Player p && p.isCreative())
-                && (free ? HostControl.available(e) && !Spirits.occupied(e) && !e.typeHolder().is(EntityTypeTags.UNDEAD)
-                         : host.hasLineOfSight(e))).stream().min(Comparator.comparingDouble(host::distanceToSqr)).orElse(null);
-        var goal = nature == Nature.NEUTRAL && !free ? threat : nearest;
-        if (goal == null || !free && nature == Nature.KIND) {
+                && !(e instanceof LostSoul) && host.hasLineOfSight(e)).stream().min(Comparator.comparingDouble(host::distanceToSqr)).orElse(null);
+        var goal = nature == Nature.NEUTRAL ? threat : nearest;
+        if (goal == null || nature == Nature.KIND) {
             if (age % 40 == 5) heading = new Vec3(host.getRandom().nextDouble() - 0.5, 0,
                     host.getRandom().nextDouble() - 0.5).normalize().scale(0.14);
         } else {
             var diff = goal.position().subtract(host.position());
-            if (free && diff.lengthSqr() <= 2.25) {
-                release(host);
-                new LostSouls(nature, goal, false);
-                return;
-            }
-            heading = free ? diff.normalize().scale(0.23) :
-                    diff.horizontal().normalize().scale(nature == Nature.TIMID ? -0.35 : 0.28);
-            if (!free && nature == Nature.TEASING && age % 40 == 0)
+            heading = diff.horizontal().normalize().scale(nature == Nature.TIMID ? -0.35 : 0.28);
+            if (nature == Nature.TEASING && age % 40 == 0)
                 host.playSound(net.minecraft.sounds.SoundEvents.ALLAY_AMBIENT_WITH_ITEM, 1, 1.3f);
-            if (!free && (nature == Nature.ANGRY || nature == Nature.NEUTRAL)
+            if ((nature == Nature.ANGRY || nature == Nature.NEUTRAL)
                     && diff.lengthSqr() <= 4 && age % 20 == 0) {
                 ServerPlayer owner = Spirits.owner(host);
                 if (!(goal instanceof ServerPlayer victim) || owner == null || owner.canHarmPlayer(victim))
                     goal.hurtServer(level, host.damageSources().mobAttack(host), host.getMainHandItem().isEmpty() ? 3 : 6);
             }
         }
-        double dy = free ? heading.y : host.horizontalCollision && host.onGround() ? 0.42 : host.getDeltaMovement().y;
+        double dy = host.horizontalCollision && host.onGround() ? 0.42 : host.getDeltaMovement().y;
         host.setDeltaMovement(heading.x, dy, heading.z);
         host.setYRot((float)Math.toDegrees(Math.atan2(-heading.x, heading.z)));
         host.setYHeadRot(host.getYRot());

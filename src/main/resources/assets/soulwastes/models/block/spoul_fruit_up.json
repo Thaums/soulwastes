@@ -1,0 +1,146 @@
+{
+  "textures": {
+    "particle": "soulwastes:block/spoul_bulb",
+    "bulb": "soulwastes:block/spoul_bulb",
+    "twig": "soulwastes:block/spoul_stem",
+    "vine": "soulwastes:block/spoul_vine"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        5,
+        4
+      ],
+      "to": [
+        12,
+        13,
+        12
+      ],
+      "faces": {
+        "up": {
+          "texture": "#bulb",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#bulb",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#bulb",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#bulb",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#bulb",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#bulb",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        13,
+        6
+      ],
+      "to": [
+        10,
+        15,
+        10
+      ],
+      "faces": {
+        "up": {
+          "texture": "#twig",
+          "uv": [
+            6,
+            2,
+            10,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#twig",
+          "uv": [
+            6,
+            2,
+            10,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#twig",
+          "uv": [
+            6,
+            2,
+            10,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#twig",
+          "uv": [
+            6,
+            2,
+            10,
+            4
+          ]
+        },
+        "north": {
+          "texture": "#twig",
+          "uv": [
+            6,
+            2,
+            10,
+            4
+          ]
+        },
+        "south": {
+          "texture": "#twig",
+          "uv": [
+            6,
+            2,
+            10,
+            4
+          ]
+        }
+      }
+    }
+  ]
+}

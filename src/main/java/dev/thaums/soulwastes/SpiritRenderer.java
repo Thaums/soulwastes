@@ -24,12 +24,12 @@ import net.minecraft.world.item.Items;
 public final class SpiritRenderer {
     public static EntityRenderState appearance(Entity entity, float delta, EntityRenderState vanilla) {
         if (!(vanilla instanceof LivingEntityRenderState original)) return vanilla;
-        if (SoulWastes.ghost(entity)) {
+        if (SoulWastes.ghost(entity) || PhaseEffect.tier(entity) > 0 && !entity.isInvisible()) {
             original.isInvisible = true;
             original.isInvisibleToPlayer = false;
             original.shadowPieces.clear();
             original.shadowRadius = 0;
-            return original;
+            if (SoulWastes.ghost(entity)) return original;
         }
         if (!(entity instanceof Player player) || !player.hasAttached(SoulWastes.HOST)
                 || player.hasAttached(SoulWastes.PROFILE)) return original;
@@ -42,6 +42,12 @@ public final class SpiritRenderer {
         model.setPose(player.getPose());
         var mc = Minecraft.getInstance();
         var state = (LivingEntityRenderState)mc.getEntityRenderDispatcher().extractEntity(model, delta);
+        if (PhaseEffect.tier(entity) > 0 && !entity.isInvisible()) {
+            state.isInvisible = true;
+            state.isInvisibleToPlayer = false;
+            state.shadowPieces.clear();
+            state.shadowRadius = 0;
+        }
         state.x = original.x;
         state.y = original.y;
         state.z = original.z;

@@ -44,7 +44,7 @@ final class PossessedSand extends SoulSandBlock implements EntityBlock {
     // should work, and an unattended field of sand shouldn't need any tickers.
     static void tick(ServerPlayer player) {
         if (player.tickCount % 5 != 0 || !player.onGround() || player.isCreative() || player.isSpectator()
-                || SoulWastes.ghost(player) || !player.isAlive()) return;
+                || SoulWastes.ghost(player) || PhaseEffect.protectedFeet(player) || !player.isAlive()) return;
         var level = player.level();
         var pos = player.getOnPos();
         if (level.getBlockState(pos).is(SoulBlocks.SAND) && level.getBlockEntity(pos) instanceof Store store)

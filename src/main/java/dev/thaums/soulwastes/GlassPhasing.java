@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -17,7 +18,8 @@ final class GlassPhasing {
     private final Vec3 origin;
     private final AABB start;
     private final Vec3 step;
-    private final Vec3 travel;
+    private final int tier;
+    private Vec3 travel;
     private int age;
     private Vec3 last;
 
@@ -25,6 +27,7 @@ final class GlassPhasing {
 
     GlassPhasing(ServerPlayer p, Direction direction) {
         level = p.level();
+        tier = PhaseEffect.tier(p);
         this.direction = direction;
         origin = last = p.position();
         start = p.getBoundingBox().deflate(0.001);
@@ -36,32 +39,53 @@ final class GlassPhasing {
     // must never let a player bypass that wall or the world border.
     Path path(ServerPlayer p) {
         AABB contact = start.move(step.scale(0.105));
-        AABB sweep = start.expandTowards(travel);
+        var axis = direction.getAxis();
+        double base = direction == Direction.DOWN ? p.getBbHeight() : p.getBbWidth();
+        AABB sweep = start.expandTowards(step.scale(1.12 + base));
         if (!level.getWorldBorder().isWithinBounds(sweep) || sweep.minY < level.getMinY()) return Path.NONE;
         boolean touches = false;
         int first = Integer.MIN_VALUE;
         boolean thick = false;
+        double needed = 0;
         for (var pos : BlockPos.betweenClosed(sweep)) {
             var state = level.getBlockState(pos);
-            if (state.isAir()) continue;
-            if (!state.is(SoulBlocks.GLASS)) {
-                var shape = state.getCollisionShape(level, pos);
-                if (!shape.isEmpty() && shape.bounds().move(pos).intersects(sweep)) return Path.NONE;
-                continue;
+            if (state.isAir() || tier > 0 && state.is(SoulBlocks.GLASS)) continue;
+            var shape = state.getCollisionShape(level, pos);
+            if (shape.isEmpty()) continue;
+            for (var part : shape.toAabbs()) {
+                var box = part.move(pos);
+                if (!box.intersects(sweep)) continue;
+                if (state.is(Blocks.BEDROCK) || state.is(Blocks.OBSIDIAN) || state.is(Blocks.CRYING_OBSIDIAN)
+                        || state.is(Blocks.BARRIER) || state.is(Blocks.REINFORCED_DEEPSLATE)) return Path.NONE;
+                if (tier == 0 && !state.is(SoulBlocks.GLASS)) return Path.NONE;
+                if (tier == 1 && box.max(axis) - box.min(axis) > 0.5) {
+                    if (box.intersects(contact)) return Path.NONE;
+                    thick = true;
+                    continue;
+                }
+                touches |= box.intersects(contact);
+                int layer = axis.choose(pos.getX(), pos.getY(), pos.getZ());
+                if (first == Integer.MIN_VALUE) first = layer;
+                else if (layer != first) thick = true;
+                needed = Math.max(needed, direction.getAxisDirection() == Direction.AxisDirection.POSITIVE
+                        ? box.max(axis) - start.min(axis) : start.max(axis) - box.min(axis));
             }
-            touches |= contact.intersects(new AABB(pos));
-            int axis = direction.getAxis().choose(pos.getX(), pos.getY(), pos.getZ());
-            if (first == Integer.MIN_VALUE) first = axis;
-            else if (axis != first) thick = true;
         }
+        if (tier > 0) travel = step.scale(needed + 0.016);
         if (!touches) return Path.NONE;
         if (thick) return Path.THICK;
         return level.noCollision(p, start.move(travel)) ? Path.THROUGH : Path.NONE;
     }
 
+    static void reset(ServerPlayer p) {
+        var press = p.removeAttached(PRESS);
+        if (press != null && press.age > 3 && p.level() == press.level && p.position().distanceToSqr(press.last) < 1
+                && press.level.noCollision(p, press.start)) press.move(p, press.origin);
+    }
+
     static void tick(ServerPlayer p) {
         if (p.isSpectator() || p.isPassenger() || SoulWastes.ghost(p) || !p.isAlive()) {
-            p.removeAttached(PRESS);
+            reset(p);
             return;
         }
         var keys = p.getLastClientInput();
@@ -70,12 +94,16 @@ final class GlassPhasing {
         if (press == null) {
             if (dir == null) return;
             var offset = Vec3.atLowerCornerOf(dir.getUnitVec3i()).scale(0.105);
-            boolean glass = false;
+            boolean glass = PhaseEffect.tier(p) > 0;
             for (var pos : BlockPos.betweenClosed(p.getBoundingBox().deflate(0.001).move(offset)))
                 if (p.level().getBlockState(pos).is(SoulBlocks.GLASS)) { glass = true; break; }
             if (!glass) return;
             press = new GlassPhasing(p, dir);
             p.setAttached(PRESS, press);
+        }
+        if (press.tier != PhaseEffect.tier(p)) {
+            reset(p);
+            return;
         }
         if (press.level != p.level() || press.last.distanceToSqr(p.position()) > 1.0 || !press.advance(p, dir))
             p.removeAttached(PRESS);
@@ -86,7 +114,7 @@ final class GlassPhasing {
         if (path == Path.NONE || direction != held) {
             if (age > 3 && level.noCollision(p, start)) {
                 move(p, origin);
-                if (path == Path.THICK) {
+                if (path == Path.THICK || tier > 0 && path == Path.THROUGH) {
                     double speed = Math.min(2.25, 0.32 + (age - 3) * 0.055);
                     if (direction == Direction.DOWN) speed *= 0.70;
                     p.setDeltaMovement(step.scale(-speed));

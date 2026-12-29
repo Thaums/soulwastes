@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "soulwastes:item/spoul_ghoul_spawn_egg"
+  }
+}
