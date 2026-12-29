@@ -19,8 +19,10 @@ abstract class HostInputMixin {
     private void soulwastes$hostUse(CallbackInfo ci) {
         var p = Minecraft.getInstance().player;
         if (p == null || !p.hasAttached(SoulWastes.HOST)) return;
-        if (p.isShiftKeyDown() || SoulWastes.useAbility(p)) {
-            ClientPlayNetworking.send(new HostAction(p.isShiftKeyDown()));
+        var hit = Minecraft.getInstance().hitResult;
+        if (SoulWastes.hands(p) && hit != null && hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) return;
+        if (SoulWastes.useAbility(p)) {
+            ClientPlayNetworking.send(new HostAction(false));
             rightClickDelay = 4;
             ci.cancel();
         }

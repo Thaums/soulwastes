@@ -6,7 +6,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -30,8 +29,8 @@ abstract class PlayerMixin {
         var player = (Player)(Object)this;
         if (!cir.getReturnValue().isEmpty() || !SoulWastes.usesHostGear(player)
                 || (!weapon.is(Items.BOW) && !weapon.is(Items.CROSSBOW))) return;
-        var host = player.level().getEntity(player.getAttachedOrElse(SoulWastes.HOST, -1));
-        if (host instanceof Mob mob && mob.canUseNonMeleeWeapon(weapon)) {
+        int flag = weapon.is(Items.BOW) ? 1 : 2;
+        if ((player.getAttachedOrElse(SoulWastes.AMMO, 0) & flag) != 0) {
             var arrow = new ItemStack(Items.ARROW);
             arrow.set(DataComponents.INTANGIBLE_PROJECTILE, Unit.INSTANCE);
             cir.setReturnValue(arrow);

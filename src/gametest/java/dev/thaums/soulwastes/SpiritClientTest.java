@@ -3,6 +3,7 @@ package dev.thaums.soulwastes;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.model.HumanoidModel.ArmPose;
 import net.minecraft.client.renderer.entity.state.IllagerRenderState;
@@ -24,7 +25,9 @@ import net.minecraft.world.level.GameType;
 public class SpiritClientTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
+        TestWorldSave save;
         try (var world = context.worldBuilder().create()) {
+            save = world.getWorldSave();
             var connection = world.getConnection();
             connection.waitForChunksDownload();
             world.getServer().runOnServer(server -> {
@@ -33,8 +36,9 @@ public class SpiritClientTest implements FabricClientGameTest {
                 p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(SoulWastes.FRUIT, 2));
             });
             context.waitFor(mc -> mc.player.getMainHandItem().getItem() == SoulWastes.FRUIT);
-            context.getInput().holdKeyFor(o -> o.keyUse, 40);
-            context.waitFor(mc -> SoulWastes.form(mc.player) == SoulWastes.FREE && mc.player.getAbilities().flying);
+            context.getInput().holdKey(o -> o.keyUse);
+            context.waitFor(mc -> SoulWastes.form(mc.player) == SoulWastes.FREE && mc.player.getAbilities().flying, 100);
+            context.getInput().releaseKey(o -> o.keyUse);
             connection.waitForClientboundEntityUpdates(EntityTypes.MANNEQUIN);
             world.getServer().runOnServer(server -> {
                 var p = server.getPlayerList().getPlayers().getFirst();
@@ -51,6 +55,25 @@ public class SpiritClientTest implements FabricClientGameTest {
             testZombie(context, world);
             testRangedMob(context, world, false);
             testRangedMob(context, world, true);
+            world.getServer().runOnServer(game -> game.getPlayerList().getPlayers().getFirst()
+                    .getInventory().setItem(35, new ItemStack(Items.OBSIDIAN, 23)));
+        }
+        try (var world = save.open()) {
+            world.getConnection().waitForChunksDownload();
+            context.waitFor(mc -> SoulWastes.form(mc.player) == SoulWastes.EQUIPPED
+                    && mc.player.getMainHandItem().is(Items.CROSSBOW)
+                    && mc.player.getInventory().getItem(35).getCount() == 23, 120);
+            context.getInput().pressKey(SoulClient.LEAVE);
+            context.waitFor(mc -> SoulWastes.form(mc.player) == SoulWastes.FREE && mc.player.getInventory().isEmpty(), 80);
+            world.getServer().runOnServer(game -> {
+                var p = game.getPlayerList().getPlayers().getFirst();
+                var body = Spirits.of(p).body;
+                if (body == null) throw new AssertionError("Missing original body after save");
+                p.snapTo(body.position());
+                Spirits.enter(p, body);
+                if (!p.getMainHandItem().is(SoulWastes.FRUIT) || !p.getInventory().getItem(35).isEmpty())
+                    throw new AssertionError("Body inventories mixed after reload");
+            });
         }
     }
 
@@ -81,33 +104,34 @@ public class SpiritClientTest implements FabricClientGameTest {
         input.pressKey(o -> o.keyUse);
         context.waitFor(mc -> SoulWastes.form(mc.player) == SoulWastes.ZOMBIE
                 && mc.player.getMainHandItem().getItem() == Items.IRON_PICKAXE, 100);
+        server.runOnServer(game -> game.getPlayerList().getPlayers().getFirst().igniteForSeconds(5));
+        context.waitFor(mc -> mc.player.isOnFire() && mc.level.getEntitiesOfClass(
+                net.minecraft.world.entity.monster.zombie.Zombie.class, mc.player.getBoundingBox().inflate(2)).isEmpty(), 60);
+        context.takeScreenshot("first-person-fire");
         context.runOnClient(mc -> {
             var p = mc.player;
-            var host = mc.level.getEntity(p.getAttachedOrElse(SoulWastes.HOST, -1));
             var renderer = mc.getEntityRenderDispatcher();
-            if (!renderer.extractEntity(host, 1).isInvisible)
-                throw new AssertionError("Zombie in the way of first-person view");
             // Change the view and extract in one frame, before any packet can arrive.
             for (var camera : new CameraType[]{CameraType.THIRD_PERSON_BACK, CameraType.THIRD_PERSON_FRONT}) {
                 mc.options.setCameraType(camera);
                 p.setYRot(camera.isMirrored() ? -178 : 125);
                 p.setXRot(camera.isMirrored() ? -30 : 47);
-                var pose = (ZombieRenderState)renderer.extractEntity(host, 1);
+                var pose = (ZombieRenderState)SpiritRenderer.appearance(p, 1, renderer.extractEntity(p, 1));
                 if (pose.getMainHandItemStack().getItem() != Items.IRON_PICKAXE)
                     throw new AssertionError("Pickaxe is missing from the zombie's hand");
-                if (pose.isInvisible || Math.abs(Mth.wrapDegrees(pose.bodyRot + pose.yRot - p.getYRot())) > 0.01f
+                if (pose.isInvisible || !pose.displayFireAnimation || Math.abs(Mth.wrapDegrees(pose.bodyRot + pose.yRot - p.getYRot())) > 0.01f
                         || Math.abs(pose.xRot - p.getXRot()) > 0.01f)
                     throw new AssertionError("Host did not track the current camera");
             }
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         });
+        server.runOnServer(game -> game.getPlayerList().getPlayers().getFirst().clearFire());
         var stone = feet.south(2).above();
         input.lookAt(stone);
         context.waitTicks(5);
         input.holdKey(o -> o.keyAttack);
         context.waitFor(mc -> {
-            var host = mc.level.getEntity(mc.player.getAttachedOrElse(SoulWastes.HOST, -1));
-            var pose = (ZombieRenderState)mc.getEntityRenderDispatcher().extractEntity(host, 1);
+            var pose = (ZombieRenderState)SpiritRenderer.appearance(mc.player, 1, mc.getEntityRenderDispatcher().extractEntity(mc.player, 1));
             return pose.swingAnimation > 0 && pose.swingAnimation == mc.player.getSwingAnimation(1);
         }, 15);
         context.takeScreenshot("possessed-zombie");
@@ -116,11 +140,13 @@ public class SpiritClientTest implements FabricClientGameTest {
         server.waitFor(game -> game.getPlayerList().getPlayers().getFirst().level().getBlockState(stone).isAir(), 60);
         context.waitFor(mc -> mc.level.getBlockState(stone).isAir() && mc.player.getMainHandItem().getDamageValue() == 1);
         context.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
-        input.holdKey(o -> o.keyShift);
-        context.waitTicks(3);
-        input.pressKey(o -> o.keyUse);
+        input.pressKey(o -> o.keyInventory);
+        context.waitFor(mc -> mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen, 40);
+        context.takeScreenshot("possessed-inventory");
+        input.pressKey(o -> o.keyInventory);
+        context.waitFor(mc -> mc.gui.screen() == null, 40);
+        input.pressKey(SoulClient.LEAVE);
         context.waitFor(mc -> SoulWastes.form(mc.player) == SoulWastes.FREE, 60);
-        input.releaseKey(o -> o.keyShift);
     }
 
     private void testRangedMob(ClientGameTestContext context, TestSingleplayerContext world, boolean crossbow) {
@@ -158,8 +184,7 @@ public class SpiritClientTest implements FabricClientGameTest {
         context.waitFor(mc -> mc.player.getTicksUsingItem() >= (crossbow ? 12 : 20), 50);
         context.runOnClient(mc -> {
             var p = mc.player;
-            var host = mc.level.getEntity(p.getAttachedOrElse(SoulWastes.HOST, -1));
-            var pose = mc.getEntityRenderDispatcher().extractEntity(host, 1);
+            var pose = SpiritRenderer.appearance(mc.player, 1, mc.getEntityRenderDispatcher().extractEntity(mc.player, 1));
             if (crossbow) {
                 var pillager = (IllagerRenderState)pose;
                 if (!pillager.getMainHandItemStack().is(Items.CROSSBOW)
@@ -188,10 +213,8 @@ public class SpiritClientTest implements FabricClientGameTest {
         }, 30);
         context.waitFor(mc -> mc.player.getMainHandItem().getDamageValue() == 1, 50);
         context.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
-        input.holdKey(o -> o.keyShift);
-        context.waitTicks(3);
-        input.pressKey(o -> o.keyUse);
+        if (crossbow) return;
+        input.pressKey(SoulClient.LEAVE);
         context.waitFor(mc -> SoulWastes.form(mc.player) == SoulWastes.FREE && mc.player.getInventory().isEmpty(), 60);
-        input.releaseKey(o -> o.keyShift);
     }
 }

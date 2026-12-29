@@ -6,7 +6,19 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.DeltaTracker;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.client.KeyMapping;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import static dev.thaums.soulwastes.SoulWastes.*;
@@ -15,10 +27,36 @@ public final class SoulClient implements ClientModInitializer {
     private static final String[] HEART = {".##.##.", "#######", "#######", "#######", ".#####.", "..###..", "...#..."};
     private static final String[] GHOST = {"..###..", ".#####.", ".#.#.#.", ".#.#.#.", ".#####.", ".#####.", ".#.#.#."};
 
+    public static final KeyMapping LEAVE = new KeyMapping("key.soulwastes.leave", InputConstants.KEY_V, KeyMapping.Category.MISC);
+    private record Model(LivingEntity entity, CompoundTag look) {}
+    private static final AttachmentType<Model> MODEL = AttachmentRegistry.create(id("client_model"));
+
+    public static LivingEntity model(Player player) {
+        var type = player.getAttached(HOST);
+        var look = player.getAttached(LOOK);
+        if (type == null || look == null) return null;
+        var cached = player.getAttached(MODEL);
+        if (cached != null && cached.entity.getType() == type && cached.entity.level() == player.level()
+                && cached.look == look) return cached.entity;
+        if (!(type.create(player.level(), EntitySpawnReason.LOAD) instanceof LivingEntity model)) return null;
+        // Item renderers use the entity ID as a stable model seed.
+        model.setId(player.getId());
+        if (!look.isEmpty()) model.load(TagValueInput.create(ProblemReporter.DISCARDING, player.registryAccess(), look));
+        player.setAttached(MODEL, new Model(model, look));
+        return model;
+    }
+
     private int previousForm = NORMAL;
 
     @Override
     public void onInitializeClient() {
+        KeyMappingHelper.registerKeyMapping(LEAVE);
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            while (LEAVE.consumeClick()) {
+                if (mc.player != null && mc.player.hasAttached(HOST))
+                    ClientPlayNetworking.send(new HostAction(true));
+            }
+        });
         // A held use key must not immediately reclaim the body under the crosshair.
         ClientTickEvents.START_CLIENT_TICK.register(mc -> {
             int current = mc.player == null ? NORMAL : form(mc.player);

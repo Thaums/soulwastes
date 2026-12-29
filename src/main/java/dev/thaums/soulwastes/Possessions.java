@@ -3,6 +3,9 @@ package dev.thaums.soulwastes;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -28,11 +31,18 @@ final class Possessions {
     static final EquipmentSlot[] GEAR = {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND,
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
-    static void display(LivingEntity body, Player source) {
-        for (var slot : GEAR) {
-            var item = source.getItemBySlot(slot);
-            if (!ItemStack.matches(item, body.getItemBySlot(slot))) body.setItemSlot(slot, item.copy());
-        }
+    static void display(LivingEntity body, BodyStore home) {
+        var items = NonNullList.withSize(Inventory.INVENTORY_SIZE + Inventory.EQUIPMENT_SLOT_MAPPING.size(), ItemStack.EMPTY);
+        home.pack().orElseThrow().copyInto(items);
+        body.setItemSlot(EquipmentSlot.MAINHAND, items.get(home.slot()).copy());
+        Inventory.EQUIPMENT_SLOT_MAPPING.forEach((Integer index, EquipmentSlot slot) ->
+                body.setItemSlot(slot, items.get(index).copy()));
+    }
+
+    static void select(ServerPlayer p, int slot) {
+        if (p.getInventory().getSelectedSlot() == slot) return;
+        p.getInventory().setSelectedSlot(slot);
+        p.connection.send(new ClientboundSetHeldSlotPacket(slot));
     }
 
     static ItemContainerContents take(ServerPlayer p) {
@@ -58,16 +68,14 @@ final class Possessions {
         p.inventoryMenu.broadcastFullState();
     }
 
-    // Reserve the host's original hotbar slot for the whole session. Scrolling
-    // away must never drop the weapon or return a different stack on exit.
-    static int borrow(ServerPlayer p, LivingEntity host, ServerPlayer owner) {
-        if (owner != null) {
-            give(p, owner.removeAttached(PACK));
-            return -1;
-        }
-        if (!usesHostGear(p)) return -1;
+    // Gear and villager storage remain vanilla slots on a vacant host.
+    // The remaining stacks travel on the host in a persistent attachment.
+    static void borrow(ServerPlayer p, LivingEntity host) {
+        if (!usesHostGear(p)) return;
         var inv = p.getInventory();
-        int handSlot = host instanceof Villager && host.getMainHandItem().isEmpty() ? -1 : inv.getSelectedSlot();
+        select(p, host.getAttachedOrElse(SELECTED, inv.getSelectedSlot()));
+        host.removeAttached(SELECTED);
+        give(p, host.removeAttached(CARGO));
         for (var slot : GEAR) {
             var item = host.getItemBySlot(slot);
             if (item.isEmpty()) continue;
@@ -76,72 +84,54 @@ final class Possessions {
         }
         if (host instanceof Villager villager) {
             var store = villager.getInventory();
-            for (int i = 0; i < store.getContainerSize(); i++)
-                inv.setItem(storageSlot(i, handSlot), store.removeItemNoUpdate(i));
+            for (int i = 0; i < store.getContainerSize(); i++) {
+                int index = storageSlot(i, inv.getSelectedSlot());
+                inv.setItem(index, store.removeItemNoUpdate(i));
+            }
         }
-        host.setAttached(WEARER, p.getId());
         p.inventoryMenu.broadcastFullState();
-        return handSlot;
     }
 
     private static int storageSlot(int i, int handSlot) {
-        return handSlot >= 0 && i >= handSlot ? i + 1 : i;
+        return i >= handSlot ? i + 1 : i;
     }
 
-    static void limitInventory(ServerPlayer p, LivingEntity host, int handSlot) {
-        Inventory inv = p.getInventory();
-        int storage = host instanceof Villager v ? v.getInventory().getContainerSize() : 0;
-        int end = storageSlot(storage, handSlot);
-        for (int i = end; i < Inventory.INVENTORY_SIZE; ++i) {
-            if (i == handSlot || inv.getItem(i).isEmpty()) continue;
-            // Vanilla may put a pickup into slot zero even if we entered on slot eight.
-            var item = inv.removeItemNoUpdate(i);
-            if (handSlot >= 0 && inv.getItem(handSlot).isEmpty()) inv.setItem(handSlot, item);
-            else spill(p, item, p.position());
-        }
-    }
-
-    static void relinquish(ServerPlayer p, LivingEntity host, ServerPlayer owner, int handSlot) {
+    static void relinquish(ServerPlayer p, LivingEntity host) {
         p.stopUsingItem();
         p.closeContainer();
-        if (owner != null) {
-            display(host, p);
-            owner.setAttached(PACK, take(p));
-            return;
+        if (!usesHostGear(p)) return;
+        var inv = p.getInventory();
+        int selected = inv.getSelectedSlot();
+        host.setAttached(SELECTED, selected);
+        for (var slot : GEAR) {
+            var item = p.getItemBySlot(slot);
+            p.setItemSlot(slot, ItemStack.EMPTY);
+            host.setItemSlot(slot, item);
+            if (host instanceof Mob mob && !item.isEmpty()) mob.setGuaranteedDrop(slot);
         }
-        Inventory inv = p.getInventory();
-        if (usesHostGear(p)) {
-            host.removeAttached(WEARER);
-            if (host instanceof Villager v) {
-                var store = v.getInventory();
-                for (int i = 0; i < store.getContainerSize(); ++i)
-                    store.setItem(i, inv.removeItemNoUpdate(storageSlot(i, handSlot)));
-            }
-            for (var slot : GEAR) {
-                if (slot == EquipmentSlot.MAINHAND && handSlot < 0) continue;
-                ItemStack item;
-                if (slot == EquipmentSlot.MAINHAND) item = inv.removeItemNoUpdate(handSlot);
-                else {
-                    item = p.getItemBySlot(slot);
-                    p.setItemSlot(slot, ItemStack.EMPTY);
-                }
-                if (item.isEmpty()) continue;
-                if (!host.isAlive()) {
-                    spill(p, item, p.position());
-                    continue;
-                }
-                var previous = host.getItemBySlot(slot);
-                if (!previous.isEmpty()) spill(p, previous, host.position());
-                host.setItemSlot(slot, item);
-            }
+        if (host instanceof Villager v) {
+            var store = v.getInventory();
+            for (int i = 0; i < store.getContainerSize(); ++i)
+                store.setItem(i, inv.removeItemNoUpdate(storageSlot(i, selected)));
         }
-        for (int i = 0; i < inv.getContainerSize(); i++)
-            if (!inv.getItem(i).isEmpty()) spill(p, inv.removeItemNoUpdate(i), p.position());
-        p.inventoryMenu.broadcastFullState();
+        if (host instanceof Mob mob) mob.setPersistenceRequired();
+        var cargo = take(p);
+        if (cargo.nonEmptyItemCopyStream().findAny().isPresent()) host.setAttached(CARGO, cargo);
     }
 
-    static void death(ServerPlayer p, Vec3 point, boolean casing) {
-        ItemContainerContents pack = p.removeAttached(PACK);
+    static void dropCargo(LivingEntity e) {
+        if (!(e.level() instanceof ServerLevel level)) return;
+        var cargo = e.removeAttached(CARGO);
+        if (cargo != null) drop(level, cargo, e.position());
+    }
+
+    static void drop(ServerLevel level, ItemContainerContents pack, Vec3 point) {
+        pack.nonEmptyItemCopyStream()
+                .filter(s -> !EnchantmentHelper.has(s, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP))
+                .forEach(s -> spill(level, s, point));
+    }
+
+    static void death(ServerPlayer p, ServerLevel level, Vec3 point, boolean casing, ItemContainerContents pack) {
         if (pack == null) return;
         if (p.level().getGameRules().get(GameRules.KEEP_INVENTORY)) {
             give(p, pack);
@@ -152,19 +142,23 @@ final class Possessions {
                 .toList();
         if (drops.isEmpty()) return;
         if (!casing) {
-            for (var stack : drops) spill(p, stack, point);
+            for (var stack : drops) spill(level, stack, point);
         } else {
             ItemStack shell = new ItemStack(CASING);
             shell.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(drops));
-            spill(p, shell, point);
+            spill(level, shell, point);
         }
     }
 
     static void spill(ServerPlayer p, ItemStack stack, Vec3 point) {
+        spill(p.level(), stack, point);
+    }
+
+    static void spill(ServerLevel level, ItemStack stack, Vec3 point) {
         if (stack.isEmpty()) return;
-        var item = new ItemEntity(p.level(), point.x, point.y + 0.4, point.z, stack);
+        var item = new ItemEntity(level, point.x, point.y + 0.4, point.z, stack);
         item.setDefaultPickUpDelay();
-        p.level().addFreshEntity(item);
+        level.addFreshEntity(item);
     }
 
     static final class Casing extends Item {

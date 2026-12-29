@@ -12,6 +12,8 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,8 +38,19 @@ public final class SoulWastes implements ModInitializer {
     public static final int NORMAL = 0, FREE = 1, MOB = 2, ZOMBIE = 3, VILLAGER = 4,
             BORROWED = 5, AFTERLIFE = 6, LOOSE = 7, BODY = 8, EQUIPPED = 9;
     static final AttachmentType<Integer> FORM = synced("form");
-    public static final AttachmentType<Integer> HOST = synced("host");
-    public static final AttachmentType<Integer> WEARER = synced("wearer");
+    public static final AttachmentType<EntityType<?>> HOST = AttachmentRegistry.create(id("host_type"),
+            b -> b.syncWith(EntityType.STREAM_CODEC, AttachmentSyncPredicate.all()));
+    public static final AttachmentType<CompoundTag> LOOK = AttachmentRegistry.create(id("appearance"),
+            b -> b.syncWith(ByteBufCodecs.COMPOUND_TAG, AttachmentSyncPredicate.all()));
+    public static final AttachmentType<ResolvableProfile> PROFILE = AttachmentRegistry.create(id("borrowed_skin"),
+            b -> b.syncWith(ResolvableProfile.STREAM_CODEC, AttachmentSyncPredicate.all()));
+    public static final AttachmentType<Integer> AMMO = synced("native_ammo");
+    static final AttachmentType<CompoundTag> STOWED = AttachmentRegistry.createPersistent(id("stowed"), CompoundTag.CODEC);
+    static final AttachmentType<String> ORIGIN = AttachmentRegistry.createPersistent(id("origin"), Codec.STRING);
+    static final AttachmentType<Integer> REMAINING = AttachmentRegistry.createPersistent(id("remaining"), Codec.INT);
+    static final AttachmentType<Integer> SELECTED = AttachmentRegistry.createPersistent(id("selected"), Codec.INT);
+    static final AttachmentType<ItemContainerContents> CARGO =
+            AttachmentRegistry.createPersistent(id("cargo"), ItemContainerContents.CODEC);
     static final AttachmentType<Integer> METER = synced("preservation");
     static final AttachmentType<Integer> FLASH = synced("damage_flash");
     public static final AttachmentType<Boolean> EMPTY = AttachmentRegistry.createPersistent(id("empty"), Codec.BOOL);
@@ -79,9 +92,8 @@ public final class SoulWastes implements ModInitializer {
     public static boolean useAbility(Player p) {
         if (form(p) == MOB) return true;
         if (form(p) != EQUIPPED || !p.getMainHandItem().isEmpty() || !p.getOffhandItem().isEmpty()) return false;
-        var host = p.level().getEntity(p.getAttachedOrElse(HOST, -1));
-        return host != null && (host.getType() == EntityTypes.EVOKER || host.getType() == EntityTypes.BLAZE
-                || host.getType() == EntityTypes.GHAST);
+        var type = p.getAttached(HOST);
+        return type == EntityTypes.EVOKER || type == EntityTypes.BLAZE || type == EntityTypes.GHAST;
     }
 
     static Item item(String name, Item.Properties properties, Function<Item.Properties, Item> factory) {
@@ -108,6 +120,8 @@ public final class SoulWastes implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        // Register the overworld attachment before any save data is loaded.
+        BodyStore.register();
         LostSouls.register();
         HostAction.register();
         CreativeModeTabEvents.modifyOutputEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB,
@@ -132,6 +146,8 @@ public final class SoulWastes implements ModInitializer {
         });
         ServerPlayerEvents.LEAVE.register(Spirits::disconnect);
         ServerPlayerEvents.JOIN.register(Spirits::recover);
+        ServerPlayerEvents.AFTER_RESPAWN.register(Spirits::respawn);
+        ServerLivingEntityEvents.AFTER_DEATH.register((e, source) -> Possessions.dropCargo(e));
         ServerLivingEntityEvents.ALLOW_DAMAGE.register(Spirits::damage);
         ServerLivingEntityEvents.ALLOW_DEATH.register(Spirits::allowDeath);
         AttackBlockCallback.EVENT.register((p, level, hand, pos, side) ->
@@ -147,17 +163,13 @@ public final class SoulWastes implements ModInitializer {
             }
             if (hands(p) && LostSouls.interact(p, hand, target)) return InteractionResult.SUCCESS;
             if (form(target) == BODY || form(target) == LOOSE) return InteractionResult.FAIL;
-            return use(p);
+            return hands(p) ? InteractionResult.PASS : use(p);
         });
-        UseBlockCallback.EVENT.register((p, level, hand, hit) -> use(p));
+        UseBlockCallback.EVENT.register((p, level, hand, hit) -> hands(p) ? InteractionResult.PASS : use(p));
         UseItemCallback.EVENT.register((p, level, hand) -> use(p));
     }
 
     private static InteractionResult use(Player player) {
-        if (form(player) != NORMAL && player.isShiftKeyDown()) {
-            if (player instanceof ServerPlayer p) Spirits.exitHost(p);
-            return InteractionResult.SUCCESS;
-        }
         if (hands(player) && !useAbility(player)) return InteractionResult.PASS;
         if (player instanceof ServerPlayer p) Spirits.ability(p);
         return InteractionResult.SUCCESS;

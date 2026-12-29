@@ -5,7 +5,6 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -15,7 +14,6 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
@@ -30,22 +28,60 @@ final class Spirits {
     private static final AttachmentType<Spirits> PILOT = AttachmentRegistry.create(id("pilot"));
 
     final ServerPlayer player;
-    final Mannequin body; // Null only during the amulet's final flight.
-    final GameType mode;
+    final String origin; // Null for the amulet's final flight.
+    Mannequin body; // Present only while our own body is vacant.
     final boolean flying;
-    final int selected;
     HostControl host;
     int preservation = FULL;
+    int reclaimDelay;
     int flashTicks, phaseTicks, phaseDelay, abilityDelay;
     boolean forwarding;
 
-    private Spirits(ServerPlayer p, Mannequin body) {
+    private Spirits(ServerPlayer p, String origin) {
         player = p;
-        this.body = body;
-        mode = p.gameMode();
-        flying = p.getAbilities().flying;
-        selected = p.getInventory().getSelectedSlot();
+        this.origin = origin;
+        flying = p.isCreative() && p.getAbilities().flying;
     }
+
+    static LivingEntity physical(LivingEntity target) {
+        var pilot = target.getAttached(PILOT);
+        return pilot != null ? pilot.player : target;
+    }
+
+    private void appear(BodyStore home) {
+        if (home.pack().isEmpty()) return;
+        ServerLevel level = player.level().getServer().getLevel(home.dimension());
+        if (level == null) level = player.level();
+        var mannequin = EntityTypes.MANNEQUIN.create(level, EntitySpawnReason.TRIGGERED);
+        if (mannequin == null) return;
+        mannequin.snapTo(home.point(), home.yaw(), 0);
+        mannequin.setComponent(DataComponents.PROFILE, player.getProfile());
+        mannequin.setCustomName(player.getName());
+        mannequin.setYHeadRot(home.yaw());
+        mannequin.setSilent(true);
+        mannequin.setAttached(FORM, BODY);
+        mannequin.setAttached(OWNER, this);
+        Possessions.display(mannequin, home);
+        level.getChunkSource().addTicketWithRadius(ANCHOR, mannequin.chunkPosition(), 2);
+        level.getChunkAt(mannequin.blockPosition());
+        if (level.addFreshEntity(mannequin)) body = mannequin;
+    }
+
+    private void rememberBody() {
+        if (body == null) return;
+        var home = BodyStore.get(player, origin);
+        if (home != null && (!home.point().equals(body.position()) || home.dimension() != body.level().dimension()))
+            BodyStore.put(player, origin, BodyStore.at(body, home.slot(), home.pack().orElseThrow()));
+    }
+
+    private void hideBody() {
+        if (body == null) return;
+        LostSouls.release(body);
+        body.removeAttached(OWNER);
+        body.discard();
+        body = null;
+    }
+
 
     static void queue(ServerPlayer p) { PENDING.add(p); }
     static Spirits of(ServerPlayer p) { return ACTIVE.get(p); }
@@ -59,23 +95,21 @@ final class Spirits {
         if (p.isSpectator() || !p.isAlive() || ACTIVE.containsKey(p)) return false;
         p.stopRiding();
         p.ejectPassengers();
-        Mannequin body = null;
-        if (!finalFlight) {
-            body = EntityTypes.MANNEQUIN.create(p.level(), EntitySpawnReason.TRIGGERED);
-            if (body == null) return false;
-            body.snapTo(p.position(), p.getYRot(), p.getXRot());
-            body.setComponent(DataComponents.PROFILE, p.getProfile());
-            body.setCustomName(p.getName());
-            body.setYHeadRot(p.getYRot());
-            body.setSilent(true);
-            body.setAttached(FORM, BODY);
-            Possessions.display(body, p);
-            if (!p.level().addFreshEntity(body)) return false;
+        String key = finalFlight ? null : UUID.randomUUID().toString();
+        Spirits s = new Spirits(p, key);
+        var pack = Possessions.take(p);
+        if (finalFlight) p.setAttached(PACK, pack);
+        else {
+            var home = BodyStore.at(p, p.getInventory().getSelectedSlot(), pack);
+            s.appear(home);
+            if (s.body == null) {
+                Possessions.give(p, pack);
+                return false;
+            }
+            BodyStore.put(p, key, home);
+            p.setAttached(ORIGIN, key);
         }
-        Spirits s = new Spirits(p, body);
         ACTIVE.put(p, s);
-        if (body != null) body.setAttached(OWNER, s);
-        p.setAttached(PACK, Possessions.take(p));
         p.setAttached(FORM, finalFlight ? AFTERLIFE : FREE);
         p.setAttached(METER, 100);
         p.clearFire();
@@ -105,25 +139,61 @@ final class Spirits {
 
     static void enter(ServerPlayer p, LivingEntity target) {
         Spirits s = of(p);
-        if (s == null || s.body == null || s.host != null || !target.isAlive() ||
+        if (s == null || s.origin == null || s.host != null || !target.isAlive() ||
                 target.level() != p.level() || p.distanceToSqr(target) > 25 || !p.hasLineOfSight(target)) return;
+        // A displaced owner may still reclaim by reaching their physical body.
+        if (target instanceof ServerPlayer other) {
+            var invader = of(other);
+            if (invader == null || invader.host == null || !s.origin.equals(invader.host.claim)) return;
+            invader.leave(true);
+            if (s.body != null) s.finish(false);
+            return;
+        }
         if (target == s.body) {
+            if (s.reclaimDelay > 0 && p.getBoundingBox().intersects(target.getBoundingBox())) return;
             s.finish(false);
             return;
         }
         if (!HostControl.available(target) || occupied(target)) return;
-        ServerPlayer owner = owner(target);
-        if (owner != null && (!p.canHarmPlayer(owner) || owner.isCreative() || p.isCreative())) return;
-        s.host = new HostControl(target, owner);
+        Spirits owner = target.getAttached(OWNER);
+        if (owner != null) {
+            if (!p.canHarmPlayer(owner.player) || owner.player.isCreative() || p.isCreative()) return;
+            var home = BodyStore.get(p, owner.origin);
+            if (home == null || home.pack().isEmpty()) return;
+            BodyStore.put(p, owner.origin, BodyStore.at(target, home.slot(), null));
+            owner.body = null;
+            target.removeAttached(OWNER);
+            Possessions.select(p, home.slot());
+            Possessions.give(p, home.pack().get());
+        }
+        s.host = new HostControl(target, owner == null ? null : owner.origin);
         target.setAttached(PILOT, s);
         p.setAttached(FORM, s.host.form());
-        p.setAttached(HOST, target.getId());
         s.preservation = FULL;
+        p.setAttached(REMAINING, FULL);
         p.setAttached(METER, 100);
         s.host.start(p);
         s.flight(s.host.canFly());
-        p.sendOverlayMessage(Component.translatable("soulwastes.host", target.getName()));
+        p.sendOverlayMessage(Component.translatable("soulwastes.host", target.getName(), Component.keybind("key.soulwastes.leave")));
         burst(p);
+    }
+
+    static void vacate(ServerPlayer p, String claim) {
+        var pack = Possessions.take(p);
+        if (BodyStore.get(p, claim) == null) {
+            // The displaced soul has since died. Its death must never eject the
+            // pilot or clone the equipment into the old owner's new life.
+            Possessions.drop(p.level(), pack, p.position());
+            return;
+        }
+        var home = BodyStore.at(p, p.getInventory().getSelectedSlot(), pack);
+        BodyStore.put(p, claim, home);
+        for (var owner : ACTIVE.values()) {
+            if (!claim.equals(owner.origin)) continue;
+            owner.appear(home);
+            if (owner.body != null) owner.body.setRemainingFireTicks(p.getRemainingFireTicks());
+            break;
+        }
     }
 
     static void boot(LivingEntity target) {
@@ -138,7 +208,6 @@ final class Spirits {
         host = null;
         old.target.removeAttached(PILOT);
         old.release(player);
-        player.removeAttached(HOST);
         player.setAttached(FORM, FREE);
         flight(true);
         if (forced) {
@@ -161,47 +230,90 @@ final class Spirits {
     private void finish(boolean died) {
         if (ACTIVE.remove(player) == null) return;
         leave(false);
-        Vec3 point = player.position();
-        if (body != null) {
-            boot(body);
-            point = body.position();
-            body.removeAttached(OWNER);
-            body.discard();
-        }
+        rememberBody();
+        var home = origin == null ? null : BodyStore.get(player, origin);
+        hideBody();
+        if (origin != null) BodyStore.put(player, origin, null);
+        player.removeAttached(ORIGIN);
+        player.removeAttached(REMAINING);
         player.removeAttached(FORM);
         player.removeAttached(METER);
         player.removeAttached(FLASH);
-        if (player.getInventory().getSelectedSlot() != selected) {
-            player.getInventory().setSelectedSlot(selected);
-            player.connection.send(new ClientboundSetHeldSlotPacket(selected));
-        }
         flight(false);
-        if (died) {
-            Possessions.death(player, point, body == null);
-        } else {
-            if (body != null) {
-                ServerLevel level = (ServerLevel)body.level();
+        if (origin == null) {
+            Possessions.death(player, player.level(), player.position(), true, player.removeAttached(PACK));
+        } else if (home != null && home.pack().isPresent()) {
+            ServerLevel level = player.level().getServer().getLevel(home.dimension());
+            if (level == null) level = player.level();
+            Possessions.select(player, home.slot());
+            if (died) Possessions.death(player, level, home.point(), false, home.pack().get());
+            else {
+                var point = home.point();
                 player.teleportTo(level, point.x, point.y, point.z, Set.of(), player.getYRot(), player.getXRot(), true);
+                Possessions.give(player, home.pack().get());
+                burst(player);
             }
-            Possessions.give(player, player.removeAttached(PACK));
-            burst(player);
         }
     }
 
-    static void recover(ServerPlayer player) {
-        if (player.hasAttached(PACK) && !ACTIVE.containsKey(player)) {
-            Possessions.give(player, player.removeAttached(PACK));
-            player.gameMode().updatePlayerAbilities(player.getAbilities());
-            player.onUpdateAbilities();
+    static void recover(ServerPlayer p) {
+        if (ACTIVE.containsKey(p)) return;
+        String origin = p.getAttached(ORIGIN);
+        if (origin == null) {
+            if (p.hasAttached(PACK)) {
+                Possessions.give(p, p.removeAttached(PACK));
+                p.gameMode().updatePlayerAbilities(p.getAbilities());
+                p.onUpdateAbilities();
+            }
+            return;
+        }
+        var s = new Spirits(p, origin);
+        var home = BodyStore.get(p, origin);
+        if (home != null) s.appear(home);
+        ACTIVE.put(p, s);
+        s.preservation = p.getAttachedOrElse(REMAINING, FULL);
+        p.setAttached(METER, Math.clamp((s.preservation + 23) / 24, 0, 100));
+        if (p.hasAttached(STOWED)) s.host = HostControl.restore(p, p.getAttachedOrThrow(STOWED));
+        if (s.host != null) {
+            s.host.target.setAttached(PILOT, s);
+            s.host.apply(p);
+            s.flight(s.host.canFly());
+        } else {
+            p.removeAttached(STOWED);
+            HostControl.clearForm(p);
+            p.setAttached(FORM, FREE);
+            s.flight(true);
         }
     }
 
-    static void disconnect(ServerPlayer player) {
-        PENDING.remove(player);
-        var s = of(player);
+    static void disconnect(ServerPlayer p) {
+        PENDING.remove(p);
+        var s = of(p);
         if (s == null) return;
-        if (s.body == null) player.kill(player.level());
-        if (of(player) != null) s.finish(false);
+        if (s.origin == null) {
+            p.kill(p.level());
+            return;
+        }
+        // A living mob's loose soul must still get its body back if the
+        // pilot logs out before it arrives. A slain soul has no such claim.
+        if (s.host != null) LooseSouls.reclaim(s.host.target);
+        p.setAttached(REMAINING, s.preservation);
+        // The player's actual inventory is already part of the vanilla save.
+        // Only remove the temporary display, never return or transfer gear here.
+        s.rememberBody();
+        s.hideBody();
+        ACTIVE.remove(p);
+        if (s.host != null) s.host.target.removeAttached(PILOT);
+    }
+
+    static void respawn(ServerPlayer old, ServerPlayer next, boolean alive) {
+        if (!alive || of(old) == null) return;
+        disconnect(old);
+        // Returning through the End credits replaces the player entity.
+        if (old.hasAttached(ORIGIN)) next.setAttached(ORIGIN, old.getAttachedOrThrow(ORIGIN));
+        if (old.hasAttached(STOWED)) next.setAttached(STOWED, old.getAttachedOrThrow(STOWED));
+        if (old.hasAttached(REMAINING)) next.setAttached(REMAINING, old.getAttachedOrThrow(REMAINING));
+        recover(next);
     }
 
     static void stop() {
@@ -245,6 +357,12 @@ final class Spirits {
         if (target instanceof ServerPlayer p && of(p) != null) {
             var s = of(p);
             if (s.forwarding) return true;
+            if (s.host != null && scythe && amount > 0 && SoulScythe.charged(attacker)
+                    && attacker != p && attacker.canHarmPlayer(p) && !p.isCreative()) {
+                s.leave(true);
+                SoulScythe.spend(attacker);
+                return false;
+            }
             if (s.host == null && !scythe) return false;
             if (s.host != null && s.host.ignore(source)) return false;
             s.flash(false);
@@ -278,7 +396,9 @@ final class Spirits {
     }
 
     static void tick() {
-        for (var p : PENDING) separate(p, false);
+        // Use-item can repeat against the newly spawned mannequin before
+        // the client receives the form change from eating a fruit.
+        for (var p : PENDING) if (separate(p, false)) of(p).reclaimDelay = 10;
         PENDING.clear();
         for (var s : List.copyOf(ACTIVE.values())) if (of(s.player) == s) s.update();
     }
@@ -286,7 +406,7 @@ final class Spirits {
     private void attractMonsters() {
         // Only redirect monsters that hunt players. Leave neutral mobs and other
         // targets alone. The mannequin remains vulnerable when the owner flies away.
-        for (var mob : player.level().getEntitiesOfClass(Monster.class, body.getBoundingBox().inflate(16))) {
+        for (var mob : body.level().getEntitiesOfClass(Monster.class, body.getBoundingBox().inflate(16))) {
             if (mob.isNoAi() || occupied(mob) || mob.getTarget() != null && mob.getTarget() != player) continue;
             if (mob.getTarget() != player && !(mob instanceof net.minecraft.world.entity.monster.zombie.Zombie)
                     && mob.getType() != EntityTypes.SKELETON && mob.getType() != EntityTypes.CREEPER
@@ -297,22 +417,19 @@ final class Spirits {
 
     private void update() {
         if (!player.isAlive()) { finish(true); return; }
-        if (player.gameMode() != mode || (body != null && body.level() != player.level())) {
-            finish(false);
-            return;
-        }
         if (flashTicks > 0 && --flashTicks == 0) player.removeAttached(FLASH);
         if (abilityDelay > 0) abilityDelay--;
+        if (reclaimDelay > 0) reclaimDelay--;
         if (body != null) {
             if (!body.isAlive()) { player.kill(player.level()); return; }
             if (player.tickCount % 20 == 0) {
-                player.level().getChunkSource().addTicketWithRadius(ANCHOR, body.chunkPosition(), 2);
+                rememberBody();
+                ((ServerLevel)body.level()).getChunkSource().addTicketWithRadius(ANCHOR, body.chunkPosition(), 2);
                 if (!player.isCreative()) attractMonsters();
             }
         }
         if (host != null) {
-            if (!host.target.isAlive() || host.target.level() != player.level()) leave(true);
-            else host.tick(player);
+            host.tick(player);
             return;
         }
         player.clearFire();
@@ -320,9 +437,11 @@ final class Spirits {
         player.resetFallDistance();
         if (!player.getAbilities().flying) flight(true);
         Phasing.tick(this);
-        if (body == null) preservation -= 6;
+        if (origin == null) preservation -= 6;
+        else if (body == null) preservation--;
         else if (body.getItemBySlot(EquipmentSlot.HEAD).getItem() != AMULET)
-            preservation -= 1 + Math.min(12, (int)(player.distanceTo(body) / 16));
+            preservation -= body.level() == player.level() ? 1 + Math.min(12, (int)(player.distanceTo(body) / 16)) : 13;
+        if (origin != null && player.tickCount % 20 == 0) player.setAttached(REMAINING, preservation);
         int percent = Math.clamp((preservation + 23) / 24, 0, 100);
         if (player.getAttachedOrElse(METER, -1) != percent) player.setAttached(METER, percent);
         if (preservation <= 0 && player.tickCount % 20 == 0) forward(player.damageSources().wither(), 4, false);

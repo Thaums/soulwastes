@@ -1,6 +1,16 @@
 package dev.thaums.soulwastes;
 
+import dev.thaums.soulwastes.mixin.DetachedEntity;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.entity.decoration.Mannequin;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.EntityTypeTags;
@@ -38,17 +48,20 @@ final class HostControl {
                 | (e.isNoGravity() ? 2 : 0) | (e.isSilent() ? 4 : 0));
     }
 
+    // The detached object preserves mob-specific state. It never ticks, collides
+    // or gets sent as another entity while the player is wearing this form.
     final LivingEntity target;
-    private final ServerPlayer owner;
+    final String claim;
     private final int form;
-    private int handSlot;
 
-    HostControl(LivingEntity target, ServerPlayer owner) {
+    HostControl(LivingEntity target, String claim) {
+        this(target, claim, classify(target, claim));
+    }
+
+    private HostControl(LivingEntity target, String claim, int form) {
         this.target = target;
-        this.owner = owner;
-        // Decide once, while the host still has its equipment.
-        form = classify();
-        remember(target);
+        this.claim = claim;
+        this.form = form;
     }
 
     static boolean available(LivingEntity e) {
@@ -60,11 +73,13 @@ final class HostControl {
 
     int form() { return form; }
 
-    private int classify() {
-        if (owner != null) return BORROWED;
+    private static int classify(LivingEntity target, String claim) {
+        if (claim != null) return BORROWED;
         if (target instanceof Zombie) return ZOMBIE;
         if (target instanceof Villager) return VILLAGER;
-        if (target instanceof ArmorStand || target instanceof AbstractPiglin
+        if (target instanceof ArmorStand || target instanceof AbstractPiglin || target.getType() == EntityTypes.ENDERMAN
+                || target.getType() == EntityTypes.ALLAY || target.getType() == EntityTypes.VEX
+                || target.getType() == EntityTypes.WITCH || target.getType() == EntityTypes.WANDERING_TRADER
                 || target.typeHolder().is(EntityTypeTags.SKELETONS) || target.typeHolder().is(EntityTypeTags.ILLAGER))
             return EQUIPPED;
         for (var slot : Possessions.GEAR)
@@ -92,12 +107,53 @@ final class HostControl {
 
     void start(ServerPlayer p) {
         target.stopUsingItem();
-        if (target instanceof Mob mob) {
-            mob.setNoAi(true);
-            mob.setTarget(null);
+        if (target instanceof Mob mob) mob.setTarget(null);
+        if (claim == null) Possessions.borrow(p, target);
+        else for (var slot : Possessions.GEAR) target.setItemSlot(slot, ItemStack.EMPTY);
+        // Remove from the world's entity manager without killing the mob, firing
+        // death effects or clearing its brain. Its UUID returns with it on exit.
+        target.setRemoved(Entity.RemovalReason.CHANGED_DIMENSION);
+        ((DetachedEntity)target).soulwastes$revive();
+        p.teleportTo(target.getX(), target.getY(), target.getZ());
+        p.setRemainingFireTicks(target.getRemainingFireTicks());
+        target.clearFire();
+        var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, p.registryAccess());
+        target.saveWithoutId(out);
+        CompoundTag data = out.buildResult();
+        data.putString("id", EntityType.getKey(target.getType()).toString());
+        data.putInt("soulwastes_form", form);
+        if (claim != null) data.putString("soulwastes_claim", claim);
+        p.setAttached(STOWED, data);
+        apply(p);
+    }
+
+    static HostControl restore(ServerPlayer p, CompoundTag data) {
+        var in = TagValueInput.create(ProblemReporter.DISCARDING, p.registryAccess(), data);
+        var entity = EntityType.by(in).flatMap(t -> EntityType.create(t, in, p.level(), EntitySpawnReason.LOAD));
+        if (!(entity.orElse(null) instanceof LivingEntity target)) return null;
+        return new HostControl(target, data.getString("soulwastes_claim").orElse(null), data.getIntOr("soulwastes_form", MOB));
+    }
+
+    void apply(ServerPlayer p) {
+        p.setAttached(FORM, form);
+        p.setAttached(HOST, target.getType());
+        if (target instanceof Mannequin body) p.setAttached(PROFILE, body.getProfile());
+        else {
+            // Never send inventories, trades, UUIDs or arbitrary server NBT to observers.
+            var look = new CompoundTag();
+            var data = p.getAttachedOrThrow(STOWED);
+            for (String key : List.of("Age", "IsBaby", "Variant", "variant", "Color", "color", "Sheared", "Size",
+                    "VillagerData", "ShowArms", "Small", "Pose", "NoBasePlate", "CollarColor", "Pattern", "Type")) {
+                var value = data.get(key);
+                if (value != null) look.put(key, value.copy());
+            }
+            p.setAttached(LOOK, look);
         }
-        target.setNoGravity(true);
-        target.setDeltaMovement(Vec3.ZERO);
+        if (target instanceof Mob mob) {
+            int ammo = (mob.canUseNonMeleeWeapon(new ItemStack(Items.BOW)) ? 1 : 0)
+                    | (mob.canUseNonMeleeWeapon(new ItemStack(Items.CROSSBOW)) ? 2 : 0);
+            p.setAttached(AMMO, ammo);
+        }
         if (form() == ZOMBIE) {
             adjust(p, Attributes.MOVEMENT_SPEED, 0.65);
             adjust(p, Attributes.ENTITY_INTERACTION_RANGE, 0.55);
@@ -110,24 +166,55 @@ final class HostControl {
             adjust(p, Attributes.ATTACK_DAMAGE, Math.clamp(target.getAttributeValue(Attributes.ATTACK_DAMAGE), 1, 15));
         }
         adjust(p, Attributes.SCALE, Math.clamp(target.getBbHeight() / 1.8, 0.4, 2.2));
-        p.teleportTo(target.getX(), target.getY(), target.getZ());
-        handSlot = Possessions.borrow(p, target, owner);
+        p.refreshDimensions();
     }
 
     void tick(ServerPlayer p) {
         if (target instanceof ArmorStand) adjust(p, Attributes.MOVEMENT_SPEED, p.onGround() ? 0 : 0.8);
-        if (usesHostGear(p)) Possessions.limitInventory(p, target, handSlot);
-        if (owner != null) Possessions.display(target, p);
-        target.snapTo(p.position(), p.getYRot(), p.getXRot());
-        target.setYHeadRot(p.getYRot());
-        target.setYBodyRot(p.getYRot());
-        target.setDeltaMovement(Vec3.ZERO);
-        target.resetFallDistance();
+        if (target.fireImmune()) p.clearFire();
+        else if (target.is(EntityTypeTags.BURN_IN_DAYLIGHT) && !p.isCreative()) sunlight(p);
+    }
+
+    // Vanilla daylight rules at the player's actual eye position, with wear
+    // applied directly to the helmet the player sees in the inventory.
+    private void sunlight(ServerPlayer p) {
+        if (p.isInWaterOrRain() || p.isInPowderSnow || p.wasInPowderSnow
+                || !p.level().environmentAttributes().getValue(EnvironmentAttributes.MONSTERS_BURN, p.position())) return;
+        float light = p.getLightLevelDependentMagicValue();
+        if (light <= 0.5f || p.getRandom().nextFloat() * 30 >= (light - 0.4f) * 2
+                || !p.level().canSeeSky(BlockPos.containing(p.getEyePosition()))) return;
+        var helmet = p.getItemBySlot(EquipmentSlot.HEAD);
+        if (helmet.isEmpty()) p.igniteForSeconds(8);
+        else if (helmet.isDamageableItem()) helmet.hurtAndBreak(p.getRandom().nextInt(2), p, EquipmentSlot.HEAD);
     }
 
     void release(ServerPlayer p) {
-        Possessions.relinquish(p, target, owner, handSlot);
-        recover(target);
+        p.stopRiding();
+        p.ejectPassengers();
+        if (claim == null) {
+            Possessions.relinquish(p, target);
+            ((DetachedEntity)target).soulwastes$level(p.level());
+            target.snapTo(p.position(), p.getYRot(), p.getXRot());
+            target.setYHeadRot(p.getYRot());
+            target.setYBodyRot(p.getYRot());
+            target.setDeltaMovement(Vec3.ZERO);
+            target.setRemainingFireTicks(p.getRemainingFireTicks());
+            target.resetFallDistance();
+            if (!p.level().addFreshEntity(target)) {
+                Possessions.dropCargo(target);
+                for (var slot : Possessions.GEAR) Possessions.spill(p, target.getItemBySlot(slot), p.position());
+            }
+        } else Spirits.vacate(p, claim);
+        p.clearFire();
+        p.removeAttached(STOWED);
+        clearForm(p);
+    }
+
+    static void clearForm(ServerPlayer p) {
+        p.removeAttached(HOST);
+        p.removeAttached(AMMO);
+        p.removeAttached(PROFILE);
+        p.removeAttached(LOOK);
         for (var key : List.of(Attributes.SCALE, Attributes.ATTACK_DAMAGE, Attributes.GRAVITY,
                 Attributes.ENTITY_INTERACTION_RANGE, Attributes.MOVEMENT_SPEED)) {
             var a = p.getAttribute(key);

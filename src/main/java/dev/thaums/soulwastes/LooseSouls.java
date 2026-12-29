@@ -80,22 +80,29 @@ final class LooseSouls {
 
     private void step() {
         ++age;
-        if (age % 20 == 1 && body.isAlive() && body.level() instanceof ServerLevel level) {
-            level.getChunkSource().addTicketWithRadius(ANCHOR, body.chunkPosition(), 2);
+        var current = Spirits.physical(body);
+        if (age % 20 == 1 && body.isAlive() && current.level() instanceof ServerLevel level) {
+            level.getChunkSource().addTicketWithRadius(ANCHOR, current.chunkPosition(), 2);
             level.getChunkSource().addTicketWithRadius(ANCHOR, soul.chunkPosition(), 2);
         }
-        if (!soul.isAlive() || age > 400 || body.level() != soul.level()) { end(true); return; }
+        if (!soul.isAlive() || age > 400 || current.level() != soul.level()) { end(true); return; }
         if (!body.isAlive()) {
             if (body.isRemoved() && !body.isDeadOrDying()) { end(true); return; }
             if (age > 100) { end(false); return; }
         }
         Vec3 move = age <= 16 ? impulse : age <= 48 ? Vec3.ZERO :
-                body.position().subtract(soul.position()).normalize().scale(0.16);
+                current.position().subtract(soul.position()).normalize().scale(0.16);
         soul.setDeltaMovement(Vec3.ZERO);
         soul.setPos(soul.position().add(move));
         if (age % 3 == 0) ((ServerLevel)soul.level()).sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
                 soul.getX(), soul.getY() + soul.getBbHeight() * 0.5, soul.getZ(), 3, 0.2, 0.3, 0.2, 0);
-        if (age > 48 && body.isAlive() && soul.distanceToSqr(body) < 0.65) end(true);
+        if (age > 48 && body.isAlive() && soul.distanceToSqr(current) < 0.65) end(true);
+    }
+
+    static void reclaim(LivingEntity target) {
+        for (var pair : List.copyOf(FLYING.values())) {
+            if (pair.body == target) pair.end(true);
+        }
     }
 
     static void stop() {

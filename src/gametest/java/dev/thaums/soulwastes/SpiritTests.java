@@ -3,6 +3,7 @@ package dev.thaums.soulwastes;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.UUID;
+import java.util.Set;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
@@ -25,6 +26,7 @@ import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
@@ -63,8 +65,12 @@ public class SpiritTests {
         h.assertTrue(p.getHealth() == health, "contact injured a free spirit");
         s.body.hurtServer(p.level(), p.damageSources().cactus(), 2);
         h.assertTrue(p.getHealth() < health && p.getAttachedOrElse(FLASH, 0) == 1, "body damage not linked");
-        Spirits.enter(p, s.body);
-        h.assertTrue(!p.getAbilities().mayfly && s.body.isRemoved(), "flight or body left behind");
+        var original = s.body;
+        Spirits.enter(p, original);
+        h.assertTrue(form(p) == FREE, "held fruit use immediately re-entered the body");
+        for (int i = 0; i < 10; i++) Spirits.tick();
+        Spirits.enter(p, original);
+        h.assertTrue(!p.getAbilities().mayfly && original.isRemoved(), "flight or body left behind");
         h.assertTrue(p.getMainHandItem().getCount() == 2 && p.getItemBySlot(EquipmentSlot.CHEST).getItem() == Items.IRON_CHESTPLATE,
                 "gear not restored");
         h.succeed();
@@ -129,11 +135,27 @@ public class SpiritTests {
         Spirits.separate(p, false);
         Spirits.enter(p, zombie);
         h.assertTrue(form(p) == ZOMBIE && p.getMainHandItem().getItem() == Items.IRON_SWORD, "zombie control");
-        zombie.hurtServer(h.getLevel(), zombie.damageSources().generic(), 5);
+        h.assertTrue(p.level().getEntity(zombie.getId()) == null && p.canUsePortal(false), "duplicate body or blocked portal");
+        p.hurtServer(h.getLevel(), p.damageSources().generic(), 5);
         h.assertTrue(zombie.getHealth() == health && p.getHealth() < p.getMaxHealth(), "shield failed");
+        p.getInventory().setItem(33, new ItemStack(Items.OBSIDIAN, 12));
+        p.getInventory().setItem(5, new ItemStack(Items.FLINT_AND_STEEL));
+        p.igniteForSeconds(5);
+        Spirits.tick();
+        h.assertTrue(p.isOnFire() && p.getInventory().getItem(33).getCount() == 12, "fire or inventory lost");
+        Spirits.exitHost(p);
+        h.assertTrue(p.level().getEntity(zombie.getId()) == zombie && zombie.isOnFire() && !p.isOnFire()
+                && p.getInventory().isEmpty(), "host did not return cleanly");
+        Spirits.enter(p, zombie);
+        h.assertTrue(p.getInventory().getItem(33).getCount() == 12 && p.getInventory().getItem(5).is(Items.FLINT_AND_STEEL),
+                "stored inventory lost");
         Spirits.disconnect(p);
-        h.assertTrue(!Spirits.occupied(zombie) && zombie.getMainHandItem().getItem() == Items.IRON_SWORD &&
-                p.getInventory().isEmpty() && !p.getAbilities().mayfly, "logout cleanup");
+        Spirits.recover(p);
+        h.assertTrue(form(p) == ZOMBIE && p.getMainHandItem().is(Items.IRON_SWORD)
+                && p.getInventory().getItem(33).getCount() == 12, "session lost on reconnect");
+        Spirits.exitHost(p);
+        Spirits.enter(p, Spirits.of(p).body);
+        h.assertTrue(form(p) == NORMAL && p.getInventory().isEmpty() && !p.getAbilities().mayfly, "return cleanup");
         h.succeed();
     }
 
@@ -157,9 +179,11 @@ public class SpiritTests {
         p.getInventory().setSelectedSlot(0);
         Spirits.tick();
         h.assertTrue(p.getInventory().getItem(6).is(Items.BOW), "scrolling dropped the bow");
-        Spirits.disconnect(p);
+        p.getInventory().setSelectedSlot(6);
+        Spirits.exitHost(p);
+        Spirits.enter(p, Spirits.of(p).body);
         h.assertTrue(skeleton.getMainHandItem().getDamageValue() == 7 && skeleton.getOffhandItem().getCount() == 3
-                && skeleton.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET) && !skeleton.hasAttached(WEARER),
+                && skeleton.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET),
                 "changed gear did not return");
         h.assertTrue(p.getMainHandItem().is(Items.DIAMOND) && p.getMainHandItem().getCount() == 3
                 && p.getOffhandItem().isEmpty() && p.getProjectile(bow).isEmpty(), "player pack or ammunition leaked");
@@ -220,7 +244,7 @@ public class SpiritTests {
         Spirits.tick();
         h.assertTrue(p.getMainHandItem().is(Items.IRON_HOE) && p.getInventory().getItem(1).is(Items.CARROT),
                 "villager inventory overwrote hand");
-        Spirits.disconnect(p);
+        Spirits.exitHost(p);
         h.assertTrue(v.getMainHandItem().is(Items.IRON_HOE) && v.getInventory().getItem(0).getCount() == 15,
                 "villager inventory lost");
         h.succeed();
@@ -249,6 +273,45 @@ public class SpiritTests {
     }
 
     @GameTest
+    public void livingSoulReclaimsOnLogout(GameTestHelper h) {
+        var p = player(h, 1.5);
+        var villager = h.spawn(EntityTypes.VILLAGER, 2, 2, 1);
+        h.assertTrue(LooseSouls.rip(villager, p), "could not extract villager");
+        Spirits.separate(p, false);
+        Spirits.enter(p, villager);
+        h.assertTrue(form(p) == VILLAGER, "could not possess villager");
+        p.getInventory().setItem(20, new ItemStack(Items.EMERALD, 13));
+        Spirits.disconnect(p);
+        Spirits.recover(p);
+        h.assertTrue(form(p) == FREE && !villager.hasAttached(EMPTY) && !p.hasAttached(STOWED)
+                && villager.hasAttached(CARGO), "logout bypassed a living soul's right to return");
+        Spirits.enter(p, Spirits.of(p).body);
+        h.succeed();
+    }
+
+    @GameTest
+    public void craftInPossessedInventory(GameTestHelper h) {
+        var p = player(h, 1.5);
+        var z = h.spawn(EntityTypes.ZOMBIE, 2, 2, 1);
+        Spirits.separate(p, false);
+        Spirits.enter(p, z);
+        var menu = p.inventoryMenu;
+        for (var slot : menu.getInputGridSlots()) slot.set(new ItemStack(Items.OAK_PLANKS));
+        h.assertTrue(menu.getResultSlot().getItem().is(Items.CRAFTING_TABLE), "inventory crafting failed");
+        menu.quickMoveStack(p, 0);
+        h.assertTrue(p.getInventory().countItem(Items.CRAFTING_TABLE) == 1, "craft failed to move into pack");
+        menu.getInputGridSlots().getFirst().set(new ItemStack(Items.DIAMOND, 5));
+        Spirits.exitHost(p);
+        h.assertTrue(p.getInventory().isEmpty(), "free spirit kept items");
+        Spirits.enter(p, z);
+        h.assertTrue(p.getInventory().countItem(Items.DIAMOND) == 5
+                && p.getInventory().countItem(Items.CRAFTING_TABLE) == 1, "lost or duplicated crafting contents");
+        Spirits.exitHost(p);
+        Spirits.enter(p, Spirits.of(p).body);
+        h.succeed();
+    }
+
+    @GameTest
     public void swappedPlayers(GameTestHelper h) {
         var a = player(h, 1.5);
         var b = player(h, 2.5);
@@ -262,11 +325,12 @@ public class SpiritTests {
         Spirits.enter(b, bodyA);
         h.assertTrue(a.getMainHandItem().getItem() == Items.EMERALD && b.getMainHandItem().getItem() == Items.DIAMOND,
                 "player swaps failed");
-        bodyA.hurtServer(h.getLevel(), a.damageSources().generic(), 1000);
-        h.assertTrue(b.isDeadOrDying() && a.isAlive() && form(a) == FREE, "death didn't eject surviving player");
-        a.snapTo(bodyA.position()); // Fly back after being thrown out of the dying host.
-        Spirits.enter(a, bodyA);
-        h.assertTrue(a.getMainHandItem().getItem() == Items.DIAMOND && bodyB.isRemoved(), "wrong inventory on return");
+        b.hurtServer(h.getLevel(), a.damageSources().generic(), 1000);
+        h.assertTrue(b.isDeadOrDying() && a.isAlive() && form(a) == BORROWED
+                && a.getMainHandItem().is(Items.EMERALD), "other soul's death ended possession");
+        Spirits.exitHost(a);
+        Spirits.enter(a, Spirits.of(a).body);
+        h.assertTrue(a.getMainHandItem().getItem() == Items.DIAMOND, "wrong inventory on return");
         h.succeed();
     }
 
@@ -377,6 +441,67 @@ public class SpiritTests {
     }
 
     @GameTest
+    public void chargedScytheEjectsInvader(GameTestHelper h) {
+        var a = player(h, 1.5);
+        var b = player(h, 2.5);
+        var attacker = player(h, 3.5);
+        b.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND, 8));
+        Spirits.separate(a, false);
+        Spirits.separate(b, false);
+        Spirits.enter(a, Spirits.of(b).body);
+        a.getInventory().setItem(30, new ItemStack(Items.EMERALD, 7));
+        Spirits.disconnect(a);
+        Spirits.disconnect(b);
+        Spirits.recover(a);
+        h.assertTrue(form(a) == BORROWED && a.canUsePortal(false), "owner logout blocked play");
+        var scythe = new ItemStack(SCYTHE);
+        attacker.setItemSlot(EquipmentSlot.MAINHAND, scythe);
+        for (int i = 0; i < 4; i++) scythe.hurtEnemy(a, attacker);
+        a.hurtServer(h.getLevel(), attacker.damageSources().playerAttack(attacker), 4);
+        h.assertTrue(form(a) == FREE && a.getInventory().isEmpty() && !SoulScythe.charged(attacker), "scythe failed to eject");
+        Spirits.recover(b);
+        Spirits.enter(b, Spirits.of(b).body);
+        h.assertTrue(b.getInventory().getItem(30).getCount() == 7 && b.getMainHandItem().getCount() == 8,
+                "body inventory lost when vacated offline");
+        Spirits.disconnect(a);
+        h.succeed();
+    }
+
+    @GameTest
+    public void travelWithFullInventory(GameTestHelper h) {
+        var p = player(h, 1.5);
+        var zombie = h.spawn(EntityTypes.ZOMBIE, 2, 2, 1);
+        p.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.APPLE, 6));
+        Spirits.separate(p, false);
+        Spirits.enter(p, zombie);
+        var original = Spirits.of(p).body;
+        for (int i = 0; i < 36; i++) p.getInventory().setItem(i, new ItemStack(Items.STONE, i + 1));
+        var nether = p.level().getServer().getLevel(Level.NETHER);
+        var end = p.level().getServer().getLevel(Level.END);
+        for (var level : java.util.List.of(nether, end)) {
+            h.assertTrue(p.canUsePortal(false), "portal denied while possessed");
+            p.teleportTo(level, 2.5, 100, 2.5, Set.of(), 0, 0, true);
+            Spirits.tick();
+            h.assertTrue(p.level() == level && form(p) == ZOMBIE && original.level() == h.getLevel(),
+                    "dimension change broke possession");
+        }
+        Spirits.exitHost(p);
+        // The destination chunk may still be outside the entity tracking range on tick zero.
+        h.assertTrue(zombie.level() == end && end.getEntityManager().isLoaded(zombie.getUUID())
+                && !h.getLevel().getEntityManager().isLoaded(zombie.getUUID()), "wrong release dimension");
+        h.assertTrue(p.getInventory().isEmpty(), "pack stayed with the free soul");
+        Spirits.enter(p, zombie);
+        for (int i = 0; i < 36; i++) h.assertTrue(p.getInventory().getItem(i).getCount() == i + 1,
+                "host slot lost on dimension change");
+        Spirits.exitHost(p);
+        p.teleportTo(h.getLevel(), original.getX(), original.getY(), original.getZ(), Set.of(), 0, 0, true);
+        Spirits.enter(p, original);
+        h.assertTrue(form(p) == NORMAL && p.getMainHandItem().is(Items.APPLE), "original body lost");
+        zombie.discard();
+        h.succeed();
+    }
+
+    @GameTest
     public void ownerBootsInvader(GameTestHelper h) {
         var a = player(h, 1.5);
         var b = player(h, 2.5);
@@ -386,7 +511,13 @@ public class SpiritTests {
         var bodyB = Spirits.of(b).body;
         Spirits.enter(a, bodyB);
         a.getMainHandItem().shrink(2);
-        Spirits.enter(b, bodyB);
+        Spirits.disconnect(b);
+        Spirits.disconnect(a);
+        Spirits.recover(b);
+        Spirits.recover(a);
+        h.assertTrue(Spirits.of(b).body == null && a.getMainHandItem().getCount() == 4
+                && a.getAttachedOrThrow(PROFILE).partialProfile().id().equals(b.getUUID()), "borrowed body lost or duplicated");
+        Spirits.enter(b, a);
         h.assertTrue(form(a) == FREE && form(b) == NORMAL && b.getMainHandItem().getCount() == 4,
                 "reclaim lost inventory changes or failed to eject invader");
         Spirits.disconnect(a);
