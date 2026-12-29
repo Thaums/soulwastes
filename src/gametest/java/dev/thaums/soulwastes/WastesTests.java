@@ -95,14 +95,74 @@ public class WastesTests {
     @GameTest public void formationGap(GameTestHelper h) {
         var level = h.getLevel();
         var at = h.absolutePos(new BlockPos(1,127,1));
-        for (var p : BlockPos.betweenClosed(at.offset(-6,0,-6),at.offset(6,0,6)))
-            level.setBlockAndUpdate(p, Blocks.SOUL_SAND.defaultBlockState());
+        var along = Direction.Plane.HORIZONTAL.getRandomDirection(RandomSource.create(49));
+        for (int x=-8; x<=8; x++) for (int z=-4; z<=4; z++)
+            level.setBlockAndUpdate(at.relative(along,x).relative(along.getClockWise(),z)
+                    .above(x<-1 ? -2 : x>1 ? 1 : 0), Blocks.SOUL_SAND.defaultBlockState());
+        for (int y=4;y<=7;y++) level.setBlockAndUpdate(at.above(y),Blocks.CAVE_AIR.defaultBlockState());
+        h.assertTrue(!Outcrop.place(level,at,RandomSource.create(49),Outcrop.Shape.ARCH),"arch cut into protected air");
+        for (var p : BlockPos.betweenClosed(at.offset(-8,-1,-8),at.offset(8,8,8)))
+            h.assertTrue(!level.getBlockState(p).is(SoulBlocks.SANDSTONE),"failed arch left a partial support");
+        for (int y=4;y<=7;y++) level.setBlockAndUpdate(at.above(y),Blocks.AIR.defaultBlockState());
         var random = RandomSource.create(49);
-        h.assertTrue(SpoulGrove.formation(level,at,random,true), "failed arch");
-        h.assertTrue(level.isEmptyBlock(at.above()) && level.isEmptyBlock(at.above(2)), "arch is impassable");
+        h.assertTrue(Outcrop.place(level,at,random,Outcrop.Shape.ARCH), "failed arch");
+        for (var p : BlockPos.betweenClosed(at.offset(-1,1,-1),at.offset(1,2,1)))
+            h.assertTrue(level.isEmptyBlock(p),"arch is impassable");
         boolean cap = false;
         for (int y=4;y<=7;y++) cap |= level.getBlockState(at.above(y)).is(SoulBlocks.SANDSTONE);
         h.assertTrue(cap, "arch has no span");
+        h.succeed();
+    }
+
+    @GameTest public void sandstoneShelves(GameTestHelper h) {
+        var level = h.getLevel();
+        var base = h.absolutePos(new BlockPos(0,198,0));
+        for (var shape : List.of(Outcrop.Shape.BOULDER,Outcrop.Shape.PEDESTAL)) {
+            for (var p : BlockPos.betweenClosed(base.offset(-5,0,-5),base.offset(5,0,5)))
+                level.setBlockAndUpdate(p,Blocks.SOUL_SAND.defaultBlockState());
+            h.assertTrue(Outcrop.place(level,base,RandomSource.create(12),shape),"missing "+shape);
+            var blocks = new HashSet<BlockPos>();
+            int[] layers = new int[8];
+            for (var p : BlockPos.betweenClosed(base.offset(-5,1,-5),base.offset(5,7,5))) {
+                var state = level.getBlockState(p);
+                if (state.is(SoulBlocks.SANDSTONE) || state.is(SoulBlocks.SLAB)) {
+                    layers[p.getY()-base.getY()]++;
+                    blocks.add(p.immutable());
+                    if (state.is(SoulBlocks.SLAB)) h.assertTrue(!level.isEmptyBlock(p.below()),"floating chip");
+                }
+            }
+            var queue = new ArrayDeque<BlockPos>();
+            queue.add(base.above());
+            while (!queue.isEmpty()) {
+                var p = queue.remove();
+                if (blocks.remove(p)) for (var d : Direction.values()) queue.add(p.relative(d));
+            }
+            h.assertTrue(blocks.isEmpty(),"detached "+shape);
+            if (shape==Outcrop.Shape.PEDESTAL)
+                h.assertTrue(Math.max(layers[5],layers[6])>layers[3],"capstone has no overhang");
+            else h.assertTrue(layers[1]>layers[2] && layers[2]>=2 && layers[4]==0,"missing low terraces");
+            base = base.above(10);
+        }
+        h.succeed();
+    }
+
+    @GameTest public void terraceContours(GameTestHelper h) {
+        int bare = 0, transitions = 0;
+        var heights = new HashSet<Integer>();
+        for (int z=-64;z<64;z++) {
+            int previous = -1;
+            for (int x=-64;x<64;x++) {
+                var profile = SoulTerrain.profile(1,x,z);
+                int sand = profile.sand(1,50);
+                if (sand==0) bare++;
+                if (previous>=0 && (sand==0)!=(previous==0)) transitions++;
+                previous = sand;
+                heights.add(profile.rise());
+                h.assertTrue(profile.deposit()>=7,"shallow sandstone bed");
+            }
+        }
+        h.assertTrue(heights.equals(Set.of(0,1,2,3)),"missing terrace level");
+        h.assertTrue(bare>4000 && bare<10000 && transitions<3000,"no broad mixed paths");
         h.succeed();
     }
 

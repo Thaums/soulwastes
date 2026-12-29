@@ -6,11 +6,11 @@ Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and th
 
 **Multiplayer warning** — With PvP enabled, another player can possess your vacated body, use your equipment and take items. The invader can keep playing in it indefinitely, even while the owner is offline. The displaced owner can fly to the invader as a free spirit and right-click to reclaim the body. Turning off PvP prevents player-to-player possession and scythe extraction.
 
-## Finding the [Soul Wastes](https://imgur.com/a/U8oatjJ) in alpha.9
+## Finding the [Soul Wastes](https://imgur.com/a/U8oatjJ) in alpha.10
 
-Explore **new Nether chunks** with the standard Nether generator to see the new wild mushroom shapes. Enable **Generate Structures** for the three ruins. Existing groves keep their layout and get the updated textures, hanging fruit models and lighting. The paler block light affects all light sources while you're in the Soul Wastes.
+Explore **new Nether chunks** with the standard Nether generator to see the new terrain. Enable **Generate Structures** for the three ruins. Existing chunks keep their terrain and buildings. The updated Soul Sandstone textures also apply to blocks you've already placed.
 
-Follow the pale hanging fruit through the darker groves. Low terraces leave paths between colonies of Spoul Shrooms. Look up for shelves on cliff faces and check the tops of caps and [sandstone formations](https://imgur.com/a/J6fnH3c) for smaller fungi. The arches have uneven supports and loose rocks at their feet.
+Follow the exposed strips of Soul Sandstone for firmer footing through the groves. Thin ledges run along the cliffs above patches of deep sand. Look for three kinds of [sandstone formations](https://imgur.com/a/J6fnH3c). Low boulders spread out in steps, narrow pillars carry overhanging slabs of rock, and arches span the gaps between banks. Small Spoul Shrooms grow on their ledges.
 
 With commands enabled, run these in the Nether. The last column gives example entrance coordinates (X, Y, Z) from a fresh world on seed `1`.
 
@@ -21,14 +21,14 @@ With commands enabled, run these in the Nether. The last column gives example en
 | Mausoleum | `/locate structure soulwastes:mausoleum` | `-632 60 -312` |
 | Catacombs | `/locate structure soulwastes:catacombs` | `-584 49 -424` |
 
-These are the camera positions for the alpha.9 screenshots in fresh Nether chunks on seed `1`. Use them as starting points in spectator mode. The exact placement of mushrooms and arches can vary with chunk generation order.
+To visit the alpha.10 terrain screenshots on seed `1`, enter the Nether in spectator mode and use these commands. Chunk generation order can change the exact placement of mushrooms and outcrops.
 
-| View | Position (X Y Z) | Face |
-| --- | --- | --- |
-| Canopy near the Catacombs | `-566 53 -394` | North |
-| Hanging Spoul Fruit | `-561 54 -439` | South |
-| Tiered caps | `-559 54 -445` | Just west of south |
-| Grove at a sandstone arch | `-552 53 -431` | North |
+| View | Position and camera angle |
+| --- | --- |
+| Sandstone arch by the shrine | `/tp @s 34.5 80 -407.5 -103 2` |
+| Overhanging capstone | `/tp @s 45.5 80 -399.5 -103 -4` |
+| Exposed stone path | `/tp @s 53.5 85 -395.5 20 14` |
+| Terraces near the catacombs | `/tp @s -562.5 53 -449.5 24 -4` |
 
 ### [Shrines, Mausoleums and Catacombs](https://imgur.com/a/JA4YshC)
 
@@ -195,4 +195,4 @@ With JDK 25 on your path, run the wrapper from the project root. On Windows use 
 ./gradlew runClientGameTest
 ```
 
-The installable JAR is in `build/libs/`. GameTests are in a separate source set and are excluded from the mod JAR. Server tests cover branching canopies, cultivated growing space, cliff shelves, fruit regrowth, maze connectivity, the Ghoul spawner, vault locks and both guide rewards. The client suite needs a working graphics backend and generates a fresh Nether to check terrain, all three ruins, the buried Ghoul nest and the vault guards.
+The installable JAR is in `build/libs/`. GameTests are in a separate source set and are excluded from the mod JAR. Server tests cover terrace continuity, arch clearance on slopes, overhangs, branching canopies, cultivated growing space, cliff shelves, fruit regrowth, maze connectivity, the Ghoul spawner, vault locks and both guide rewards. The client suite needs a working graphics backend and generates a fresh Nether to check terrain, all three ruins, the buried Ghoul nest and the vault guards.

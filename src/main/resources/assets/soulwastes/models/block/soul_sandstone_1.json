@@ -1,0 +1,6 @@
+{
+  "parent": "soulwastes:block/soul_sandstone",
+  "textures": {
+    "side": "soulwastes:block/soul_sandstone_1"
+  }
+}

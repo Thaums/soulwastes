@@ -138,7 +138,8 @@ public class MobTests {
 
     @GameTest public void ripperHunt(GameTestHelper h) {
         var p = SpiritTests.player(h, 1.5);
-        p.snapTo(Vec3.atCenterOf(arena(h).above(28)));
+        // Keep other GameTest players outside hunting range while this player crouches.
+        p.snapTo(Vec3.atCenterOf(arena(h).above(222)));
         var ripper = h.spawn(WastesMobs.RIPPER, 1, 2, 1);
         ripper.setPos(p.position().add(0, 0, 1.8));
         ripper.tickCount = 10;

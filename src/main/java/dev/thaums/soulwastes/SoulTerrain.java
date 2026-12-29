@@ -39,6 +39,35 @@ final class SoulTerrain implements Feature {
         return false;
     }
 
+    // Warp both the terrace contours and the sand cover in world coordinates.
+    // A narrow exposed bed winds between the larger patches of bare stone.
+    record Profile(int rise, int deposit, int warpX, int warpZ, int fold) {
+        int sand(long seed, int y) {
+            long layer = seed + 43L*(y>>5);
+            double cover = field(layer,warpX,warpZ,11)*0.76 + field(layer+13,warpX,warpZ,4)*0.24;
+            double channel = Math.abs(field(layer+97,warpX,warpZ,18)-0.5);
+            if (cover<0.405 || channel<0.055) return 0;
+            return cover<0.51 ? 1 : cover<0.66 ? 2 : 4;
+        }
+
+        // Only a few hard beds break through the soft cliff face. Vary their
+        // elevation slowly so a ledge can be followed around a corner.
+        boolean softFace(int y) {
+            int band = Math.floorMod(y+fold, 13);
+            return band<4 || band>=9;
+        }
+    }
+
+    static Profile profile(long seed, int x, int z) {
+        int u = x + (int)Math.round((field(seed+31,x,z,9)-0.5)*6);
+        int v = z + (int)Math.round((field(seed+37,x,z,9)-0.5)*6);
+        double relief = 0.7*field(seed+101,u,v,17) + 0.3*field(seed+107,x,z,7);
+        int rise = Math.clamp((int)((relief-0.2)*5.5), 0, 3);
+        int deposit = 7 + (int)(field(seed+113,x,z,12)*4);
+        int fold = (int)(field(seed+193,u,v,21)*9);
+        return new Profile(rise,deposit,u,v,fold);
+    }
+
     @Override public boolean place(WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos origin) {
         int ox = origin.getX(), oz = origin.getZ();
         var chunk = level.getChunk(origin);
@@ -59,14 +88,13 @@ final class SoulTerrain implements Feature {
         long seed = level.getSeed();
         for (int x=ox; x<ox+16; x++) for (int z=oz; z<oz+16; z++) {
             int index = x-ox+2 + (z-oz+2)*WIDTH;
-            double relief = field(seed+101, x, z, 16)*0.7 + field(seed+107, x, z, 7)*0.3;
-            int lift = Math.clamp((int)((relief-0.38)*6), 0, 3);
-            int deposit = 6 + (int)(field(seed+113,x,z,12)*5);
+            var profile = profile(seed,x,z);
             int air = 0, depth = 0, sand = 0;
             for (int y=top; y>=bottom; y--) {
                 at.set(x,y,z);
                 var block = chunk.getBlockState(at);
-                if (block.isAir()) { air++; depth = 0; continue; }
+                // The ruins reserve their approaches and stairwells with cave air.
+                if (block.is(Blocks.AIR)) { air++; depth = 0; continue; }
                 int room = air;
                 air = 0;
                 if (!substrate(block.getBlock())) { depth = 0; continue; }
@@ -74,20 +102,19 @@ final class SoulTerrain implements Feature {
                 if (!level.getBiome(at).is(BIOME)) { depth = 0; continue; }
                 if (room > 0) {
                     // Keep low tunnels open. Broad rises leave lower paths winding between them.
-                    int rise = Math.min(lift, Math.max(0, room-6));
-                    double rock = field(seed + 43L*(y>>4), x, z, 9) + random.nextDouble()*0.10;
-                    sand = rock < 0.42 ? 0 : rock > 0.57 ? 3 : 1;
-                    depth = deposit;
+                    int rise = Math.min(profile.rise(), Math.max(0, room-6));
+                    sand = profile.sand(seed,y);
+                    depth = profile.deposit() + Math.max(0,sand-rise-1);
                     for (int dy = rise; dy >= 0; dy--) {
                         Block surface = sand > 0 ? Blocks.SOUL_SAND : SoulBlocks.SANDSTONE;
-                        if (dy == rise && surface == Blocks.SOUL_SAND && random.nextInt(48) == 0)
+                        if (dy == rise && surface == Blocks.SOUL_SAND && sample(seed+83L*y,x,z)<1.0/48)
                             surface = SoulBlocks.SAND;
                         level.setBlock(at.setY(y+dy), surface.defaultBlockState(), Block.UPDATE_CLIENTS);
                         sand--;
                     }
                 } else {
                     // Banded sandstone and compressed soul sand line walls, overhangs and the roof.
-                    boolean soft = depth > 0 ? sand-- > 0 : field(seed+193,x+2*y,z-y,15) > 0.69;
+                    boolean soft = depth > 0 ? sand-- > 0 : profile.softFace(y);
                     level.setBlock(at, (soft ? Blocks.SOUL_SAND : SoulBlocks.SANDSTONE).defaultBlockState(),
                             Block.UPDATE_CLIENTS);
                     if (depth > 0) depth--;

@@ -41,11 +41,7 @@ final class SpoulGrove implements Feature {
         }
         if (floors.isEmpty() && shelves.isEmpty()) return false;
         for (int i=floors.size()-1; i>0; i--) Collections.swap(floors,i,random.nextInt(i+1));
-        if (random.nextInt(3) == 0) {
-            boolean arch = random.nextBoolean();
-            for (int i = 0; i < Math.min(14, floors.size()); i++)
-                if (formation(level, floors.get(i), random, arch)) break;
-        }
+        formations(level,floors,random.fork());
         if (random.nextInt(4) == 0) bury(level,floors,random);
 
         for (var anchor : shelves) {
@@ -138,7 +134,17 @@ final class SpoulGrove implements Feature {
         return natural(level,pos) || level.getBlockState(pos).is(Blocks.NETHERRACK);
     }
 
-    static boolean formation(WorldGenLevel level, BlockPos center, RandomSource random, boolean arch) {
-        return Outcrop.place(level,center,random,arch);
+    private static void formations(WorldGenLevel level, List<BlockPos> floors, RandomSource random) {
+        if (random.nextFloat()>=0.46f) return;
+        int roll = random.nextInt(10);
+        var shape = roll<4 ? Outcrop.Shape.ARCH : roll<7 ? Outcrop.Shape.PEDESTAL : Outcrop.Shape.BOULDER;
+        for (int i=0; i<Math.min(24,floors.size()); i++) {
+            var floor = floors.get(i);
+            // Keep the load-bearing part inside already surfaced terrain.
+            int margin = shape==Outcrop.Shape.ARCH ? 4 : 2;
+            int x = floor.getX() & 15, z = floor.getZ() & 15;
+            if (x<margin || x>=16-margin || z<margin || z>=16-margin) continue;
+            if (Outcrop.place(level,floor,random,shape)) return;
+        }
     }
 }
