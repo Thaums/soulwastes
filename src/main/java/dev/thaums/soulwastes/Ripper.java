@@ -1,6 +1,9 @@
 package dev.thaums.soulwastes;
 
 import net.minecraft.server.level.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.Difficulty;
@@ -15,6 +18,42 @@ final class Ripper extends Monster {
     private LivingEntity prey;
     private Vec3 roam;
     private int windup, cooldown;
+    private BlockPos post, turn;
+    private boolean returning;
+
+    void guard(BlockPos post, BlockPos turn) {
+        this.post = post;
+        this.turn = turn;
+    }
+
+    @Override protected void addAdditionalSaveData(ValueOutput out) {
+        super.addAdditionalSaveData(out);
+        if (post != null) {
+            out.store("Post", BlockPos.CODEC, post);
+            out.store("Turn", BlockPos.CODEC, turn);
+            out.putBoolean("Returning", returning);
+        }
+    }
+
+    @Override protected void readAdditionalSaveData(ValueInput in) {
+        super.readAdditionalSaveData(in);
+        post = in.read("Post", BlockPos.CODEC).orElse(null);
+        turn = in.read("Turn", BlockPos.CODEC).orElse(post);
+        returning = in.getBooleanOr("Returning", false);
+    }
+
+    private void patrol() {
+        Vec3 goal = Vec3.atBottomCenterOf(returning ? post : turn);
+        if (position().distanceToSqr(goal) < 0.1) {
+            if (turn.equals(post)) {
+                setDeltaMovement(Vec3.ZERO);
+                return;
+            }
+            returning = !returning;
+            goal = Vec3.atBottomCenterOf(returning ? post : turn);
+        }
+        WastesMobs.fly(this, goal, 0.115);
+    }
 
     Ripper(EntityType<? extends Ripper> type, Level level) {
         super(type, level);
@@ -28,6 +67,9 @@ final class Ripper extends Monster {
 
     private boolean sees(LivingEntity e) {
         if (e == null || !e.isAlive() || e.level() != level() || distanceToSqr(e) > 24 * 24) return false;
+        if (post != null && (!(e instanceof ServerPlayer)
+                || Math.min(e.distanceToSqr(Vec3.atBottomCenterOf(post)), e.distanceToSqr(Vec3.atBottomCenterOf(turn))) > 20*20))
+            return false;
         if (e instanceof ServerPlayer p && (!WastesMobs.prey(p) || p.isShiftKeyDown()
                 || distanceToSqr(p) > Math.pow(24 * PhaseEffect.visibility(p), 2))) return false;
         return hasLineOfSight(e);
@@ -50,6 +92,7 @@ final class Ripper extends Monster {
         }
         if (prey == null) {
             pose(IDLE);
+            if (post != null) { patrol(); return; }
             if (roam == null || tickCount % 65 == 0 || horizontalCollision)
                 roam = position().add(random.nextInt(17) - 8, random.nextInt(7) - 3, random.nextInt(17) - 8);
             WastesMobs.fly(this, roam, 0.095);

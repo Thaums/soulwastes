@@ -87,6 +87,7 @@ final class LostSouls {
         var stack = p.getItemInHand(hand);
         if (stack.getItem() == Items.GLASS_BOTTLE && e instanceof LostSoul soul && soul.isAlive()) {
             if (p instanceof ServerPlayer sp) {
+                if (soul.nature() == Nature.KIND && soul.guide.blocksCapture(sp)) return true;
                 var bottle = bottles.get(soul.nature());
                 if (p.isCreative()) sp.getInventory().add(new ItemStack(bottle));
                 else exchange(sp, hand, bottle);

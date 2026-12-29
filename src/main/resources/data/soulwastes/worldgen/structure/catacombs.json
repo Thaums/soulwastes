@@ -1,0 +1,6 @@
+{
+  "type": "soulwastes:catacombs",
+  "biomes": "soulwastes:soul_wastes",
+  "spawn_overrides": {},
+  "step": "surface_structures"
+}

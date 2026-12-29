@@ -1,8 +1,6 @@
 package dev.thaums.soulwastes;
 
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
-import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
-import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.BlockPos;
@@ -15,7 +13,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.phys.Vec3;
 
 import static dev.thaums.soulwastes.SoulWastes.*;
@@ -45,10 +42,6 @@ final class WastesMobs {
                 .add(Attributes.MAX_HEALTH, 4).add(Attributes.MOVEMENT_SPEED, 0.2));
         FabricDefaultAttributeRegistry.register(RIPPER, Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 48).add(Attributes.ATTACK_DAMAGE, 5).add(Attributes.MOVEMENT_SPEED, 0.28));
-        var valley = BiomeSelectors.includeByKey(Biomes.SOUL_SAND_VALLEY);
-        BiomeModifications.addSpawn(valley, MobCategory.MONSTER, GHOUL, 24, 1, 3);
-        BiomeModifications.addSpawn(valley, MobCategory.AMBIENT, SOUL, 35, 2, 4);
-        BiomeModifications.addSpawn(valley, MobCategory.MONSTER, RIPPER, 4, 1, 1);
     }
 
     static boolean aboveFloor(LevelAccessor level, BlockPos pos) {

@@ -49,5 +49,12 @@
   "item.minecraft.potion.effect.phasing": "Potion of Phasing",
   "item.minecraft.splash_potion.effect.phasing": "Splash Potion of Phasing",
   "item.minecraft.lingering_potion.effect.phasing": "Lingering Potion of Phasing",
-  "item.minecraft.tipped_arrow.effect.phasing": "Arrow of Phasing"
+  "item.minecraft.tipped_arrow.effect.phasing": "Arrow of Phasing",
+  "biome.soulwastes.soul_wastes": "Soul Wastes",
+  "container.soulwastes.buried_remains": "Buried Remains",
+  "entity.soulwastes.ripper_guard": "Ripper Guard",
+  "soulwastes.vault_stand": "Stand up to open the guarded chest.",
+  "soulwastes.kind_guiding": "Follow the Kind Soul to its remains.",
+  "soulwastes.kind_bottle": "The Kind Soul slipped into your bottle.",
+  "soulwastes.kind_farewell": "The Kind Soul is at rest."
 }

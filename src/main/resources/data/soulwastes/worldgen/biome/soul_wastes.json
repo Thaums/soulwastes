@@ -1,0 +1,130 @@
+{
+  "attributes": {
+    "minecraft:audio/ambient_sounds": {
+      "loop": "minecraft:ambient.soul_sand_valley.loop",
+      "additions": {
+        "sound": "minecraft:ambient.soul_sand_valley.additions",
+        "tick_chance": 0.009
+      },
+      "mood": {
+        "sound": "minecraft:ambient.soul_sand_valley.mood",
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "tick_delay": 5600
+      }
+    },
+    "minecraft:visual/fog_color": "#481d1c",
+    "minecraft:visual/ambient_particles": {
+      "modifier": "append",
+      "argument": [
+        {
+          "particle": {
+            "type": "minecraft:ash"
+          },
+          "probability": 0.0075
+        }
+      ]
+    },
+    "minecraft:gameplay/natural_mob_spawns": {
+      "modifier": "overlay",
+      "argument": {
+        "spawns_by_category": {
+          "ambient": [
+            {
+              "type": "soulwastes:lost_soul",
+              "count": {
+                "type": "minecraft:uniform",
+                "min_inclusive": 2,
+                "max_inclusive": 4
+              },
+              "weight": 36
+            }
+          ],
+          "monster": [
+            {
+              "type": "soulwastes:spoul_ghoul",
+              "count": {
+                "type": "minecraft:uniform",
+                "min_inclusive": 1,
+                "max_inclusive": 3
+              },
+              "weight": 45
+            },
+            {
+              "type": "soulwastes:ripper",
+              "count": 1,
+              "weight": 6
+            },
+            {
+              "type": "minecraft:skeleton",
+              "count": {
+                "type": "minecraft:uniform",
+                "min_inclusive": 1,
+                "max_inclusive": 2
+              },
+              "weight": 5
+            },
+            {
+              "type": "minecraft:enderman",
+              "count": 1,
+              "weight": 1
+            }
+          ],
+          "creature": [
+            {
+              "type": "minecraft:strider",
+              "count": {
+                "type": "minecraft:uniform",
+                "min_inclusive": 1,
+                "max_inclusive": 2
+              },
+              "weight": 25
+            }
+          ]
+        },
+        "spawn_costs": {
+          "soulwastes:ripper": {
+            "charge": 0.65,
+            "energy_budget": 0.08
+          }
+        }
+      }
+    }
+  },
+  "carvers": "minecraft:nether_cave",
+  "downfall": 0.0,
+  "effects": {
+    "water_color": "#514445"
+  },
+  "features": [
+    [],
+    [],
+    [
+      "soulwastes:strata"
+    ],
+    [],
+    [],
+    [],
+    [],
+    [
+      "minecraft:spring_open",
+      "minecraft:patch_soul_fire",
+      "minecraft:glowstone_extra",
+      "minecraft:glowstone",
+      "minecraft:ore_magma",
+      "minecraft:spring_closed",
+      "minecraft:ore_blackstone",
+      "minecraft:ore_gold_nether",
+      "minecraft:ore_quartz_nether",
+      "minecraft:ore_ancient_debris_large",
+      "minecraft:ore_debris_small"
+    ],
+    [],
+    [
+      "minecraft:spring_lava",
+      "soulwastes:grove"
+    ]
+  ],
+  "has_precipitation": false,
+  "temperature": 2.0
+}

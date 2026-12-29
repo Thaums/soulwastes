@@ -1,7 +1,5 @@
 package dev.thaums.soulwastes;
 
-import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
-import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
@@ -11,11 +9,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
-import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.material.PushReaction;
 
 import java.util.ArrayList;
@@ -73,9 +69,8 @@ public final class SoulBlocks {
         tab("building_blocks", BUILDING);
         tab("natural_blocks", NATURAL);
         tab("functional_blocks", List.of(CHEST));
-        Registry.register(BuiltInRegistries.FEATURE_TYPE, id("valley"), ValleyFeature.CODEC);
-        BiomeModifications.addFeature(BiomeSelectors.includeByKey(Biomes.SOUL_SAND_VALLEY),
-                GenerationStep.Decoration.VEGETAL_DECORATION, ResourceKey.create(Registries.PLACED_FEATURE, id("valley")));
+        SoulTerrain.register();
+        Ruins.register();
     }
 
     private static void tab(String name, List<Block> blocks) {

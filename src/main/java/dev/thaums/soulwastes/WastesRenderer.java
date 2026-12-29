@@ -48,12 +48,12 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
 
     @Override protected int getModelTint(State state) {
         if (kind != Kind.SOUL) return -1;
-        return state.pose == LostSoul.FADE ? 0x56ffffff : 0xd8ffffff;
+        return state.pose == LostSoul.FADE || state.pose == LostSoul.PASSING ? 0x56ffffff : 0xd8ffffff;
     }
 
     @Override public Identifier getTextureLocation(State state) {
         String texture = switch (kind) {
-            case SOUL -> "lost_soul_" + (state.pose == LostSoul.SCARE ? "scare" : state.pose == LostSoul.FADE
+            case SOUL -> "lost_soul_" + (state.pose == LostSoul.PASSING ? "kind" : state.pose == LostSoul.SCARE ? "scare" : state.pose == LostSoul.FADE
                     ? "angry" : LostSouls.Nature.values()[state.pose].name().toLowerCase(Locale.ROOT));
             case GHOUL -> "spoul_ghoul";
             case RIPPER -> state.pose == Ripper.RAGE ? "ripper_rage" : state.pose == Ripper.IDLE ? "ripper" : "ripper_alert";

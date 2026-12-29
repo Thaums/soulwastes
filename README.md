@@ -1,14 +1,43 @@
 # Soul Wastes
 
-A Fabric mod for Minecraft Java Edition 26.4.1. This alpha implements three mobs, five block families, phasing potions, spirit form, possession and soul extraction from [Endergy’s Soul Wastes](https://www.reddit.com/r/minecraftsuggestions/comments/atnsfs/new_nether_biome_the_soul_wastes_a_fungal_haunted/) and [Spirit Mechanics](https://imgur.com/a/spirit-mechanics-4xxlaDo). The code, models, animations and textures are original.
+A Fabric mod for Minecraft Java Edition 26.4.1 based on [Endergy’s Soul Wastes](https://www.reddit.com/r/minecraftsuggestions/comments/atnsfs/new_nether_biome_the_soul_wastes_a_fungal_haunted/) and [Spirit Mechanics](https://imgur.com/a/spirit-mechanics-4xxlaDo). Explore a haunted Nether biome, descend into its ruins, collect souls and possess creatures. The code, models, animations and textures are original.
 
 Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and the mod on the client and server. Use a test world or back up a save before trying the alpha.
 
 **Multiplayer warning** — With PvP enabled, another player can possess your vacated body, use your equipment and take items. The invader can keep playing in it indefinitely, even while the owner is offline. The displaced owner can fly to the invader as a free spirit and right-click to reclaim the body. Turning off PvP prevents player-to-player possession and scythe extraction.
 
-## Hunting and gathering in alpha.6
+## Finding the [Soul Wastes](https://imgur.com/a/U8oatjJ) in alpha.7
 
-All three mobs spawn in Soul Sand Valleys in the Nether. You can also use their spawn eggs or summon them with `/summon soulwastes:spoul_ghoul`, `/summon soulwastes:lost_soul` and `/summon soulwastes:ripper`. The terrain features and buried loot require new chunks.
+Explore **new Nether chunks** with the standard Nether generator. Enable **Generate Structures** for the three ruins. The mod's terrain, plants, buried treasure and natural mob spawns have moved from Soul Sand Valleys into the Soul Wastes. Previously generated blocks and chests stay where they are.
+
+Look for a forest of glowing Spoul Shrooms on soul sand. Patches of exposed Soul Sandstone make good paths through the sand. The same stone forms [arches and boulders](https://imgur.com/a/J6fnH3c) among the mushrooms.
+
+With commands enabled, run these in the Nether. The last column gives example entrance coordinates (X, Y, Z) from a fresh world on seed `1`.
+
+| Destination | Command | Seed 1 |
+| --- | --- | --- |
+| Soul Wastes | `/locate biome soulwastes:soul_wastes` | All three sites below |
+| Shrine | `/locate structure soulwastes:shrine` | `40 77 -424` |
+| Mausoleum | `/locate structure soulwastes:mausoleum` | `-632 60 -312` |
+| Catacombs | `/locate structure soulwastes:catacombs` | `-584 49 -424` |
+
+### [Shrines, Mausoleums and Catacombs](https://imgur.com/a/JA4YshC)
+
+- **Shrines** mark a stash buried in the sand beside the ruined pillars.
+- **Mausoleums** have a spiral staircase down to a single crypt with a Cursed Chest. Look for the gap in the low brick railing to start the descent.
+- **Catacombs** open onto a branching maze of crypts and dark passages. Watch for Possessed Soul Sand and patrolling Ripper Guards. A Spoul Ghoul nest hides both a spawner and a chest under the sand.
+
+Sneak past the patrols and the two guards stationed at the vault. Mine both redstone blocks beneath the double Cursed Chest to unlock it. You have to stand up to open it the first time, so plan your way out.
+
+### [Buried Remains](https://imgur.com/a/D0k7uGO)
+
+Follow a Kind Soul. Each time you approach, it disappears and reappears closer to the remains. When it stays put, dig directly beneath it. You can catch your guide once it arrives. If you open the chest instead, the soul fills an empty glass bottle in your inventory or rises and fades away, leaving 15 XP if you have no bottle.
+
+Guides search loaded chunks within 48 blocks for unopened Buried Remains. They ignore player storage. Loot includes Soul Paste, Spoul Shrooms and gold, with a chance of finding an Amulet of Preservation.
+
+## Hunting and gathering
+
+All three mobs spawn in the Soul Wastes. You can also use their spawn eggs or summon them with `/summon soulwastes:spoul_ghoul`, `/summon soulwastes:lost_soul` and `/summon soulwastes:ripper`.
 
 ### [Spoul Ghouls](https://imgur.com/a/4rZYUdR) and [Soul Paste](https://imgur.com/a/7hIxcwv)
 
@@ -24,11 +53,11 @@ Use an empty glass bottle on a Lost Soul. Use the filled bottle in the air to re
 | --- | --- | --- |
 | Neutral | Wanders | Strikes back when hit |
 | Timid | Whimpers and flees | Runs from nearby creatures |
-| Kind | Guides you to buried chests and Cursed Chests | Stays passive |
+| Kind | Guides you to Buried Remains | Stays passive |
 | Teasing | Circles friends and nearby players, laughing | Follows creatures and makes noise |
 | Angry | Vanishes and jumps out in front of you | Attacks nearby creatures |
 
-All Angry Souls share a five-minute scare cooldown per player. Kind Souls look within 32 blocks in loaded chunks. Some new valleys have Cursed Chests hidden under soul sand with Nether fortress loot.
+All Angry Souls share a five-minute scare cooldown per player.
 
 ### [The Ripper](https://imgur.com/a/tRBHLfp) and [Ripper Claw](https://imgur.com/a/R87hHR4)
 
@@ -52,8 +81,6 @@ Brew Soul Paste into an awkward potion for three minutes of Phasing I. Use redst
 - Phasing makes you translucent and harder to detect. Each level costs 20% attack damage and 25% armor. Level I prevents upward swimming. At level II you fall through water.
 
 ## Blocks and plants
-
-The new terrain features appear in **newly generated Soul Sand Valley chunks** until the Soul Wastes has a biome of its own. Existing chunks and fortress loot chests stay as they were. Use `/locate biome minecraft:soul_sand_valley` in the Nether to find a valley.
 
 ### [Spoul Shrooms](https://imgur.com/a/DYLlYO5)
 
@@ -147,7 +174,7 @@ Use a bottled soul on a vacant host, or release it into the air. Released souls 
 
 ## Scope and testing
 
-The standalone biome, larger structures and more species-specific abilities remain future work. Loose mob souls use a translucent model of the species. Possession uses one scaled player collision box. The client draws the host model on that player. Some species-specific animations and first-person hand models still use player behavior. Try swapping bodies on a private test server before enabling this on a shared world.
+Loose mob souls use a translucent model of the species. Possession uses one scaled player collision box. The client draws the host model on that player. Some species-specific animations and first-person hand models still use player behavior. Try swapping bodies on a private test server before enabling this on a shared world.
 
 With JDK 25 on your path, run the wrapper from the project root. On Windows use `gradlew.bat` in place of `./gradlew`.
 
@@ -157,4 +184,4 @@ With JDK 25 on your path, run the wrapper from the project root. On Windows use 
 ./gradlew runClientGameTest
 ```
 
-The installable JAR is in `build/libs/`. GameTests are in a separate source set and are excluded from the mod JAR. The client test needs a working graphics backend.
+The installable JAR is in `build/libs/`. GameTests are in a separate source set and are excluded from the mod JAR. Server tests cover maze connectivity, the Ghoul spawner, vault locks and both guide rewards. The client suite needs a working graphics backend and generates a fresh Nether to check biome placement, all three ruins and the vault guards.

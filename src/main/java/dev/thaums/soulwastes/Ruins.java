@@ -1,0 +1,121 @@
+package dev.thaums.soulwastes;
+
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.*;
+import net.minecraft.core.registries.*;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.structure.*;
+import net.minecraft.world.level.levelgen.structure.pieces.*;
+import net.minecraft.world.level.storage.loot.LootTable;
+
+import java.util.*;
+
+import static dev.thaums.soulwastes.SoulWastes.id;
+
+final class Ruins extends Structure {
+    static final ResourceKey<LootTable> REMAINS = loot("buried_remains"), CRYPT = loot("crypt"), VAULT = loot("vault");
+    static final StructurePieceType PIECE = (ctx, tag) -> new Piece(tag);
+
+    enum Kind {
+        SHRINE(7), MAUSOLEUM(8), CATACOMBS(47);
+        final int radius;
+        final StructureType<Ruins> type;
+        Kind(int radius) {
+            this.radius = radius;
+            MapCodec<Ruins> codec = simpleCodec(settings -> new Ruins(settings, this));
+            this.type = () -> codec;
+        }
+        String key() { return name().toLowerCase(Locale.ROOT); }
+    }
+
+    private final Kind kind;
+    private Ruins(StructureSettings settings, Kind kind) { super(settings); this.kind = kind; }
+
+    static void register() {
+        Registry.register(BuiltInRegistries.STRUCTURE_PIECE, id("ruin"), PIECE);
+        for (var k : Kind.values()) Registry.register(BuiltInRegistries.STRUCTURE_TYPE, id(k.key()), k.type);
+    }
+
+    private static ResourceKey<LootTable> loot(String name) {
+        return ResourceKey.create(Registries.LOOT_TABLE, id("chests/" + name));
+    }
+
+    static void chest(WorldGenLevel level, BlockPos pos, ResourceKey<LootTable> loot, long seed) {
+        chest(level, pos, SoulBlocks.CHEST.defaultBlockState(), loot, seed);
+    }
+
+    static void chest(WorldGenLevel level, BlockPos pos, BlockState state, ResourceKey<LootTable> loot, long seed) {
+        level.setBlock(pos, state, Block.UPDATE_CLIENTS);
+        if (level.getBlockEntity(pos) instanceof CursedChest.Storage chest) chest.setLootTable(loot, seed);
+    }
+
+    @Override public StructureType<?> type() { return kind.type; }
+
+    @Override protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
+        var cp = ctx.chunkPos();
+        int x = cp.getMiddleBlockX(), z = cp.getMiddleBlockZ();
+        if (!ctx.couldStructureExistInColumn(x, z, 36, 114)) return Optional.empty();
+        var generator = ctx.chunkGenerator();
+        var center = generator.getBaseColumn(x, z, ctx.heightAccessor(), ctx.randomState());
+        int floor = -1, best = Integer.MIN_VALUE;
+        for (int y = 36; y <= 114; y++) {
+            if (!center.isSolid(y)) continue;
+            int air = 0;
+            while (air < 8 && center.isEmpty(y+air+1)) air++;
+            if (air < 6) continue;
+            int score = air * 2 - Math.abs(64-y)/3;
+            for (int i = 1; i <= 18; i++) if (center.isSolid(y-i)) score++;
+            if (score > best) { best = score; floor = y; }
+        }
+        if (floor < 0) return Optional.empty();
+        int supports = 0;
+        for (int dx : new int[]{-4,4}) for (int dz : new int[]{-4,4}) {
+            var corner = generator.getBaseColumn(x+dx,z+dz,ctx.heightAccessor(),ctx.randomState());
+            if ((corner.isSolid(floor-3) || corner.isSolid(floor)) && corner.isEmpty(floor+4)) supports++;
+        }
+        if (supports < 2) return Optional.empty();
+        var entrance = cp.getMiddleBlockPosition(floor);
+        long seed = ctx.random().nextLong();
+        return Optional.of(new GenerationStub(entrance, builder -> builder.addPiece(new Piece(kind, entrance, seed))));
+    }
+
+    // Save the seed with the bounding box. Every chunk regenerates the same
+    // layout, independently of chunk order or the state of the decoration RNG.
+    static final class Piece extends StructurePiece {
+        final Kind kind;
+        final long seed;
+
+        Piece(Kind kind, BlockPos entrance, long seed) {
+            super(PIECE, 0, new BoundingBox(entrance.getX()-kind.radius, entrance.getY()-20, entrance.getZ()-kind.radius,
+                    entrance.getX()+kind.radius, entrance.getY()+8, entrance.getZ()+kind.radius));
+            this.kind = kind;
+            this.seed = seed;
+        }
+
+        Piece(CompoundTag tag) {
+            super(PIECE, tag);
+            kind = Kind.valueOf(tag.getStringOr("Ruin", "SHRINE"));
+            seed = tag.getLongOr("LayoutSeed", 0L);
+        }
+
+        @Override protected void addAdditionalSaveData(StructurePieceSerializationContext ctx, CompoundTag tag) {
+            tag.putString("Ruin", kind.name());
+            tag.putLong("LayoutSeed", seed);
+        }
+
+        @Override public BlockPos getLocatorPosition() {
+            return new BlockPos(boundingBox.minX()+kind.radius, boundingBox.maxY()-8, boundingBox.minZ()+kind.radius);
+        }
+
+        @Override public void postProcess(WorldGenLevel level, StructureManager manager, ChunkGenerator generator,
+                                          RandomSource random, BoundingBox clip, ChunkPos chunk, BlockPos reference) {
+            new RuinBuilder(level, clip, getLocatorPosition(), seed).build(kind);
+        }
+    }
+}

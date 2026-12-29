@@ -7,6 +7,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -36,7 +39,14 @@ public final class CursedChest extends ChestBlock {
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                           Player player, BlockHitResult hit) {
-        if (!locked(level, pos, state)) return super.useWithoutItem(state, level, pos, player, hit);
+        if (!locked(level, pos, state)) {
+            if (player.isShiftKeyDown() && level.getBlockEntity(pos) instanceof Storage c
+                    && Ruins.VAULT.equals(c.getLootTable())) {
+                if (!level.isClientSide()) player.sendOverlayMessage(Component.translatable("soulwastes.vault_stand"));
+                return InteractionResult.SUCCESS;
+            }
+            return super.useWithoutItem(state, level, pos, player, hit);
+        }
         if (!level.isClientSide()) {
             player.sendOverlayMessage(Component.translatable("soulwastes.chest_locked"));
             level.playSound(null, pos, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 0.7f, 0.72f);
@@ -47,7 +57,18 @@ public final class CursedChest extends ChestBlock {
     public static final class Storage extends ChestBlockEntity {
         Storage(BlockPos pos, BlockState state) { super(SoulBlocks.CHEST_TYPE, pos, state); }
 
-        @Override protected Component getDefaultName() { return Component.translatable("block.soulwastes.cursed_chest"); }
+        @Override protected Component getDefaultName() {
+            return Component.translatable(Ruins.REMAINS.equals(getLootTable())
+                    ? "container.soulwastes.buried_remains" : "block.soulwastes.cursed_chest");
+        }
+
+        @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
+            boolean remains = Ruins.REMAINS.equals(getLootTable());
+            var menu = super.createMenu(id, inventory, player);
+            if (menu != null && remains && getLootTable() == null && player instanceof ServerPlayer sp)
+                RemainsGuide.opened(sp, worldPosition);
+            return menu;
+        }
 
         @Override public boolean canOpen(Player player) {
             return !locked(level, worldPosition, getBlockState()) && super.canOpen(player);

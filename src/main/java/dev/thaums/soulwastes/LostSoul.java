@@ -2,13 +2,11 @@ package dev.thaums.soulwastes;
 
 import com.mojang.serialization.Codec;
 import net.fabricmc.fabric.api.attachment.v1.*;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.*;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.level.*;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.*;
 import net.minecraft.world.phys.Vec3;
 
@@ -18,12 +16,13 @@ import static dev.thaums.soulwastes.LostSouls.Nature;
 import static dev.thaums.soulwastes.SoulWastes.*;
 
 final class LostSoul extends PathfinderMob {
-    static final int SCARE = 5, FADE = 6;
+    static final int SCARE = 5, FADE = 6, PASSING = 7;
     static final AttachmentType<Long> SCARED_UNTIL = AttachmentRegistry.createPersistent(id("scared_until"), Codec.LONG);
     private Nature nature;
     private int lived, scare, grace;
     private ServerPlayer victim;
-    private Vec3 roam, guide, orbit;
+    private Vec3 roam, orbit;
+    final RemainsGuide guide = new RemainsGuide(this);
     private LivingEntity danger, body;
 
     LostSoul(EntityType<? extends LostSoul> type, Level level) {
@@ -70,37 +69,16 @@ final class LostSoul extends PathfinderMob {
         super.addAdditionalSaveData(out);
         out.putInt("SoulNature", nature.ordinal());
         out.putInt("Lived", lived);
+        guide.save(out);
     }
 
     @Override protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
         setNature(Nature.values()[Math.clamp(in.getIntOr("SoulNature", 1), 0, Nature.values().length - 1)]);
         lived = in.getIntOr("Lived", 0);
+        guide.load(in);
         setInvisible(false);
         setNoGravity(true);
-    }
-
-    // Search already-loaded chunks only, including ordinary player-buried chests.
-    private Vec3 treasure(ServerLevel level) {
-        double best = 32 * 32;
-        Vec3 found = null;
-        var here = chunkPosition();
-        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
-            var chunk = level.getChunkSource().getChunkNow(here.x() + dx, here.z() + dz);
-            if (chunk == null) continue;
-            for (var pos : chunk.getBlockEntities().keySet()) {
-                double d = pos.distToCenterSqr(position());
-                if (d >= best) continue;
-                var state = level.getBlockState(pos);
-                if (state.is(SoulBlocks.CHEST) || state.is(Blocks.CHEST) && level.getBlockState(pos.above()).isSolid()) {
-                    best = d;
-                    var top = pos.above();
-                    while (!level.isEmptyBlock(top) && top.getY() < pos.getY() + 5) top = top.above();
-                    found = Vec3.atCenterOf(top);
-                }
-            }
-        }
-        return found;
     }
 
     private void scan(ServerLevel level, ServerPlayer nearby) {
@@ -159,6 +137,7 @@ final class LostSoul extends PathfinderMob {
         if (grace > 0) grace--;
         var nearby = level.players().stream().filter(p -> !p.isSpectator() && p.isAlive() && distanceToSqr(p) < 81)
                 .min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+        if (nature == Nature.KIND && guide.moving()) { guide.tick(level, nearby); return; }
         if (lived % 5 == 1) scan(level, nearby);
         if (nature == Nature.ANGRY && (scare > 0 || danger == null && body == null) && spook(level, nearby)) return;
         boolean fleeing = danger != null && danger.isAlive() && danger.level() == level;
@@ -176,14 +155,7 @@ final class LostSoul extends PathfinderMob {
             WastesMobs.fly(this, body.position().add(0, 0.6, 0), 0.21);
             return;
         }
-        if (nearby != null && nature == Nature.KIND) {
-            if (lived % 60 == 1) guide = treasure(level);
-            if (guide != null) {
-                WastesMobs.fly(this, guide, distanceToSqr(nearby) < 49 ? 0.13 : 0.025);
-                WastesMobs.face(this, nearby.position().subtract(position()));
-                return;
-            }
-        }
+        if (nature == Nature.KIND && guide.tick(level, nearby)) return;
         if (nature == Nature.TEASING && (nearby != null || orbit != null)) {
             double t = level.getGameTime() * 0.108 + getId() * 2.4;
             var center = nearby == null ? orbit : nearby.getEyePosition().add(0, -0.4, 0);
