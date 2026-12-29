@@ -68,6 +68,7 @@ final class GuardPatrol {
         if (!level.hasChunkAt(post)) return;
         legacy = false;
         var start = level.structureManager().getStructureWithPieceAt(post,h -> h.value() instanceof Ruins);
+        if (start==null) return;
         for (var part : start.getPieces()) {
             if (!(part instanceof Ruins.Piece p) || p.kind!=Ruins.Kind.CATACOMBS) continue;
             var center = p.getLocatorPosition().above(RuinBuilder.FLOOR+1-p.extraDescent());

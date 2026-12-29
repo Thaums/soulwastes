@@ -20,6 +20,38 @@ import net.minecraft.world.phys.Vec3;
 import static dev.thaums.soulwastes.SoulWastes.*;
 
 public class MobTests {
+    @GameTest public void ripperOutsideAnyRuin(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = arena(h).above(90);
+        level.setBlockAndUpdate(pos.below(),Blocks.SOUL_SAND.defaultBlockState());
+        h.assertTrue(level.structureManager().getStructureWithPieceAt(pos,hld -> hld.value() instanceof Ruins)==null,
+                "expected a position outside any ruin");
+        var wild = WastesMobs.RIPPER.create(level,EntitySpawnReason.NATURAL);
+        wild.snapTo(Vec3.atBottomCenterOf(pos));
+        h.assertTrue(wild.checkSpawnRules(level,EntitySpawnReason.NATURAL),"wild Ripper requires a ruin");
+        h.succeed();
+    }
+
+    @GameTest public void legacyGuardWithoutStructure(GameTestHelper h) {
+        var level = h.getLevel();
+        var post = arena(h).above(92);
+        var turn = post.east(13);
+        var data = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        data.store("Post",BlockPos.CODEC,post);
+        data.store("Turn",BlockPos.CODEC,turn);
+        var patrol = GuardPatrol.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data.buildResult()));
+        var mob = WastesMobs.RIPPER.create(level,EntitySpawnReason.LOAD);
+        mob.snapTo(Vec3.atBottomCenterOf(post));
+        patrol.tick(level,mob);
+        h.assertTrue(mob.getDeltaMovement().x>0,"unmatched guard stopped patrolling");
+        var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        patrol.save(saved);
+        var input = TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),saved.buildResult());
+        h.assertTrue(input.read("Patrol",BlockPos.CODEC.listOf()).orElseThrow().equals(java.util.List.of(post,turn)),
+                "unmatched guard lost its original route");
+        h.succeed();
+    }
+
     @GameTest public void ripperSkimsSoulSand(GameTestHelper h) {
         var level = h.getLevel();
         var floor = arena(h).above(70);
