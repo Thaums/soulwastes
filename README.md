@@ -84,7 +84,7 @@ A Ghoul drops Soul Paste and may drop soul sand or a Spoul Shroom. Equip paste i
 
 ### [Lost Souls](https://imgur.com/a/7kAZMBY) and [Bottled Souls](https://imgur.com/a/VQyQMev)
 
-The five personalities have distinct expressions. An Angry Soul changes to a sixth face during a scare.
+The five personalities have distinct expressions. An Angry Soul changes to a sixth face during a scare. As of **Alpha.20**, all five can dive into the ground without taking fall damage.
 
 Use an empty glass bottle on a Lost Soul. Use the filled bottle in the air to release it. Wild souls last about ten minutes of loaded time. Released souls persist across saves. They usually respect walls unless frightened by a Ripper or a player carrying a scythe. A Soul Scythe can destroy them.
 

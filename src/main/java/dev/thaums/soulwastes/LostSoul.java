@@ -2,11 +2,13 @@ package dev.thaums.soulwastes;
 
 import com.mojang.serialization.Codec;
 import net.fabricmc.fabric.api.attachment.v1.*;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.*;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.*;
 import net.minecraft.world.phys.Vec3;
 
@@ -64,6 +66,11 @@ final class LostSoul extends PathfinderMob {
     @Override public boolean removeWhenFarAway(double distance) { return false; }
     @Override public boolean isPushable() { return false; }
     @Override public boolean isInWall() { return false; }
+
+    @Override protected void checkFallDamage(boolean grounded, BlockState surface, BlockPos pos) {
+        // Downward flight still accumulates fall distance with gravity disabled.
+        resetFallDistance();
+    }
 
     @Override protected void addAdditionalSaveData(ValueOutput out) {
         super.addAdditionalSaveData(out);

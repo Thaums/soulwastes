@@ -136,20 +136,41 @@ public class MobTests {
         h.fail(net.minecraft.network.chat.Component.literal("lost the return leg on reload"));
     }
 
-    @GameTest public void ripperDivesIntoSolidFloor(GameTestHelper h) {
+    private static void checkDive(GameTestHelper h, Mob mob) {
         var level = h.getLevel();
         var floor = arena(h).above(40);
         for (var pos : BlockPos.betweenClosed(floor.offset(-1, 0, -1), floor.offset(1, 0, 1)))
             level.setBlockAndUpdate(pos, SoulBlocks.SANDSTONE.defaultBlockState());
+        mob.snapTo(Vec3.atBottomCenterOf(floor.above(17)));
+        var health = mob.getHealth();
+        for (int i = 0; i < 34; i++) {
+            var from = mob.position();
+            mob.move(MoverType.SELF, new Vec3(0, -0.51, 0));
+            // Minecraft accounts for falls when it processes the movement's block effects.
+            mob.applyEffectsFromBlocks(from, mob.position());
+            h.assertTrue(mob.fallDistance == 0, "downward flight accumulated fall distance");
+        }
+        h.assertTrue(mob.onGround() && mob.getY() == floor.getY()+1, "dive missed the floor");
+        h.assertTrue(mob.isAlive() && mob.getHealth() == health, "dive counted as a fall");
+        h.assertTrue(!mob.causeFallDamage(24, 1, mob.damageSources().fall())
+                && mob.getHealth() == health, "block landing bypassed fall immunity");
+    }
+
+    @GameTest public void lostSoulsDiveIntoSolidFloor(GameTestHelper h) {
+        for (var nature : LostSouls.Nature.values()) {
+            var soul = h.spawn(WastesMobs.SOUL, 1, 2, 1);
+            soul.setNature(nature);
+            checkDive(h, soul);
+            soul.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest public void ripperDivesIntoSolidFloor(GameTestHelper h) {
         var ripper = h.spawn(WastesMobs.RIPPER, 1, 2, 1);
-        ripper.snapTo(Vec3.atBottomCenterOf(floor.above(17)));
+        checkDive(h, ripper);
         var health = ripper.getHealth();
-        for (int i = 0; i < 34; i++) ripper.move(MoverType.SELF, new Vec3(0, -0.51, 0));
-        h.assertTrue(ripper.onGround() && ripper.getY() == floor.getY()+1, "dive missed the floor");
-        h.assertTrue(ripper.getHealth() == health && ripper.fallDistance == 0, "dive counted as a fall");
-        h.assertTrue(!ripper.causeFallDamage(24, 1, ripper.damageSources().fall())
-                && ripper.getHealth() == health, "block landing bypassed fall immunity");
-        h.assertTrue(ripper.hurtServer(level, ripper.damageSources().generic(), 2)
+        h.assertTrue(ripper.hurtServer(h.getLevel(), ripper.damageSources().generic(), 2)
                 && ripper.getHealth() < health, "ordinary attacks should still damage a Ripper");
         ripper.discard();
         h.succeed();
