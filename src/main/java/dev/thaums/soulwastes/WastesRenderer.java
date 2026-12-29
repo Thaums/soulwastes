@@ -45,6 +45,12 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
 
     @Override public State createRenderState() { return new State(); }
 
+    @Override protected boolean shouldShowName(Mob mob, double distance) {
+        // Vanilla also shows custom names on mouseover. Keep name tags applied by players.
+        if (mob instanceof Ripper && Ripper.GUARD_NAME.equals(mob.getCustomName())) return false;
+        return super.shouldShowName(mob, distance);
+    }
+
     @Override public void extractRenderState(Mob mob, State state, float delta) {
         super.extractRenderState(mob, state, delta);
         state.pose = mob.getAttachedOrElse(WastesMobs.POSE, 0);

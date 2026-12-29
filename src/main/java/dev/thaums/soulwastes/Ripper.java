@@ -2,6 +2,7 @@ package dev.thaums.soulwastes;
 
 import net.minecraft.server.level.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.sounds.SoundEvents;
@@ -13,48 +14,29 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
+import java.util.List;
 
 final class Ripper extends Monster {
     static final int IDLE = 0, DETECTED = 1, WINDUP = 2, RAGE = 3;
     private LivingEntity prey;
     private Vec3 roam;
     private int windup, cooldown;
-    private BlockPos post, turn;
-    private boolean returning;
+    static final Component GUARD_NAME = Component.translatable("entity.soulwastes.ripper_guard");
+    private GuardPatrol patrol;
     final FlightMotion flight;
 
-    void guard(BlockPos post, BlockPos turn) {
-        this.post = post;
-        this.turn = turn;
+    void guard(BlockPos post, List<BlockPos> route) {
+        patrol = new GuardPatrol(post, route);
     }
 
     @Override protected void addAdditionalSaveData(ValueOutput out) {
         super.addAdditionalSaveData(out);
-        if (post != null) {
-            out.store("Post", BlockPos.CODEC, post);
-            out.store("Turn", BlockPos.CODEC, turn);
-            out.putBoolean("Returning", returning);
-        }
+        if (patrol != null) patrol.save(out);
     }
 
     @Override protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
-        post = in.read("Post", BlockPos.CODEC).orElse(null);
-        turn = in.read("Turn", BlockPos.CODEC).orElse(post);
-        returning = in.getBooleanOr("Returning", false);
-    }
-
-    private void patrol() {
-        Vec3 goal = Vec3.atBottomCenterOf(returning ? post : turn);
-        if (position().distanceToSqr(goal) < 0.1) {
-            if (turn.equals(post)) {
-                setDeltaMovement(Vec3.ZERO);
-                return;
-            }
-            returning = !returning;
-            goal = Vec3.atBottomCenterOf(returning ? post : turn);
-        }
-        WastesMobs.fly(this, goal, 0.115);
+        patrol = GuardPatrol.load(in);
     }
 
     Ripper(EntityType<? extends Ripper> type, Level level) {
@@ -80,9 +62,7 @@ final class Ripper extends Monster {
 
     private boolean sees(LivingEntity e) {
         if (e == null || !e.isAlive() || e.level() != level() || distanceToSqr(e) > 24 * 24) return false;
-        if (post != null && (!(e instanceof ServerPlayer)
-                || Math.min(e.distanceToSqr(Vec3.atBottomCenterOf(post)), e.distanceToSqr(Vec3.atBottomCenterOf(turn))) > 20*20))
-            return false;
+        if (patrol != null && (!(e instanceof ServerPlayer) || !patrol.inRange(e))) return false;
         if (e instanceof ServerPlayer p && (!WastesMobs.prey(p) || p.isShiftKeyDown()
                 || distanceToSqr(p) > Math.pow(24 * PhaseEffect.visibility(p), 2))) return false;
         return hasLineOfSight(e);
@@ -105,12 +85,13 @@ final class Ripper extends Monster {
         }
         if (prey == null) {
             pose(IDLE);
-            if (post != null) { patrol(); return; }
+            if (patrol != null) { patrol.tick(level, this); return; }
             if (roam == null || tickCount % 65 == 0 || horizontalCollision)
                 roam = position().add(random.nextInt(17) - 8, random.nextInt(7) - 3, random.nextInt(17) - 8);
             WastesMobs.fly(this, roam, 0.095);
             return;
         }
+        if (patrol != null) patrol.chase(position());
         var aim = prey.getEyePosition().add(0, -1.25, 0);
         boolean exposed = SoulWastes.ghost(prey);
         WastesMobs.fly(this, aim, exposed ? 0.51 : 0.23);

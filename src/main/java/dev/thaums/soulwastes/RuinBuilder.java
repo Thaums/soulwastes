@@ -1,7 +1,6 @@
 package dev.thaums.soulwastes;
 
 import net.minecraft.core.*;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -15,6 +14,7 @@ import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.loot.LootTable;
 
+import java.util.List;
 import java.util.Set;
 
 import static dev.thaums.soulwastes.SoulBlocks.*;
@@ -87,12 +87,10 @@ final class RuinBuilder {
                 int r = radius(room);
                 chamber(x, z, room, r, plan.exits(cell));
                 for (var dir : plan.exits(cell)) passage(x, z, dir, r);
-                if (room == Room.HALL) {
-                    for (int patrol : plan.patrols) if (patrol == cell) {
-                        var dir = plan.exits(cell).iterator().next();
-                        guard(x, z, x+dir.getStepX()*13, z+dir.getStepZ()*13);
-                    }
-                }
+            }
+            for (int cell : plan.patrols) {
+                var start = origin.offset(x(cell),FLOOR+1,z(cell));
+                if (clip.isInside(start)) guard(start,plan.route(cell,start));
             }
         } else if (kind == Ruins.Kind.MAUSOLEUM) {
             pack(-8,8,-8,8,FLOOR-5,FLOOR+10);
@@ -355,17 +353,18 @@ final class RuinBuilder {
             put(cx+x,FLOOR+7,cz+z,CAP);
             put(cx+x,FLOOR+6,cz+z,fringe(true));
         }
-        for (int dx : new int[]{-3,3}) guard(cx+dx,cz-1,cx+dx,cz-1);
+        for (int dx : new int[]{-3,3}) {
+            var start = origin.offset(cx+dx,FLOOR+1,cz-1);
+            if (clip.isInside(start)) guard(start,List.of(start));
+        }
     }
 
-    private void guard(int x, int z, int endX, int endZ) {
-        if (!inside(x,FLOOR+1,z)) return;
+    private void guard(BlockPos start, List<BlockPos> route) {
         var guard = WastesMobs.RIPPER.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
         if (guard == null) return;
-        var start = origin.offset(x,FLOOR+1,z);
         guard.snapTo(start, 180, 0);
-        guard.guard(start, origin.offset(endX,FLOOR+1,endZ));
-        guard.setCustomName(Component.translatable("entity.soulwastes.ripper_guard"));
+        guard.guard(start, route);
+        guard.setCustomName(Ripper.GUARD_NAME);
         guard.setPersistenceRequired();
         level.addFreshEntity(guard);
     }

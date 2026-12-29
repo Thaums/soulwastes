@@ -1,5 +1,6 @@
 package dev.thaums.soulwastes;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 
@@ -12,6 +13,7 @@ final class CatacombPlan {
     private final EnumSet<Direction>[] exits;
     private final int vault, nest;
     final int[] patrols;
+    private final Map<Integer, List<Integer>> routes = new HashMap<>();
 
     @SuppressWarnings("unchecked")
     CatacombPlan(long seed) {
@@ -33,6 +35,74 @@ final class CatacombPlan {
         for (int cell = 0; cell < CELLS; cell++) if (room(cell) == Room.HALL) candidates.add(cell);
         patrols = new int[Math.min(3, candidates.size())];
         for (int j = 0; j < patrols.length; j++) patrols[j] = candidates.remove(random.nextInt(candidates.size()));
+
+        // Preserve the original posts and maze RNG. Grow out both sides of each
+        // post, preferring through halls and spreading patrols over different wings.
+        var used = new HashSet<Integer>();
+        for (int post : patrols) used.add(post);
+        for (int post : patrols) {
+            var cells = new ArrayList<Integer>();
+            cells.add(post);
+            while (cells.size()<5) {
+                boolean forward = extend(cells,used);
+                boolean backward = cells.size()<5 && extend(cells.reversed(),used);
+                if (!forward && !backward) break;
+            }
+            used.addAll(cells);
+            routes.put(post,cells);
+        }
+    }
+
+    private boolean extend(List<Integer> path, Set<Integer> used) {
+        int end = path.getLast();
+        if (room(end)!=Room.HALL && room(end)!=Room.CRYPT) return false;
+        int best = -1, score = -1;
+        for (var direction : exits(end)) {
+            int next = neighbor(end,direction);
+            if (path.contains(next)) continue;
+            boolean through = room(next)==Room.HALL || room(next)==Room.CRYPT && exits(next).size()>1;
+            int value = (used.contains(next) ? 0 : 1) + (through ? 2 : 0);
+            if (value > score) { best = next; score = value; }
+        }
+        if (best<0) return false;
+        path.add(best);
+        return true;
+    }
+
+    List<BlockPos> route(int post, BlockPos start) {
+        var cells = routes.get(post);
+        var points = new ArrayList<BlockPos>(cells.size());
+        for (int i=0; i<cells.size(); i++) {
+            int cell = cells.get(i);
+            var point = start.offset(x(cell)-x(post),0,z(cell)-z(post));
+            if (room(cell)==Room.HALL) {
+                points.add(point);
+            } else if (i==0 || i==cells.size()-1) {
+                // Keep clear of the stairwell, vault sentries and mushroom nest.
+                int adjacent = cells.get(i==0 ? 1 : i-1);
+                points.add(point.relative(toward(cell,adjacent),room(cell)==Room.CRYPT ? 3 : 7));
+            } else {
+                // The three-block-wide lane around a tomb clears both the
+                // central sarcophagus and the stone piers flanking each exit.
+                var in = toward(cell,cells.get(i-1));
+                var out = toward(cell,cells.get(i+1));
+                var entry = point.relative(in,3);
+                var exit = point.relative(out,3);
+                points.add(entry);
+                if (in.getOpposite()==out) {
+                    points.add(entry.relative(in.getClockWise(),3));
+                    points.add(exit.relative(in.getClockWise(),3));
+                } else points.add(entry.relative(out,3));
+                points.add(exit);
+            }
+        }
+        return List.copyOf(points);
+    }
+
+    private static Direction toward(int cell, int adjacent) {
+        for (var dir : Direction.Plane.HORIZONTAL)
+            if (neighbor(cell,dir)==adjacent) return dir;
+        throw new IllegalArgumentException("Disconnected patrol cells");
     }
 
     private void visit(int cell, RandomSource random) {

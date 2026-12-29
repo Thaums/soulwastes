@@ -6,10 +6,17 @@ import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Set;
 
@@ -75,6 +82,37 @@ public class WastesClientTest implements FabricClientGameTest {
         }
     }
 
+    // Exercise the old two-point save format against actual structure metadata.
+    // Run movement with collisions so a blocked arch or a clipped tomb fails the test.
+    private static void checkPatrol(ServerLevel level, CatacombPlan plan, int cell, BlockPos floor) {
+        var post = floor.offset(CatacombPlan.x(cell),1,CatacombPlan.z(cell));
+        var expected = plan.route(cell,post);
+        var data = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        data.store("Post",BlockPos.CODEC,post);
+        data.store("Turn",BlockPos.CODEC,post.relative(plan.exits(cell).iterator().next(),13));
+        var patrol = GuardPatrol.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data.buildResult()));
+        var guard = WastesMobs.RIPPER.create(level,EntitySpawnReason.LOAD);
+        guard.snapTo(Vec3.atBottomCenterOf(post));
+        boolean first = false, last = false;
+        // Soul sand slows a low-flying mob as it crosses the soft paving.
+        for (int tick=0; tick<4200; tick++) {
+            patrol.tick(level,guard);
+            if (tick==0) {
+                var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+                patrol.save(saved);
+                var input = TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),saved.buildResult());
+                if (!input.read("Patrol",BlockPos.CODEC.listOf()).orElseThrow().equals(expected))
+                    throw new AssertionError("Wrong route after upgrading guard at "+post);
+            }
+            guard.move(MoverType.SELF,guard.getDeltaMovement());
+            first |= guard.position().distanceToSqr(Vec3.atBottomCenterOf(expected.getFirst()))<0.25;
+            last |= guard.position().distanceToSqr(Vec3.atBottomCenterOf(expected.getLast()))<0.25;
+            if (first && last && guard.position().distanceToSqr(Vec3.atBottomCenterOf(post))<0.25) return;
+        }
+        throw new AssertionError("Incomplete patrol from "+post+" at "+guard.position()+" along "+expected
+                +", reached first/last "+first+"/"+last);
+    }
+
     @Override public void runTest(ClientGameTestContext context) {
         try (var world = context.worldBuilder().adjustSettings(s -> s.setGenerateStructures(true)).create()) {
             world.getConnection().waitForChunksDownload();
@@ -107,6 +145,7 @@ public class WastesClientTest implements FabricClientGameTest {
                     var center = floor.offset(CatacombPlan.x(room),0,CatacombPlan.z(room));
                     checkCover(level,center,plan.room(room));
                 }
+                for (int post : plan.patrols) checkPatrol(level,plan,post,floor);
                 int nest = 0;
                 while (plan.room(nest)!=CatacombPlan.Room.NEST) nest++;
                 var hidden = floor.offset(CatacombPlan.x(nest),-1,CatacombPlan.z(nest));
@@ -128,8 +167,20 @@ public class WastesClientTest implements FabricClientGameTest {
             server.runOnServer(game -> {
                 var level = game.getLevel(Level.NETHER);
                 if (!CursedChest.locked(level,vault,level.getBlockState(vault))
-                        || level.getEntitiesOfClass(Ripper.class,new net.minecraft.world.phys.AABB(vault).inflate(5)).size()!=2)
+                        || level.getEntitiesOfClass(Ripper.class,new AABB(vault).inflate(5)).size()!=2)
                     throw new AssertionError("Missing guard or unpowered vault");
+            });
+            context.runOnClient(mc -> {
+                var renderer = mc.getEntityRenderDispatcher();
+                var guard = mc.level.getEntitiesOfClass(Ripper.class,new AABB(vault).inflate(5)).getFirst();
+                if (!Ripper.GUARD_NAME.equals(guard.getCustomName())) throw new AssertionError("Lost guard identity");
+                // Force the vanilla label path even without the crosshair on the mob.
+                guard.setCustomNameVisible(true);
+                if (renderer.extractEntity(guard,1).nameTag!=null) throw new AssertionError("Visible guard label");
+                guard.setCustomName(net.minecraft.network.chat.Component.literal("Keeper"));
+                if (renderer.extractEntity(guard,1).nameTag==null) throw new AssertionError("Hidden player name tag");
+                guard.setCustomName(Ripper.GUARD_NAME);
+                guard.setCustomNameVisible(false);
             });
             context.takeScreenshot("vault-guards");
         }

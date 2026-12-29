@@ -19,6 +19,35 @@ import java.util.*;
 import static dev.thaums.soulwastes.CatacombPlan.*;
 
 public class WastesTests {
+    @GameTest public void guardRoutesFollowGalleries(GameTestHelper h) {
+        for (long seed=1; seed<=256; seed++) {
+            var plan = new CatacombPlan(seed);
+            var copy = new CatacombPlan(seed);
+            for (int cell : plan.patrols) {
+                var start = new BlockPos(x(cell),11,z(cell));
+                var path = plan.route(cell,start);
+                h.assertTrue(path.contains(start) && path.equals(copy.route(cell,start)), "lost guard post");
+                int length = 0;
+                for (int i=1; i<path.size(); i++) {
+                    var a = path.get(i-1);
+                    var b = path.get(i);
+                    var step = b.subtract(a);
+                    h.assertTrue(step.getY()==0 && (step.getX()==0 ^ step.getZ()==0), "cut a corner");
+                    length += a.distManhattan(b);
+                    int from = nearestCell(a), to = nearestCell(b);
+                    if (from!=to) h.assertTrue(plan.exits(from).stream().anyMatch(dir -> neighbor(from,dir)==to),
+                            "patrol went through a wall");
+                }
+                h.assertTrue(length>=26 && length<=92, "patrol length outside expected range");
+            }
+        }
+        h.succeed();
+    }
+
+    private static int nearestCell(BlockPos point) {
+        return ENTRY + Math.round((float)point.getX()/STRIDE) + SIDE*Math.round((float)point.getZ()/STRIDE);
+    }
+
     @GameTest public void connectedMazes(GameTestHelper h) {
         var layouts = new HashSet<String>();
         for (long seed = 1; seed <= 128; seed++) {

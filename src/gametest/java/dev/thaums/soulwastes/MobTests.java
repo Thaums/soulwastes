@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.*;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.*;
@@ -12,11 +13,46 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.item.alchemy.*;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 import static dev.thaums.soulwastes.SoulWastes.*;
 
 public class MobTests {
+    @GameTest public void guardResumesAfterReload(GameTestHelper h) {
+        var level = h.getLevel();
+        var start = arena(h).above(189);
+        var corner = start.east(20);
+        var end = corner.north(20);
+        var guard = h.spawn(WastesMobs.RIPPER,1,2,1);
+        guard.guard(start,java.util.List.of(start,corner,end));
+        guard.snapTo(Vec3.atBottomCenterOf(start));
+        guard.tickCount = 1;
+        boolean turned = false;
+        for (int tick=0; tick<850; tick++) {
+            guard.customServerAiStep(level);
+            guard.move(MoverType.SELF,guard.getDeltaMovement());
+            h.assertTrue(guard.getX()>corner.getX()-0.5 || guard.getZ()>start.getZ()-0.5, "diagonal shortcut");
+            if (!turned && guard.position().distanceToSqr(Vec3.atBottomCenterOf(end))<0.25) turned = true;
+            if (tick==440) {
+                h.assertTrue(turned, "never reached the far end");
+                var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+                guard.saveWithoutId(out);
+                guard.discard();
+                guard = WastesMobs.RIPPER.create(level,EntitySpawnReason.LOAD);
+                guard.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),out.buildResult()));
+                guard.tickCount = 1;
+            }
+            if (turned && guard.position().distanceToSqr(Vec3.atBottomCenterOf(start))<0.25) {
+                guard.discard();
+                h.succeed();
+                return;
+            }
+        }
+        h.fail(net.minecraft.network.chat.Component.literal("lost the return leg on reload"));
+    }
+
     @GameTest public void ripperDivesIntoSolidFloor(GameTestHelper h) {
         var level = h.getLevel();
         var floor = arena(h).above(40);

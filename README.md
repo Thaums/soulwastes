@@ -36,6 +36,10 @@ To visit the alpha.10 terrain screenshots on seed `1`, enter the Nether in spect
 - **Mausoleums** have two lamps flanking a sunken gateway. Descend the broad stairs, turn left on the landing and follow the second flight down to a single crypt with a Cursed Chest.
 - **Catacombs** have a taller gateway with a second pair of broken columns behind it. The stairway can have extra switchbacks to reach solid rock beneath a cavern. It opens into a hall with four exits. Follow the brick borders along the sandy corridors and look for burial shelves in the side rooms. Watch for Possessed Soul Sand and patrolling Ripper Guards. In the overgrown chamber, the Spoul Ghoul spawner and chest lie under the sand between the mushrooms.
 
+In **Alpha.15**, three Ripper Guards patrol connected galleries. They turn at junctions, skirt the tombs and retrace their route after a chase. The two vault sentries stay beside the chest until they spot a target. The default guard nameplate is hidden, including when you aim at a guard. Names you give them with a name tag still appear.
+
+Existing patrols use the longer routes when they load and can match their post to the saved catacomb. Guards without matching structure data keep their previous patrol.
+
 Sneak past the patrols and the two guards stationed at the vault. The double Cursed Chest sits on a stepped dais under a cluster of glowing fruit. Mine both redstone blocks beneath it to unlock it. You have to stand up to open it the first time, so plan your way out.
 
 <details>
@@ -221,4 +225,4 @@ With JDK 25 on your path, run the wrapper from the project root. On Windows use 
 ./gradlew runClientGameTest
 ```
 
-The installable JAR is in `build/libs/`. GameTests are in a separate source set and are excluded from the mod JAR. Server tests cover terrace continuity, arch clearance on slopes, overhangs, branching canopies, cultivated growing space, cliff shelves, fruit regrowth, Ripper landings, ruin placement on cliffs, maze connectivity, shallow and deep stairways, shrine caches, the Ghoul spawner, vault locks and both guide rewards. The client suite needs a working graphics backend and generates a fresh Nether to check terrain, all three ruins, rock cover around all 25 catacomb rooms, the buried Ghoul nest and the vault guards.
+The installable JAR is in `build/libs/`. GameTests are in a separate source set and are excluded from the mod JAR. Server tests cover terrace continuity, arch clearance on slopes, overhangs, branching canopies, cultivated growing space, cliff shelves, fruit regrowth, Ripper landings, guard routes and reloads, ruin placement on cliffs, maze connectivity, shallow and deep stairways, shrine caches, the Ghoul spawner, vault locks and both guide rewards. The client suite needs a working graphics backend and generates a fresh Nether to check terrain, all three ruins, rock cover around all 25 catacomb rooms, the buried Ghoul nest, the vault guards, old patrol upgrades and nameplate visibility.
