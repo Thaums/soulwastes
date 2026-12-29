@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "soulwastes:block/hooded_mourner",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "soulwastes:block/hooded_mourner",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "soulwastes:block/hooded_mourner",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "soulwastes:block/hooded_mourner",
+      "y": 270
+    }
+  }
+}

@@ -24,6 +24,8 @@ final class LostSoul extends PathfinderMob {
     private int lived, scare, grace;
     private ServerPlayer victim;
     private Vec3 roam, orbit;
+    private BlockPos restingPlace, hidingPlace;
+    private int revisit, hideAgain;
     final RemainsGuide guide = new RemainsGuide(this);
     private LivingEntity danger, body;
 
@@ -150,6 +152,17 @@ final class LostSoul extends PathfinderMob {
         boolean fleeing = danger != null && danger.isAlive() && danger.level() == level;
         noPhysics = fleeing || noPhysics && !level.noCollision(this, getBoundingBox());
         if (fleeing) {
+            if (nature==Nature.TIMID) {
+                if (lived>=hideAgain) {
+                    hideAgain=lived+30;
+                    hidingPlace=Graves.find(level,this,true);
+                }
+                if (hidingPlace!=null && Graves.remains(level,hidingPlace)
+                        && hidingPlace.distToCenterSqr(danger.position())>2.25) {
+                    WastesMobs.fly(this,Graves.hover(level,hidingPlace),0.22);
+                    return;
+                }
+            }
             WastesMobs.fly(this, position().add(position().subtract(danger.getEyePosition()).normalize().add(0, 0.18, 0)), 0.26);
             if (nature == Nature.TIMID && lived % 50 == 1) playSound(SoundEvents.ALLAY_HURT, 0.5f, 0.65f);
             return;
@@ -169,6 +182,17 @@ final class LostSoul extends PathfinderMob {
             WastesMobs.fly(this, center.add(1.45 * Math.cos(t), 0.23 * Math.sin(t * 2), 1.45 * Math.sin(t)), 0.31);
             WastesMobs.face(this, center.subtract(position()));
             if ((lived + getId()) % 48 == 1) playSound(SoundEvents.ALLAY_AMBIENT_WITH_ITEM, 0.5f, 1.65f);
+            return;
+        }
+        if (lived>=revisit) {
+            revisit=lived+70+random.nextInt(40);
+            if (restingPlace==null || !Graves.remains(level,restingPlace)
+                    || restingPlace.distToCenterSqr(position())>100)
+                restingPlace=Graves.find(level,this,false);
+        }
+        if (restingPlace!=null && Graves.remains(level,restingPlace) && (lived+getId())%240<160) {
+            var goal=Graves.hover(level,restingPlace);
+            WastesMobs.fly(this,goal.add(0,0.065*Math.sin(lived*0.1),0),0.09);
             return;
         }
         if (roam == null || lived % 50 == 0 || horizontalCollision || verticalCollision)

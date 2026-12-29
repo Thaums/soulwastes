@@ -97,7 +97,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             case SOUL -> "lost_soul_" + (state.pose == LostSoul.PASSING ? "kind" : state.pose == LostSoul.SCARE ? "scare" : state.pose == LostSoul.FADE
                     ? "angry" : LostSouls.Nature.values()[state.pose].name().toLowerCase(Locale.ROOT));
             case GHOUL -> "spoul_ghoul";
-            case RIPPER -> state.pose == Ripper.RAGE ? "ripper_rage" : state.pose == Ripper.IDLE ? "ripper" : "ripper_alert";
+            case RIPPER -> state.pose == Ripper.RAGE ? "ripper_rage" : (state.pose == Ripper.IDLE || state.pose == Ripper.INSPECT) ? "ripper" : "ripper_alert";
         };
         return SoulWastes.id("textures/entity/" + texture + ".png");
     }

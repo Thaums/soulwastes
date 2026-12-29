@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "soulwastes:block/open_sarcophagus",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "soulwastes:block/open_sarcophagus",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "soulwastes:block/open_sarcophagus",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "soulwastes:block/open_sarcophagus",
+      "y": 270
+    }
+  }
+}

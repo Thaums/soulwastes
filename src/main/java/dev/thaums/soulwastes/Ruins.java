@@ -19,7 +19,8 @@ import java.util.*;
 import static dev.thaums.soulwastes.SoulWastes.id;
 
 final class Ruins extends Structure {
-    static final ResourceKey<LootTable> REMAINS = loot("buried_remains"), CRYPT = loot("crypt"), VAULT = loot("vault");
+    static final ResourceKey<LootTable> REMAINS = loot("buried_remains"), CRYPT = loot("crypt"), VAULT = loot("vault"),
+            SEALED = loot("sealed_crypt");
     static final StructurePieceType PIECE = (ctx, tag) -> new Piece(tag);
 
     enum Kind {
@@ -78,7 +79,7 @@ final class Ruins extends Structure {
         var rock = RuinSite.terrain(ctx, x, z);
         for (var surface : surfaces) {
             int y = surface.y();
-            var entrance = cp.getMiddleBlockPosition(y);
+
             if (!ctx.validBiome().test(ctx.noiseBiomeResolver().getNoiseBiome(
                     QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z)))) continue;
             int open = 0;
@@ -87,11 +88,16 @@ final class Ruins extends Structure {
                 if (corner.isEmpty(y+4)) open++;
             }
             if (open < 3) continue;
-            int extra = RuinSite.descent(kind, y, rock);
-            if (extra < 0) continue;
             long seed = ctx.random().nextLong();
+            int sink=kind==Kind.MAUSOLEUM && Mausoleum.style(seed)==Mausoleum.Style.SUNKEN ? 2 : 0;
+            var entrance=cp.getMiddleBlockPosition(y-sink);
+            int levels = kind==Kind.CATACOMBS ? RuinSite.levels(seed,y,rock) : kind==Kind.MAUSOLEUM ? 1 : 0;
+            if (kind==Kind.CATACOMBS && levels==0) continue;
+            int extra = levels>=3 ? y + RuinBuilder.FLOOR - RuinSite.base(y) - DeepPlan.top(levels)
+                    : RuinSite.descent(kind, y-sink, rock);
+            if (extra < 0) continue;
             return Optional.of(new GenerationStub(entrance, builder ->
-                    builder.addPiece(new Piece(kind, entrance, seed, extra))));
+                    builder.addPiece(new Piece(kind, entrance, seed, extra, levels))));
         }
         return Optional.empty();
     }
@@ -103,16 +109,22 @@ final class Ruins extends Structure {
         final long seed;
         final boolean tiered;
         final boolean burials;
+        final int levels;
 
         Piece(Kind kind, BlockPos entrance, long seed) {
             this(kind, entrance, seed, 0);
         }
 
         Piece(Kind kind, BlockPos entrance, long seed, int extra) {
-            super(PIECE, 0, new BoundingBox(entrance.getX()-kind.radius, entrance.getY()-21-extra, entrance.getZ()-kind.radius,
+            this(kind, entrance, seed, extra, 0);
+        }
+
+        Piece(Kind kind, BlockPos entrance, long seed, int extra, int levels) {
+            super(PIECE, 0, new BoundingBox(entrance.getX()-kind.radius, entrance.getY()-21-extra-DeepPlan.top(levels), entrance.getZ()-kind.radius,
                     entrance.getX()+kind.radius, entrance.getY()+8, entrance.getZ()+kind.radius));
             this.kind = kind;
             this.seed = seed;
+            this.levels = levels;
             tiered = kind==Kind.CATACOMBS;
             burials = kind!=Kind.SHRINE;
         }
@@ -122,6 +134,7 @@ final class Ruins extends Structure {
             kind = Kind.valueOf(tag.getStringOr("Ruin", "SHRINE"));
             tiered = tag.getBooleanOr("Galleries",false);
             burials = tag.getBooleanOr("Burials",false);
+            levels = Math.clamp(tag.getIntOr("DepthLevels",0),0,5);
             seed = tag.getLongOr("LayoutSeed", 0L);
         }
 
@@ -129,6 +142,7 @@ final class Ruins extends Structure {
             tag.putBoolean("Galleries",tiered);
             tag.putBoolean("Burials",burials);
             tag.putString("Ruin", kind.name());
+            tag.putInt("DepthLevels",levels);
             tag.putLong("LayoutSeed", seed);
         }
 
@@ -139,12 +153,12 @@ final class Ruins extends Structure {
 
         int extraDescent() {
             // The bounds already travel with the piece. Older pieces extend 20 blocks down.
-            return Math.max(0, getLocatorPosition().getY() - 21 - boundingBox.minY());
+            return Math.max(0, getLocatorPosition().getY() - 21 - DeepPlan.top(levels) - boundingBox.minY());
         }
 
         @Override public void postProcess(WorldGenLevel level, StructureManager manager, ChunkGenerator generator,
                                           RandomSource random, BoundingBox clip, ChunkPos chunk, BlockPos reference) {
-            new RuinBuilder(level, clip, getLocatorPosition(), seed).build(kind, extraDescent(), tiered, burials);
+            new RuinBuilder(level, clip, getLocatorPosition(), seed).build(kind, extraDescent(), tiered, burials, levels);
         }
     }
 }

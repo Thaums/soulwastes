@@ -50,6 +50,8 @@ final class FlightMotion {
             float target = (float)Math.toDegrees(Math.atan2(-velocity.x, velocity.z));
             turn = Math.clamp(0.28f * Mth.wrapDegrees(target - heading), -12, 12);
         }
+        if (pose==Ripper.INSPECT && magnitude<0.012)
+            turn=Math.clamp(0.15f*Mth.wrapDegrees(yaw-heading),-5,5);
         heading += turn;
         float incline = magnitude < 0.012 ? 0 : (float)-Math.atan2(velocity.y, horizontal);
         pitch += Math.clamp((incline - pitch) * (magnitude < 0.012 ? 0.13f : 0.29f), -0.17f, 0.17f);

@@ -101,7 +101,7 @@ public final class RipperAlarm {
                 if (step.steps()>=80) continue;
                 for (var dir : Direction.values()) {
                     var next = p.relative(dir);
-                    if (Math.abs(next.getY()-start.getY())>12 || !seen.add(next)) continue;
+                    if (Math.abs(next.getY()-start.getY())>24 || !seen.add(next)) continue;
                     var at = Vec3.atBottomCenterOf(next);
                     if (!clear(level,mob,mob.getBoundingBox().move(at.subtract(mob.position())))) continue;
                     int n = step.steps()+1;

@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "soulwastes:block/ossuary",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "soulwastes:block/ossuary",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "soulwastes:block/ossuary",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "soulwastes:block/ossuary",
+      "y": 270
+    }
+  }
+}

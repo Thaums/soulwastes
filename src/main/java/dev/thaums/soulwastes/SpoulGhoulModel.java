@@ -58,6 +58,15 @@ final class SpoulGhoulModel extends EntityModel<WastesRenderer.State> {
 
     @Override public void setupAnim(WastesRenderer.State state) {
         super.setupAnim(state);
+        if (state.pose==SpoulGhoul.DORMANT) {
+            body.y+=3;
+            body.zRot=0.25f;
+            head.xRot=0.52f;
+            head.zRot=-0.45f;
+            arm(left,1,0,0,1,0);
+            arm(right,-1,0,0,1,0);
+            return;
+        }
         float t = state.ageInTicks;
         float buried = Math.min(1, state.depth / 1.7f);
         float sway = (float)Math.sin(t * 0.14);

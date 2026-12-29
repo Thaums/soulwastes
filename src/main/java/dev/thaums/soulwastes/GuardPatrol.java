@@ -15,6 +15,7 @@ final class GuardPatrol {
     private static final double SPEED = 0.115;
     private List<BlockPos> route;
     private int target, rest, untilRest;
+    private BlockPos inspecting;
     private boolean circuit() { return route.size()>2 && route.getFirst().equals(route.getLast()); }
     private boolean returning, legacy;
     private int stalledTicks;
@@ -125,6 +126,10 @@ final class GuardPatrol {
         if (rest>0) {
             rest--;
             mob.brake();
+            if (inspecting!=null && Graves.remains(level,inspecting)) {
+                WastesMobs.face(mob,Vec3.atCenterOf(inspecting).subtract(mob.position()));
+                mob.pose(Ripper.INSPECT);
+            }
             return;
         }
         Vec3 goal = point(target);
@@ -187,6 +192,7 @@ final class GuardPatrol {
         // through a shaft or while going around a corner.
         if ((--untilRest<=0 && Math.abs(goal.y-mob.getY())<0.15 && mob.position().distanceToSqr(goal)>16)
                 || (reversing && distance<0.28)) {
+            inspecting=Graves.find(level,mob,false);
             rest = 32+mob.getRandom().nextInt(44);
             untilRest = 200+mob.getRandom().nextInt(161);
             mob.brake();

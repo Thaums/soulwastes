@@ -46,6 +46,19 @@ public final class SoulBlocks {
     static final Block SEAL = block("grave_seal", null, Blocks.CHISELED_SANDSTONE,
             p -> new GraveSeal(p.pushReaction(PushReaction.IMMOVEABLE)));
 
+    static final FuneraryStone BONES = block("skeletal_remains", BUILDING, Blocks.BONE_BLOCK,
+            p -> new FuneraryStone(p.noCollision().strength(0.4f),1,5));
+    static final FuneraryStone OSSUARY = carving("ossuary",0,16);
+    static final FuneraryStone STATUE = carving("hooded_mourner",1,16);
+    static final FuneraryStone TOMB = carving("sarcophagus",1,12);
+    static final FuneraryStone CRACKED = carving("cracked_sarcophagus",1,12);
+    static final FuneraryStone OPEN = carving("open_sarcophagus",1,9);
+    static final FuneraryStone OVERGROWN = carving("overgrown_sarcophagus",1,12);
+
+    private static FuneraryStone carving(String name,int inset,int height) {
+        return block(name,BUILDING,Blocks.SANDSTONE,p -> new FuneraryStone(p,inset,height));
+    }
+
     private static Block sandstone(String name, boolean stairs) {
         var base = name.startsWith("smooth") ? Blocks.SMOOTH_SANDSTONE : Blocks.SANDSTONE;
         var full = block(name, BUILDING, base, Block::new);

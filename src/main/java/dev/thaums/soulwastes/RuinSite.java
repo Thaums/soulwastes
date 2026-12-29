@@ -14,6 +14,24 @@ final class RuinSite {
         boolean solid(int radius, int bottom, int top);
     }
 
+    static int base(int surface) { return 8 + (surface & 1); }
+
+    static int levels(long seed, int surface, Rock rock) {
+        int bottom = base(surface);
+        if (!rock.solid(6,surface-6,surface-3)) return 0;
+        // Preserve the rock under the entire footprint. Higher up, only the
+        // central stairs can reach above the lava sea. The builder seals the
+        // submerged galleries individually before hollowing them out.
+        if (!rock.solid(48,bottom-5,bottom+10)) return 0;
+        for (int count=3+Math.floorMod(seed,3); count>=3; count--) {
+            int landing = bottom+DeepPlan.top(count);
+            int extra = surface+FLOOR-landing;
+            if (extra<0 || extra>0 && extra<8) continue;
+            if (rock.solid(7,Math.min(31,landing+8),surface-6)) return count;
+        }
+        return 0;
+    }
+
     // Additional stair depth. A negative result rejects this entrance entirely.
     static int descent(Ruins.Kind kind, int y, Rock rock) {
         // Include the off-centre shrine cache and the edges of the gateway apron.

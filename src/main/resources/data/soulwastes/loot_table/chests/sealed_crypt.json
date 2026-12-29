@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [{ "type": "minecraft:loot_table", "value": "soulwastes:chests/crypt" }]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "soulwastes:ripper_claw", "weight": 2 },
+        { "type": "minecraft:item", "name": "soulwastes:bottled_kind_soul" },
+        { "type": "minecraft:item", "name": "minecraft:diamond", "weight": 3 }
+      ]
+    }
+  ],
+  "random_sequence": "soulwastes:chests/sealed_crypt"
+}

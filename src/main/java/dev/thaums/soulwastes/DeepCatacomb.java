@@ -1,0 +1,268 @@
+package dev.thaums.soulwastes;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Block;
+import static dev.thaums.soulwastes.DeepPlan.*;
+import static dev.thaums.soulwastes.RuinBuilder.*;
+import static dev.thaums.soulwastes.SoulBlocks.*;
+import static dev.thaums.soulwastes.SoulBlocks.SANDSTONE;
+import static dev.thaums.soulwastes.SoulBlocks.SAND;
+import static net.minecraft.world.level.block.Blocks.*;
+
+/** Build the solid envelope first. Only the current chunk is touched, including
+ * when a well, trap or patrol straddles several chunks. */
+final class DeepCatacomb {
+    private final RuinBuilder b;
+    private final DeepPlan plan;
+    private final long seed;
+
+    DeepCatacomb(RuinBuilder b,long seed,int levels) {
+        this.b=b;
+        this.seed=seed;
+        plan=new DeepPlan(seed,levels);
+    }
+
+    void build() {
+        for (var s : plan.sites.values()) {
+            var p=s.at();
+            int r=s.room().radius+1;
+            if (!b.intersects(p.getX(),p.getZ(),r)) continue;
+            if (s.room()==Room.SHAFT && p.getY()!=0) continue;
+            int roof=switch (s.room()) {
+                case SHAFT -> 21;
+                case STAIR, NEST, CRYPT, VAULT -> 8;
+                default -> s.height()+1;
+            };
+            b.at(p).pack(-r,r,-r,r,-5,roof+1);
+        }
+        for (var l : plan.links) {
+            int r=l.type().width/2+2;
+            var a=l.from().at();
+            var end=l.to().at();
+            b.pack(Math.min(a.getX(),end.getX())-r,Math.max(a.getX(),end.getX())+r,
+                    Math.min(a.getZ(),end.getZ())-r,Math.max(a.getZ(),end.getZ())+r,
+                    a.getY()-1,a.getY()+l.type().height+2);
+        }
+        for (var s : plan.sites.values()) {
+            var p=s.at();
+            if (!b.intersects(p.getX(),p.getZ(),s.room().radius)) continue;
+            var local=b.at(p);
+            switch (s.room()) {
+                case SHAFT -> { if (p.getY()==0) shaft(local,p); }
+                case VAULT, NEST, CRYPT -> {
+                    var room=CatacombPlan.Room.valueOf(s.room().name());
+                    local.at(BlockPos.ZERO.above(-FLOOR)).chamber(0,0,room,s.room().radius,s.exits(),true);
+                    long salt=seed ^ p.asLong();
+                    var graves=new BurialRooms(local,salt);
+                    graves.furnishings(room,RandomSource.create(salt));
+                    graves.deepTomb(s);
+                }
+                default -> chamber(local,s);
+            }
+        }
+        for (var l : plan.links) passage(l);
+        for (var circuit : plan.circuits) b.patrol(circuit);
+    }
+
+    private void chamber(RuinBuilder local,Site s) {
+        int r=s.room().radius;
+        int h=s.room()==Room.STAIR ? 7 : s.height();
+        for (int x=-r; x<=r; x++) for (int z=-r; z<=r; z++) {
+            int d=Math.max(Math.abs(x),Math.abs(z));
+            boolean post=s.room()!=Room.BEND && Math.abs(x)==r-1 && Math.abs(z)==r-1;
+            local.put(x,0,z,d==r-1 ? NETHER_BRICKS : d==0 ? CHISELED : SMOOTH);
+            local.put(x,h+1,z,CUT);
+            for (int y=1; y<=h; y++)
+                local.put(x,y,z,d==r ? NETHER_BRICKS : post ? y==2 ? CHISELED : CUT : CAVE_AIR);
+        }
+        if (s.room()==Room.BEND) return;
+        for (var dir : Direction.Plane.HORIZONTAL) {
+            if (s.exits().contains(dir)) continue;
+            var across=dir.getClockWise();
+            for (int t=-2; t<=2; t++) {
+                var p=BlockPos.ZERO.relative(dir,r).relative(across,t);
+                for (int j=2; j<h; j+=2) {
+                    var stone=(j+t)%3==0 ? OSSUARY : BONES;
+                    local.put(p.getX(),j,p.getZ(),stone.facing(dir.getOpposite()));
+                }
+            }
+        }
+        if (s.room()==Room.SEALED || s.room()==Room.COLLAPSED || s.room()==Room.ARCHIVE) {
+            for (int side : new int[]{-1,1}) {
+                int z=side*2;
+                local.put(0,0,z,side<0 ? SAND : CHISELED);
+                local.put(0,1,z,side<0 ? OPEN : OVERGROWN);
+                local.put(-1,1,z,BONES);
+                local.put(1,1,z,SHROOM);
+            }
+            if (s.room()!=Room.ARCHIVE) local.sleeper(-1,1,-2);
+        }
+        for (int side : new int[]{-1,1}) {
+            local.put(side*(r-2),h,side*(r-2),CAP);
+            local.put(side*(r-2),h-1,side*(r-2),fringe(true));
+        }
+    }
+
+    private void shaft(RuinBuilder local, BlockPos center) {
+        int turn=Math.floorMod((int)(seed ^ center.hashCode()),4);
+        for (int x=-7; x<=7; x++) for (int z=-7; z<=7; z++) {
+            int a=Math.max(Math.abs(x),Math.abs(z)), s=Math.min(Math.abs(x),Math.abs(z));
+            local.put(x,0,z,a==4 ? NETHER_BRICKS : a==0 ? CHISELED : SMOOTH);
+            for (int y=1; y<=20; y++)
+                local.put(x,y,z,a<7 ? CAVE_AIR : s==2 || s==6 ? CUT : NETHER_BRICKS);
+            local.put(x,21,z,a==4 ? CHISELED : CUT);
+            for (int i=0; i<plan.decks.length; i++) {
+                int y=plan.decks[i];
+                if (i>0 && (a>=5 || a==4 && s!=2)) {
+                    local.put(x,y,z,a==4 ? CUT : SMOOTH);
+                    if (a==4 && s==4) {
+                        local.put(x,y+1,z,CHISELED);
+                        local.put(x,y+2,z,(x*z<0 ? STATUE : OSSUARY).facing(z<0 ? Direction.SOUTH : Direction.NORTH));
+                    }
+                }
+                if (a==7 && s>=3 && s<=5) {
+                    var inward=x==-7 ? Direction.EAST : x==7 ? Direction.WEST : z<0 ? Direction.SOUTH : Direction.NORTH;
+                    local.put(x,y+1,z,CUT);
+                    local.put(x,y+2,z,(s==4 ? OSSUARY : BONES).facing(inward));
+                    local.put(x,y+3,z,SMOOTH);
+                }
+                if (i>0 && a==4 && s==3 && (x+z+i)%2==0) {
+                    local.put(x,y-1,z,fringe(true));
+                }
+                if (a==7 && s==2) {
+                    local.put(x,y+1,z,CHISELED);
+                    local.put(x,y+3,z,CUT);
+                }
+            }
+        }
+        for (int i=1; i<plan.decks.length; i++) {
+            int y=plan.decks[i];
+            // Broken spans project from alternating lips. Leave the central
+            // three columns free for a climbing or banking Ripper.
+            Direction bridge=Direction.from2DDataValue((turn+i)&3);
+            for (var d : new Direction[]{bridge,bridge.getOpposite()}) {
+                for (int s=-1; s<=1; s++) {
+                    var p=BlockPos.ZERO.relative(d,3).relative(d.getClockWise(),s);
+                    local.put(p.getX(),y,p.getZ(),s==1 ? SLAB : CUT);
+                    if (s==0) local.put(2*d.getStepX(),y,2*d.getStepZ(),SLAB);
+                }
+            }
+            stair(local,plan.decks[i-1],y,bridge);
+        }
+        for (int x : new int[]{-3,3}) for (int z : new int[]{-3,3}) {
+            local.put(x,20,z,CAP);
+            local.put(x,19,z,SpoulVine.link());
+            local.put(x,18,z,fringe(true));
+            local.put(x,1,z,(x*z>0 ? TOMB : CRACKED).facing(z<0 ? Direction.SOUTH : Direction.NORTH));
+            if (x*z<0) local.put(x,0,z,SAND);
+        }
+    }
+
+    // Each turn climbs around one corner. The next flight starts beyond
+    // the doorway on the following wall, reached via the inner balcony.
+    private static void stair(RuinBuilder b,int bottom,int top,Direction side) {
+        var next=side.getClockWise();
+        var corner=BlockPos.ZERO.relative(side,6).relative(next,6);
+        int first=(top-bottom)/2;
+        for (int i=0; i<top-bottom; i++) {
+            var p=i<first ? corner.relative(next,i-first) : corner.relative(side,first-i-1);
+            int x=p.getX(), z=p.getZ();
+            for (int y=bottom+1; y<=top; y++)
+                b.put(x,y,z,y<bottom+i ? NETHER_BRICKS : CAVE_AIR);
+            b.put(x,bottom+i,z,stairs(i<first ? next : side.getOpposite(),false));
+        }
+        int x=corner.getX(), z=corner.getZ();
+        for (int y=bottom+1; y<=top; y++)
+            b.put(x,y,z,y<=bottom+first ? SMOOTH : CAVE_AIR);
+    }
+
+    private void passage(Link l) {
+        var d=l.dir();
+        var side=d.getClockWise();
+        var p=l.from().at();
+        int start=l.from().room().radius, end=l.length()-l.to().room().radius;
+        int width=l.type().width, h=l.type().height, lo=-(width-1)/2, hi=width/2;
+        for (int t=start; t<=end; t++) {
+            var center=p.relative(d,t);
+            if (!b.intersects(center.getX(),center.getZ(),4)) continue;
+            boolean portal=t==start || t==end;
+            int clear=portal ? Math.min(h,(t==start ? l.from() : l.to()).height()) : h;
+            for (int s=lo-1; s<=hi+1; s++) {
+                var q=center.relative(side,s);
+                int x=q.getX(), y=q.getY(), z=q.getZ();
+                boolean wall=s<lo || s>hi;
+                if (portal && wall) continue;
+                b.put(x,y,z,s==0 ? SMOOTH : NETHER_BRICKS);
+                for (int j=1; j<=clear; j++) {
+                    Block block=!wall ? CAVE_AIR : t%5==0 ? j==2 ? CHISELED : CUT : NETHER_BRICKS;
+                    b.put(x,y+j,z,block);
+                }
+                if (!portal) b.put(x,y+h+1,z,CUT);
+                if (wall && !portal && h>=3 && t%5!=0) {
+                    Direction face=s<lo ? side : side.getOpposite();
+                    b.put(x,y+1,z,CUT);
+                    b.put(x,y+2,z,(t%4==0 ? OSSUARY : BONES).facing(face));
+                    if (h>=5) b.put(x,y+4,z,(t%3==0 ? OVERGROWN : BONES).facing(face));
+                }
+                if (wall && !portal && h>=3 && t%6==2) {
+                    b.put(x,y+3,z,CAP);
+                    b.put(x,y+2,z,fringe(true));
+                }
+            }
+            if (l.type()==Passage.PROCESSION && !portal && t%5==3) {
+                for (int s : new int[]{-3,3}) {
+                    var q=center.relative(side,s);
+                    int x=q.getX(), y=q.getY(), z=q.getZ();
+                    var inward=s>0 ? side.getOpposite() : side;
+                    boolean damaged=Math.floorMod(seed+x+z,4)==0;
+                    b.put(x,y,z,damaged ? SAND : CHISELED);
+                    b.put(x,y+1,z,(damaged ? CRACKED : t%2==0 ? TOMB : OVERGROWN).facing(inward));
+                    var foot=q.relative(d);
+                    b.put(foot.getX(),y+1,foot.getZ(),damaged ? SHROOM : BONES);
+                }
+            }
+            if (l.type()==Passage.PROCESSION && !portal && t%5==0) {
+                for (int s : new int[]{-3,3}) {
+                    var q=center.relative(side,s);
+                    for (int j=1; j<=h; j++) b.put(q.getX(),q.getY()+j,q.getZ(),j==2 ? CHISELED : CUT);
+                    q=center.relative(side,s>0 ? 2 : -2);
+                    b.put(q.getX(),q.getY()+h-1,q.getZ(),stairs(s>0 ? side : side.getOpposite(),true));
+                    b.put(q.getX(),q.getY()+h,q.getZ(),CUT);
+                }
+                b.put(center.getX(),center.getY()+h,center.getZ(),CAP);
+                b.put(center.getX(),center.getY()+h-1,center.getZ(),SpoulVine.link());
+                b.put(center.getX(),center.getY()+h-2,center.getZ(),fringe(true));
+            }
+        }
+        if (l.type()==Passage.PROCESSION) {
+            for (int t : new int[]{start+1,end-1}) {
+                var q=p.relative(d,t);
+                int arch=Math.min(5,l.from().height()+1);
+                for (int s=-3; s<=3; s++) {
+                    var face=q.relative(side,s);
+                    for (int j=arch+1; j<=h; j++)
+                        b.put(face.getX(),q.getY()+j,face.getZ(),j==arch+1 ? s==0 ? CHISELED : CUT : NETHER_BRICKS);
+                }
+            }
+        }
+        if (l.to().room()==Room.SEALED || l.to().room()==Room.COLLAPSED) {
+            // Terminate the excavation in a glazed face or a cave-in. The
+            // room beyond remains intact, even across a chunk boundary.
+            boolean glazed=l.to().room()==Room.SEALED;
+            for (int s=0; s<2; s++) for (int j=1; j<=2; j++) {
+                var q=p.relative(d,end).relative(side,s);
+                b.put(q.getX(),q.getY()+j,q.getZ(),glazed ? SoulBlocks.GLASS : s==0 && j==1 ? CUT : SOUL_SAND);
+                if (!glazed) {
+                    q=q.relative(d.getOpposite());
+                    b.put(q.getX(),q.getY()+j,q.getZ(),s+j==3 ? CAVE_AIR : j==1 ? SOUL_SAND : GRAVEL);
+                }
+            }
+            var local=b.at(l.to().at());
+            local.chest(0,1,0,glazed ? Ruins.SEALED : Ruins.CRYPT);
+            if (glazed) b.guide(p.above(),l.to().at().above());
+        }
+        if (l.wired()) new TombTraps(b.at(l.wire().below().relative(d,-9))).wire(d,p.getZ()==plan.north || ((p.asLong() ^ seed)&1)==0);
+    }
+}

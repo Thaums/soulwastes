@@ -57,5 +57,12 @@
   "soulwastes.vault_stand": "Stand up to open the guarded chest.",
   "soulwastes.kind_guiding": "Follow the Kind Soul to its remains.",
   "soulwastes.kind_bottle": "The Kind Soul slipped into your bottle.",
-  "soulwastes.kind_farewell": "The Kind Soul is at rest."
+  "soulwastes.kind_farewell": "The Kind Soul is at rest.",
+  "block.soulwastes.skeletal_remains": "Skeletal Remains",
+  "block.soulwastes.ossuary": "Ossuary",
+  "block.soulwastes.hooded_mourner": "Hooded Mourner",
+  "block.soulwastes.sarcophagus": "Soul Sandstone Sarcophagus",
+  "block.soulwastes.cracked_sarcophagus": "Cracked Soul Sandstone Sarcophagus",
+  "block.soulwastes.open_sarcophagus": "Open Soul Sandstone Sarcophagus",
+  "block.soulwastes.overgrown_sarcophagus": "Overgrown Soul Sandstone Sarcophagus"
 }

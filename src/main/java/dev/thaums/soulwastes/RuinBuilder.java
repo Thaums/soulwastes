@@ -42,6 +42,37 @@ final class RuinBuilder {
         this.seed = seed;
     }
 
+    RuinBuilder at(BlockPos offset) {
+        return new RuinBuilder(level,clip,origin.offset(offset),seed ^ offset.asLong());
+    }
+
+    void sleeper(int x,int y,int z) {
+        if (!inside(x,y,z)) return;
+        var ghoul=WastesMobs.GHOUL.create(level.getLevel(),EntitySpawnReason.STRUCTURE);
+        if (ghoul==null) return;
+        ghoul.snapTo(origin.offset(x,y,z),180,0);
+        ghoul.sleepInGrave();
+        level.addFreshEntity(ghoul);
+    }
+
+    void guide(BlockPos from,BlockPos chest) {
+        if (!clip.isInside(origin.offset(from))) return;
+        var soul=WastesMobs.SOUL.create(level.getLevel(),EntitySpawnReason.STRUCTURE);
+        if (soul==null) return;
+        soul.snapTo(origin.offset(from),0,0);
+        soul.setNature(LostSouls.Nature.KIND);
+        soul.guide.bind(origin.offset(chest));
+        soul.setPersistenceRequired();
+        level.addFreshEntity(soul);
+    }
+
+    void patrol(List<BlockPos> circuit) {
+        if (clip.isInside(origin.offset(circuit.getFirst()))) {
+            var route = circuit.stream().map(origin::offset).toList();
+            guard(route.getFirst(),route);
+        }
+    }
+
     void build(Ruins.Kind kind) {
         build(kind, 0);
     }
@@ -51,19 +82,29 @@ final class RuinBuilder {
     }
 
     void build(Ruins.Kind kind, int extra, boolean tiered, boolean burials) {
+        build(kind,extra,tiered,burials,0);
+    }
+
+    void build(Ruins.Kind kind, int extra, boolean tiered, boolean burials, int levels) {
         // Rooms, loot and patrols share one translated origin. The gateway stays at the surface.
         var lower = extra == 0 ? this : new RuinBuilder(level, clip, origin.below(extra), seed);
-        if (kind != Ruins.Kind.SHRINE) lower.underground(kind,tiered,burials);
+        if (levels>=3 && kind==Ruins.Kind.CATACOMBS) {
+            var bottom = lower.origin.above(FLOOR-DeepPlan.top(levels));
+            new DeepCatacomb(new RuinBuilder(level,clip,bottom,seed),seed,levels).build();
+        } else if (kind != Ruins.Kind.SHRINE) lower.underground(kind,tiered,burials);
         if (intersects(0,0,7)) {
             pack(-6,6,extra>0 ? -7 : -6,6,kind == Ruins.Kind.SHRINE ? -6 : FLOOR+9-extra,-3);
             new RuinEntrance(this,seed).build(kind, extra);
             if (burials) new BurialRooms(this,seed).memorial(kind);
+            if (levels==1 && kind==Ruins.Kind.MAUSOLEUM) {
+                new Mausoleum(this,seed).build();
+            }
         }
     }
 
     // Cave carvers run after the base terrain was checked. Seal local pockets
     // before carving the rooms, without changing stone or reading another chunk.
-    private void pack(int x0, int x1, int z0, int z1, int bottom, int top) {
+    void pack(int x0, int x1, int z0, int z1, int bottom, int top) {
         var pos = new BlockPos.MutableBlockPos();
         for (int x=Math.max(clip.minX(),origin.getX()+x0); x<=Math.min(clip.maxX(),origin.getX()+x1); x++)
             for (int z=Math.max(clip.minZ(),origin.getZ()+z0); z<=Math.min(clip.maxZ(),origin.getZ()+z1); z++)
@@ -134,7 +175,7 @@ final class RuinBuilder {
         };
     }
 
-    private boolean intersects(int x, int z, int r) {
+    boolean intersects(int x, int z, int r) {
         return origin.getX()+x+r >= clip.minX() && origin.getX()+x-r <= clip.maxX()
                 && origin.getZ()+z+r >= clip.minZ() && origin.getZ()+z-r <= clip.maxZ();
     }
@@ -180,7 +221,7 @@ final class RuinBuilder {
 
     private static final BlockState SHELF = SLAB.defaultBlockState().setValue(SlabBlock.TYPE,SlabType.TOP);
 
-    private void chamber(int cx, int cz, Room room, int r, Set<Direction> exits, boolean burials) {
+    void chamber(int cx, int cz, Room room, int r, Set<Direction> exits, boolean burials) {
         boolean hall = room==Room.HALL;
         int floor = room==Room.VAULT ? FLOOR-1 : FLOOR;
         int roof = FLOOR + (hall ? 6 : 8);
@@ -395,7 +436,7 @@ final class RuinBuilder {
         }
     }
 
-    private void guard(BlockPos start, List<BlockPos> route) {
+    void guard(BlockPos start, List<BlockPos> route) {
         var guard = WastesMobs.RIPPER.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
         if (guard == null) return;
         guard.snapTo(start, 180, 0);

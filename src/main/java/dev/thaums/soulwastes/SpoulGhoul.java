@@ -11,13 +11,16 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.*;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.block.SoulSandBlock;
 import net.minecraft.world.phys.*;
 
 import java.util.Comparator;
 
 final class SpoulGhoul extends Monster {
-    static final int CRAWL = 0, SAND = 1, DIVE = 2, GRAB = 3;
+    static final int CRAWL = 0, SAND = 1, DIVE = 2, GRAB = 3, DORMANT = 4;
+    private boolean dormant;
     private static final AttachmentType<SpoulGhoul> GRIP = AttachmentRegistry.create(SoulWastes.id("grip"));
     private ServerPlayer victim;
     private Vec3 surface;
@@ -25,6 +28,23 @@ final class SpoulGhoul extends Monster {
     private int locked, taps, cooldown, dive;
     private boolean jumping;
     private float depth, oldDepth, reach, oldReach;
+
+    void sleepInGrave() {
+        dormant=true;
+        setPersistenceRequired();
+        pose(DORMANT);
+    }
+
+    @Override protected void addAdditionalSaveData(ValueOutput out) {
+        super.addAdditionalSaveData(out);
+        if (dormant) out.putBoolean("Dormant",true);
+    }
+
+    @Override protected void readAdditionalSaveData(ValueInput in) {
+        super.readAdditionalSaveData(in);
+        dormant=in.getBooleanOr("Dormant",false);
+        if (dormant) pose(DORMANT);
+    }
 
     @Override public void tick() {
         super.tick();
@@ -63,6 +83,7 @@ final class SpoulGhoul extends Monster {
     @Override public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (dive > 0 && inSand() && source.getEntity() != null) return false;
         boolean hit = super.hurtServer(level, source, amount);
+        if (hit) dormant=false;
         if (hit && victim == null && inSand() && cooldown == 0) dive = 14;
         return hit;
     }
@@ -154,6 +175,13 @@ final class SpoulGhoul extends Monster {
     }
 
     @Override protected void customServerAiStep(ServerLevel level) {
+        if (dormant) {
+            if (tickCount%5!=0 || level.getBlockState(BlockPos.containing(position().add(0,0.25,0))).is(SoulBlocks.BONES)
+                    && level.players().stream().noneMatch(p -> WastesMobs.prey(p) && !SoulWastes.ghost(p)
+                        && distanceToSqr(p)<16 && hasLineOfSight(p))) return;
+            dormant=false;
+            playSound(SoundEvents.SOUL_ESCAPE,0.6f,0.7f);
+        }
         if (victim != null) { drag(level); return; }
         if (cooldown > 0) cooldown--;
         boolean digging = inSand();

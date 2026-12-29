@@ -18,7 +18,7 @@ import java.util.Comparator;
 import java.util.List;
 
 final class Ripper extends Monster {
-    static final int IDLE = 0, DETECTED = 1, WINDUP = 2, RAGE = 3;
+    static final int IDLE = 0, DETECTED = 1, WINDUP = 2, RAGE = 3, INSPECT = 4;
     private LivingEntity prey;
     private Vec3 roam;
     private int windup, cooldown;
@@ -107,7 +107,7 @@ final class Ripper extends Monster {
         return hasLineOfSight(e);
     }
 
-    private void pose(int pose) {
+    void pose(int pose) {
         if (getAttachedOrElse(WastesMobs.POSE, IDLE) != pose) setAttached(WastesMobs.POSE, pose);
     }
 

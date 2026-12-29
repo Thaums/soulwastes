@@ -1,0 +1,47 @@
+package dev.thaums.soulwastes;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/** These small carvings have no block entities or tickers. */
+final class FuneraryStone extends Block {
+    private final VoxelShape shape;
+
+    FuneraryStone(Properties p,int inset,int height) {
+        super(p.noOcclusion());
+        shape=box(inset,0,inset,16-inset,height,16-inset);
+        registerDefaultState(facing(Direction.NORTH));
+    }
+
+    BlockState facing(Direction d) {
+        return defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,d);
+    }
+
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder) {
+        builder.add(BlockStateProperties.HORIZONTAL_FACING);
+    }
+
+    @Override protected VoxelShape getShape(BlockState s,BlockGetter level,BlockPos p,CollisionContext ctx) {
+        return shape;
+    }
+
+    @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return facing(context.getHorizontalDirection().getOpposite());
+    }
+
+    @Override protected BlockState rotate(BlockState s,Rotation rotation) {
+        return facing(rotation.rotate(s.getValue(BlockStateProperties.HORIZONTAL_FACING)));
+    }
+
+    @Override protected BlockState mirror(BlockState s,Mirror mirror) {
+        return facing(mirror.mirror(s.getValue(BlockStateProperties.HORIZONTAL_FACING)));
+    }
+}

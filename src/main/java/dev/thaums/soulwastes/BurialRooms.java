@@ -12,6 +12,7 @@ import static dev.thaums.soulwastes.CatacombPlan.*;
 import static dev.thaums.soulwastes.RuinBuilder.*;
 import static dev.thaums.soulwastes.SoulBlocks.*;
 import static dev.thaums.soulwastes.SoulBlocks.SANDSTONE;
+import static dev.thaums.soulwastes.SoulBlocks.SAND;
 import static dev.thaums.soulwastes.TombTraps.Output;
 import static net.minecraft.world.level.block.Blocks.*;
 
@@ -138,6 +139,49 @@ final class BurialRooms {
                     loculi(dir,r-1,room==Room.VAULT ? -1 : 0,2,room==Room.CRYPT && random.nextInt(5)==0);
             }
         }
+        furnishings(room,random);
+        for (var dir : Direction.Plane.HORIZONTAL) {
+            if (!plan.exits(cell).contains(dir)) continue;
+            passage(dir,r,plan.upperExits(cell).contains(dir));
+            // Only the lower-index end owns a tripwire. Never touch the
+            // shared seam at t=10, which either half may write last.
+            if (cell>neighbor(cell,dir)) continue;
+            if (plan.alarmCrossing(cell,dir)) traps.wire(dir,true);
+            else if (random.nextInt(10)==0) traps.wire(dir,random.nextBoolean());
+        }
+    }
+
+    void deepTomb(DeepPlan.Site site) {
+        if (site.room()==DeepPlan.Room.NEST) return;
+        boolean vault=site.room()==DeepPlan.Room.VAULT;
+        int r=site.room().radius-1;
+        for (var d : Direction.Plane.HORIZONTAL) {
+            if (site.exits().contains(d)) continue;
+            boolean alarm=!vault && (seed+d.ordinal())%4==0;
+            loculi(d,r,vault ? -1 : 0,2,alarm);
+            if (!alarm) b.put(d.getStepX()*r,vault ? 1 : 2,d.getStepZ()*r,OSSUARY.facing(d.getOpposite()));
+            b.put(d.getStepX()*r,vault ? 3 : 4,d.getStepZ()*r,BONES.facing(d.getOpposite()));
+        }
+        if (vault) {
+            for (int side : new int[]{-1,1}) {
+                b.put(side*4,0,3,CHISELED);
+                b.put(side*4,1,3,STATUE);
+            }
+        } else {
+            // The original treasure and observer circuits occupy the central
+            // three courses. Keep damaged burials and sleepers off that line.
+            int x=seed<0 ? -3 : 3;
+            b.put(x,0,-3,SAND);
+            b.put(x,1,-3,seed%2==0 ? CRACKED : OPEN);
+            b.put(x,0,-2,SOUL_SAND);
+            b.put(x,1,-2,BONES);
+            b.sleeper(x,1,-2);
+            b.put(-x,1,3,OVERGROWN);
+            b.put(-x,1,2,SHROOM);
+        }
+    }
+
+    void furnishings(Room room, RandomSource random) {
         if (room==Room.VAULT) {
             for (int x=0; x<2; x++) {
                 b.put(x,0,-1,SLAB);
@@ -147,15 +191,6 @@ final class BurialRooms {
             traps.lock(1,0,1,Output.GRAVE);
         } else if (room==Room.CRYPT) {
             crypt(random);
-        }
-        for (var dir : Direction.Plane.HORIZONTAL) {
-            if (!plan.exits(cell).contains(dir)) continue;
-            passage(dir,r,plan.upperExits(cell).contains(dir));
-            // Only the lower-index end owns a tripwire. Never touch the
-            // shared seam at t=10, which either half may write last.
-            if (cell>neighbor(cell,dir)) continue;
-            if (plan.alarmCrossing(cell,dir)) traps.wire(dir,true);
-            else if (random.nextInt(10)==0) traps.wire(dir,random.nextBoolean());
         }
     }
 

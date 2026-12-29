@@ -1,6 +1,7 @@
 package dev.thaums.soulwastes;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.*;
@@ -38,10 +39,14 @@ final class RemainsGuide {
         ascent = in.getIntOr("Ascent", 0);
     }
 
+    private static boolean target(CursedChest.Storage chest) {
+        return Ruins.REMAINS.equals(chest.getLootTable()) || Ruins.SEALED.equals(chest.getLootTable());
+    }
+
     private boolean seek(ServerLevel level) {
         if (grave != null) {
             if (!level.hasChunkAt(grave)) return false;
-            if (level.getBlockEntity(grave) instanceof CursedChest.Storage c && Ruins.REMAINS.equals(c.getLootTable()))
+            if (level.getBlockEntity(grave) instanceof CursedChest.Storage c && target(c))
                 return true;
             arrived = false;
             grave = null;
@@ -54,7 +59,7 @@ final class RemainsGuide {
             var chunk = level.getChunkSource().getChunkNow(here.x()+dx, here.z()+dz);
             if (chunk == null) continue;
             for (var e : chunk.getBlockEntities().values()) {
-                if (!(e instanceof CursedChest.Storage chest) || !Ruins.REMAINS.equals(chest.getLootTable())) continue;
+                if (!(e instanceof CursedChest.Storage chest) || !target(chest)) continue;
                 var pos = e.getBlockPos();
                 double d = pos.distToCenterSqr(soul.position());
                 if (d >= best || Math.abs(pos.getY()-soul.getY()) > 13) continue;
@@ -75,6 +80,16 @@ final class RemainsGuide {
     }
 
     private Vec3 destination(ServerLevel level) {
+        // Stay on the player's side of a sealed tomb. Do not blink out
+        // of sight through the glass before the player has found the entry.
+        if (level.getBlockEntity(grave) instanceof CursedChest.Storage c && Ruins.SEALED.equals(c.getLootTable())) {
+            for (var dir : Direction.Plane.HORIZONTAL) {
+                var window=grave.relative(dir,DeepPlan.Room.SEALED.radius);
+                if (!level.hasChunkAt(window) || !level.getBlockState(window).is(SoulBlocks.GLASS)) continue;
+                var outside=Vec3.atBottomCenterOf(window.relative(dir)).add(0,0.52,0);
+                if (room(level,outside)) return outside;
+            }
+        }
         var top = grave.above();
         while (!level.isEmptyBlock(top) && top.getY() < grave.getY() + 8) top = top.above();
         var pos = Vec3.atBottomCenterOf(top).add(0, 0.32, 0);
@@ -151,7 +166,7 @@ final class RemainsGuide {
     static void opened(ServerPlayer player, BlockPos grave) {
         if (player.isSpectator()) return;
         var level = player.level();
-        level.getEntitiesOfClass(LostSoul.class, new AABB(grave).inflate(2,10,2),
+        level.getEntitiesOfClass(LostSoul.class, new AABB(grave).inflate(7,10,7),
                 e -> e.isAlive() && e.nature() == LostSouls.Nature.KIND && e.guide.arrived
                         && grave.equals(e.guide.grave) && e.guide.ascent == 0).stream()
                 .min(Comparator.comparingDouble(e -> grave.distToCenterSqr(e.position())))

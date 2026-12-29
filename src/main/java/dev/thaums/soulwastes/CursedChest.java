@@ -63,7 +63,7 @@ public final class CursedChest extends ChestBlock {
         }
 
         @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
-            boolean remains = Ruins.REMAINS.equals(getLootTable());
+            boolean remains = Ruins.REMAINS.equals(getLootTable()) || Ruins.SEALED.equals(getLootTable());
             var menu = super.createMenu(id, inventory, player);
             if (menu != null && remains && getLootTable() == null && player instanceof ServerPlayer sp)
                 RemainsGuide.opened(sp, worldPosition);

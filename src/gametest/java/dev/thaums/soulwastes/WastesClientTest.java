@@ -6,18 +6,11 @@ import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.ProblemReporter;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
-import static dev.thaums.soulwastes.CatacombPlan.RISE;
 
 import java.util.Set;
 
@@ -83,63 +76,11 @@ public class WastesClientTest implements FabricClientGameTest {
         }
     }
 
-    // Exercise the old two-point save format against actual structure metadata.
-    // Run movement with collisions so a blocked arch or a clipped tomb fails the test.
-    private static void checkPatrol(ServerLevel level, CatacombPlan plan, int cell, BlockPos floor) {
-        var post = floor.offset(CatacombPlan.x(cell),1,CatacombPlan.z(cell));
-        var expected = plan.route(cell,post);
-        var data = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
-        data.store("Post",BlockPos.CODEC,post);
-        data.store("Turn",BlockPos.CODEC,post.relative(plan.exits(cell).iterator().next(),13));
-        var patrol = GuardPatrol.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data.buildResult()));
-        var wild = WastesMobs.RIPPER.create(level,EntitySpawnReason.NATURAL);
-        for (var pos : new BlockPos[]{post,post.above(RISE)}) {
-            wild.snapTo(Vec3.atBottomCenterOf(pos));
-            if (!wild.checkSpawnRules(level,EntitySpawnReason.NATURAL)
-                    || !wild.checkSpawnRules(level,EntitySpawnReason.CHUNK_GENERATION))
-                throw new AssertionError("Wild Ripper blocked in a gallery at "+pos);
-        }
-        var guard = WastesMobs.RIPPER.create(level,EntitySpawnReason.LOAD);
-        guard.snapTo(Vec3.atBottomCenterOf(post));
-        boolean upstairs = false, descended = false, rested = false, rounded = false;
-        Vec3 before = Vec3.ZERO;
-        int still = 0;
-        // A full round trip at patrol speed, including turns over soul sand.
-        for (int tick=0; tick<3000; tick++) {
-            patrol.tick(level,guard);
-            if (tick==0) {
-                var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
-                patrol.save(saved);
-                var input = TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),saved.buildResult());
-                if (!input.read("Patrol",BlockPos.CODEC.listOf()).orElseThrow().equals(expected))
-                    throw new AssertionError("Wrong route after upgrading guard at "+post);
-            }
-            var motion = guard.getDeltaMovement();
-            guard.move(MoverType.SELF,motion);
-            if (guard.getDeltaMovement().horizontalDistanceSqr()+1e-9 < motion.horizontalDistanceSqr())
-                throw new AssertionError("Patrol slowed at "+guard.position());
-            upstairs |= guard.getY() >= post.getY()+RISE-0.1;
-            descended |= upstairs && guard.getY()<post.getY()+0.1;
-            still = motion.lengthSqr()<0.00001 ? still+1 : 0;
-            rested |= still>=12;
-            if (motion.length()>0.05 && before.length()>0.05) {
-                if (motion.normalize().dot(before.normalize())<0.92)
-                    throw new AssertionError("Abrupt turn at "+guard.position());
-                rounded |= Math.abs(motion.y)>0.025 && motion.horizontalDistance()>0.025;
-            }
-            before = motion;
-            if (descended && rested && rounded && guard.position().distanceToSqr(Vec3.atBottomCenterOf(post))<2.25)
-                return;
-        }
-        throw new AssertionError("Incomplete patrol from "+post+" at "+guard.position()+" along "+expected
-                +", climbed/descended/rested/rounded "+upstairs+"/"+descended+"/"+rested+"/"+rounded);
-    }
-
     @Override public void runTest(ClientGameTestContext context) {
         try (var world = context.worldBuilder().adjustSettings(s -> s.setGenerateStructures(true)).create()) {
             world.getConnection().waitForChunksDownload();
             var server = world.getServer();
-            record Visit(BlockPos vault, BlockPos chapel, BlockPos hall, float yaw) {}
+            record Visit(BlockPos vault, BlockPos chapel, BlockPos hall, BlockPos shaft, BlockPos avenue, float yaw) {}
             var visit = server.computeOnServer(game -> {
                 var p = game.getPlayerList().getPlayers().getFirst();
                 var level = game.getLevel(Level.NETHER);
@@ -164,47 +105,46 @@ public class WastesClientTest implements FabricClientGameTest {
                 }
                 if (!sand || !stone || !shroom || !remains) throw new AssertionError("Incomplete shrine surroundings");
                 checkGrove(level,shrine);
-                var plan = new CatacombPlan(catacombs.seed);
-                var floor = catacombs.getLocatorPosition().above(RuinBuilder.FLOOR-catacombs.extraDescent());
-                BlockPos wire = null;
-                float yaw = 0;
-                for (int room=0; room<CatacombPlan.CELLS; room++) {
-                    var center = floor.offset(CatacombPlan.x(room),0,CatacombPlan.z(room));
-                    checkCover(level,center,plan.room(room),!plan.upperExits(room).isEmpty());
-                    for (var d : plan.exits(room)) {
-                        var at = center.relative(d,9).above();
-                        if (level.getBlockState(at).is(Blocks.TRIPWIRE)) {
-                            wire = at;
-                            yaw = d.toYRot();
-                            if (!level.getBlockState(at).getValue(TripWireBlock.ATTACHED)
-                                    || level.getBlockState(at).getValue(TripWireBlock.POWERED))
-                                throw new AssertionError("Loose or tripped line at "+at);
-                        }
-                    }
-                    if (plan.room(room)==CatacombPlan.Room.SHAFT) {
-                        for (int y=1; y<=RISE; y++) for (int side : new int[]{1,-1}) {
-                            var ladder = center.offset(side*4,y,side*3);
-                            if (!level.getBlockState(ladder).is(Blocks.LADDER) || !level.getBlockState(ladder).canSurvive(level,ladder))
-                                throw new AssertionError("Broken shaft ladder at "+ladder);
-                        }
+                var plan = new DeepPlan(catacombs.seed,catacombs.levels);
+                var floor = catacombs.getLocatorPosition().above(RuinBuilder.FLOOR-catacombs.extraDescent()
+                        -DeepPlan.top(catacombs.levels));
+                for (var l : plan.links) if (l.to().room()==DeepPlan.Room.SEALED || l.to().room()==DeepPlan.Room.COLLAPSED) {
+                    var chest=floor.offset(l.to().at()).above();
+                    level.getChunkAt(chest);
+                    var wall=chest.relative(l.dir().getOpposite(),l.to().room().radius);
+                    boolean glazed=l.to().room()==DeepPlan.Room.SEALED;
+                    if (!(level.getBlockEntity(chest) instanceof CursedChest.Storage c)
+                            || !(glazed ? Ruins.SEALED : Ruins.CRYPT).equals(c.getLootTable())
+                            || !level.getBlockState(wall.above()).is(glazed ? SoulBlocks.GLASS : Blocks.SOUL_SAND))
+                        throw new AssertionError("Broken concealed chamber at "+chest);
+                }
+                var line = plan.links.stream().filter(DeepPlan.Link::wired).findFirst().orElseThrow();
+                var wire = floor.offset(line.wire());
+                float yaw = line.dir().toYRot();
+                for (var site : plan.sites.values()) {
+                    var center = floor.offset(site.at());
+                    level.getChunkAt(center);
+                    if (site.room()!=DeepPlan.Room.SHAFT || site.at().getY()!=0) continue;
+                    for (int x=-7; x<=7; x++) for (int z=-7; z<=7; z++) {
+                        requireRock(level,center.offset(x,-1,z));
+                        requireRock(level,center.offset(x,22,z));
                     }
                 }
-                if (wire==null) throw new AssertionError("No wired crossing in generated catacombs");
-                for (int post : plan.patrols) checkPatrol(level,plan,post,floor);
-                int nest = 0;
-                while (plan.room(nest)!=CatacombPlan.Room.NEST) nest++;
-                var hidden = floor.offset(CatacombPlan.x(nest),-1,CatacombPlan.z(nest));
+                DeepTests.checkRoutes(level,catacombs.getBoundingBox(),floor,plan);
+                if (!level.getBlockState(wire).is(Blocks.TRIPWIRE) ||
+                        !level.getBlockState(wire).getValue(TripWireBlock.ATTACHED)
+                        || level.getBlockState(wire).getValue(TripWireBlock.POWERED))
+                    throw new AssertionError("Loose or tripped line at "+wire);
+                var hidden = floor.offset(plan.find(DeepPlan.Room.NEST).at()).below();
                 level.getChunkAt(hidden);
                 if (!(level.getBlockEntity(hidden) instanceof SpawnerBlockEntity spawner)
                         || !(spawner.getSpawner().getOrCreateDisplayEntity(level,hidden) instanceof SpoulGhoul)
                         || !level.getBlockState(hidden.east(2)).is(SoulBlocks.CHEST))
                     throw new AssertionError("Missing natural Ghoul nest");
-                int cell=0;
-                while (plan.room(cell)!=CatacombPlan.Room.VAULT) cell++;
-                var at = floor.offset(CatacombPlan.x(cell),1,CatacombPlan.z(cell));
+                var at = floor.offset(plan.find(DeepPlan.Room.VAULT).at()).above();
                 p.setGameMode(GameType.SPECTATOR);
                 p.teleportTo(level,at.getX()+0.5,at.getY(),at.getZ()-4.5,Set.of(),0,2,true);
-                return new Visit(at,chamber.above(RuinBuilder.FLOOR),wire,yaw);
+                return new Visit(at,chamber.above(RuinBuilder.FLOOR),wire,floor.offset(plan.west,0,0),floor.south(6),yaw);
             });
             var vault = visit.vault();
             context.waitFor(mc -> mc.level.dimension()==Level.NETHER && mc.level.getBlockState(vault).is(SoulBlocks.CHEST), 480);
@@ -231,6 +171,26 @@ public class WastesClientTest implements FabricClientGameTest {
             context.getInput().pressKey(o -> o.keyToggleGui);
             context.waitTicks(8);
             context.takeScreenshot("vault-guards");
+            for (boolean well : new boolean[]{true,false}) {
+                var target=well ? visit.shaft().offset(-1,1,-2) : visit.avenue().above();
+                float angle=well ? -51 : -8;
+                float facing=well ? -24 : 0;
+                server.runOnServer(game -> game.getPlayerList().getPlayers().getFirst().teleportTo(
+                        game.getLevel(Level.NETHER),target.getX()+0.5,target.getY(),target.getZ()+0.5,Set.of(),facing,angle,true));
+                context.waitFor(mc -> mc.player.blockPosition().distSqr(target)<4,480);
+                world.getConnection().waitForChunksDownload();
+                context.getInput().lookAt(facing,angle);
+                context.waitTicks(55);
+                context.takeScreenshot(well ? "burial-shaft" : "processional-hall");
+            }
+            var rim=visit.shaft().offset(2,15,2);
+            server.runOnServer(game -> game.getPlayerList().getPlayers().getFirst().teleportTo(
+                    game.getLevel(Level.NETHER),rim.getX()+0.5,rim.getY(),rim.getZ()+0.5,Set.of(),142,43,true));
+            context.waitFor(mc -> mc.player.blockPosition().distSqr(rim)<4,480);
+            world.getConnection().waitForChunksDownload();
+            context.getInput().lookAt(142,43);
+            context.waitTicks(45);
+            context.takeScreenshot("balconies");
             for (boolean chapel : new boolean[]{false,true}) {
                 var target = chapel ? visit.chapel().offset(0,1,-4) : visit.hall().relative(
                         Direction.fromYRot(visit.yaw()).getOpposite(),5);
