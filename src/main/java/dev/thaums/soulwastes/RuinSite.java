@@ -33,7 +33,7 @@ final class RuinSite {
 
     private static boolean buried(Ruins.Kind kind, int floor, Rock rock) {
         // The vault foundation starts four blocks below the floor, and the tallest
-        // room ends eight blocks above it. Check the entire envelope plus cover.
+        // gallery ends nine blocks above it. Check the entire envelope plus cover.
         return rock.solid(kind.radius, floor-5, floor+10);
     }
 

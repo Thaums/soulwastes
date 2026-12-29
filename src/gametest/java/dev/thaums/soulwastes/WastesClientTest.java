@@ -17,6 +17,7 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import static dev.thaums.soulwastes.CatacombPlan.RISE;
 
 import java.util.Set;
 
@@ -71,10 +72,10 @@ public class WastesClientTest implements FabricClientGameTest {
         throw new AssertionError("Exposed ruin at "+pos+" ("+state+")");
     }
 
-    private static void checkCover(ServerLevel level, BlockPos floor, CatacombPlan.Room room) {
+    private static void checkCover(ServerLevel level, BlockPos floor, CatacombPlan.Room room, boolean gallery) {
         int radius = RuinBuilder.radius(room);
         int below = room==CatacombPlan.Room.VAULT ? -5 : -4;
-        int above = room==CatacombPlan.Room.HALL ? 7 : 9;
+        int above = gallery ? 10 : room==CatacombPlan.Room.HALL ? 7 : 9;
         for (int x=-radius; x<=radius; x++) for (int z=-radius; z<=radius; z++) {
             requireRock(level,floor.offset(x,below,z));
             if (room!=CatacombPlan.Room.STAIR || Math.abs(x)>6 || Math.abs(z)>6)
@@ -93,9 +94,13 @@ public class WastesClientTest implements FabricClientGameTest {
         var patrol = GuardPatrol.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data.buildResult()));
         var guard = WastesMobs.RIPPER.create(level,EntitySpawnReason.LOAD);
         guard.snapTo(Vec3.atBottomCenterOf(post));
-        boolean first = false, last = false;
+        if (guard.checkSpawnRules(level,EntitySpawnReason.NATURAL))
+            throw new AssertionError("Extra wild Ripper spawned in a gallery");
+        boolean upstairs = false, descended = false, rested = false, rounded = false;
+        Vec3 before = Vec3.ZERO;
+        int still = 0;
         // A full round trip at patrol speed, including turns over soul sand.
-        for (int tick=0; tick<1800; tick++) {
+        for (int tick=0; tick<3000; tick++) {
             patrol.tick(level,guard);
             if (tick==0) {
                 var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
@@ -108,12 +113,21 @@ public class WastesClientTest implements FabricClientGameTest {
             guard.move(MoverType.SELF,motion);
             if (guard.getDeltaMovement().horizontalDistanceSqr()+1e-9 < motion.horizontalDistanceSqr())
                 throw new AssertionError("Patrol slowed at "+guard.position());
-            first |= guard.position().distanceToSqr(Vec3.atBottomCenterOf(expected.getFirst()))<0.25;
-            last |= guard.position().distanceToSqr(Vec3.atBottomCenterOf(expected.getLast()))<0.25;
-            if (first && last && guard.position().distanceToSqr(Vec3.atBottomCenterOf(post))<0.25) return;
+            upstairs |= guard.getY() >= post.getY()+RISE-0.1;
+            descended |= upstairs && guard.getY()<post.getY()+0.1;
+            still = motion.lengthSqr()<0.00001 ? still+1 : 0;
+            rested |= still>=12;
+            if (motion.length()>0.05 && before.length()>0.05) {
+                if (motion.normalize().dot(before.normalize())<0.92)
+                    throw new AssertionError("Abrupt turn at "+guard.position());
+                rounded |= Math.abs(motion.y)>0.025 && motion.horizontalDistance()>0.025;
+            }
+            before = motion;
+            if (descended && rested && rounded && guard.position().distanceToSqr(Vec3.atBottomCenterOf(post))<2.25)
+                return;
         }
         throw new AssertionError("Incomplete patrol from "+post+" at "+guard.position()+" along "+expected
-                +", reached first/last "+first+"/"+last);
+                +", climbed/descended/rested/rounded "+upstairs+"/"+descended+"/"+rested+"/"+rounded);
     }
 
     @Override public void runTest(ClientGameTestContext context) {
@@ -128,7 +142,7 @@ public class WastesClientTest implements FabricClientGameTest {
                 var shrine = locate(level,Ruins.Kind.SHRINE,biome.getFirst()).getLocatorPosition();
                 var chamber = locate(level,Ruins.Kind.MAUSOLEUM,biome.getFirst()).getLocatorPosition();
                 var catacombs = locate(level,Ruins.Kind.CATACOMBS,biome.getFirst());
-                checkCover(level,chamber.above(RuinBuilder.FLOOR),CatacombPlan.Room.STAIR);
+                checkCover(level,chamber.above(RuinBuilder.FLOOR),CatacombPlan.Room.STAIR,false);
                 if (!level.getBlockState(chamber.offset(0,RuinBuilder.FLOOR+1,-5)).is(SoulBlocks.CHEST))
                     throw new AssertionError("Missing mausoleum treasure");
                 boolean sand = false, stone = false, shroom = false, remains = false;
@@ -146,7 +160,14 @@ public class WastesClientTest implements FabricClientGameTest {
                 var floor = catacombs.getLocatorPosition().above(RuinBuilder.FLOOR-catacombs.extraDescent());
                 for (int room=0; room<CatacombPlan.CELLS; room++) {
                     var center = floor.offset(CatacombPlan.x(room),0,CatacombPlan.z(room));
-                    checkCover(level,center,plan.room(room));
+                    checkCover(level,center,plan.room(room),!plan.upperExits(room).isEmpty());
+                    if (plan.room(room)==CatacombPlan.Room.SHAFT) {
+                        for (int y=1; y<=RISE; y++) for (int side : new int[]{1,-1}) {
+                            var ladder = center.offset(side*4,y,side*3);
+                            if (!level.getBlockState(ladder).is(Blocks.LADDER) || !level.getBlockState(ladder).canSurvive(level,ladder))
+                                throw new AssertionError("Broken shaft ladder at "+ladder);
+                        }
+                    }
                 }
                 for (int post : plan.patrols) checkPatrol(level,plan,post,floor);
                 int nest = 0;

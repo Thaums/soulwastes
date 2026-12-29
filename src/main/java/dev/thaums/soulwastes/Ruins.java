@@ -101,6 +101,7 @@ final class Ruins extends Structure {
     static final class Piece extends StructurePiece {
         final Kind kind;
         final long seed;
+        final boolean tiered;
 
         Piece(Kind kind, BlockPos entrance, long seed) {
             this(kind, entrance, seed, 0);
@@ -111,15 +112,18 @@ final class Ruins extends Structure {
                     entrance.getX()+kind.radius, entrance.getY()+8, entrance.getZ()+kind.radius));
             this.kind = kind;
             this.seed = seed;
+            tiered = kind==Kind.CATACOMBS;
         }
 
         Piece(CompoundTag tag) {
             super(PIECE, tag);
             kind = Kind.valueOf(tag.getStringOr("Ruin", "SHRINE"));
+            tiered = tag.getBooleanOr("Galleries",false);
             seed = tag.getLongOr("LayoutSeed", 0L);
         }
 
         @Override protected void addAdditionalSaveData(StructurePieceSerializationContext ctx, CompoundTag tag) {
+            tag.putBoolean("Galleries",tiered);
             tag.putString("Ruin", kind.name());
             tag.putLong("LayoutSeed", seed);
         }
@@ -136,7 +140,7 @@ final class Ruins extends Structure {
 
         @Override public void postProcess(WorldGenLevel level, StructureManager manager, ChunkGenerator generator,
                                           RandomSource random, BoundingBox clip, ChunkPos chunk, BlockPos reference) {
-            new RuinBuilder(level, clip, getLocatorPosition(), seed).build(kind, extraDescent());
+            new RuinBuilder(level, clip, getLocatorPosition(), seed).build(kind, extraDescent(), tiered);
         }
     }
 }

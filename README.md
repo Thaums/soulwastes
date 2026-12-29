@@ -8,7 +8,7 @@ Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and th
 
 ## Finding the [Soul Wastes](https://imgur.com/a/U8oatjJ)
 
-Explore **new Nether chunks** with the standard Nether generator to see the **Alpha.14** placement changes. Enable **Generate Structures** for all three. Existing chunks keep their terrain and buildings, including any exposed rooms from earlier versions. For a complete new maze, look for a catacomb entrance at least 48 blocks from previously generated chunks.
+Explore **new Nether chunks** with the standard Nether generator to see the **Alpha.17** catacombs. Enable **Generate Structures** for all three ruins. Existing chunks keep their terrain and buildings, including any exposed rooms from earlier versions. For a complete new maze, look for a catacomb entrance at least 48 blocks from previously generated chunks.
 
 Follow the exposed strips of Soul Sandstone for firmer footing through the groves. Thin ledges run along the cliffs above patches of deep sand. Look for three kinds of [sandstone formations](https://imgur.com/a/J6fnH3c). Low boulders spread out in steps, narrow pillars carry overhanging slabs of rock, and arches span the gaps between banks. Small Spoul Shrooms grow on their ledges.
 
@@ -36,9 +36,11 @@ To visit the alpha.10 terrain screenshots on seed `1`, enter the Nether in spect
 - **Mausoleums** have two lamps flanking a sunken gateway. Descend the broad stairs, turn left on the landing and follow the second flight down to a single crypt with a Cursed Chest.
 - **Catacombs** have a taller gateway with a second pair of broken columns behind it. The stairway can have extra switchbacks to reach solid rock beneath a cavern. It opens into a hall with four exits. Follow the brick borders along the sandy corridors and look for burial shelves in the side rooms. Watch for Possessed Soul Sand and patrolling Ripper Guards. In the overgrown chamber, the Spoul Ghoul spawner and chest lie under the sand between the mushrooms.
 
-In **Alpha.15**, three Ripper Guards patrol connected galleries. They turn at junctions, skirt the tombs and retrace their route after a chase. The two vault sentries stay beside the chest until they spot a target. The default guard nameplate is hidden, including when you aim at a guard. Names you give them with a name tag still appear.
+In **Alpha.17**, six open shafts link the lower halls to an upper gallery five blocks overhead. Look for ladders on opposite pillars in each shaft room. Each of the three Ripper Guards follows a separate 170-block circuit, climbing one shaft and diving through another. They slow into bends, occasionally hover to watch a passage and retrace their steps after a chase. The two vault sentries keep their posts until they spot a target. Wild Rippers no longer spawn naturally inside the catacombs.
 
-Existing patrols use the longer routes when they load and can match their post to the saved catacomb. Guards without matching structure data keep their previous patrol.
+Existing catacombs keep their single floor and patrol routes. Their guards still get the new steering, pauses and animations. The default guard nameplate is hidden, including when you aim at a guard. Names you give them with a name tag still appear.
+
+To watch a patrol from the upper gallery, enter the Nether in spectator mode on a fresh Alpha.17 world with seed `1` and run `/tp @s 3374.25 15.12 990.75 -135 36`. A guard enters from the lower north passage, climbs the shaft and heads back along the upper passage. Allow a couple of minutes for a full circuit.
 
 Sneak past the patrols and the two guards stationed at the vault. The double Cursed Chest sits on a stepped dais under a cluster of glowing fruit. Mine both redstone blocks beneath it to unlock it. You have to stand up to open it the first time, so plan your way out.
 
@@ -98,7 +100,7 @@ All Angry Souls share a five-minute scare cooldown per player.
 
 ### [The Ripper](https://imgur.com/a/tRBHLfp) and [Ripper Claw](https://imgur.com/a/R87hHR4)
 
-Look for a dark hood with a single pale mark. Its eyes light up when it spots prey and its face turns red in a rage. The hood leads each turn, climb and dive. The shoulders bank after it, then the bend travels down the back to the torn edge of the mantle. When the Ripper hovers, the mantle settles back into a droop. Watch for both claws lifting together before a strike.
+Look for a dark hood with a single pale mark. Its eyes light up when it spots prey and its face turns red in a rage. The hood leads each turn, climb and dive. The shoulders bank after it, then the bend travels down the back to the torn edge of the mantle. A hovering Ripper hunches forward, lowering its hood and curling its mantle underneath it. Watch for both claws lifting together before a strike.
 
 Sneak to evade the Ripper. It consumes stray Lost Souls and winds up a claw strike when it closes in on you. The strike sends your spirit flying, leaving the inventory with the body. A Ripper chasing an exposed spirit swings continuously and can damage it on contact. Fly back and use your body to reclaim it. If a Lost Soul gets there first, **punch your body once**, then use it. Player invaders follow the PvP rules above.
 

@@ -38,7 +38,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
 
     static final class State extends LivingEntityRenderState {
         int pose;
-        float pitch, bank, stroke, speed, windup, rage;
+        float pitch, bank, stroke, speed, hover, windup, rage;
         float hoodYaw, hoodPitch, backYaw, backPitch, trainYaw, trainPitch, fringeYaw, fringePitch;
         float depth, reach;
     }
@@ -60,6 +60,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             state.pitch = flight.pitch(delta);
             state.bank = flight.bank(delta);
             state.speed = flight.speed(delta);
+            state.hover = flight.hover(delta);
             state.stroke = flight.initialized() ? flight.stroke(delta) : state.ageInTicks * 0.105f;
             state.windup = flight.windup(delta);
             state.rage = flight.rage(delta);

@@ -24,6 +24,7 @@ final class Ripper extends Monster {
     private int windup, cooldown;
     static final Component GUARD_NAME = Component.translatable("entity.soulwastes.ripper_guard");
     private GuardPatrol patrol;
+    private final RipperSteering steering = new RipperSteering();
     final FlightMotion flight;
 
     void guard(BlockPos post, List<BlockPos> route) {
@@ -69,8 +70,25 @@ final class Ripper extends Monster {
     }
 
     @Override public boolean checkSpawnRules(LevelAccessor level, EntitySpawnReason reason) {
-        return level.getDifficulty() != Difficulty.PEACEFUL && WastesMobs.aboveFloor(level, blockPosition());
+        if (level.getDifficulty()==Difficulty.PEACEFUL || !WastesMobs.aboveFloor(level,blockPosition())) return false;
+        // Ruins supply their own guards. Don't add wandering biome spawns in the maze.
+        if ((reason==EntitySpawnReason.NATURAL || reason==EntitySpawnReason.CHUNK_GENERATION)
+                && level instanceof ServerLevel server) {
+            var start = server.structureManager().getStructureWithPieceAt(blockPosition(),h -> h.value() instanceof Ruins);
+            for (var part : start.getPieces()) {
+                if (!(part instanceof Ruins.Piece p) || p.kind!=Ruins.Kind.CATACOMBS) continue;
+                // The structure box also spans the terrain above a deep maze.
+                var entrance = p.getLocatorPosition();
+                int roof = entrance.getY()+RuinBuilder.FLOOR-p.extraDescent()+9;
+                if (getY()<=roof || getY()<entrance.getY() && Math.abs(getX()-entrance.getX())<=7
+                        && Math.abs(getZ()-entrance.getZ())<=7) return false;
+            }
+        }
+        return true;
     }
+
+    void glide(Vec3 goal, double speed) { steering.fly(this,goal,speed); }
+    void brake() { steering.brake(this); }
 
     private boolean sees(LivingEntity e) {
         if (e == null || !e.isAlive() || e.level() != level() || distanceToSqr(e) > 24 * 24) return false;
@@ -98,15 +116,15 @@ final class Ripper extends Monster {
         if (prey == null) {
             pose(IDLE);
             if (patrol != null) { patrol.tick(level, this); return; }
-            if (roam == null || tickCount % 65 == 0 || horizontalCollision)
-                roam = position().add(random.nextInt(17) - 8, random.nextInt(7) - 3, random.nextInt(17) - 8);
-            WastesMobs.fly(this, roam, 0.095);
+            if (roam == null || tickCount % 65 == 0 || horizontalCollision || verticalCollision)
+                roam = RipperSteering.wander(this);
+            glide(roam, 0.095);
             return;
         }
         if (patrol != null) patrol.chase(position());
         var aim = prey.getEyePosition().add(0, -1.25, 0);
         boolean exposed = SoulWastes.ghost(prey);
-        WastesMobs.fly(this, aim, exposed ? 0.51 : 0.23);
+        glide(aim, exposed ? 0.51 : 0.23);
         if (exposed) {
             pose(RAGE);
             windup = 0;

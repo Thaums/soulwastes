@@ -19,10 +19,45 @@ import java.util.*;
 import static dev.thaums.soulwastes.CatacombPlan.*;
 
 public class WastesTests {
-    @GameTest public void guardRoutesFollowGalleries(GameTestHelper h) {
-        for (long seed=1; seed<=256; seed++) {
+    @GameTest public void doubleHeightGalleries(GameTestHelper h) {
+        for (int seed=0; seed<256; seed++) {
             var plan = new CatacombPlan(seed);
             var copy = new CatacombPlan(seed);
+            var occupied = new HashSet<Integer>();
+            for (int post : plan.patrols) {
+                var start = new BlockPos(x(post),0,z(post));
+                var route = plan.route(post,start);
+                h.assertTrue(route.contains(start) && route.getFirst().equals(route.getLast())
+                        && route.equals(copy.route(post,start)), "unstable guard circuit");
+                int shafts=0, length=0;
+                for (int i=1; i<route.size(); i++) {
+                    var a = route.get(i-1);
+                    var b = route.get(i);
+                    int from = nearestCell(a), to = nearestCell(b);
+                    h.assertTrue(plan.room(from)==Room.SHAFT || plan.room(from)==Room.HALL,
+                            "tall crypt intrudes into a gallery");
+                    length += a.distManhattan(b);
+                    if (from==to) {
+                        h.assertTrue(plan.room(from)==Room.SHAFT && a.distManhattan(b)==RISE, "missing shaft");
+                        shafts++;
+                    } else {
+                        var exits = a.getY()==0 ? plan.exits(from) : plan.upperExits(from);
+                        h.assertTrue(a.getY()==b.getY() && a.distManhattan(b)==STRIDE
+                                && exits.stream().anyMatch(d -> neighbor(from,d)==to), "blocked patrol lane");
+                    }
+                }
+                h.assertTrue(shafts==2 && length==170, "short patrol");
+                for (int cell : route.stream().mapToInt(WastesTests::nearestCell).distinct().toArray())
+                    h.assertTrue(occupied.add(cell), "patrol lanes overlap");
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest public void legacyGuardRoutesFollowGalleries(GameTestHelper h) {
+        for (long seed=1; seed<=256; seed++) {
+            var plan = new CatacombPlan(seed,false);
+            var copy = new CatacombPlan(seed,false);
             for (int cell : plan.patrols) {
                 var start = new BlockPos(x(cell),11,z(cell));
                 var path = plan.route(cell,start);
@@ -106,8 +141,11 @@ public class WastesTests {
         int extra = 34;
         var piece = new Ruins.Piece(Ruins.Kind.CATACOMBS,at,61,extra);
         var loaded = (Ruins.Piece)Ruins.PIECE.load(ctx,piece.createTag(ctx));
-        h.assertTrue(loaded.getLocatorPosition().equals(at) && loaded.extraDescent()==extra,
+        h.assertTrue(loaded.tiered && loaded.getLocatorPosition().equals(at) && loaded.extraDescent()==extra,
                 "stair depth or surface entrance changed on reload");
+        var old = piece.createTag(ctx);
+        old.remove("Galleries");
+        h.assertTrue(!((Ruins.Piece)Ruins.PIECE.load(ctx,old)).tiered,"old maze acquired phantom shafts");
         var clip = new BoundingBox(at).inflatedBy(8,21+extra,8);
         new RuinBuilder(level,clip,at,loaded.seed).build(loaded.kind,loaded.extraDescent());
         int y = -7;

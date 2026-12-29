@@ -68,20 +68,21 @@ final class RipperModel extends EntityModel<WastesRenderer.State> {
         super.setupAnim(state);
         float t = state.stroke;
         float speed = state.speed;
-        float lift = 1 - speed;
-        flight.y += sin(t) * (0.4f + 0.65f * lift);
+        float rest = state.hover;
+        flight.y += sin(t) * (0.4f + 0.75f * rest) - 0.9f * rest;
         flight.xRot = state.pitch;
         body.zRot = state.bank;
-        body.xRot = sin(t + 1.2f) * (0.028f + 0.05f * speed);
-        head.xRot = state.hoodPitch - body.xRot * 0.7f - 0.12f * state.windup;
-        head.yRot = state.hoodYaw;
+        body.xRot = 0.36f * rest + sin(t + 1.2f) * (0.028f + 0.05f * speed);
+        head.y += 1.15f * rest;
+        head.z -= 0.7f * rest;
+        head.xRot = state.hoodPitch - body.xRot * 0.7f + 0.09f * rest - 0.12f * state.windup;
+        head.yRot = state.hoodYaw + 0.12f * rest * sin(t);
 
         // The idle drape unfurls in flight, leaving room for the joints to bend on dives.
-        float drape = 1 - Math.min(1, speed * 2.6f);
         float wave = 0.07f + speed * 0.11f;
-        back.xRot = state.backPitch - 0.17f * drape + wave * sin(t - 0.45f);
-        train.xRot = state.trainPitch - 0.14f - 0.41f * drape + wave * sin(t - 1.35f);
-        fringe.xRot = state.fringePitch - 0.14f + 1.3f * wave * sin(t - 2.35f);
+        back.xRot = state.backPitch - 0.88f * rest + wave * sin(t - 0.45f);
+        train.xRot = state.trainPitch - 0.14f - 0.74f * rest + wave * sin(t - 1.35f);
+        fringe.xRot = state.fringePitch - 0.14f - 0.32f * rest + 1.3f * wave * sin(t - 2.35f);
         back.yRot = state.backYaw;
         train.yRot = state.trainYaw;
         fringe.yRot = state.fringeYaw + 0.06f * sin(t - 2.8f);
@@ -105,9 +106,9 @@ final class RipperModel extends EntityModel<WastesRenderer.State> {
             float t = state.stroke + side * 0.32f;
             float draw = state.windup;
             float slash = side * state.rage * sin(state.ageInTicks * (float)Math.PI / 12);
-            upper.zRot = -side * (0.395f + 0.37f * draw + 0.09f * slash) - state.bank * 0.3f;
-            upper.xRot = 0.32f + 0.1f * sin(t) + 0.32f * state.speed - 0.78f * draw + 0.46f * slash;
-            forearm.xRot = -1.78f - 0.25f * draw - 0.16f * state.speed + 0.07f * sin(t - 0.75f);
+            upper.zRot = -side * (0.395f + 0.13f * state.hover + 0.37f * draw + 0.09f * slash) - state.bank * 0.3f;
+            upper.xRot = 0.32f - 0.19f * state.hover + 0.1f * sin(t) + 0.32f * state.speed - 0.78f * draw + 0.46f * slash;
+            forearm.xRot = -1.78f - 0.19f * state.hover - 0.25f * draw - 0.16f * state.speed + 0.07f * sin(t - 0.75f);
             wrist.xRot = 1.42f + 0.12f * sin(t - 1.5f) - 0.42f * draw + 0.23f * slash;
             blade.zRot = side * (0.36f + 0.4f * draw + 0.14f * slash);
             blade.yRot = -side * (0.29f + 0.06f * sin(t - 1.9f));

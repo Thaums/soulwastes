@@ -43,9 +43,13 @@ final class RuinBuilder {
     }
 
     void build(Ruins.Kind kind, int extra) {
+        build(kind,extra,true);
+    }
+
+    void build(Ruins.Kind kind, int extra, boolean tiered) {
         // Rooms, loot and patrols share one translated origin. The gateway stays at the surface.
         var lower = extra == 0 ? this : new RuinBuilder(level, clip, origin.below(extra), seed);
-        if (kind != Ruins.Kind.SHRINE) lower.underground(kind);
+        if (kind != Ruins.Kind.SHRINE) lower.underground(kind,tiered);
         if (intersects(0,0,7)) {
             pack(-6,6,extra>0 ? -7 : -6,6,kind == Ruins.Kind.SHRINE ? -6 : FLOOR+9-extra,-3);
             new RuinEntrance(this,seed).build(kind, extra);
@@ -67,9 +71,9 @@ final class RuinBuilder {
                 }
     }
 
-    private void underground(Ruins.Kind kind) {
+    private void underground(Ruins.Kind kind, boolean tiered) {
         if (kind == Ruins.Kind.CATACOMBS) {
-            var plan = new CatacombPlan(seed);
+            var plan = new CatacombPlan(seed,tiered);
             for (int cell=0; cell<CELLS; cell++) {
                 int x = x(cell), z = z(cell);
                 if (!intersects(x,z,STRIDE/2)) continue;
@@ -79,14 +83,22 @@ final class RuinBuilder {
                     int dx=dir.getStepX()*STRIDE/2, dz=dir.getStepZ()*STRIDE/2;
                     pack(x+Math.min(-4,dx),x+Math.max(4,dx),z+Math.min(-4,dz),z+Math.max(4,dz),FLOOR-3,FLOOR+7);
                 }
+                for (var dir : plan.upperExits(cell)) {
+                    int dx=dir.getStepX()*STRIDE/2, dz=dir.getStepZ()*STRIDE/2;
+                    pack(x+Math.min(-4,dx),x+Math.max(4,dx),z+Math.min(-4,dz),z+Math.max(4,dz),FLOOR+4,FLOOR+10);
+                }
             }
             for (int cell = 0; cell < CELLS; cell++) {
                 int x = x(cell), z = z(cell);
                 if (!intersects(x, z, STRIDE/2)) continue;
                 var room = plan.room(cell);
                 int r = radius(room);
-                chamber(x, z, room, r, plan.exits(cell));
+                if (room!=Room.SHAFT) chamber(x, z, room, r, plan.exits(cell));
                 for (var dir : plan.exits(cell)) passage(x, z, dir, r);
+                if (!plan.upperExits(cell).isEmpty()) {
+                    var local = new RuinBuilder(level,clip,origin.offset(x,FLOOR,z),seed);
+                    new FlightGallery(local).build(plan,cell,r);
+                }
             }
             for (int cell : plan.patrols) {
                 var start = origin.offset(x(cell),FLOOR+1,z(cell));

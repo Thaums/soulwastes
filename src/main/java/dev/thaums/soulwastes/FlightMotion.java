@@ -10,6 +10,7 @@ final class FlightMotion {
     private Vec3 velocity = Vec3.ZERO;
     private float heading, oldHeading, pitch, oldPitch, bank, oldBank;
     private float stroke, oldStroke, speed, oldSpeed, windup, oldWindup, rage, oldRage;
+    private float hover = 1, oldHover = 1;
 
     void tick(Vec3 position, float yaw, int pose) {
         Vec3 step = previous == null ? Vec3.ZERO : position.subtract(previous);
@@ -19,6 +20,7 @@ final class FlightMotion {
             velocity = Vec3.ZERO;
             heading = yaw;
             pitch = bank = speed = 0;
+            hover = 1;
             stroke = 0;
         }
         previous = position;
@@ -29,6 +31,7 @@ final class FlightMotion {
         oldPitch = pitch;
         oldBank = bank;
         oldSpeed = speed;
+        oldHover = hover;
         oldStroke = stroke;
         oldWindup = windup;
         oldRage = rage;
@@ -36,17 +39,20 @@ final class FlightMotion {
         double horizontal = velocity.horizontalDistance();
         double magnitude = velocity.length();
         speed += 0.3f * ((float)Math.min(magnitude / 0.34, 1) - speed);
+        // Fold the mantle at rest but let it stream at ordinary patrol speed.
+        float glide = Math.clamp((float)(magnitude-0.012)/0.062f,0,1);
+        hover += (1-glide*glide*(3-2*glide)-hover)*(glide>0.5f ? 0.25f : 0.15f);
 
         // Hold the last heading near the vertical and at rest. Only wrap the difference,
         // so the two render samples always interpolate across the short arc.
         float turn = 0;
         if (horizontal > Math.max(0.012, magnitude * 0.09)) {
             float target = (float)Math.toDegrees(Math.atan2(-velocity.x, velocity.z));
-            turn = Math.clamp(0.32f * Mth.wrapDegrees(target - heading), -18, 18);
+            turn = Math.clamp(0.28f * Mth.wrapDegrees(target - heading), -12, 12);
         }
         heading += turn;
         float incline = magnitude < 0.012 ? 0 : (float)-Math.atan2(velocity.y, horizontal);
-        pitch += Math.clamp((incline - pitch) * (magnitude < 0.012 ? 0.13f : 0.32f), -0.21f, 0.21f);
+        pitch += Math.clamp((incline - pitch) * (magnitude < 0.012 ? 0.13f : 0.29f), -0.17f, 0.17f);
         bank += 0.23f * (-turn * 0.032f * (0.5f + 0.5f * speed) - bank);
         spine.tick(step, heading * Mth.DEG_TO_RAD, pitch, bank, turn * Mth.DEG_TO_RAD, pitch - oldPitch, reset);
         stroke += 0.105f + 0.16f * speed;
@@ -59,6 +65,7 @@ final class FlightMotion {
     float pitch(float delta) { return Mth.lerp(delta, oldPitch, pitch); }
     float bank(float delta) { return Mth.lerp(delta, oldBank, bank); }
     float speed(float delta) { return Mth.lerp(delta, oldSpeed, speed); }
+    float hover(float delta) { return Mth.lerp(delta, oldHover, hover); }
     float stroke(float delta) { return Mth.lerp(delta, oldStroke, stroke); }
     float windup(float delta) { return Mth.lerp(delta, oldWindup, windup); }
     float rage(float delta) { return Mth.lerp(delta, oldRage, rage); }

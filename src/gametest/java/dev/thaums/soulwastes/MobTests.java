@@ -50,6 +50,27 @@ public class MobTests {
         h.succeed();
     }
 
+    @GameTest public void ripperEscapesLowArch(GameTestHelper h) {
+        var level = h.getLevel();
+        var origin = arena(h).above(106);
+        for (var p : BlockPos.betweenClosed(origin.offset(-2,-1,-2),origin.offset(8,5,2))) {
+            int y = p.getY()-origin.getY();
+            if (y==-1 || y==5 || y>=3 && p.getX()==origin.getX()+2)
+                level.setBlockAndUpdate(p, SoulBlocks.SANDSTONE.defaultBlockState());
+        }
+        // A chase has pushed it against the ceiling on the wrong side of a lintel.
+        var mob = h.spawn(WastesMobs.RIPPER,1,2,1);
+        mob.snapTo(Vec3.atBottomCenterOf(origin).add(0,2.5,0));
+        var goal = Vec3.atBottomCenterOf(origin.east(7)).add(0,2,0);
+        for (int i=0; i<220; i++) {
+            mob.glide(goal,0.115);
+            mob.move(MoverType.SELF,mob.getDeltaMovement());
+        }
+        h.assertTrue(mob.position().distanceTo(goal)<0.3,"stuck against ceiling at "+mob.position());
+        mob.discard();
+        h.succeed();
+    }
+
     @GameTest public void guardResumesAfterReload(GameTestHelper h) {
         var level = h.getLevel();
         var start = arena(h).above(189);
@@ -60,12 +81,12 @@ public class MobTests {
         guard.snapTo(Vec3.atBottomCenterOf(start));
         guard.tickCount = 1;
         boolean turned = false;
-        for (int tick=0; tick<850; tick++) {
+        for (int tick=0; tick<1350; tick++) {
             guard.customServerAiStep(level);
             guard.move(MoverType.SELF,guard.getDeltaMovement());
-            h.assertTrue(guard.getX()>corner.getX()-0.5 || guard.getZ()>start.getZ()-0.5, "diagonal shortcut");
+            h.assertTrue(guard.getX()>corner.getX()-1 || guard.getZ()>start.getZ()-1, "diagonal shortcut");
             if (!turned && guard.position().distanceToSqr(Vec3.atBottomCenterOf(end))<0.25) turned = true;
-            if (tick==440) {
+            if (tick==560) {
                 h.assertTrue(turned, "never reached the far end");
                 var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
                 guard.saveWithoutId(out);
@@ -171,10 +192,10 @@ public class MobTests {
         flight.tick(pos, 53, Ripper.IDLE);
         for (int i = 0; i < 18; i++)
             flight.tick(pos = pos.add(0.001, 0.2, -0.001), -140, Ripper.RAGE);
-        h.assertTrue(flight.heading(1) == 53 && flight.pitch(1) < -1.5, "vertical flight lost its heading");
+        h.assertTrue(flight.heading(1) == 53 && flight.pitch(1) < -1.5 && flight.hover(1)<0.05, "vertical flight lost its heading");
         for (int i = 0; i < 44; i++) flight.tick(pos, -30, Ripper.IDLE);
         h.assertTrue(flight.heading(1) == 53 && Math.abs(flight.pitch(1)) < 0.01
-                && flight.speed(1) < 0.01 && flight.rage(1) == 0, "hover didn't settle");
+                && flight.speed(1) < 0.01 && flight.rage(1) == 0 && flight.hover(1)>0.98, "hover didn't settle");
         flight.tick(pos.add(-10, -10, 0), 132, Ripper.IDLE);
         h.assertTrue(flight.heading(0) == 132 && flight.pitch(1) == 0 && flight.bank(1) == 0,
                 "teleport treated as flight");
