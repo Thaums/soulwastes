@@ -10,6 +10,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LivingEntity.class)
 abstract class LivingMixin {
+    // Both look goals and combat check this, including Mob.getTarget() for a
+    // chase that began before separation. Physical bodies remain valid targets.
+    @Inject(method = "canBeSeenByAnyone", at = @At("HEAD"), cancellable = true)
+    private void soulwastes$hideSpirit(CallbackInfoReturnable<Boolean> cir) {
+        if (SoulWastes.ghost((LivingEntity)(Object)this)) cir.setReturnValue(false);
+    }
+
     @Inject(method = "isPushable", at = @At("HEAD"), cancellable = true)
     private void soulwastes$push(CallbackInfoReturnable<Boolean> cir) {
         var e = (LivingEntity)(Object)this;

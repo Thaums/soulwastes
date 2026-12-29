@@ -1,6 +1,6 @@
 # Soul Wastes
 
-A Fabric mod for Minecraft Java Edition 26.4.1. This first alpha implements spirit form, possession and soul extraction from [Endergy’s Soul Wastes](https://www.reddit.com/r/minecraftsuggestions/comments/atnsfs/new_nether_biome_the_soul_wastes_a_fungal_haunted/) and [Spirit Mechanics](https://imgur.com/a/spirit-mechanics-4xxlaDo). The implementation and item sprites are original.
+A Fabric mod for Minecraft Java Edition 26.4.1. This alpha implements spirit form, possession and soul extraction from [Endergy’s Soul Wastes](https://www.reddit.com/r/minecraftsuggestions/comments/atnsfs/new_nether_biome_the_soul_wastes_a_fungal_haunted/) and [Spirit Mechanics](https://imgur.com/a/spirit-mechanics-4xxlaDo). The implementation and item sprites are original.
 
 Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and the mod on the client and server. Use a test world or back up a save before trying the alpha.
 
@@ -19,11 +19,12 @@ For a quick test, start in Survival with cheats enabled. The items also appear u
 
 1. Eat a Spoul Fruit. Your body stays behind wearing your gear. Fly with the usual movement, jump and sneak keys. You cannot mine, fight, collect items or use ordinary blocks while disembodied.
 2. Keep pressing forward into a thin wall or hold sneak against a floor. A clear exit through one layer lets you phase across. A second layer, bedrock, obsidian, crying obsidian or a barrier blocks passage.
-3. Right-click the zombie to take control. Undead and non-marker armor stands start without a soul. Sneak and right-click to leave a host, even with empty hands.
+3. Right-click the zombie to take control. Hold attack to mine with its hand or equipped tool. Undead and non-marker armor stands start without a soul. Sneak and right-click to leave a host, even with empty hands.
 4. Fly back and right-click your own body. You get your inventory and ordinary movement back. This also ejects an invader.
 
 ## Survival rules
 
+- Zombies lose track of you as soon as you become a free spirit. They can still attack the body you left behind, even when you fly away.
 - Blue hearts show the health shared with your original body. Red flashes mean damage reached your body. White flashes mean damage reached your soul. A Soul Scythe can hurt a free spirit.
 - The row of little ghosts measures preservation. It lasts about two minutes beside your body at 20 TPS and drains faster every 16 blocks. An occupied host restores it. An amulet worn on your original body's head pauses it. At zero, the spirit takes wither damage.
 - On death the original body drops the gear and the spirit drops experience, subject to the usual game rules. While possessing a host, your health protects that host. If you die, the host is freed.
@@ -41,7 +42,7 @@ A mob's spirit flies back and evicts an invader. Strike the loose spirit with th
 | Host | Controls and limits |
 | --- | --- |
 | Chicken | Low gravity, no fall damage, weak attacks |
-| Zombie | Reduced speed and reach, held item and armor, can break doors, vulnerable to daylight |
+| Zombie | Normal mining rules, one selected stack and worn gear, reduced speed and melee reach, vulnerable to daylight |
 | Villager | Building and mining with the villager's smaller inventory |
 | Armor stand | Hop to move |
 | Ghast or blaze | Fly and right-click to fire, three-second cooldown |

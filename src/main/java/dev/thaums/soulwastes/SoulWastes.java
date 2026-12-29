@@ -24,7 +24,6 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.DoorBlock;
 
 import java.util.function.Function;
 
@@ -70,6 +69,10 @@ public final class SoulWastes implements ModInitializer {
     public static boolean canCollect(Player p) {
         int f = form(p);
         return f == NORMAL || f == BORROWED || f == VILLAGER || f == ZOMBIE;
+    }
+
+    static boolean canMine(Player p) {
+        return hands(p) || form(p) == ZOMBIE;
     }
 
     static boolean hands(Player p) {
@@ -127,8 +130,9 @@ public final class SoulWastes implements ModInitializer {
         ServerLivingEntityEvents.ALLOW_DAMAGE.register(Spirits::damage);
         ServerLivingEntityEvents.ALLOW_DEATH.register(Spirits::allowDeath);
         AttackBlockCallback.EVENT.register((p, level, hand, pos, side) ->
-                hands(p) || form(p) == ZOMBIE && level.getBlockState(pos).getBlock() instanceof DoorBlock
-                        ? InteractionResult.PASS : InteractionResult.FAIL);
+                canMine(p) ? InteractionResult.PASS : InteractionResult.FAIL);
+        // A player can change form while a block is already being mined.
+        PlayerBlockBreakEvents.BEFORE.register((level, p, pos, state, blockEntity) -> canMine(p));
         AttackEntityCallback.EVENT.register((p, level, hand, target, hit) ->
                 ghost(p) ? InteractionResult.FAIL : InteractionResult.PASS);
         UseEntityCallback.EVENT.register((p, level, hand, target, hit) -> {

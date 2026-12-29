@@ -8,12 +8,16 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -61,6 +65,56 @@ public class SpiritTests {
         h.assertTrue(!p.getAbilities().mayfly && s.body.isRemoved(), "flight or body left behind");
         h.assertTrue(p.getMainHandItem().getCount() == 2 && p.getItemBySlot(EquipmentSlot.CHEST).getItem() == Items.IRON_CHESTPLATE,
                 "gear not restored");
+        h.succeed();
+    }
+
+    @GameTest
+    public void zombieLosesSpiritButSeesBody(GameTestHelper h) {
+        var p = player(h, 1.5);
+        var zombie = h.spawn(EntityTypes.ZOMBIE, 3, 2, 1);
+        var combat = TargetingConditions.forCombat();
+        var look = TargetingConditions.forNonCombat();
+        zombie.setTarget(p);
+        h.assertTrue(zombie.getTarget() == p && combat.test(h.getLevel(), zombie, p), "no initial target");
+        Spirits.separate(p, false);
+        var body = Spirits.of(p).body;
+        h.assertTrue(zombie.getTarget() == null, "zombie kept chasing a spirit");
+        zombie.setTarget(p);
+        h.assertTrue(zombie.getTarget() == null && !combat.test(h.getLevel(), zombie, p)
+                && !look.test(h.getLevel(), zombie, p), "zombie spotted a spirit");
+        h.assertTrue(combat.test(h.getLevel(), zombie, body), "abandoned body was hidden");
+        p.tickCount = 20;
+        Spirits.tick();
+        h.assertTrue(zombie.getTarget() == body, "zombie did not target the body");
+        Spirits.enter(p, body);
+        h.assertTrue(combat.test(h.getLevel(), zombie, p), "player stayed hidden after reclaiming");
+        Spirits.separate(p, true);
+        h.assertTrue(!combat.test(h.getLevel(), zombie, p), "zombie spotted an amulet spirit");
+        Spirits.disconnect(p);
+        h.succeed();
+    }
+
+    @GameTest
+    public void zombieCanMineButSpiritCannot(GameTestHelper h) {
+        var p = player(h, 1.5);
+        var zombie = h.spawn(EntityTypes.ZOMBIE, 2, 2, 1);
+        zombie.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_PICKAXE));
+        var stone = new BlockPos(2, 2, 3);
+        h.setBlock(stone, Blocks.STONE);
+        var pos = h.absolutePos(stone);
+        var attack = AttackBlockCallback.EVENT.invoker();
+        Spirits.separate(p, false);
+        h.assertTrue(attack.interact(p, p.level(), InteractionHand.MAIN_HAND, pos, Direction.NORTH)
+                == InteractionResult.FAIL && !p.gameMode.destroyBlock(pos), "spirit mined stone");
+        h.assertBlockPresent(Blocks.STONE, stone);
+        Spirits.enter(p, zombie);
+        h.assertTrue(form(p) == ZOMBIE && attack.interact(p, p.level(), InteractionHand.MAIN_HAND,
+                pos, Direction.NORTH) == InteractionResult.PASS, "zombie could not start mining");
+        h.assertTrue(p.gameMode.destroyBlock(pos), "server refused zombie mining");
+        h.assertBlockPresent(Blocks.AIR, stone);
+        Spirits.exitHost(p);
+        h.assertTrue(zombie.getMainHandItem().getDamageValue() == 1, "tool wear did not stay with zombie");
+        Spirits.disconnect(p);
         h.succeed();
     }
 
