@@ -8,7 +8,7 @@ Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and th
 
 ## Finding the [Soul Wastes](https://imgur.com/a/U8oatjJ)
 
-Explore **new Nether chunks** with the standard Nether generator to see the **Alpha.17** catacombs. Enable **Generate Structures** for all three ruins. Existing chunks keep their terrain and buildings, including any exposed rooms from earlier versions. For a complete new maze, look for a catacomb entrance at least 48 blocks from previously generated chunks.
+Explore **new Nether chunks** with the standard Nether generator to see the **Alpha.22** catacombs and mausoleums. Enable **Generate Structures** for all three ruins. Existing chunks keep their terrain and buildings, including any exposed rooms from earlier versions. For a complete new maze, look for a catacomb entrance at least 48 blocks from previously generated chunks.
 
 Follow the exposed strips of Soul Sandstone for firmer footing through the groves. Thin ledges run along the cliffs above patches of deep sand. Look for three kinds of [sandstone formations](https://imgur.com/a/J6fnH3c). Low boulders spread out in steps, narrow pillars carry overhanging slabs of rock, and arches span the gaps between banks. Small Spoul Shrooms grow on their ledges.
 
@@ -33,8 +33,8 @@ To visit the alpha.10 terrain screenshots on seed `1`, enter the Nether in spect
 ### [Shrines, Mausoleums and Catacombs](https://imgur.com/a/JA4YshC)
 
 - **Shrines** have two overgrown pillars and a scatter of fallen masonry. Look for a stash buried in the sand beside the ruins.
-- **Mausoleums** have two lamps flanking a sunken gateway. Descend the broad stairs, turn left on the landing and follow the second flight down to a single crypt with a Cursed Chest.
-- **Catacombs** have a taller gateway with a second pair of broken columns behind it. The stairway can have extra switchbacks to reach solid rock beneath a cavern. It opens into a hall with four exits. Follow the brick borders along the sandy corridors and look for burial shelves in the side rooms. Watch for Possessed Soul Sand and patrolling Ripper Guards. In the overgrown chamber, the Spoul Ghoul spawner and chest lie under the sand between the mushrooms.
+- **Mausoleums** have a roofed gateway with Soul Glass windows. The offering chest at the foot of the stairs is the first of two. Look behind the screen for a canopied sarcophagus. A wooden hatch in the west aisle leads down to the ossuary and the family treasure.
+- **Catacombs** have a taller gateway with a second pair of broken columns behind it. The stairway can have extra switchbacks to reach solid rock beneath a cavern. It opens into a hall with four exits. Follow the brick borders past stacked burial niches to paired graves, sealed sarcophagi and occasional lower bone chambers. Watch for Possessed Soul Sand and patrolling Ripper Guards. In the overgrown chamber, the Spoul Ghoul spawner and chest lie under the sand between the mushrooms.
 
 In **Alpha.17**, six open shafts link the lower halls to an upper gallery five blocks overhead. Look for ladders on opposite pillars in each shaft room. Each of the three Ripper Guards follows a separate 170-block circuit, climbing one shaft and diving through another. They slow into bends, occasionally hover to watch a passage and retrace their steps after a chase. The two vault sentries keep their posts until they spot a target. As of **Alpha.18**, wild Rippers can spawn naturally inside the catacombs again wherever the usual spawn conditions are met.
 
@@ -44,7 +44,16 @@ Older single-floor catacombs keep their layout and patrol routes. The default gu
 
 To watch a patrol from the upper gallery, enter the Nether in spectator mode on a fresh Alpha.17 world with seed `1` and run `/tp @s 3374.25 15.12 990.75 -135 36`. A guard enters from the lower north passage, climbs the shaft and heads back along the upper passage. Allow a couple of minutes for a full circuit.
 
-Sneak past the patrols and the two guards stationed at the vault. The double Cursed Chest sits on a stepped dais under a cluster of glowing fruit. Mine both redstone blocks beneath it to unlock it. You have to stand up to open it the first time, so plan your way out.
+Sneak past the patrols and the two guards stationed at the vault. The double Cursed Chest sits on a stepped dais under a cluster of glowing fruit. Both redstone blocks beneath it must lose power to unlock it. You have to stand up to open it the first time, so plan your way out.
+
+### Tomb traps and Ripper alarms
+
+New ruins in Alpha.22 use working redstone. Existing structure starts keep their original layout, including when the rest of the structure generates later. Ordinary crafted chests still follow the normal Cursed Chest rules.
+
+- **Vault** — One lock rings a bell and the other wakes the dead. Follow each observer's output away from the lock and remove the repeater before mining the redstone block. You can also take the bell or remove its chiseled base. A triggered Grave Seal turns to soul sand and releases up to two Spoul Ghouls where there is space. It stays spent.
+- **Mausoleum** — About half are trapped. Their offering chest has a Ghoul or splash poison trap. Removing the skull on the sarcophagus can wake another pair. Watch for pressure plates next to iron floor panels. The pit has a ladder out. A plate in the lower chamber can raise a piston gate and wake the dead. Leave the plate to reopen the gate.
+- **Catacombs** — Watch the lower corridors for strings between hook posts. Some power two dispensers, others fire darts and sound an alarm. Each dispenser holds three poisoned arrows. Use shears on the string to disarm it. Disturbing a bone block in a burial niche can also trigger a seal. Some side tombs have a trapped lock or a concealed ossuary. Rippers ignore both tripwires and pressure plates.
+- **Alarm** — A vanilla bell on chiseled Soul Sandstone attracts idle Rippers within 40 blocks, including wild ones. Redstone, projectiles and hand ringing all work. The bell gives away its location. Sneaking and breaking line of sight still work. Rippers that can reach the sound search for 20–40 seconds, then guards retrace their flight to resume the interrupted patrol or return to their vault post. You can lure guards away from a door this way.
 
 <details>
 <summary>Alpha.11 ruin screenshots on seed 1 (includes hidden rooms)</summary>
@@ -229,4 +238,4 @@ With JDK 25 on your path, run the wrapper from the project root. On Windows use 
 ./gradlew runClientGameTest
 ```
 
-The installable JAR is in `build/libs/`. GameTests are in a separate source set and are excluded from the mod JAR. Server tests cover terrace continuity, arch clearance on slopes, overhangs, branching canopies, cultivated growing space, cliff shelves, fruit regrowth, Ripper landings, guard routes and reloads, ruin placement on cliffs, maze connectivity, shallow and deep stairways, shrine caches, the Ghoul spawner, vault locks and both guide rewards. The client suite needs a working graphics backend and generates a fresh Nether to check terrain, all three ruins, rock cover around all 25 catacomb rooms, the buried Ghoul nest, the vault guards, old patrol upgrades and nameplate visibility.
+The installable JAR is in `build/libs/`. GameTests are in a separate source set and are excluded from the mod JAR. Server tests cover terrace continuity, arch clearance on slopes, overhangs, branching canopies, cultivated growing space, cliff shelves, fruit regrowth, Ripper landings, guard routes and reloads, alarm response through shafts, trap disarming, pressure plates, tripwires, ruin placement on cliffs, maze connectivity, shallow and deep stairways, shrine caches, the Ghoul spawner, vault locks and both guide rewards. The client suite needs a working graphics backend and generates a fresh Nether to check terrain, all three ruins, rock cover around all 25 catacomb rooms, the buried Ghoul nest, the vault guards, old patrol upgrades and nameplate visibility.

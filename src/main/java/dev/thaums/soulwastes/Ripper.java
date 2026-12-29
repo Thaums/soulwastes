@@ -24,12 +24,27 @@ final class Ripper extends Monster {
     private int windup, cooldown;
     static final Component GUARD_NAME = Component.translatable("entity.soulwastes.ripper_guard");
     private GuardPatrol patrol;
+    private RipperAlarm alarm;
+    private Vec3 alarmPost;
+    private int quiet;
     private final RipperSteering steering = new RipperSteering();
     final FlightMotion flight;
 
     void guard(BlockPos post, List<BlockPos> route) {
         patrol = new GuardPatrol(post, route);
     }
+
+    // Vanilla tripwire and pressure plates both consult this per occupant.
+    @Override public boolean isIgnoringBlockTriggers() { return true; }
+
+    void hear(BlockPos bell) {
+        if (prey!=null || alarm!=null || quiet>0 || isNoAi()) return;
+        alarm = new RipperAlarm(bell,this);
+        alarmPost = Vec3.atCenterOf(bell);
+        roam = null;
+    }
+
+    boolean investigating() { return alarm!=null; }
 
     @Override protected void addAdditionalSaveData(ValueOutput out) {
         super.addAdditionalSaveData(out);
@@ -85,7 +100,8 @@ final class Ripper extends Monster {
 
     private boolean sees(LivingEntity e) {
         if (e == null || !e.isAlive() || e.level() != level() || distanceToSqr(e) > 24 * 24) return false;
-        if (patrol != null && (!(e instanceof ServerPlayer) || !patrol.inRange(e))) return false;
+        if (patrol != null && (!(e instanceof ServerPlayer) || !patrol.inRange(e)
+                && (alarmPost==null || e.distanceToSqr(alarmPost)>20*20))) return false;
         if (e instanceof ServerPlayer p && (!WastesMobs.prey(p) || p.isShiftKeyDown()
                 || distanceToSqr(p) > Math.pow(24 * PhaseEffect.visibility(p), 2))) return false;
         return hasLineOfSight(e);
@@ -96,9 +112,11 @@ final class Ripper extends Monster {
     }
 
     @Override protected void customServerAiStep(ServerLevel level) {
+        if (quiet>0) quiet--;
         if (cooldown > 0) cooldown--;
         if (!sees(prey)) {
             prey = null;
+            if (alarm==null) alarmPost = null;
             windup = 0;
             if (tickCount % 5 == 0) {
                 prey = level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(24),
@@ -107,12 +125,28 @@ final class Ripper extends Monster {
             }
         }
         if (prey == null) {
+            if (alarm!=null) {
+                if (patrol!=null) patrol.chase(position());
+                if (alarm.tick(level,this)) {
+                    pose(DETECTED);
+                    return;
+                }
+                alarm = null;
+                alarmPost = null;
+                quiet = 100;
+                brake();
+            }
             pose(IDLE);
             if (patrol != null) { patrol.tick(level, this); return; }
             if (roam == null || tickCount % 65 == 0 || horizontalCollision || verticalCollision)
                 roam = RipperSteering.wander(this);
             glide(roam, 0.095);
             return;
+        }
+        if (alarm!=null) {
+            alarm = null;
+            quiet = 100;
+            brake();
         }
         if (patrol != null) patrol.chase(position());
         var aim = prey.getEyePosition().add(0, -1.25, 0);

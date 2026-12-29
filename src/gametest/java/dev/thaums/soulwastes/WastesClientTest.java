@@ -139,7 +139,8 @@ public class WastesClientTest implements FabricClientGameTest {
         try (var world = context.worldBuilder().adjustSettings(s -> s.setGenerateStructures(true)).create()) {
             world.getConnection().waitForChunksDownload();
             var server = world.getServer();
-            var vault = server.computeOnServer(game -> {
+            record Visit(BlockPos vault, BlockPos chapel, BlockPos hall, float yaw) {}
+            var visit = server.computeOnServer(game -> {
                 var p = game.getPlayerList().getPlayers().getFirst();
                 var level = game.getLevel(Level.NETHER);
                 var biome = level.findClosestBiome3d(b -> b.is(SoulTerrain.BIOME), new BlockPos(0,64,0),2400,32,48);
@@ -150,6 +151,8 @@ public class WastesClientTest implements FabricClientGameTest {
                 checkCover(level,chamber.above(RuinBuilder.FLOOR),CatacombPlan.Room.STAIR,false);
                 if (!level.getBlockState(chamber.offset(0,RuinBuilder.FLOOR+1,-5)).is(SoulBlocks.CHEST))
                     throw new AssertionError("Missing mausoleum treasure");
+                if (!level.getBlockState(chamber.offset(0,RuinBuilder.FLOOR-3,4)).is(SoulBlocks.CHEST))
+                    throw new AssertionError("Missing lower burial chamber");
                 boolean sand = false, stone = false, shroom = false, remains = false;
                 for (var q : BlockPos.betweenClosed(shrine.offset(-10,-4,-10),shrine.offset(10,11,10))) {
                     var state = level.getBlockState(q);
@@ -163,9 +166,21 @@ public class WastesClientTest implements FabricClientGameTest {
                 checkGrove(level,shrine);
                 var plan = new CatacombPlan(catacombs.seed);
                 var floor = catacombs.getLocatorPosition().above(RuinBuilder.FLOOR-catacombs.extraDescent());
+                BlockPos wire = null;
+                float yaw = 0;
                 for (int room=0; room<CatacombPlan.CELLS; room++) {
                     var center = floor.offset(CatacombPlan.x(room),0,CatacombPlan.z(room));
                     checkCover(level,center,plan.room(room),!plan.upperExits(room).isEmpty());
+                    for (var d : plan.exits(room)) {
+                        var at = center.relative(d,9).above();
+                        if (level.getBlockState(at).is(Blocks.TRIPWIRE)) {
+                            wire = at;
+                            yaw = d.toYRot();
+                            if (!level.getBlockState(at).getValue(TripWireBlock.ATTACHED)
+                                    || level.getBlockState(at).getValue(TripWireBlock.POWERED))
+                                throw new AssertionError("Loose or tripped line at "+at);
+                        }
+                    }
                     if (plan.room(room)==CatacombPlan.Room.SHAFT) {
                         for (int y=1; y<=RISE; y++) for (int side : new int[]{1,-1}) {
                             var ladder = center.offset(side*4,y,side*3);
@@ -174,6 +189,7 @@ public class WastesClientTest implements FabricClientGameTest {
                         }
                     }
                 }
+                if (wire==null) throw new AssertionError("No wired crossing in generated catacombs");
                 for (int post : plan.patrols) checkPatrol(level,plan,post,floor);
                 int nest = 0;
                 while (plan.room(nest)!=CatacombPlan.Room.NEST) nest++;
@@ -188,8 +204,9 @@ public class WastesClientTest implements FabricClientGameTest {
                 var at = floor.offset(CatacombPlan.x(cell),1,CatacombPlan.z(cell));
                 p.setGameMode(GameType.SPECTATOR);
                 p.teleportTo(level,at.getX()+0.5,at.getY(),at.getZ()-4.5,Set.of(),0,2,true);
-                return at;
+                return new Visit(at,chamber.above(RuinBuilder.FLOOR),wire,yaw);
             });
+            var vault = visit.vault();
             context.waitFor(mc -> mc.level.dimension()==Level.NETHER && mc.level.getBlockState(vault).is(SoulBlocks.CHEST), 480);
             context.getInput().lookAt(0,2);
             context.waitTicks(24);
@@ -211,7 +228,24 @@ public class WastesClientTest implements FabricClientGameTest {
                 guard.setCustomName(Ripper.GUARD_NAME);
                 guard.setCustomNameVisible(false);
             });
+            context.getInput().pressKey(o -> o.keyToggleGui);
+            context.waitTicks(8);
             context.takeScreenshot("vault-guards");
+            for (boolean chapel : new boolean[]{false,true}) {
+                var target = chapel ? visit.chapel().offset(0,1,-4) : visit.hall().relative(
+                        Direction.fromYRot(visit.yaw()).getOpposite(),5);
+                float yaw = chapel ? 0 : visit.yaw()-12;
+                server.runOnServer(game -> game.getPlayerList().getPlayers().getFirst().teleportTo(
+                        game.getLevel(Level.NETHER),target.getX()+0.5,target.getY(),target.getZ()+0.5,Set.of(),yaw,4,true));
+                context.waitFor(mc -> mc.player.blockPosition().distSqr(target)<4 &&
+                        (chapel ? mc.level.getBlockState(visit.chapel().offset(0,1,-5)).is(SoulBlocks.CHEST)
+                                : mc.level.getBlockState(visit.hall()).is(Blocks.TRIPWIRE)), 480);
+                world.getConnection().waitForChunksDownload();
+                context.getInput().lookAt(yaw,4);
+                context.waitTicks(chapel ? 90 : 45);
+                context.takeScreenshot(chapel ? "mausoleum" : "burial-passage");
+            }
+            context.getInput().pressKey(o -> o.keyToggleGui);
         }
     }
 }

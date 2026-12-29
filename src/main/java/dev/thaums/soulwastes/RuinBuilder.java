@@ -4,6 +4,10 @@ import net.minecraft.core.*;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
@@ -43,16 +47,17 @@ final class RuinBuilder {
     }
 
     void build(Ruins.Kind kind, int extra) {
-        build(kind,extra,true);
+        build(kind,extra,true,kind!=Ruins.Kind.SHRINE);
     }
 
-    void build(Ruins.Kind kind, int extra, boolean tiered) {
+    void build(Ruins.Kind kind, int extra, boolean tiered, boolean burials) {
         // Rooms, loot and patrols share one translated origin. The gateway stays at the surface.
         var lower = extra == 0 ? this : new RuinBuilder(level, clip, origin.below(extra), seed);
-        if (kind != Ruins.Kind.SHRINE) lower.underground(kind,tiered);
+        if (kind != Ruins.Kind.SHRINE) lower.underground(kind,tiered,burials);
         if (intersects(0,0,7)) {
             pack(-6,6,extra>0 ? -7 : -6,6,kind == Ruins.Kind.SHRINE ? -6 : FLOOR+9-extra,-3);
             new RuinEntrance(this,seed).build(kind, extra);
+            if (burials) new BurialRooms(this,seed).memorial(kind);
         }
     }
 
@@ -71,7 +76,7 @@ final class RuinBuilder {
                 }
     }
 
-    private void underground(Ruins.Kind kind, boolean tiered) {
+    private void underground(Ruins.Kind kind, boolean tiered, boolean burials) {
         if (kind == Ruins.Kind.CATACOMBS) {
             var plan = new CatacombPlan(seed,tiered);
             for (int cell=0; cell<CELLS; cell++) {
@@ -93,11 +98,19 @@ final class RuinBuilder {
                 if (!intersects(x, z, STRIDE/2)) continue;
                 var room = plan.room(cell);
                 int r = radius(room);
-                if (room!=Room.SHAFT) chamber(x, z, room, r, plan.exits(cell));
+                if (room!=Room.SHAFT) chamber(x, z, room, r, plan.exits(cell),burials);
                 for (var dir : plan.exits(cell)) passage(x, z, dir, r);
                 if (!plan.upperExits(cell).isEmpty()) {
                     var local = new RuinBuilder(level,clip,origin.offset(x,FLOOR,z),seed);
                     new FlightGallery(local).build(plan,cell,r);
+                }
+            }
+            if (burials) {
+                for (int cell=0; cell<CELLS; cell++) {
+                    if (!intersects(x(cell),z(cell),STRIDE/2)) continue;
+                    long roomSeed = seed ^ (cell+1)*0x9e3779b97f4a7c15L;
+                    var local = new RuinBuilder(level,clip,origin.offset(x(cell),FLOOR,z(cell)),roomSeed);
+                    new BurialRooms(local,roomSeed).catacomb(plan,cell);
                 }
             }
             for (int cell : plan.patrols) {
@@ -106,8 +119,9 @@ final class RuinBuilder {
             }
         } else if (kind == Ruins.Kind.MAUSOLEUM) {
             pack(-8,8,-8,8,FLOOR-5,FLOOR+10);
-            chamber(0, 0, Room.STAIR, 7, Set.of());
-            tomb(0, 5);
+            chamber(0, 0, Room.STAIR, 7, Set.of(),burials);
+            if (burials) new BurialRooms(new RuinBuilder(level,clip,origin.above(FLOOR),seed),seed).mausoleum();
+            else tomb(0, 5);
             mausoleumChest(0, -5);
         }
     }
@@ -141,6 +155,15 @@ final class RuinBuilder {
         if (inside(x,y,z)) Ruins.chest(level, origin.offset(x,y,z), table, seed ^ BlockPos.asLong(x,y,z));
     }
 
+    void dispenser(int x, int y, int z, Direction facing, boolean splash) {
+        if (!inside(x,y,z)) return;
+        put(x,y,z,DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING,facing));
+        if (level.getBlockEntity(origin.offset(x,y,z)) instanceof DispenserBlockEntity dispenser) {
+            var ammo = PotionContents.createItemStack(splash ? Items.SPLASH_POTION : Items.TIPPED_ARROW,Potions.POISON);
+            if (!splash) ammo.setCount(3);
+            dispenser.setItem(4,ammo);
+        }
+    }
 
     boolean solid(int x, int y, int z) {
         return inside(x,y,z) && level.getBlockState(origin.offset(x,y,z)).isSolid();
@@ -157,7 +180,7 @@ final class RuinBuilder {
 
     private static final BlockState SHELF = SLAB.defaultBlockState().setValue(SlabBlock.TYPE,SlabType.TOP);
 
-    private void chamber(int cx, int cz, Room room, int r, Set<Direction> exits) {
+    private void chamber(int cx, int cz, Room room, int r, Set<Direction> exits, boolean burials) {
         boolean hall = room==Room.HALL;
         int floor = room==Room.VAULT ? FLOOR-1 : FLOOR;
         int roof = FLOOR + (hall ? 6 : 8);
@@ -193,8 +216,9 @@ final class RuinBuilder {
         switch (room) {
             case STAIR -> entranceLights();
             case NEST -> nest(cx,cz);
-            case VAULT -> vault(cx,cz);
+            case VAULT -> vault(cx,cz,burials);
             case CRYPT -> {
+                if (burials) break;
                 tomb(cx,cz);
                 if (((cx/STRIDE + cz/STRIDE) & 1)==0) chest(cx,FLOOR+1,cz,Ruins.CRYPT);
                 for (int side : new int[]{-1,1}) {
@@ -335,7 +359,7 @@ final class RuinBuilder {
                 SoulBlocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING,Direction.SOUTH),Ruins.CRYPT,seed);
     }
 
-    private void vault(int cx, int cz) {
+    private void vault(int cx, int cz, boolean burials) {
         // The floor drops at the thresholds so the original chest and lock
         // coordinates now sit one step above it on a carved dais.
         for (int dx=-1; dx<=2; dx++) for (int dz=-1; dz<=1; dz++)
@@ -366,7 +390,7 @@ final class RuinBuilder {
             put(cx+x,FLOOR+6,cz+z,fringe(true));
         }
         for (int dx : new int[]{-3,3}) {
-            var start = origin.offset(cx+dx,FLOOR+1,cz-1);
+            var start = origin.offset(cx+dx,FLOOR+1,cz-(burials ? 2 : 1));
             if (clip.isInside(start)) guard(start,List.of(start));
         }
     }

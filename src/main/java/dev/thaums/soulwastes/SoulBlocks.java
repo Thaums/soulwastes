@@ -43,6 +43,8 @@ public final class SoulBlocks {
     static final Block CUT = sandstone("cut_soul_sandstone", false);
     static final Block SMOOTH = sandstone("smooth_soul_sandstone", true);
     static final Block CHISELED = block("chiseled_soul_sandstone", BUILDING, Blocks.CHISELED_SANDSTONE, Block::new);
+    static final Block SEAL = block("grave_seal", null, Blocks.CHISELED_SANDSTONE,
+            p -> new GraveSeal(p.pushReaction(PushReaction.IMMOVEABLE)));
 
     private static Block sandstone(String name, boolean stairs) {
         var base = name.startsWith("smooth") ? Blocks.SMOOTH_SANDSTONE : Blocks.SANDSTONE;

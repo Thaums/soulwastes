@@ -144,6 +144,15 @@ final class CatacombPlan {
 
     Set<Direction> upperExits(int cell) { return upper.get(cell); }
 
+    // A guaranteed alarm crossing on a lower patrol leg, independent of the
+    // optional upper shortcuts and of which chunk generates first.
+    boolean alarmCrossing(int cell, Direction dir) {
+        if (!tiered) return false;
+        var wing = routes.get(patrols[0]);
+        int a = wing.get(0), b = wing.get(1);
+        return cell==Math.min(a,b) && neighbor(cell,dir)==Math.max(a,b);
+    }
+
     private boolean extend(List<Integer> path, Set<Integer> used) {
         int end = path.getLast();
         if (room(end)!=Room.HALL && room(end)!=Room.CRYPT) return false;

@@ -37,6 +37,7 @@ final class GuardPatrol {
             patrol.returning = in.getBooleanOr("Returning",false);
             patrol.rest = Math.clamp(in.getIntOr("Rest",0),0,80);
             patrol.untilRest = Math.clamp(in.getIntOr("UntilRest",patrol.untilRest),0,400);
+            patrol.trail.addAll(in.read("ReturnTrail",Vec3.CODEC.listOf(0,96)).orElse(List.of()));
             return patrol;
         }
         // Up to alpha.14 a roaming guard only knew its spawn and first turn.
@@ -60,6 +61,7 @@ final class GuardPatrol {
             out.putInt("Waypoint",target);
             out.putInt("Rest",rest);
             out.putInt("UntilRest",untilRest);
+            if (!trail.isEmpty()) out.store("ReturnTrail",Vec3.CODEC.listOf(),List.copyOf(trail));
         }
         out.putBoolean("Returning",returning);
     }
@@ -100,7 +102,15 @@ final class GuardPatrol {
             untilRest = 180;
         }
         if (trail.isEmpty() || trail.getLast().distanceToSqr(position)>2.25) {
-            if (trail.size()>=64) trail.removeFirst();
+            // Searching a room often crosses the approach path. Keep just
+            // the way back instead of replaying every sweep in reverse.
+            for (var p : trail) {
+                if (p.distanceToSqr(position)<0.25) {
+                    while (trail.getLast()!=p) trail.removeLast();
+                    return;
+                }
+            }
+            if (trail.size()>=96) trail.removeFirst();
             trail.addLast(position);
         }
     }

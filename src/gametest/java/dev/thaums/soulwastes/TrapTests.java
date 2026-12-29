@@ -1,0 +1,224 @@
+package dev.thaums.soulwastes;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import java.util.List;
+
+public class TrapTests {
+    private static BlockPos center(GameTestHelper h, int y) {
+        return ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(y);
+    }
+
+    private static TombTraps traps(GameTestHelper h, BlockPos pos) {
+        return new TombTraps(new RuinBuilder(h.getLevel(),new BoundingBox(pos).inflatedBy(12),pos,7));
+    }
+
+    private static void cross(Entity mob, BlockPos pos) {
+        var at = Vec3.atBottomCenterOf(pos);
+        mob.snapTo(at);
+        mob.applyEffectsFromBlocks(at.add(0,0,-0.25),at);
+    }
+
+    @GameTest(maxTicks=52) public void trappedMausoleum(GameTestHelper h) {
+        var level=h.getLevel();
+        var floor=center(h,37);
+        var at=floor.above(-RuinBuilder.FLOOR);
+        new RuinBuilder(level,new BoundingBox(at).inflatedBy(8,21,8),at,42).build(Ruins.Kind.MAUSOLEUM);
+        var lock=floor.north(5);
+        var dispenser=(DispenserBlockEntity)level.getBlockEntity(lock.west(3).above());
+        var seal=floor.south(4);
+        h.runAfterDelay(18,()->{
+            h.assertTrue(level.getBlockState(seal).is(SoulBlocks.SEAL) && !dispenser.isEmpty(),
+                    "mausoleum fired while settling");
+            h.assertTrue(CursedChest.locked(level,lock.above(),level.getBlockState(lock.above())),
+                    "the offering was not locked");
+            h.assertTrue(level.getBlockState(floor.offset(0,-3,4)).is(SoulBlocks.CHEST)
+                    && level.getBlockState(floor.offset(-4,-1,4)).is(Blocks.LADDER),"no back way to the lower tomb");
+            level.removeBlock(lock,false);
+            level.removeBlock(floor.offset(0,2,3),false);
+        });
+        h.runAfterDelay(40,()->{
+            h.assertTrue(dispenser.isEmpty(),"offering poison trap did not fire");
+            h.assertTrue(level.getBlockState(seal).is(Blocks.SOUL_SAND),"disturbing the skull left the seal intact");
+            h.succeed();
+        });
+    }
+
+    @GameTest(maxTicks=48) public void separateVaultCircuits(GameTestHelper h) {
+        var level=h.getLevel();
+        var floor=center(h,308);
+        var plan=new CatacombPlan(61);
+        int vault=0;
+        while (plan.room(vault)!=CatacombPlan.Room.VAULT) vault++;
+        var origin=floor.offset(-CatacombPlan.x(vault),-RuinBuilder.FLOOR,-CatacombPlan.z(vault));
+        new RuinBuilder(level,new BoundingBox(floor).inflatedBy(7,10,7),origin,61).build(Ruins.Kind.CATACOMBS);
+        var sentries=level.getEntitiesOfClass(Ripper.class,new AABB(floor).inflate(6));
+        var seal=floor.east(4).above();
+        h.runAfterDelay(6,()->{
+            h.assertTrue(sentries.size()==2 && sentries.stream().noneMatch(Ripper::investigating),
+                    "vault guards alerted during generation");
+            level.removeBlock(floor,false);
+        });
+        h.runAfterDelay(18,()->{
+            var chest=floor.above();
+            h.assertTrue(CursedChest.locked(level,chest,level.getBlockState(chest)),"second lock disconnected");
+            h.assertTrue(sentries.stream().allMatch(Ripper::investigating),"sentries missed the lock alarm");
+            h.assertTrue(level.getBlockState(seal).is(SoulBlocks.SEAL),"locks cross-powered");
+            level.removeBlock(floor.east(),false);
+        });
+        h.runAfterDelay(39,()->{
+            var chest=floor.above();
+            h.assertTrue(!CursedChest.locked(level,chest,level.getBlockState(chest)),"chest remained locked");
+            h.assertTrue(level.getBlockState(seal).is(Blocks.SOUL_SAND),"grave circuit missed the second lock");
+            sentries.forEach(Entity::discard);
+            h.succeed();
+        });
+    }
+
+    @GameTest public void wireIgnoresPatrolButRingsForPlayer(GameTestHelper h) {
+        var level=h.getLevel();
+        var wire=center(h,178);
+        var plan=new CatacombPlan(41);
+        int cell=0;
+        Direction dir=null;
+        for (; cell<CatacombPlan.CELLS && dir==null; cell++)
+            for (var d : plan.exits(cell)) if (plan.alarmCrossing(cell,d)) dir=d;
+        h.assertTrue(dir!=null,"no wired patrol leg");
+        cell--;
+        var origin=wire.relative(dir.getOpposite(),9).offset(-CatacombPlan.x(cell),-1-RuinBuilder.FLOOR,-CatacombPlan.z(cell));
+        new RuinBuilder(level,new BoundingBox(wire).inflatedBy(4),origin,41).build(Ruins.Kind.CATACOMBS);
+        var guard=h.spawn(WastesMobs.RIPPER,1,2,1);
+        guard.setNoAi(false);
+        var post=wire.relative(dir,4);
+        guard.guard(post,List.of(wire.relative(dir.getOpposite(),4),post));
+        var player=SpiritTests.player(h,1.5);
+        var hook=wire.relative(dir.getClockWise(),2);
+        var shooter=wire.relative(dir.getCounterClockWise(),3).above();
+        var dispenser=(DispenserBlockEntity)level.getBlockEntity(shooter);
+        h.runAfterDelay(6,()->{
+            cross(guard,wire);
+            h.assertTrue(level.getBlockState(hook).getValue(TripWireHookBlock.ATTACHED)
+                    && !level.getBlockState(hook).getValue(TripWireHookBlock.POWERED)
+                    && !guard.investigating() && dispenser.getItem(4).getCount()==3,"guard fired tripwire");
+            cross(player,wire);
+            h.assertTrue(level.getBlockState(hook).getValue(TripWireHookBlock.POWERED),"player missed wire");
+            h.assertTrue(guard.investigating(),"powered hook did not ring bell");
+        });
+        h.runAfterDelay(14,()->{
+            h.assertTrue(dispenser.getItem(4).getCount()==2,"dispenser missed its pulse");
+            guard.discard();
+            h.succeed();
+        });
+    }
+
+    @GameTest public void plateIgnoresRipperAndDropsPlayer(GameTestHelper h) {
+        var level=h.getLevel();
+        var floor=center(h,156);
+        traps(h,floor).pit(0,0);
+        var guard=h.spawn(WastesMobs.RIPPER,1,2,1);
+        var player=SpiritTests.player(h,1.5);
+        cross(guard,floor.north().above());
+        h.assertTrue(!level.getBlockState(floor).getValue(TrapDoorBlock.OPEN),"Ripper opened pit");
+        cross(player,floor.north().above());
+        h.assertTrue(level.getBlockState(floor).getValue(TrapDoorBlock.OPEN),"plate did not open pit");
+        guard.discard();
+        h.succeed();
+    }
+
+    @GameTest(maxTicks=50) public void disarmOrAwaken(GameTestHelper h) {
+        var level=h.getLevel();
+        var lock=center(h,116);
+        for (var p : BlockPos.betweenClosed(lock.offset(-1,0,-3),lock.offset(6,0,6)))
+            level.setBlockAndUpdate(p,Blocks.NETHER_BRICKS.defaultBlockState());
+        for (int z : new int[]{0,4}) {
+            traps(h,lock).lock(0,z,1,TombTraps.Output.GRAVE);
+            Ruins.chest(level,lock.south(z).above(),Ruins.CRYPT,8);
+        }
+        var seal=lock.east(3).above();
+        h.runAfterDelay(8,()->{
+            h.assertTrue(level.getBlockState(seal).is(SoulBlocks.SEAL),"ambush during generation");
+            level.removeBlock(lock.south(4).east(2),false);
+            level.removeBlock(lock.south(4),false);
+            level.removeBlock(lock,false);
+        });
+        h.runAfterDelay(28,()->{
+            h.assertTrue(level.getBlockState(seal.south(4)).is(SoulBlocks.SEAL),"disarmed lock fired");
+            h.assertTrue(level.getBlockState(seal).is(Blocks.SOUL_SAND),"observer missed removal of lock");
+            var ghouls=level.getEntitiesOfClass(SpoulGhoul.class,new AABB(seal).inflate(6));
+            h.assertTrue(ghouls.size()==2,"expected one pair of Ghouls, got "+ghouls.size());
+            for (var ghoul : ghouls) ghoul.discard();
+            level.setBlockAndUpdate(lock,Blocks.REDSTONE_BLOCK.defaultBlockState());
+        });
+        h.runAfterDelay(46,()->{
+            h.assertTrue(level.getEntitiesOfClass(SpoulGhoul.class,new AABB(seal).inflate(6)).isEmpty(),
+                    "a spent seal produced more Ghouls");
+            h.succeed();
+        });
+    }
+
+    @GameTest(maxTicks=42) public void mausoleumPistonRetracts(GameTestHelper h) {
+        var level=h.getLevel();
+        var floor=center(h,67);
+        var gate=floor.north();
+        traps(h,floor).gate(0,0,0);
+        var p=SpiritTests.player(h,1.5);
+        cross(p,floor.above());
+        h.runAfterDelay(6,()->{
+            h.assertTrue(level.getBlockState(gate.above(2)).is(SoulBlocks.CHISELED),"piston failed to seal exit");
+            p.snapTo(Vec3.atBottomCenterOf(floor.south(3).above()));
+        });
+        h.runAfterDelay(34,()->{
+            h.assertTrue(level.getBlockState(gate.above()).is(SoulBlocks.CHISELED)
+                    && level.isEmptyBlock(gate.above(2)),"piston failed to reopen exit");
+            h.succeed();
+        });
+    }
+
+    @GameTest public void alarmThroughShaftAndBack(GameTestHelper h) {
+        var level=h.getLevel();
+        var hub=center(h,218);
+        var post=hub.west(5);
+        var bell=hub.above(5).south(6);
+        for (int x=-7; x<=2; x++) for (int z=-2; z<=7; z++) for (int y=-1; y<=8; y++) {
+            boolean lower=x>=-6 && x<=1 && Math.abs(z)<=1 && y>=0 && y<3;
+            boolean upper=Math.abs(x)<=1 && z>=-1 && z<=6 && y>=5 && y<=7;
+            boolean shaft=Math.abs(x)<=1 && Math.abs(z)<=1 && y>=0 && y<=7;
+            level.setBlockAndUpdate(hub.offset(x,y,z),(lower||upper||shaft ? Blocks.AIR : Blocks.NETHER_BRICKS).defaultBlockState());
+        }
+        var guard=h.spawn(WastesMobs.RIPPER,1,2,1);
+        guard.snapTo(Vec3.atBottomCenterOf(post));
+        guard.setNoAi(false);
+        guard.guard(post,List.of(post));
+        guard.tickCount=1;
+        level.setBlockAndUpdate(bell,Blocks.BELL.defaultBlockState());
+        var block=(BellBlock)Blocks.BELL;
+        block.attemptToRing(level,bell,Direction.NORTH);
+        h.assertTrue(!guard.investigating(),"ordinary bell summoned Rippers");
+        level.setBlockAndUpdate(bell.below(),SoulBlocks.CHISELED.defaultBlockState());
+        block.attemptToRing(level,bell,Direction.NORTH);
+        h.assertTrue(guard.investigating(),"missed bell");
+        int arrived=-1, finished=-1;
+        for (int tick=0;tick<1400;tick++) {
+            guard.customServerAiStep(level);
+            guard.move(MoverType.SELF,guard.getDeltaMovement());
+            if (arrived<0 && guard.position().distanceToSqr(Vec3.atBottomCenterOf(bell))<7) arrived=tick;
+            if (!guard.investigating() && finished<0) finished=tick;
+        }
+        h.assertTrue(arrived>=0 && finished-arrived>=390 && finished-arrived<=830,
+                "investigation missed the shaft or ended early "+arrived+"/"+finished);
+        h.assertTrue(guard.position().distanceToSqr(Vec3.atBottomCenterOf(post))<0.25,
+                "guard failed to return after alarm at "+guard.position());
+        guard.discard();
+        h.succeed();
+    }
+}

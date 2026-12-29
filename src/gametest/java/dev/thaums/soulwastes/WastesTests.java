@@ -141,9 +141,11 @@ public class WastesTests {
         int extra = 34;
         var piece = new Ruins.Piece(Ruins.Kind.CATACOMBS,at,61,extra);
         var loaded = (Ruins.Piece)Ruins.PIECE.load(ctx,piece.createTag(ctx));
-        h.assertTrue(loaded.tiered && loaded.getLocatorPosition().equals(at) && loaded.extraDescent()==extra,
+        h.assertTrue(loaded.tiered && loaded.burials && loaded.getLocatorPosition().equals(at) && loaded.extraDescent()==extra,
                 "stair depth or surface entrance changed on reload");
         var old = piece.createTag(ctx);
+        old.remove("Burials");
+        h.assertTrue(!((Ruins.Piece)Ruins.PIECE.load(ctx,old)).burials,"old ruins acquired partial circuits");
         old.remove("Galleries");
         h.assertTrue(!((Ruins.Piece)Ruins.PIECE.load(ctx,old)).tiered,"old maze acquired phantom shafts");
         var clip = new BoundingBox(at).inflatedBy(8,21+extra,8);
