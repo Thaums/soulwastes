@@ -103,6 +103,79 @@ public class MobTests {
         h.succeed();
     }
 
+    @GameTest public void guardsPassInHallAndArch(GameTestHelper h) {
+        checkPassing(h,arena(h).above(130),false);
+        checkPassing(h,arena(h).above(140),true);
+        h.succeed();
+    }
+
+    private static void checkPassing(GameTestHelper h, BlockPos center, boolean arch) {
+        var level = h.getLevel();
+        for (var p : BlockPos.betweenClosed(center.offset(-11,-1,-3),center.offset(11,3,3))) {
+            int x = p.getX()-center.getX(), y = p.getY()-center.getY();
+            int width = arch && x%4==0 ? 3 : 5;
+            if (y<0 || y==3 || Math.abs(p.getZ()-center.getZ())>width/2)
+                level.setBlockAndUpdate(p,Blocks.NETHER_BRICKS.defaultBlockState());
+        }
+        var start = center.west(10);
+        var end = center.east(10);
+        var east = h.spawn(WastesMobs.RIPPER,1,2,1);
+        var west = h.spawn(WastesMobs.RIPPER,1,2,1);
+        var pair = java.util.List.of(east,west);
+        for (var mob : pair) {
+            var post = mob==east ? start : end;
+            mob.snapTo(Vec3.atBottomCenterOf(post));
+            mob.setNoAi(false);
+            mob.setPersistenceRequired();
+            mob.guard(post,java.util.List.of(start,end));
+        }
+        boolean eastAcross = false, westAcross = false, eastHome = false, westHome = false;
+        // Tick both entities, including vanilla collision pushes, through two encounters.
+        for (int i=0; i<600 && !(eastHome && westHome); i++) {
+            for (var mob : pair) {
+                mob.tickCount++;
+                mob.tick();
+                h.assertTrue(!mob.horizontalCollision,"guard struck a pier while passing");
+            }
+            if (!arch) h.assertTrue(!east.getBoundingBox().intersects(west.getBoundingBox()),
+                    "guards overlapped despite a wide hall");
+            eastAcross |= east.position().distanceToSqr(Vec3.atBottomCenterOf(end))<0.25;
+            westAcross |= west.position().distanceToSqr(Vec3.atBottomCenterOf(start))<0.25;
+            eastHome |= eastAcross && east.position().distanceToSqr(Vec3.atBottomCenterOf(start))<0.25;
+            westHome |= westAcross && west.position().distanceToSqr(Vec3.atBottomCenterOf(end))<0.25;
+        }
+        h.assertTrue(eastHome && westHome,"patrol stopped after meeting in "+(arch ? "arch" : "hall")
+                +" at "+east.position()+" and "+west.position());
+        east.discard();
+        west.discard();
+    }
+
+    @GameTest public void guardRecoversAtObstructedTurn(GameTestHelper h) {
+        var level = h.getLevel();
+        var corner = arena(h).above(155);
+        var start = corner.west(10);
+        var end = corner.south(10);
+        // The pier catches a guard rounding the bend, but the waypoint is clear.
+        for (int y=0; y<3; y++)
+            level.setBlockAndUpdate(corner.offset(-1,y,2),Blocks.NETHER_BRICKS.defaultBlockState());
+        var guard = h.spawn(WastesMobs.RIPPER,1,2,1);
+        guard.guard(start,java.util.List.of(start,corner,end));
+        guard.snapTo(Vec3.atBottomCenterOf(start));
+        guard.tickCount = 1;
+        for (int i=0; i<400; i++) {
+            // Reproduce the sideways displacement left by an earlier collision.
+            if (i==65) guard.setDeltaMovement(0.115,0,0.44);
+            guard.customServerAiStep(level);
+            guard.move(MoverType.SELF,guard.getDeltaMovement());
+            if (guard.position().distanceToSqr(Vec3.atBottomCenterOf(end))<0.25) {
+                guard.discard();
+                h.succeed();
+                return;
+            }
+        }
+        h.fail(net.minecraft.network.chat.Component.literal("guard stuck rounding pier at "+guard.position()));
+    }
+
     @GameTest public void guardResumesAfterReload(GameTestHelper h) {
         var level = h.getLevel();
         var start = arena(h).above(189);

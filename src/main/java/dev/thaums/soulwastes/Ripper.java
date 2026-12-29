@@ -58,6 +58,13 @@ final class Ripper extends Monster {
         resetFallDistance();
     }
 
+    @Override public void push(Entity other) {
+        // Either participant can initiate a shove, which changes both velocities.
+        // Guards steer around each other. A narrow arch can force brief overlap.
+        if (other instanceof Ripper r && (patrol != null || r.patrol != null)) return;
+        super.push(other);
+    }
+
     @Override protected float getBlockSpeedFactor() {
         float factor = super.getBlockSpeedFactor();
         if (factor >= 1) return factor;

@@ -38,7 +38,9 @@ To visit the alpha.10 terrain screenshots on seed `1`, enter the Nether in spect
 
 In **Alpha.17**, six open shafts link the lower halls to an upper gallery five blocks overhead. Look for ladders on opposite pillars in each shaft room. Each of the three Ripper Guards follows a separate 170-block circuit, climbing one shaft and diving through another. They slow into bends, occasionally hover to watch a passage and retrace their steps after a chase. The two vault sentries keep their posts until they spot a target. As of **Alpha.18**, wild Rippers can spawn naturally inside the catacombs again wherever the usual spawn conditions are met.
 
-Existing catacombs keep their single floor and patrol routes. Their guards still get the new steering, pauses and animations. The default guard nameplate is hidden, including when you aim at a guard. Names you give them with a name tag still appear.
+As of **Alpha.21**, guards meeting head-on bear right to pass in wide halls. In tight arches they can brush past each other without knocking one another off course. A guard that keeps circling near a turn aims for the waypoint directly before resuming its route. These changes also apply to guards in existing saves.
+
+Older single-floor catacombs keep their layout and patrol routes. The default guard nameplate is hidden, including when you aim at a guard. Names you give them with a name tag still appear.
 
 To watch a patrol from the upper gallery, enter the Nether in spectator mode on a fresh Alpha.17 world with seed `1` and run `/tp @s 3374.25 15.12 990.75 -135 36`. A guard enters from the lower north passage, climbs the shaft and heads back along the upper passage. Allow a couple of minutes for a full circuit.
 

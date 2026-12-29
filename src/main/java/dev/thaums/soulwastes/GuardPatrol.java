@@ -17,6 +17,9 @@ final class GuardPatrol {
     private int target, rest, untilRest;
     private boolean circuit() { return route.size()>2 && route.getFirst().equals(route.getLast()); }
     private boolean returning, legacy;
+    private int stalledTicks;
+    private double closest = Double.POSITIVE_INFINITY;
+    private boolean rejoining;
     private final ArrayDeque<Vec3> trail = new ArrayDeque<>();
 
     GuardPatrol(BlockPos post, List<BlockPos> route) {
@@ -91,6 +94,7 @@ final class GuardPatrol {
 
     // Retrace a chase around corners before resuming the interrupted leg.
     void chase(Vec3 position) {
+        resetProgress();
         if (rest>0) {
             rest = 0;
             untilRest = 180;
@@ -125,7 +129,18 @@ final class GuardPatrol {
         boolean reversing = next<0;
         double distance = mob.position().distanceTo(goal);
 
-        if (previous>=0 && next>=0) {
+        // A displaced guard can keep pacing without ever reaching its turn.
+        // Measure progress against the real waypoint, ignoring moving steering
+        // targets, rests and pursuit. Rejoin at the corner before turning again.
+        if (distance < closest-0.25) {
+            closest = distance;
+            stalledTicks = 0;
+        } else if (++stalledTicks >= 50) {
+            rejoining = true;
+            stalledTicks = 0;
+            mob.brake(); // discard a stale local detour
+        }
+        if (!rejoining && previous>=0 && next>=0) {
             var into = goal.subtract(point(previous));
             var away = point(next).subtract(goal);
             if (into.dot(away)==0) {
@@ -155,6 +170,7 @@ final class GuardPatrol {
             }
             target = next;
             goal = point(target);
+            resetProgress();
         }
 
         // Watch an open stretch for a few seconds. Do not stop halfway
@@ -166,7 +182,43 @@ final class GuardPatrol {
             mob.brake();
             return;
         }
-        mob.glide(goal,SPEED);
+        mob.glide(rejoining ? goal : passingAim(level,mob,goal),SPEED);
+    }
+
+    private void resetProgress() {
+        closest = Double.POSITIVE_INFINITY;
+        stalledTicks = 0;
+        rejoining = false;
+    }
+
+    // On straight stretches both guards bear right relative to their own
+    // direction. Offset from the route, never from the last sidestep.
+    private Vec3 passingAim(ServerLevel level, Ripper mob, Vec3 goal) {
+        int from = adjacent(returning ? 1 : -1);
+        if (from<0 || route.get(from).getY()!=route.get(target).getY()) return goal;
+        var forward = goal.subtract(point(from)).normalize();
+        var pos = mob.position();
+        double remaining = goal.subtract(pos).dot(forward);
+        if (remaining<=3) return goal;
+        var right = new Vec3(-forward.z,0,forward.x);
+        double weight = 0;
+        for (var other : level.getEntitiesOfClass(Ripper.class,mob.getBoundingBox().inflate(5.5,0,5.5))) {
+            if (other==mob || !other.isAlive() || other.getDeltaMovement().dot(forward)>0.01) continue;
+            if (Math.abs(other.position().subtract(goal).dot(right))>1.6) continue;
+            double gap = other.position().subtract(pos).dot(forward);
+            // Start moving over before contact and ease back once clear.
+            weight = Math.max(weight,Math.min((7-gap)/2,(gap+5)/3));
+        }
+        if (weight<=0) return goal;
+        weight = Math.min(weight,Math.min(1,(remaining-3)/2));
+        double lateral = pos.subtract(goal).dot(right);
+        var ahead = forward.scale(1.15);
+        // Check the full swept hitbox for piers. Three-block arches only
+        // allow a small offset for each 1.9-block-wide guard.
+        double offset = 1.18*weight;
+        var sweep = ahead.add(right.scale(offset-lateral));
+        if (!level.noCollision(mob,mob.getBoundingBox().expandTowards(sweep))) offset = 0.45*weight;
+        return pos.add(ahead).add(right.scale(offset-lateral)).add(0,goal.y-pos.y,0);
     }
 
     private int adjacent(int step) {
