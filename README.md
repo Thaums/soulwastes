@@ -6,7 +6,7 @@ Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and th
 
 **Multiplayer warning** — With PvP enabled, another player can possess your vacated body, use your equipment and take items. The invader can keep playing in it indefinitely, even while the owner is offline. The displaced owner can fly to the invader as a free spirit and right-click to reclaim the body. Turning off PvP prevents player-to-player possession and scythe extraction.
 
-## Finding the [Soul Wastes](https://imgur.com/a/U8oatjJ) in alpha.11
+## Finding the [Soul Wastes](https://imgur.com/a/U8oatjJ)
 
 Explore **new Nether chunks** with the standard Nether generator to see the redesigned ruins. Enable **Generate Structures** for all three. Existing chunks keep their terrain and buildings. For a complete new maze, look for a catacomb entrance at least 48 blocks from previously generated chunks.
 
@@ -64,15 +64,21 @@ Guides search loaded chunks within 48 blocks for unopened Buried Remains. They i
 
 ## Hunting and gathering
 
+**Alpha.12** updates the three mob models and animations in existing chunks, including mobs already in a save. Combat ranges, movement speeds and hitboxes are unchanged.
+
 All three mobs spawn in the Soul Wastes. You can also use their spawn eggs or summon them with `/summon soulwastes:spoul_ghoul`, `/summon soulwastes:lost_soul` and `/summon soulwastes:ripper`.
 
 ### [Spoul Ghouls](https://imgur.com/a/4rZYUdR) and [Soul Paste](https://imgur.com/a/7hIxcwv)
+
+Watch for little mushrooms on a skull just above the sand. A Ghoul crawls on long arms over stone, sinks into soft ground and reaches forward with both arms when it grabs you.
 
 Head for Soul Sandstone to slow down a pursuing Ghoul. In soul sand it resists knockback, dives to evade hits and can pull you two blocks under while biting. On hard ground it has to drag you back to sand first. **Tap jump four times** to break its grip. Holding jump counts once. Killing the Ghoul also releases you.
 
 A Ghoul drops Soul Paste and may drop soul sand or a Spoul Shroom. Equip paste in your boots slot to ignore soul sand slowdown and prevent Possessed Soul Sand from taking your XP. The coating wears away in four visual stages over about 256 blocks of walking.
 
 ### [Lost Souls](https://imgur.com/a/7kAZMBY) and [Bottled Souls](https://imgur.com/a/VQyQMev)
+
+The five personalities have distinct expressions. An Angry Soul changes to a sixth face during a scare.
 
 Use an empty glass bottle on a Lost Soul. Use the filled bottle in the air to release it. Wild souls last about ten minutes of loaded time. Released souls persist across saves. They usually respect walls unless frightened by a Ripper or a player carrying a scythe. A Soul Scythe can destroy them.
 
@@ -87,6 +93,8 @@ Use an empty glass bottle on a Lost Soul. Use the filled bottle in the air to re
 All Angry Souls share a five-minute scare cooldown per player.
 
 ### [The Ripper](https://imgur.com/a/tRBHLfp) and [Ripper Claw](https://imgur.com/a/R87hHR4)
+
+Look for a dark hood with a single pale mark. Its eyes light up when it spots prey and its face turns red in a rage. The Ripper banks into turns and pitches with its flight path. Its torn mantle and hooked claws trail the turn. Watch for both claws lifting together before a strike.
 
 Sneak to evade the Ripper. It consumes stray Lost Souls and winds up a claw strike when it closes in on you. The strike sends your spirit flying, leaving the inventory with the body. A Ripper chasing an exposed spirit swings continuously and can damage it on contact. Fly back and use your body to reclaim it. If a Lost Soul gets there first, **punch your body once**, then use it. Player invaders follow the PvP rules above.
 

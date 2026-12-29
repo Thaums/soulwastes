@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.*;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.Difficulty;
@@ -23,6 +24,20 @@ final class SpoulGhoul extends Monster {
     private BlockPos sand;
     private int locked, taps, cooldown, dive;
     private boolean jumping;
+    private float depth, oldDepth, reach, oldReach;
+
+    @Override public void tick() {
+        super.tick();
+        if (!level().isClientSide()) return;
+        int pose = getAttachedOrElse(WastesMobs.POSE, CRAWL);
+        oldDepth = depth;
+        oldReach = reach;
+        depth = Mth.approach(depth, pose == DIVE ? 19 : pose == SAND ? 1.7f : 0, pose == DIVE ? 4 : 2.5f);
+        reach = Mth.approach(reach, pose == GRAB ? 1 : 0, 0.22f);
+    }
+
+    float depth(float delta) { return Mth.lerp(delta, oldDepth, depth); }
+    float reach(float delta) { return Mth.lerp(delta, oldReach, reach); }
 
     SpoulGhoul(EntityType<? extends SpoulGhoul> type, Level level) {
         super(type, level);

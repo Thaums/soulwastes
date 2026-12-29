@@ -17,6 +17,44 @@ import net.minecraft.world.phys.Vec3;
 import static dev.thaums.soulwastes.SoulWastes.*;
 
 public class MobTests {
+    @GameTest public void ripperFlightTracksVelocity(GameTestHelper h) {
+        var flight = new FlightMotion();
+        var pos = Vec3.ZERO;
+        flight.tick(pos, 179, Ripper.IDLE);
+        flight.tick(pos = pos.add(0.004, 0.2, -0.2), -90, Ripper.DETECTED);
+        h.assertTrue(flight.heading(0) == 179 && flight.heading(1) > 179 && flight.heading(1) < 181,
+                "Ripper took the long way around the yaw seam");
+        h.assertTrue(flight.pitch(0) == 0 && flight.pitch(1) < flight.pitch(0.5f) && flight.pitch(0.5f) < 0,
+                "climb was not interpolated between ticks");
+        for (int i = 0; i < 18; i++) flight.tick(pos = pos.add(0, 0.2, -0.2), -90, Ripper.DETECTED);
+        h.assertTrue(Math.abs(flight.pitch(1) + Math.PI / 4) < 0.02, "climb did not follow travel");
+        for (int i = 0; i < 22; i++) {
+            flight.tick(pos = pos.add(-0.2, -0.2, 0), 0, Ripper.WINDUP);
+            h.assertTrue(Math.abs(flight.heading(1) - flight.heading(0)) <= 18.01
+                    && Math.abs(flight.pitch(1) - flight.pitch(0)) <= 0.211, "flight snapped");
+            if (i == 4) h.assertTrue(flight.bank(1) > 0.1 && flight.windup(1) < 0.5, "missing bank or windup");
+        }
+        h.assertTrue(Math.abs(flight.pitch(1) - Math.PI / 4) < 0.02 && Math.abs(flight.heading(1) - 90) < 1,
+                "dive did not follow travel");
+        h.succeed();
+    }
+
+    @GameTest public void ripperFlightHoverAndTeleport(GameTestHelper h) {
+        var flight = new FlightMotion();
+        var pos = Vec3.ZERO;
+        flight.tick(pos, 53, Ripper.IDLE);
+        for (int i = 0; i < 18; i++)
+            flight.tick(pos = pos.add(0.001, 0.2, -0.001), -140, Ripper.RAGE);
+        h.assertTrue(flight.heading(1) == 53 && flight.pitch(1) < -1.5, "vertical flight lost its heading");
+        for (int i = 0; i < 44; i++) flight.tick(pos, -30, Ripper.IDLE);
+        h.assertTrue(flight.heading(1) == 53 && Math.abs(flight.pitch(1)) < 0.01
+                && flight.speed(1) < 0.01 && flight.rage(1) == 0, "hover didn't settle");
+        flight.tick(pos.add(-10, -10, 0), 132, Ripper.IDLE);
+        h.assertTrue(flight.heading(0) == 132 && flight.pitch(1) == 0 && flight.bank(1) == 0,
+                "teleport treated as flight");
+        h.succeed();
+    }
+
     private static BlockPos arena(GameTestHelper h) { return h.absolutePos(new BlockPos(2, 14, 2)); }
 
     private static ItemStack brew(GameTestHelper h, ItemStack potion, Item reagent) {

@@ -20,6 +20,7 @@ final class Ripper extends Monster {
     private int windup, cooldown;
     private BlockPos post, turn;
     private boolean returning;
+    final FlightMotion flight;
 
     void guard(BlockPos post, BlockPos turn) {
         this.post = post;
@@ -57,8 +58,14 @@ final class Ripper extends Monster {
 
     Ripper(EntityType<? extends Ripper> type, Level level) {
         super(type, level);
+        flight = level.isClientSide() ? new FlightMotion() : null;
         setNoGravity(true);
         xpReward = 15;
+    }
+
+    @Override public void tick() {
+        super.tick();
+        if (flight != null) flight.tick(position(), getYRot(), getAttachedOrElse(WastesMobs.POSE, IDLE));
     }
 
     @Override public boolean checkSpawnRules(LevelAccessor level, EntitySpawnReason reason) {
