@@ -138,7 +138,7 @@ All Angry Souls share a five-minute scare cooldown per player.
 
 ### [The Ripper](https://imgur.com/a/tRBHLfp) and [Ripper Claw](https://imgur.com/a/R87hHR4)
 
-Look for a dark hood with a single pale mark. Its eyes light up when it spots prey and its face turns red in a rage. The hood leads each turn, climb and dive. The shoulders bank after it, then the bend travels down the back to the torn edge of the mantle. A hovering Ripper hunches forward, lowering its hood and curling its mantle underneath it. Watch for both claws lifting together before a strike.
+Look for a single pale mark beneath the torn hood. Ivory patches appear on the face when the Ripper spots prey. In a rage its eyes, central mark and open mouth turn red. The hood leads each turn, climb and dive. The shoulders bank after it, then the bend travels down the back to the torn edge of the mantle. A hovering Ripper hunches forward, lowering its hood and curling its mantle underneath it. Watch for both claws lifting together before a strike.
 
 Sneak to evade the Ripper. It consumes stray Lost Souls and winds up a claw strike when it closes in on you. The strike sends your spirit flying, leaving the inventory with the body. A Ripper chasing an exposed spirit swings continuously and can damage it on contact. Fly back and use your body to reclaim it. If a Lost Soul gets there first, **punch your body once**, then use it. Player invaders follow the PvP rules above.
 

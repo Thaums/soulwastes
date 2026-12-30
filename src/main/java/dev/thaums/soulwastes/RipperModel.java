@@ -24,40 +24,31 @@ final class RipperModel extends EntityModel<WastesRenderer.State> {
         var mesh = new MeshDefinition();
         var flight = mesh.getRoot().addOrReplaceChild("flight", CubeListBuilder.create(), PartPose.offset(0,-8,0));
         var body = flight.addOrReplaceChild("mantle", CubeListBuilder.create()
-                .texOffs(42,0).addBox(-6,-5,-3,12,10,11), PartPose.ZERO);
+                .texOffs(80,0).addBox(-5,-5,-3,10,8,12), PartPose.ZERO);
+        // The cutout hood is half a pixel proud of the face. Both layers turn together.
         body.addOrReplaceChild("hood", CubeListBuilder.create()
-                .texOffs(0,0).addBox(-5,-4.5f,-9,10,10,10)
-                .texOffs(90,0).addBox(-5,5.5f,-9,1,3,2)
-                .texOffs(90,0).addBox(4,5.5f,-9,1,3,2), PartPose.offset(0,0,-2.8f));
+                .texOffs(0,0).addBox(-4.5f,-4,-8.5f,9,8,9)
+                .texOffs(0,18).addBox(-4.5f,4,-8.5f,9,2,0)
+                .texOffs(38,0).addBox(-5,-4.5f,-9,10,11,10), PartPose.offset(0,0,-2.8f));
 
-        // Nested sections let the bend travel down the back without opening gaps.
+        // Keep the overlapping sections on the existing spine and drape the torn hem around the last joint.
         var back = body.addOrReplaceChild("back", CubeListBuilder.create()
-                .texOffs(0,23).addBox(-5.5f,-4.5f,-2,11,9,10), PartPose.offset(0,0,RipperSpine.SHOULDERS));
+                .texOffs(0,23).addBox(-4.5f,-4.5f,-2,9,7,10), PartPose.offset(0,0,RipperSpine.SHOULDERS));
         var train = back.addOrReplaceChild("train", CubeListBuilder.create()
-                .texOffs(44,23).addBox(-5,-4,-2,10,8,10), PartPose.offset(0,0,RipperSpine.BACK));
+                .texOffs(40,23).addBox(-5,-5,-2,10,10,9), PartPose.offset(0,0,RipperSpine.BACK));
+        // An open-ended sleeve overlaps the train even as the hem swings out of line.
         train.addOrReplaceChild("fringe", CubeListBuilder.create()
-                .texOffs(0,44).addBox(-5,-3.9f,-1,10,0,10)
-                .texOffs(42,44).addBox(-4.95f,-3.8f,-1,0,7,10)
-                .texOffs(64,44).addBox(4.95f,-3.8f,-1,0,7,10), PartPose.offset(0,0,RipperSpine.TRAIN));
+                .texOffs(0,42).addBox(-5,-5,-3,10,10,12, new CubeDeformation(-0.02f, -0.02f, 0)), PartPose.offset(0,0,RipperSpine.TRAIN));
 
         for (int side : new int[]{-1, 1}) {
             var arm = body.addOrReplaceChild(side == 1 ? "left" : "right", CubeListBuilder.create()
-                    .texOffs(0,64).addBox(-1,-1,-1,2,14,2), PartPose.offset(5.75f*side,0,-1.8f));
+                    .texOffs(0,64).addBox(-1,-1,-1,2,12,2), PartPose.offset(5.75f*side,0,-1.8f));
             var forearm = arm.addOrReplaceChild("forearm", CubeListBuilder.create()
-                    .texOffs(14,64).addBox(-1.5f,-1.5f,-1.5f,3,17,3)
-                    .texOffs(28,64).addBox(-1.6f,11,-2,3,6,1), PartPose.offset(0,12,0));
-            var wrist = forearm.addOrReplaceChild("wrist", CubeListBuilder.create(), PartPose.offset(0,14,0));
-            // A narrow cutting edge, thick at the heel and swept back to a single barb.
+                    .texOffs(14,64).addBox(-1.5f,-1.5f,-1.5f,3,11,3), PartPose.offset(0,10.5f,0));
+            var wrist = forearm.addOrReplaceChild("wrist", CubeListBuilder.create(), PartPose.offset(0,9.5f,0));
+            // The hook is the alpha mask of a single plane, with mirrored UVs on the reverse.
             wrist.addOrReplaceChild("blade", CubeListBuilder.create()
-                    .texOffs(0,87).addBox(-0.5f,0,-1.5f,1,4,4)
-                    .texOffs(12,87).addBox(-0.5f,4,-2,1,5,3)
-                    .texOffs(22,87).addBox(-0.5f,9,-1.5f,1,3,3)
-                    .texOffs(32,87).addBox(-0.5f,12,-0.5f,1,2,3)
-                    .texOffs(42,87).addBox(-0.5f,14,0.5f,1,2,3)
-                    .texOffs(52,87).addBox(-0.5f,16,1.5f,1,1,3)
-                    .texOffs(62,87).addBox(-0.5f,17,3.5f,1,1,3)
-                    .texOffs(72,87).addBox(-0.5f,18,5.5f,1,1,3)
-                    .texOffs(82,87).addBox(-0.5f,17,8.5f,1,2,1), PartPose.ZERO);
+                    .texOffs(32,64).addBox(0,-0.5f,-5,0,18,9), PartPose.ZERO);
         }
         return LayerDefinition.create(mesh,128,128).bakeRoot();
     }
