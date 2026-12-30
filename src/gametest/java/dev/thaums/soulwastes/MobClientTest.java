@@ -14,6 +14,31 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 public class MobClientTest implements FabricClientGameTest {
+    private static void checkLostSoulForms() {
+        var model = new LostSoulModel();
+        var soul = model.root().getChild("soul");
+        var head = soul.getChild("head");
+        var scream = soul.getChild("scream");
+        var fringe = soul.getChild("fringe");
+        var state = new WastesRenderer.State();
+        // The renderer reuses one model across souls, including after a scare.
+        for (int pose : new int[]{0, LostSoul.FADE, LostSoul.SCARE, LostSoul.PASSING, LostSoul.SCARE, 0}) {
+            state.pose = pose;
+            state.ageInTicks += 11;
+            model.setupAnim(state);
+            if (scream.visible != (pose == LostSoul.SCARE) || head.visible == scream.visible)
+                throw new AssertionError("Wrong Lost Soul face in pose " + pose);
+            var face = scream.visible ? scream : head;
+            if (!fringe.visible || fringe.xRot < 0.4f || fringe.xRot > 0.7f)
+                throw new AssertionError("Lost Soul fringe stopped trailing the head");
+            int[] count = {0};
+            face.visit(new PoseStack(), (stack, path, index, cube) -> count[0]++);
+            fringe.visit(new PoseStack(), (stack, path, index, cube) -> count[0]++);
+            if (count[0] != 2)
+                throw new AssertionError("Expected a head and a single translucent fringe");
+        }
+    }
+
     private static void checkGhoulCrawl() {
         var model = new SpoulGhoulModel();
         var lower = model.root().getChild("body").getChild("lower");
@@ -41,7 +66,10 @@ public class MobClientTest implements FabricClientGameTest {
     }
 
     @Override public void runTest(ClientGameTestContext context) {
-        context.runOnClient(mc -> checkGhoulCrawl());
+        context.runOnClient(mc -> {
+            checkLostSoulForms();
+            checkGhoulCrawl();
+        });
         net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave save;
         java.util.UUID pet;
         try (var world = context.worldBuilder().create()) {

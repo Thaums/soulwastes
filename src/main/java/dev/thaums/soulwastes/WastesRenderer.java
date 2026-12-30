@@ -80,6 +80,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             state.swayPhase = (ghoul.getId() & 255) * 2.4f;
             state.trailingYaw = ghoul.trailingYaw(delta);
         } else {
+            state.swayPhase = (mob.getId() & 255) * 2.4f;
             state.lightCoords = 0x00f000f0;
         }
     }
@@ -92,7 +93,8 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
 
     @Override protected int getModelTint(State state) {
         if (kind != Kind.SOUL) return -1;
-        return state.pose == LostSoul.FADE || state.pose == LostSoul.PASSING ? 0x56ffffff : 0xe0ffffff;
+        // Keep the far face and the terrain visible through overlapping half-alpha texels.
+        return state.pose == LostSoul.FADE || state.pose == LostSoul.PASSING ? 0x56f4faff : 0xdbf4faff;
     }
 
     @Override public Identifier getTextureLocation(State state) {

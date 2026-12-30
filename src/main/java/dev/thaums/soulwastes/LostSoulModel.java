@@ -7,46 +7,45 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
 
 final class LostSoulModel extends EntityModel<WastesRenderer.State> {
-    private static final int[] LENGTHS = {7, 5, 6, 8, 5, 7, 5, 8};
-    private final ModelPart head;
-    private final ModelPart[] wisps = new ModelPart[LENGTHS.length];
+    private final ModelPart soul, head, scream, fringe;
 
     LostSoulModel() {
         super(make(), RenderTypes::entityTranslucent);
-        head = root.getChild("head");
-        for (int i = 0; i < wisps.length; i++) wisps[i] = head.getChild("wisp" + i);
+        soul = root.getChild("soul");
+        head = soul.getChild("head");
+        scream = soul.getChild("scream");
+        fringe = soul.getChild("fringe");
     }
 
     private static ModelPart make() {
         var mesh = new MeshDefinition();
-        var head = mesh.getRoot().addOrReplaceChild("head", CubeListBuilder.create()
-                .texOffs(0,0).addBox(-4,-4,-4,8,8,8), PartPose.offset(0,16,0));
-        for (int i = 0; i < LENGTHS.length; i++) {
-            float a = i * Mth.PI / 4;
-            float x = 2.82f * (float)Math.cos(a);
-            float z = 2.82f * (float)Math.sin(a);
-            head.addOrReplaceChild("wisp" + i, CubeListBuilder.create()
-                    .texOffs(i*8,18).addBox(-1,0,-1,2,3,2)
-                    .texOffs(i*4,25).addBox(-0.5f,3,-0.5f,1,LENGTHS[i],1),
-                    PartPose.offset(x,3.85f,z));
-        }
-        return LayerDefinition.create(mesh,64,64).bakeRoot();
+        var soul = mesh.getRoot().addOrReplaceChild("soul", CubeListBuilder.create(), PartPose.offset(0, 16, 0));
+        // One head at a time. The scream has a taller face with its own texel grid.
+        soul.addOrReplaceChild("head", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-4, -8, -4, 8, 8, 8), PartPose.ZERO);
+        soul.addOrReplaceChild("scream", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-5, -12, -5, 10, 12, 10), PartPose.ZERO);
+        // The hanging strands are cut into four faces of a single translucent box.
+        // Pivot at its front lip so the fringe stays tucked into the head as it trails.
+        soul.addOrReplaceChild("fringe", CubeListBuilder.create()
+                .texOffs(0, 24).addBox(-3.5f, 0, 0, 7, 9, 6),
+                PartPose.offsetAndRotation(0, -0.16f, -3.5f, 31 * Mth.DEG_TO_RAD, 0, 0));
+        return LayerDefinition.create(mesh, 64, 64).bakeRoot();
     }
 
     @Override public void setupAnim(WastesRenderer.State state) {
         super.setupAnim(state);
-        float t = state.ageInTicks;
         boolean scare = state.pose == LostSoul.SCARE;
-        head.y += 1.15f * (float)Math.sin(t * 0.12);
-        head.yRot = state.yRot * Mth.DEG_TO_RAD;
-        head.xRot = state.xRot * Mth.DEG_TO_RAD + 0.055f * (float)Math.sin(t * 0.08);
-        head.zRot = (scare ? 0.21f : 0) + 0.07f * (float)Math.sin(t * 0.09);
-        if (scare) head.xScale = head.yScale = head.zScale = 1.65f;
-        for (int i = 0; i < wisps.length; i++) {
-            var wisp = wisps[i];
-            wisp.xRot = 0.32f + 0.115f * (float)Math.sin(t * 0.16 + i * 0.77);
-            wisp.zRot = 0.1f * (float)Math.cos(t * 0.12 + i * 1.4);
-            wisp.yScale = 0.95f + 0.09f * (float)Math.sin(t * 0.17 + i);
-        }
+        head.visible = !scare;
+        scream.visible = scare;
+
+        float phase = state.ageInTicks * 0.12f + state.swayPhase;
+        // Keep the enlarged face centered in front of the victim's eyes.
+        soul.y += scare ? 6.5f : 1.15f * (float)Math.sin(phase);
+        soul.yRot = state.yRot * Mth.DEG_TO_RAD;
+        soul.xRot = state.xRot * Mth.DEG_TO_RAD + 0.055f * (float)Math.sin(phase * 0.7f);
+        soul.zRot = (scare ? 0.18f : 0) + 0.07f * (float)Math.sin(phase * 0.8f);
+        fringe.xRot += 0.085f * (float)Math.sin(phase - 0.8f);
+        fringe.zRot = 0.055f * (float)Math.cos(phase);
     }
 }
