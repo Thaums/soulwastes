@@ -393,6 +393,63 @@ public class DeepTests {
         h.succeed();
     }
 
+    // Hold the guard in claw range for longer than its cooldown and windup.
+    private static void watchGrave(ServerLevel level, Ripper guard) {
+        for (int i=0;i<50;i++) {
+            guard.tickCount++;
+            guard.customServerAiStep(level);
+        }
+    }
+
+    @GameTest public void patrolSparesSoullessGhouls(GameTestHelper h) {
+        var level=h.getLevel();
+        var grave=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(76);
+        level.setBlockAndUpdate(grave.below(),Blocks.NETHER_BRICKS.defaultBlockState());
+        level.setBlockAndUpdate(grave,SoulBlocks.BONES.defaultBlockState());
+        var ghoul=h.spawn(WastesMobs.GHOUL,1,1,1);
+        ghoul.snapTo(Vec3.atBottomCenterOf(grave));
+        ghoul.setNoAi(false);
+        ghoul.sleepInGrave();
+        var guard=h.spawn(WastesMobs.RIPPER,1,1,1);
+        var post=grave.west(2);
+        guard.guard(post,List.of(post,post.south(8)));
+        guard.snapTo(Vec3.atBottomCenterOf(post));
+        guard.setNoAi(false);
+        h.assertTrue(guard.hasLineOfSight(ghoul) && !LooseSouls.hasSoul(ghoul)
+                && HostControl.available(ghoul),"Sleeping Ghoul should be a vacant undead host");
+        watchGrave(level,guard);
+        h.assertTrue(!ghoul.isNoAi() && !ghoul.hasAttached(SoulWastes.EMPTY)
+                && ghoul.getAttached(WastesMobs.POSE)==SpoulGhoul.DORMANT,"Patrol consumed a sleeping Ghoul");
+        level.removeBlock(grave,false);
+        ghoul.tickCount=5;
+        ghoul.customServerAiStep(level);
+        watchGrave(level,guard);
+        h.assertTrue(!ghoul.isNoAi() && !ghoul.hasAttached(SoulWastes.EMPTY)
+                && ghoul.getAttached(WastesMobs.POSE)!=SpoulGhoul.DORMANT,"Patrol consumed an awakened Ghoul");
+        var soul=h.spawn(WastesMobs.SOUL,1,1,1);
+        LostSouls.invade(soul,ghoul);
+        watchGrave(level,guard);
+        h.assertTrue(!Spirits.occupied(ghoul) && ghoul.isAlive() && !ghoul.isNoAi()
+                && !ghoul.hasAttached(SoulWastes.EMPTY),"Patrol failed to consume just the occupying soul");
+        var player=SpiritTests.player(h,1.5);
+        player.snapTo(Vec3.atBottomCenterOf(grave.east(2)));
+        h.assertTrue(!LooseSouls.rip(ghoul,player),"Scythe found a native Ghoul soul");
+        Spirits.separate(player,false);
+        Spirits.enter(player,ghoul);
+        h.assertTrue(player.getAttached(SoulWastes.HOST)==WastesMobs.GHOUL,"Ghoul refused possession");
+        watchGrave(level,guard);
+        h.assertTrue(SoulWastes.ghost(player) && ghoul.isAlive() && !Spirits.occupied(ghoul),
+                "Patrol failed to eject the player from the Ghoul");
+        player.snapTo(Vec3.atBottomCenterOf(grave.east(30)));
+        watchGrave(level,guard);
+        h.assertTrue(!ghoul.isNoAi() && !ghoul.hasAttached(SoulWastes.EMPTY)
+                && guard.getAttached(WastesMobs.POSE)==Ripper.IDLE,"Patrol kept hunting the abandoned Ghoul");
+        Spirits.disconnect(player);
+        guard.discard();
+        ghoul.discard();
+        h.succeed();
+    }
+
     @GameTest public void soulsAndSleepers(GameTestHelper h) {
         var p=SpiritTests.player(h,1.5);
         var level=p.level();

@@ -114,7 +114,9 @@ All three mobs spawn in the Soul Wastes. You can also use their spawn eggs or su
 
 ### [Spoul Ghouls](https://imgur.com/a/4rZYUdR) and [Soul Paste](https://imgur.com/a/7hIxcwv)
 
-Look for mushrooms sprouting from a crooked skull just above the sand. On stone, a Ghoul plants one long arm at a time and drags itself forward. In soul sand it sinks lower and spreads its arms wide. When both arms reach for you at once, watch the jaw. It snaps shut with each bite.
+Look for mushrooms sprouting from a crooked skull just above the sand. Spoul Ghouls are undead. Sleeping and awake Ghouls alike start without a soul, so you can possess one without using the Soul Scythe first. A Ripper will hunt a Ghoul only while a player or Lost Soul occupies it.
+
+On stone, a Ghoul plants one long arm at a time and drags itself forward. In soul sand it sinks lower and spreads its arms wide. When both arms reach for you at once, watch the jaw. It snaps shut with each bite.
 
 Head for Soul Sandstone to slow down a pursuing Ghoul. In soul sand it resists knockback, dives to evade hits and can pull you two blocks under while biting. On hard ground it has to drag you back to sand first. **Tap jump four times** to break its grip. Holding jump counts once. Killing the Ghoul also releases you.
 
