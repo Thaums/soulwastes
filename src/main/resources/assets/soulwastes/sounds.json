@@ -1,0 +1,77 @@
+{
+  "entity.ripper.fracture": {
+    "subtitle": "subtitles.soulwastes.ripper.fracture",
+    "sounds": [
+      {
+        "name": "soulwastes:ripper/fracture_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "soulwastes:ripper/fracture_2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "entity.ripper.mandible": {
+    "subtitle": "subtitles.soulwastes.ripper.mandible",
+    "sounds": [
+      {
+        "name": "soulwastes:ripper/mandible_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "soulwastes:ripper/mandible_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "entity.ripper.wheeze": {
+    "subtitle": "subtitles.soulwastes.ripper.wheeze",
+    "sounds": [
+      {
+        "name": "soulwastes:ripper/wheeze_1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "soulwastes:ripper/wheeze_2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "entity.ripper.flutter_short": {
+    "subtitle": "subtitles.soulwastes.ripper.flutter",
+    "sounds": [
+      {
+        "name": "soulwastes:ripper/flutter_short",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "entity.ripper.flutter_long": {
+    "subtitle": "subtitles.soulwastes.ripper.flutter",
+    "sounds": [
+      {
+        "name": "soulwastes:ripper/flutter_long",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "entity.ripper.notice": {
+    "subtitle": "subtitles.soulwastes.ripper.notice",
+    "sounds": [
+      {
+        "name": "soulwastes:ripper/notice",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "entity.ripper.strike": {
+    "subtitle": "subtitles.soulwastes.ripper.strike",
+    "sounds": [
+      {
+        "name": "soulwastes:ripper/strike",
+        "attenuation_distance": 24
+      }
+    ]
+  }
+}

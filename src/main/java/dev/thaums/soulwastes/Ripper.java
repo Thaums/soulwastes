@@ -8,7 +8,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.monster.Monster;
@@ -38,6 +37,7 @@ final class Ripper extends Monster {
     private int quiet;
     private final DynamicGameEventListener<RipperHearing> hearing;
     private final RipperSteering steering = new RipperSteering();
+    final RipperSounds sounds;
     final FlightMotion flight;
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
@@ -141,6 +141,7 @@ final class Ripper extends Monster {
     Ripper(EntityType<? extends Ripper> type, Level level) {
         super(type, level);
         flight = level.isClientSide() ? new FlightMotion() : null;
+        sounds = level.isClientSide() ? null : new RipperSounds();
         hearing = level.isClientSide() ? null : new DynamicGameEventListener<>(new RipperHearing(this));
         setNoGravity(true);
         xpReward = 15;
@@ -149,6 +150,7 @@ final class Ripper extends Monster {
     @Override public void tick() {
         super.tick();
         if (flight != null) flight.tick(position(), getYRot(), getAttachedOrElse(WastesMobs.POSE, IDLE));
+        else if (level() instanceof ServerLevel server) sounds.tick(server, this, prey != null);
     }
 
     @Override protected void checkFallDamage(boolean grounded, BlockState surface, BlockPos pos) {
@@ -211,7 +213,8 @@ final class Ripper extends Monster {
     @Override protected void customServerAiStep(ServerLevel level) {
         if (quiet>0) quiet--;
         if (cooldown > 0) cooldown--;
-        if (!sees(prey)) {
+        boolean searching = !sees(prey);
+        if (searching) {
             prey = null;
             if (alarm==null) alarmPost = null;
             windup = 0;
@@ -247,9 +250,14 @@ final class Ripper extends Monster {
             windup = 0;
             if (cooldown == 0 && getBoundingBox().inflate(0.23).intersects(prey.getBoundingBox())) {
                 if (SoulWastes.form(prey)==SoulWastes.LOOSE) {
-                    if (LooseSouls.consume(prey)) heal(4);
+                    if (LooseSouls.consume(prey)) {
+                        heal(4);
+                        sounds.strike(level, this);
+                    }
                     prey = null;
-                } else prey.hurtServer(level, damageSources().mobAttack(this), 5);
+                } else if (prey.hurtServer(level, damageSources().mobAttack(this), 5)) {
+                    sounds.strike(level, this);
+                }
                 cooldown = 12;
             }
         } else if (position().distanceToSqr(aim) > 2.6 * 2.6 || cooldown > 0) {
@@ -257,22 +265,24 @@ final class Ripper extends Monster {
             windup = 0;
         } else if (prey instanceof LostSoul soul) {
             Spirits.burst(soul);
+            sounds.strike(level, this);
             soul.discard();
             heal(4);
             cooldown = 20;
             prey = null;
         } else {
             pose(WINDUP);
-            if (++windup == 1) playSound(SoundEvents.WARDEN_SONIC_CHARGE, 0.7f, 1.5f);
-            if (windup >= 24) {
-                strike();
+            if (++windup >= 24) {
+                strike(level);
                 cooldown = 18;
                 windup = 0;
             }
         }
+        // An immediate hit takes precedence over a simultaneous recognition call.
+        if (searching && prey != null) sounds.notice(level, this);
     }
 
-    private void strike() {
+    private void strike(ServerLevel level) {
         if (prey instanceof ServerPlayer target) {
             Vec3 away = target.position().subtract(position());
             if (away.horizontalDistanceSqr() < 0.01) away = target.getLookAngle().reverse();
@@ -289,6 +299,6 @@ final class Ripper extends Monster {
             prey = null;
             pose(IDLE);
         }
-        playSound(SoundEvents.GHAST_SCREAM, 0.7f, 0.65f);
+        sounds.strike(level, this);
     }
 }

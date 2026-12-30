@@ -4,6 +4,8 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.*;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -490,10 +492,64 @@ public class MobTests {
         h.succeed();
     }
 
+    @GameTest public void ripperPatrolVoices(GameTestHelper h) {
+        var listener = SpiritTests.connect(h, 1.5);
+        var level = h.getLevel();
+        var post = arena(h).above(292);
+        // Keep the listener from waking Ghouls in neighbouring test arenas.
+        listener.player().setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        listener.player().snapTo(Vec3.atBottomCenterOf(post.south(8)));
+        var first = h.spawn(WastesMobs.RIPPER, 1, 2, 1);
+        var second = h.spawn(WastesMobs.RIPPER, 1, 2, 1);
+        for (var guard : java.util.List.of(first, second)) {
+            guard.setNoAi(false);
+            guard.setSilent(false);
+            guard.snapTo(Vec3.atBottomCenterOf(guard == first ? post : post.east(4)));
+            guard.guard(guard.blockPosition(), java.util.List.of(guard.blockPosition()));
+        }
+        int last = -100, breaths = 0, calls = 0, flutters = 0;
+        for (int tick = 1; tick <= 600; tick++) {
+            if (tick == 240) {
+                second.setSilent(true);
+                first.guard(post, java.util.List.of(post, post.north(24)));
+                first.setDeltaMovement(0, 0, -0.11);
+            }
+            if (tick == 500) first.setNoAi(true);
+            first.tickCount = second.tickCount = tick;
+            first.sounds.tick(level, first, false);
+            second.sounds.tick(level, second, false);
+            for (Object packet; (packet = listener.channel().readOutbound()) != null;) {
+                if (!(packet instanceof ClientboundSoundEntityPacket sound)) continue;
+                var event = sound.getSound().value();
+                h.assertTrue(sound.getSource() == SoundSource.HOSTILE && tick < 500, "Wrong channel or disabled AI sounded");
+                if (tick < 240) {
+                    h.assertTrue(event == RipperSounds.Cue.WHEEZE.sound && tick - last >= 65, "Sentries spoke over each other");
+                    last = tick;
+                    breaths++;
+                } else {
+                    h.assertTrue(sound.getId() == first.getId(), "Silent guard made noise");
+                    if (event == RipperSounds.Cue.FLUTTER_LONG.sound || event == RipperSounds.Cue.FLUTTER_SHORT.sound)
+                        flutters++;
+                    else {
+                        h.assertTrue(event == RipperSounds.Cue.FRACTURE.sound || event == RipperSounds.Cue.MANDIBLE.sound,
+                                "Moving patrol used a stationary call");
+                        calls++;
+                    }
+                }
+            }
+        }
+        h.assertTrue(breaths >= 2 && calls >= 1 && flutters >= 1, "Missing hover, patrol or flight sounds");
+        first.discard();
+        second.discard();
+        h.succeed();
+    }
+
     @GameTest public void ripperHunt(GameTestHelper h) {
-        var p = SpiritTests.player(h, 1.5);
+        var listener = SpiritTests.connect(h, 1.5);
+        var p = listener.player();
         p.snapTo(Vec3.atCenterOf(arena(h).above(222)));
         var ripper = h.spawn(WastesMobs.RIPPER, 1, 2, 1);
+        ripper.setSilent(false);
         ripper.setPos(p.position().add(0, 0, 8));
         ripper.tickCount = 10;
         p.setShiftKeyDown(true);
@@ -509,6 +565,12 @@ public class MobTests {
         ripper.setPos(p.position().add(0, 0, 1.8));
         for (int i = 0; i < 24; i++) ripper.customServerAiStep(p.level());
         h.assertTrue(ghost(p) && p.distanceToSqr(Spirits.of(p).body) > 36, "no separation or knockback");
+        var attacks = new java.util.ArrayList<net.minecraft.sounds.SoundEvent>();
+        for (Object packet; (packet = listener.channel().readOutbound()) != null;)
+            if (packet instanceof ClientboundSoundEntityPacket sound && sound.getId() == ripper.getId())
+                attacks.add(sound.getSound().value());
+        h.assertTrue(attacks.equals(java.util.List.of(RipperSounds.Cue.NOTICE.sound, RipperSounds.Cue.STRIKE.sound)),
+                "Expected one recognition and one attack sound, got " + attacks);
         var before = p.getHealth();
         // A second Ripper must detect the exposed player independently.
         ripper.discard();

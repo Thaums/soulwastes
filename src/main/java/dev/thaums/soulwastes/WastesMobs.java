@@ -36,6 +36,7 @@ final class WastesMobs {
     }
 
     static void register() {
+        RipperSounds.register();
         FabricDefaultAttributeRegistry.register(GHOUL, Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 18).add(Attributes.MOVEMENT_SPEED, 0.25).add(Attributes.ATTACK_DAMAGE, 3));
         FabricDefaultAttributeRegistry.register(SOUL, Mob.createMobAttributes()

@@ -18,6 +18,34 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 public class MobClientTest implements FabricClientGameTest {
+    static void checkRipperSounds(net.minecraft.client.Minecraft mc) {
+        var random = net.minecraft.util.RandomSource.create(42);
+        var files = new java.util.HashSet<net.minecraft.resources.Identifier>();
+        for (var cue : RipperSounds.Cue.values()) {
+            var id = cue.sound.location();
+            var event = mc.getSoundManager().getSoundEvent(id);
+            if (event == null || event.getSubtitle() == null || event.getSubtitle().getString().startsWith("subtitles."))
+                throw new AssertionError("Missing sound or subtitle for " + id);
+            int variants = switch (cue) {
+                case FRACTURE, MANDIBLE, WHEEZE -> 2;
+                default -> 1;
+            };
+            if (event.getWeight() != variants) throw new AssertionError("Missing recording for " + id);
+            for (int i = 0; i < 32; i++) {
+                var sample = event.getSound(random);
+                if (sample.getAttenuationDistance() != cue.range) throw new AssertionError("Wrong range for " + id);
+                if (!files.add(sample.getPath())) continue;
+                try (var stream = new net.minecraft.client.sounds.JOrbisAudioStream(mc.getResourceManager().open(sample.getPath()))) {
+                    if (stream.getFormat().getChannels() != 1 || !stream.readAll().hasRemaining())
+                        throw new AssertionError("Expected positional mono audio for " + sample.getPath());
+                } catch (java.io.IOException e) {
+                    throw new AssertionError("Could not decode " + sample.getPath(), e);
+                }
+            }
+        }
+        if (files.size() != 10) throw new AssertionError("Expected ten distinct Ripper sounds");
+    }
+
     private static void checkRipperModels() {
         var model = new RipperModel();
         var state = new WastesRenderer.State();
@@ -140,6 +168,7 @@ public class MobClientTest implements FabricClientGameTest {
             checkGhoulCrawl();
             checkGhoulBurial();
             checkRipperModels();
+            checkRipperSounds(mc);
         });
         net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave save;
         java.util.UUID pet;

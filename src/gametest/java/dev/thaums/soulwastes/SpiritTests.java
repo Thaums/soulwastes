@@ -34,19 +34,25 @@ import static dev.thaums.soulwastes.SoulWastes.*;
 
 public class SpiritTests {
     static ServerPlayer player(GameTestHelper h, double x) {
+        return connect(h, x).player();
+    }
+
+    record Session(ServerPlayer player, EmbeddedChannel channel) {}
+
+    static Session connect(GameTestHelper h, double x) {
         // Vanilla's in-level mock hardcodes Creative and never acknowledges loading.
         var server = h.getLevel().getServer();
         UUID id = UUID.randomUUID();
         var cookie = CommonListenerCookie.createInitial(new GameProfile(id, "soul_" + id.toString().substring(0, 8)), false);
         var p = new ServerPlayer(server, h.getLevel(), cookie.gameProfile(), cookie.clientInformation());
         var connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
+        var channel = new EmbeddedChannel(connection);
         server.getPlayerList().placeNewPlayer(connection, p, cookie);
         p.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
         p.setGameMode(GameType.SURVIVAL);
         p.setInvulnerableTime(0);
         p.snapTo(h.absoluteVec(new Vec3(x, 2, 1.5)));
-        return p;
+        return new Session(p, channel);
     }
 
     @GameTest
