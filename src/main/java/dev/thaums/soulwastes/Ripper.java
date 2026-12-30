@@ -32,19 +32,45 @@ final class Ripper extends Monster {
 
     void guard(BlockPos post, List<BlockPos> route) {
         patrol = new GuardPatrol(post, route);
+        patrol.postYaw = getYRot();
     }
 
     // Vanilla tripwire and pressure plates both consult this per occupant.
     @Override public boolean isIgnoringBlockTriggers() { return true; }
 
-    void hear(BlockPos bell) {
+    void hear(BlockPos bell, RipperAlarm.Group group) {
         if (prey!=null || alarm!=null || quiet>0 || isNoAi()) return;
-        alarm = new RipperAlarm(bell,this);
+        alarm = new RipperAlarm(bell,this,group);
+        if (patrol!=null && patrol.fixedPost()!=null)
+            group.posts.put(getId(),getBoundingBox().move(patrol.fixedPost().subtract(position())));
         alarmPost = Vec3.atCenterOf(bell);
         roam = null;
     }
 
     boolean investigating() { return alarm!=null; }
+
+    private void endInvestigation() {
+        alarm.release(this);
+        alarm = null;
+        quiet = 100;
+        brake();
+    }
+
+    // Two sentries can switch from the same bell to the same visible player.
+    // Flank the target within claw reach. Keep the actual hit and sight tests.
+    private Vec3 approach(ServerLevel level, Vec3 aim) {
+        if (patrol==null || position().distanceToSqr(aim)>36) return aim;
+        for (var other : level.getEntitiesOfClass(Ripper.class,getBoundingBox().inflate(3),
+                r -> r!=this && r.isAlive() && r.prey==prey)) {
+            var gap = position().subtract(other.position());
+            double sign = getId()<other.getId() ? -1 : 1;
+            var flank = Math.abs(gap.z)>Math.abs(gap.x)
+                    ? aim.add(0,0,Math.copySign(1.18,gap.z))
+                    : aim.add(Math.copySign(1.18,gap.x==0 ? sign : gap.x),0,0);
+            if (level.noCollision(this,getBoundingBox().move(flank.subtract(position())))) return flank;
+        }
+        return aim;
+    }
 
     @Override protected void addAdditionalSaveData(ValueOutput out) {
         super.addAdditionalSaveData(out);
@@ -131,10 +157,8 @@ final class Ripper extends Monster {
                     pose(DETECTED);
                     return;
                 }
-                alarm = null;
+                endInvestigation();
                 alarmPost = null;
-                quiet = 100;
-                brake();
             }
             pose(IDLE);
             if (patrol != null) { patrol.tick(level, this); return; }
@@ -143,15 +167,11 @@ final class Ripper extends Monster {
             glide(roam, 0.095);
             return;
         }
-        if (alarm!=null) {
-            alarm = null;
-            quiet = 100;
-            brake();
-        }
+        if (alarm!=null) endInvestigation();
         if (patrol != null) patrol.chase(position());
         var aim = prey.getEyePosition().add(0, -1.25, 0);
         boolean exposed = SoulWastes.ghost(prey);
-        glide(aim, exposed ? 0.51 : 0.23);
+        glide(approach(level,aim), exposed ? 0.51 : 0.23);
         if (exposed) {
             pose(RAGE);
             windup = 0;

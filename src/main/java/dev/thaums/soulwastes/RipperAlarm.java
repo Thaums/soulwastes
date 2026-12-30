@@ -11,15 +11,28 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
 
+import static dev.thaums.soulwastes.RipperSteering.clear;
+
 /** A bell gives a location, never a target. Plan a flight through loaded air
  * a few nodes per tick, then sweep the area until the investigation expires. */
 public final class RipperAlarm {
     private static final int RANGE = 40;
     private final BlockPos bell;
+    // Shared only by responders to this ring. Reserve destinations, never the
+    // route through a doorway that both flyers may have to use.
+    static final class Group {
+        final Map<Integer,AABB> stations = new HashMap<>();
+        // Responders can finish at different times. Leave each sentry a
+        // landing space even while the other is still searching the vault.
+        final Map<Integer,AABB> posts = new HashMap<>();
+    }
+    private final Group group;
     private final ArrayDeque<Vec3> path = new ArrayDeque<>();
     private Search search;
     private Vec3 center;
     private int travel = 600, remaining, pause;
+    private int stalled, retries;
+    private double closest = Double.POSITIVE_INFINITY;
 
     public static boolean isAlarm(BlockGetter level, BlockPos pos) {
         return level.getBlockState(pos.below()).is(SoulBlocks.CHISELED);
@@ -27,14 +40,48 @@ public final class RipperAlarm {
 
     public static void ring(ServerLevel level, BlockPos pos) {
         if (!isAlarm(level,pos)) return;
+        var group = new Group();
         for (var mob : level.getEntitiesOfClass(Ripper.class,new AABB(pos).inflate(RANGE)))
-            if (mob.isAlive() && mob.distanceToSqr(Vec3.atCenterOf(pos))<=RANGE*RANGE) mob.hear(pos);
+            if (mob.isAlive() && mob.distanceToSqr(Vec3.atCenterOf(pos))<=RANGE*RANGE) mob.hear(pos,group);
     }
 
-    RipperAlarm(BlockPos bell, Ripper mob) {
+    RipperAlarm(BlockPos bell, Ripper mob, Group group) {
         this.bell = bell.immutable();
+        this.group = group;
         search = new Search(mob.blockPosition());
         remaining = 400+mob.getRandom().nextInt(401);
+    }
+
+    void release(Ripper mob) { group.stations.remove(mob.getId()); }
+
+    private static boolean claimed(Map<Integer,AABB> spaces, Ripper mob, AABB box) {
+        for (var entry : spaces.entrySet())
+            if (entry.getKey()!=mob.getId() && entry.getValue().intersects(box)) return true;
+        return false;
+    }
+
+    private boolean reserve(ServerLevel level, Ripper mob, AABB box) {
+        if (claimed(group.stations,mob,box) || claimed(group.posts,mob,box)) return false;
+        if (crowded(level,mob,box) || !clear(level,mob,box)) return false;
+        group.stations.put(mob.getId(),box);
+        return true;
+    }
+
+    private static boolean crowded(ServerLevel level, Ripper mob, AABB box) {
+        return !level.getEntitiesOfClass(Ripper.class,box,r -> r!=mob && r.isAlive()).isEmpty();
+    }
+
+    // On a shared approach let the leading flyer clear the next corner.
+    // Ignore stationary and oncoming guards so narrow passages can't deadlock.
+    private boolean following(ServerLevel level, Ripper mob, Vec3 goal) {
+        if (group.stations.size()<2) return false;
+        var forward = goal.subtract(mob.position()).normalize();
+        for (var other : level.getEntitiesOfClass(Ripper.class,mob.getBoundingBox().inflate(0.3))) {
+            if (other==mob || !group.stations.containsKey(other.getId()) || other.getDeltaMovement().dot(forward)<0.04) continue;
+            double lead = other.position().subtract(mob.position()).dot(forward);
+            if (lead>0.05 || Math.abs(lead)<=0.05 && other.getId()<mob.getId()) return true;
+        }
+        return false;
     }
 
     boolean tick(ServerLevel level, Ripper mob) {
@@ -46,32 +93,55 @@ public final class RipperAlarm {
             search = null;
         }
         if (center!=null && --remaining<=0) return false;
-        while (!path.isEmpty() && mob.position().distanceToSqr(path.getFirst())<0.08) path.removeFirst();
+        while (!path.isEmpty() && mob.position().distanceToSqr(path.getFirst())<0.08) {
+            path.removeFirst();
+            closest = Double.POSITIVE_INFINITY;
+        }
         if (!path.isEmpty()) {
-            mob.glide(path.getFirst(),center==null ? 0.21 : 0.12);
+            double distance = mob.position().distanceTo(path.getFirst());
+            if (distance<closest-0.15) {
+                closest = distance;
+                stalled = 0;
+            } else if (++stalled>=35) {
+                // A moving obstacle or a clipped corner can invalidate a waypoint.
+                // Drop a bad sweep, or replan the approach within the travel budget.
+                path.clear();
+                mob.brake();
+                closest = Double.POSITIVE_INFINITY;
+                pause = 0;
+                if (center==null) {
+                    if (++retries>2) return false;
+                    release(mob);
+                    search = new Search(mob.blockPosition());
+                }
+                return true;
+            }
+            if (following(level,mob,path.getFirst())) mob.brake();
+            else mob.glide(path.getFirst(),center==null ? 0.21 : 0.12);
             return true;
         }
         mob.brake();
         if (center==null) center = mob.position();
-        if (pause-- > 0) return true;
-        pause = 15+mob.getRandom().nextInt(26);
+        group.stations.put(mob.getId(),mob.getBoundingBox());
+        boolean overlap = crowded(level,mob,mob.getBoundingBox()) || claimed(group.posts,mob,mob.getBoundingBox());
+        if (pause-- > 0 && !overlap) return true;
+        pause = 5;
         var random = mob.getRandom();
         for (int i=0; i<10; i++) {
             var aim = center.add(random.nextInt(11)-5,random.nextInt(3)-1,random.nextInt(11)-5);
             if (aim.distanceToSqr(mob.position())<2) continue;
-            var sweep = mob.getBoundingBox().expandTowards(aim.subtract(mob.position()));
-            if (clear(level,mob,sweep)) {
+            var delta = aim.subtract(mob.position());
+            var sweep = mob.getBoundingBox().expandTowards(delta);
+            // Reserve a sweep until arrival. An already overlapping pair must
+            // be allowed to fly apart, so only reserve its landing spaces.
+            if (overlap ? clear(level,mob,sweep) && reserve(level,mob,mob.getBoundingBox().move(delta))
+                    : reserve(level,mob,sweep)) {
                 path.add(aim);
+                pause = 15+random.nextInt(26);
                 break;
             }
         }
         return true;
-    }
-
-    private static boolean clear(ServerLevel level, Ripper mob, AABB box) {
-        // Don't cause synchronous chunk loads at the edge of the simulation.
-        return level.hasChunksAt(BlockPos.containing(box.minX,box.minY,box.minZ),
-                BlockPos.containing(box.maxX,box.maxY,box.maxZ)) && level.noCollision(mob,box);
     }
 
     private record Step(BlockPos pos, Step parent, int steps, int score) {}
@@ -92,7 +162,9 @@ public final class RipperAlarm {
                 if (open.isEmpty() || seen.size()>6000) return false;
                 var step = open.remove();
                 var p = step.pos();
-                if (p.distSqr(bell)<=6 && Math.abs(p.getY()-bell.getY())<=1 && canReachBell(level,mob,p)) {
+                if (p.distSqr(bell)<=(group.stations.isEmpty() ? 6 : 12) && Math.abs(p.getY()-bell.getY())<=1
+                        && canReachBell(level,mob,p) && reserve(level,mob,mob.getBoundingBox()
+                                .move(Vec3.atBottomCenterOf(p).subtract(mob.position())))) {
                     // Keep corners and both lips of a shaft, skip collinear nodes.
                     BlockPos last = null;
                     for (var s=step; s!=null; s=s.parent()) {

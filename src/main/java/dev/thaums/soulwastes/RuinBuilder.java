@@ -39,16 +39,36 @@ final class RuinBuilder {
     private final BoundingBox clip;
     private final BlockPos origin;
     private final long seed;
+    private final Rotation rotation;
 
     RuinBuilder(WorldGenLevel level, BoundingBox clip, BlockPos origin, long seed) {
+        this(level,clip,origin,seed,Rotation.NONE);
+    }
+
+    private RuinBuilder(WorldGenLevel level, BoundingBox clip, BlockPos origin, long seed, Rotation rotation) {
         this.level = level;
         this.clip = clip;
         this.origin = origin;
         this.seed = seed;
+        this.rotation = rotation;
     }
 
     RuinBuilder at(BlockPos offset) {
-        return new RuinBuilder(level,clip,origin.offset(offset),seed ^ offset.asLong());
+        return new RuinBuilder(level,clip,origin.offset(offset.rotate(rotation)),seed ^ offset.asLong(),rotation);
+    }
+
+    RuinBuilder facing(Direction entrance) {
+        var turn = switch (entrance) {
+            case EAST -> Rotation.CLOCKWISE_90;
+            case SOUTH -> Rotation.CLOCKWISE_180;
+            case WEST -> Rotation.COUNTERCLOCKWISE_90;
+            default -> Rotation.NONE;
+        };
+        return new RuinBuilder(level,clip,origin,seed,turn);
+    }
+
+    private BlockPos world(int x,int y,int z) {
+        return rotation==Rotation.NONE ? origin.offset(x,y,z) : origin.offset(new BlockPos(x,y,z).rotate(rotation));
     }
 
     void sleeper(int x,int y,int z) {
@@ -113,11 +133,15 @@ final class RuinBuilder {
     }
 
     void build(Ruins.Kind kind, int extra, boolean tiered, boolean burials, int levels, boolean spiral) {
+        build(kind,extra,tiered,burials,levels,spiral,true);
+    }
+
+    void build(Ruins.Kind kind, int extra, boolean tiered, boolean burials, int levels, boolean spiral, boolean alignVault) {
         // Rooms, loot and patrols share one translated origin. The gateway stays at the surface.
         var lower = extra == 0 ? this : new RuinBuilder(level, clip, origin.below(extra), seed);
         if (levels>=3 && kind==Ruins.Kind.CATACOMBS) {
             var bottom = lower.origin.above(FLOOR-DeepPlan.top(levels));
-            new DeepCatacomb(new RuinBuilder(level,clip,bottom,seed),seed,levels,spiral).build();
+            new DeepCatacomb(new RuinBuilder(level,clip,bottom,seed),seed,levels,spiral).build(alignVault);
         } else if (kind != Ruins.Kind.SHRINE) lower.underground(kind,tiered,burials);
         if (intersects(0,0,7)) {
             pack(-6,6,extra>0 ? -7 : -6,6,kind == Ruins.Kind.SHRINE ? -6 : FLOOR+9-extra,-3);
@@ -208,6 +232,7 @@ final class RuinBuilder {
     }
 
     private boolean inside(int x, int y, int z) {
+        if (rotation!=Rotation.NONE) return clip.isInside(world(x,y,z));
         return clip.isInside(origin.getX()+x, origin.getY()+y, origin.getZ()+z);
     }
 
@@ -216,7 +241,7 @@ final class RuinBuilder {
     }
 
     void put(int x, int y, int z, BlockState state) {
-        if (inside(x,y,z)) level.setBlock(origin.offset(x,y,z), state, Block.UPDATE_CLIENTS);
+        if (inside(x,y,z)) level.setBlock(world(x,y,z), rotation==Rotation.NONE ? state : state.rotate(rotation), Block.UPDATE_CLIENTS);
     }
 
     void chest(int x, int y, int z, ResourceKey<LootTable> table) {
@@ -442,7 +467,7 @@ final class RuinBuilder {
             var state = SoulBlocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING,Direction.NORTH)
                     .setValue(ChestBlock.TYPE,i==0 ? ChestType.LEFT : ChestType.RIGHT);
             if (inside(cx+i,FLOOR+1,cz))
-                Ruins.chest(level,origin.offset(cx+i,FLOOR+1,cz),state,Ruins.VAULT,seed+i);
+                Ruins.chest(level,world(cx+i,FLOOR+1,cz),state.rotate(rotation),Ruins.VAULT,seed+i);
         }
         // A central cluster of pendant lights and a smaller light in each bay.
         for (int x=-1; x<=2; x++) for (int z=-1; z<=1; z++) {
@@ -458,7 +483,7 @@ final class RuinBuilder {
             put(cx+x,FLOOR+6,cz+z,fringe(true));
         }
         for (int dx : new int[]{-3,3}) {
-            var start = origin.offset(cx+dx,FLOOR+1,cz-(burials ? 2 : 1));
+            var start = world(cx+dx,FLOOR+1,cz-(burials ? 2 : 1));
             if (clip.isInside(start)) guard(start,List.of(start));
         }
     }
@@ -466,7 +491,10 @@ final class RuinBuilder {
     void guard(BlockPos start, List<BlockPos> route) {
         var guard = WastesMobs.RIPPER.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
         if (guard == null) return;
-        guard.snapTo(start, 180, 0);
+        var facing = rotation.rotate(Direction.NORTH);
+        guard.snapTo(start, facing.toYRot(), 0);
+        guard.setYHeadRot(facing.toYRot());
+        guard.setYBodyRot(facing.toYRot());
         guard.guard(start, route);
         guard.setCustomName(Ripper.GUARD_NAME);
         guard.setPersistenceRequired();

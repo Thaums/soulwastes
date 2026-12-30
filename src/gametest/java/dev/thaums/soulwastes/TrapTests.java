@@ -13,6 +13,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import java.util.List;
+import java.util.Set;
 
 public class TrapTests {
     private static BlockPos center(GameTestHelper h, int y) {
@@ -88,6 +89,70 @@ public class TrapTests {
             sentries.forEach(Entity::discard);
             h.succeed();
         });
+    }
+
+    @GameTest public void vaultFacesDoorAndGuardsSeparate(GameTestHelper h) {
+        var level=h.getLevel();
+        var floor=center(h,256);
+        for (var door : Direction.Plane.HORIZONTAL) {
+            var across=door.getClockWise();
+            var site=new DeepPlan.Site(BlockPos.ZERO,DeepPlan.Room.VAULT,7,Set.of(door));
+            // Cut the vault between the chest halves. Build the right half first.
+            for (int side : new int[]{1,-1}) {
+                var a=floor.relative(across,side>0 ? 1 : 0).relative(door,7).below(5);
+                var b=floor.relative(across,side*7).relative(door,-7).above(8);
+                var clip=BoundingBox.fromCorners(a,b);
+                DeepCatacomb.tomb(new RuinBuilder(level,clip,floor,42),site,42,true);
+            }
+            var chest=floor.above();
+            var right=chest.relative(across);
+            var bell=chest.relative(across,-3);
+            var seal=chest.relative(across,4);
+            for (var at : List.of(chest,right)) {
+                var state=level.getBlockState(at);
+                h.assertTrue(state.is(SoulBlocks.CHEST) && state.getValue(ChestBlock.FACING)==door
+                        && ChestBlock.getConnectedBlockPos(at,state).equals(at.equals(chest) ? right : chest)
+                        && CursedChest.locked(level,at,state),"broken vault chest facing "+door);
+            }
+            h.assertTrue(level.getBlockState(bell).is(Blocks.BELL) && level.getBlockState(seal).is(SoulBlocks.SEAL)
+                    && level.getBlockState(bell.below().relative(across)).getValue(RepeaterBlock.FACING)==across
+                    && level.getBlockState(right.below().relative(across)).getValue(ObserverBlock.FACING)==across.getOpposite(),
+                    "misaligned vault circuitry "+door);
+            var pair=level.getEntitiesOfClass(Ripper.class,new AABB(floor).inflate(6));
+            h.assertTrue(pair.size()==2,"wrong guard count "+pair.size());
+            var posts=pair.stream().map(Entity::position).toList();
+            for (int i=0;i<2;i++) {
+                var guard=pair.get(i);
+                h.assertTrue(guard.getDirection()==door && guard.blockPosition().relative(door,-2).distSqr(chest)==9,
+                        "misplaced guard "+guard.position()+" at "+door);
+                guard.getRandom().setSeed(41*door.ordinal()+i);
+                guard.tickCount=1;
+                if (door.getAxis()==Direction.Axis.X) guard.snapTo(Vec3.atBottomCenterOf(chest.above()));
+            }
+            ((BellBlock)Blocks.BELL).attemptToRing(level,bell,door);
+            h.assertTrue(pair.stream().allMatch(Ripper::investigating),"missed vault bell "+door);
+            int overlap=0, visited=0;
+            for (int tick=0;tick<1500;tick++) {
+                for (int i=0;i<2;i++) {
+                    var guard=pair.get(i);
+                    guard.customServerAiStep(level);
+                    guard.move(MoverType.SELF,guard.getDeltaMovement());
+                    if (guard.investigating() && guard.position().distanceToSqr(Vec3.atBottomCenterOf(bell))<14)
+                        visited|=1<<i;
+                }
+                if (pair.getFirst().getBoundingBox().intersects(pair.getLast().getBoundingBox())) overlap++;
+                else overlap=0;
+                if (overlap>32) h.fail("stacked guards "+door+" tick "+tick+" "+pair);
+            }
+            h.assertTrue(visited==3,"guards missed investigation "+visited+" "+door);
+            for (int i=0;i<2;i++) {
+                var guard=pair.get(i);
+                h.assertTrue(!guard.investigating() && guard.position().distanceToSqr(posts.get(i))<0.25
+                        && guard.getDirection()==door,"guard stranded "+guard+" post "+posts.get(i));
+                guard.discard();
+            }
+        }
+        h.succeed();
     }
 
     @GameTest public void wireIgnoresPatrolButRingsForPlayer(GameTestHelper h) {

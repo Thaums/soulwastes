@@ -4,8 +4,15 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.GenerationChunkHolder;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.util.StaticCache2D;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.UpgradeData;
+import net.minecraft.world.level.chunk.status.ChunkPyramid;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.util.ProblemReporter;
@@ -66,12 +73,53 @@ public class DeepTests {
             int extra=64+RuinBuilder.FLOOR-RuinSite.base(64)-top(levels);
             var piece=new Ruins.Piece(Ruins.Kind.CATACOMBS,entrance,i,extra,levels);
             var copy=(Ruins.Piece)Ruins.PIECE.load(ctx,piece.createTag(ctx));
-            h.assertTrue(copy.spiral && copy.levels==levels && copy.extraDescent()==extra && copy.getLocatorPosition().equals(entrance)
+            h.assertTrue(copy.spiral && copy.alignVault && copy.levels==levels && copy.extraDescent()==extra && copy.getLocatorPosition().equals(entrance)
                     && new DeepPlan(copy.seed,copy.levels).links.equals(plan.links),"changed on reload");
             var old=piece.createTag(ctx);
             old.remove("Spiral");
+            old.remove("AlignVault");
             var legacy=(Ruins.Piece)Ruins.PIECE.load(ctx,old);
-            h.assertTrue(!legacy.spiral && legacy.levels==levels,"upgraded a partial ruin");
+            h.assertTrue(!legacy.spiral && !legacy.alignVault && legacy.levels==levels,"upgraded a partial ruin");
+        }
+        h.succeed();
+    }
+
+    @GameTest public void ruinDecorationMask(GameTestHelper h) {
+        for (var block : List.of(SoulBlocks.SANDSTONE,SoulBlocks.CUT,SoulBlocks.SMOOTH,
+                SoulBlocks.CHISELED,SoulBlocks.OSSUARY,SoulBlocks.CHEST))
+            h.assertTrue(block.defaultBlockState().is(net.minecraft.tags.BlockTags.CANNOT_PLACE_BASALT_PILLAR_ON),
+                    "basalt can root on "+block);
+        // Two independent decoration passes share the destination protochunk.
+        // Force the neighbouring feature to write basalt into actual carved air.
+        var level=h.getLevel();
+        var step=ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.FEATURES);
+        for (var kind : Ruins.Kind.values()) {
+            var chunks=StaticCache2D.<GenerationChunkHolder>create(0,0,1,(x,z) ->
+                    new GenerationChunkHolder(new ChunkPos(x,z)) {
+                        final ProtoChunk chunk=new ProtoChunk(getPos(),UpgradeData.EMPTY,level,level.palettedContainerFactory(),null);
+                        @Override public ProtoChunk getChunkIfPresentUnchecked(ChunkStatus status) { return chunk; }
+                        @Override public int getTicketLevel() { return 0; }
+                        @Override public int getQueueLevel() { return 0; }
+                        @Override protected void addSaveDependency(java.util.concurrent.CompletableFuture<?> dependency) {}
+                    });
+            var center=chunks.get(0,0).getChunkIfPresentUnchecked(ChunkStatus.EMPTY);
+            var east=chunks.get(1,0).getChunkIfPresentUnchecked(ChunkStatus.EMPTY);
+            var region=new WorldGenRegion(level,chunks,step,center);
+            var neighbour=new WorldGenRegion(level,chunks,step,east);
+            var origin=center.getPos().getMiddleBlockPosition(72);
+            int depth=kind==Ruins.Kind.CATACOMBS ? 3 : kind==Ruins.Kind.MAUSOLEUM ? 1 : 0;
+            var piece=new Ruins.Piece(kind,origin,42,0,depth);
+            piece.postProcess(region,level.structureManager(),level.getChunkSource().getGenerator(),net.minecraft.util.RandomSource.create(42),
+                    new BoundingBox(0,0,0,15,100,15),center.getPos(),origin);
+            var floor=kind==Ruins.Kind.SHRINE ? origin : origin.above(RuinBuilder.FLOOR-top(depth));
+            int air=0;
+            var basalt=Blocks.BASALT.defaultBlockState();
+            for (var p : BlockPos.betweenClosed(floor.offset(-2,1,-2),floor.offset(2,4,2))) {
+                if (!region.getBlockState(p).is(Blocks.CAVE_AIR)) continue;
+                air++;
+                h.assertTrue(!neighbour.setBlock(p,basalt,2) && region.getBlockState(p).isAir(),"basalt entered "+kind);
+            }
+            h.assertTrue(air>0 && neighbour.setBlock(floor.below(10),basalt,2),"missing air or protected outside "+kind);
         }
         h.succeed();
     }

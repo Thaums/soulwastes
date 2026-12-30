@@ -76,11 +76,17 @@ public class WastesClientTest implements FabricClientGameTest {
         }
     }
 
+    private static void checkForBasalt(ServerLevel level, BlockPos floor, int radius, int height) {
+        for (var p : BlockPos.betweenClosed(floor.offset(-radius,1,-radius),floor.offset(radius,height,radius)))
+            if (level.getBlockState(p).is(Blocks.BASALT))
+                throw new AssertionError("Basalt inside ruin at "+p);
+    }
+
     @Override public void runTest(ClientGameTestContext context) {
         try (var world = context.worldBuilder().adjustSettings(s -> s.setGenerateStructures(true)).create()) {
             world.getConnection().waitForChunksDownload();
             var server = world.getServer();
-            record Visit(BlockPos vault, BlockPos chapel, BlockPos hall, BlockPos shaft, BlockPos floor, float yaw,
+            record Visit(BlockPos vault, float vaultYaw, BlockPos chapel, BlockPos hall, BlockPos shaft, BlockPos floor, float yaw,
                          Direction growth, BlockPos grotto, Direction breach, BlockPos seal, Direction inward) {}
             var visit = server.computeOnServer(game -> {
                 var p = game.getPlayerList().getPlayers().getFirst();
@@ -90,6 +96,8 @@ public class WastesClientTest implements FabricClientGameTest {
                 var shrine = locate(level,Ruins.Kind.SHRINE,biome.getFirst()).getLocatorPosition();
                 var chamber = locate(level,Ruins.Kind.MAUSOLEUM,biome.getFirst()).getLocatorPosition();
                 var catacombs = locate(level,Ruins.Kind.CATACOMBS,biome.getFirst());
+                checkForBasalt(level,shrine,2,5);
+                checkForBasalt(level,chamber.above(RuinBuilder.FLOOR),4,6);
                 checkCover(level,chamber.above(RuinBuilder.FLOOR),CatacombPlan.Room.STAIR,false);
                 if (!level.getBlockState(chamber.offset(0,RuinBuilder.FLOOR+1,-5)).is(SoulBlocks.CHEST))
                     throw new AssertionError("Missing mausoleum treasure");
@@ -125,6 +133,7 @@ public class WastesClientTest implements FabricClientGameTest {
                 for (var site : plan.sites.values()) {
                     var center = floor.offset(site.at());
                     level.getChunkAt(center);
+                    checkForBasalt(level,center,site.room().radius-1,Math.min(4,site.height()));
                     if (site.room()!=DeepPlan.Room.SHAFT || site.at().getY()!=0) continue;
                     for (int x=-7; x<=7; x++) for (int z=-7; z<=7; z++) {
                         requireRock(level,center.offset(x,-1,z));
@@ -142,18 +151,24 @@ public class WastesClientTest implements FabricClientGameTest {
                         || !(spawner.getSpawner().getOrCreateDisplayEntity(level,hidden) instanceof SpoulGhoul)
                         || !level.getBlockState(hidden.east(2)).is(SoulBlocks.CHEST))
                     throw new AssertionError("Missing natural Ghoul nest");
-                var at = floor.offset(plan.find(DeepPlan.Room.VAULT).at()).above();
+                var room = plan.find(DeepPlan.Room.VAULT);
+                var at = floor.offset(room.at()).above();
+                var entrance = room.exits().iterator().next();
+                if (level.getBlockState(at).getValue(ChestBlock.FACING)!=entrance)
+                    throw new AssertionError("Vault faces away from its entrance");
+                var camera = at.relative(entrance,7);
+                float vaultYaw = entrance.getOpposite().toYRot();
                 p.setGameMode(GameType.SPECTATOR);
-                p.teleportTo(level,at.getX()+0.5,at.getY(),at.getZ()-4.5,Set.of(),0,2,true);
+                p.teleportTo(level,camera.getX()+0.5,camera.getY(),camera.getZ()+0.5,Set.of(),vaultYaw,2,true);
                 var cave=plan.links.stream().filter(l->l.to().room()==DeepPlan.Room.COLLAPSED).findFirst().orElseThrow();
                 var crypt=plan.links.stream().filter(l->l.to().room()==DeepPlan.Room.SEALED).findFirst().orElseThrow();
                 var door=floor.offset(crypt.to().at()).relative(crypt.dir().getOpposite(),crypt.to().room().radius);
-                return new Visit(at,chamber.above(RuinBuilder.FLOOR),wire,floor.offset(plan.west,0,0),floor,yaw,
+                return new Visit(at,vaultYaw,chamber.above(RuinBuilder.FLOOR),wire,floor.offset(plan.west,0,0),floor,yaw,
                         (catacombs.seed&1)==0 ? Direction.SOUTH : Direction.NORTH,floor.offset(cave.to().at()),cave.dir(),door,crypt.dir());
             });
             var vault = visit.vault();
             context.waitFor(mc -> mc.level.dimension()==Level.NETHER && mc.level.getBlockState(vault).is(SoulBlocks.CHEST), 480);
-            context.getInput().lookAt(0,2);
+            context.getInput().lookAt(visit.vaultYaw(),2);
             context.waitTicks(24);
             server.runOnServer(game -> {
                 var level = game.getLevel(Level.NETHER);

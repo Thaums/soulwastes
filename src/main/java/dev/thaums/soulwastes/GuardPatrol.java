@@ -13,7 +13,11 @@ import java.util.List;
 /** Vault sentries hold one post. Older patrols reverse and new patrols make a circuit. */
 final class GuardPatrol {
     private static final double SPEED = 0.115;
+    private static final double RETURN_SPEED = 0.18;
+    // The wall posts beside the chest have a 1.5-block collision shape.
+    private static final double DAIS_CLEARANCE = 1.65;
     private List<BlockPos> route;
+    float postYaw = 180;
     private int target, rest, untilRest;
     private BlockPos inspecting;
     private boolean circuit() { return route.size()>2 && route.getFirst().equals(route.getLast()); }
@@ -34,6 +38,7 @@ final class GuardPatrol {
         var points = in.read("Patrol",BlockPos.CODEC.listOf()).orElse(List.of());
         if (!points.isEmpty()) {
             var patrol = new GuardPatrol(points.getFirst(),points);
+            patrol.postYaw = in.getFloatOr("PostYaw",180);
             patrol.target = Math.clamp(in.getIntOr("Waypoint",0),0,points.size()-1);
             patrol.returning = in.getBooleanOr("Returning",false);
             patrol.rest = Math.clamp(in.getIntOr("Rest",0),0,80);
@@ -59,6 +64,7 @@ final class GuardPatrol {
             out.store("Turn",BlockPos.CODEC,route.getLast());
         } else {
             out.store("Patrol",BlockPos.CODEC.listOf(),route);
+            if (route.size()==1) out.putFloat("PostYaw",postYaw);
             out.putInt("Waypoint",target);
             out.putInt("Rest",rest);
             out.putInt("UntilRest",untilRest);
@@ -118,9 +124,19 @@ final class GuardPatrol {
 
     void tick(ServerLevel level, Ripper mob) {
         if (legacy) upgrade(level);
-        while (!trail.isEmpty() && mob.position().distanceToSqr(trail.getLast())<0.25) trail.removeLast();
+        while (!trail.isEmpty()) {
+            if (route.size()==1 && trail.size()>2 && closest==Double.POSITIVE_INFINITY) {
+                returnToPost(level,mob,point(0));
+                if (trail.isEmpty()) break;
+            }
+            double distance = mob.position().distanceTo(trail.getLast());
+            if (distance>=0.5 && !stalled(distance)) break;
+            trail.removeLast();
+            resetProgress();
+            if (distance>=0.5) mob.brake();
+        }
         if (!trail.isEmpty()) {
-            mob.glide(trail.getLast(),SPEED);
+            mob.glide(trail.getLast(),route.size()==1 ? RETURN_SPEED : SPEED);
             return;
         }
         if (rest>0) {
@@ -134,8 +150,10 @@ final class GuardPatrol {
         }
         Vec3 goal = point(target);
         if (route.size()==1) {
-            if (mob.position().distanceToSqr(goal)<0.1) mob.brake();
-            else mob.glide(goal,SPEED);
+            if (mob.position().distanceToSqr(goal)<0.1) {
+                mob.brake();
+                WastesMobs.face(mob,Vec3.directionFromRotation(0,postYaw));
+            } else mob.glide(goal,RETURN_SPEED);
             return;
         }
         int dir = returning ? -1 : 1;
@@ -147,10 +165,7 @@ final class GuardPatrol {
         // A displaced guard can keep pacing without ever reaching its turn.
         // Measure progress against the real waypoint, ignoring moving steering
         // targets, rests and pursuit. Rejoin at the corner before turning again.
-        if (distance < closest-0.25) {
-            closest = distance;
-            stalledTicks = 0;
-        } else if (++stalledTicks >= 50) {
+        if (stalled(distance)) {
             rejoining = true;
             stalledTicks = 0;
             mob.brake(); // discard a stale local detour
@@ -201,6 +216,36 @@ final class GuardPatrol {
         mob.glide(rejoining ? goal : passingAim(level,mob,goal),SPEED);
     }
 
+    // Once back in the vault, fly home across the dais instead of replaying
+    // every sweep through the other sentry's post. Check all three swept boxes
+    // before dropping the route around a wall or through a shaft.
+    private void returnToPost(ServerLevel level, Ripper mob, Vec3 post) {
+        if (mob.position().distanceToSqr(post)>12*12) return;
+        var box = mob.getBoundingBox();
+        var toPost = post.subtract(mob.position());
+        if (RipperSteering.clear(level,mob,box.expandTowards(toPost))) {
+            trail.clear();
+            return;
+        }
+        var lift = new Vec3(0,toPost.y+DAIS_CLEARANCE,0);
+        var across = new Vec3(toPost.x,0,toPost.z);
+        if (!RipperSteering.clear(level,mob,box.expandTowards(lift))
+                || !RipperSteering.clear(level,mob,box.move(lift).expandTowards(across))
+                || !RipperSteering.clear(level,mob,box.move(toPost).expandTowards(0,DAIS_CLEARANCE,0))) return;
+        trail.clear();
+        trail.addLast(post.add(0,DAIS_CLEARANCE,0));
+        trail.addLast(mob.position().add(lift));
+    }
+
+    private boolean stalled(double distance) {
+        if (distance < closest-0.25) {
+            closest = distance;
+            stalledTicks = 0;
+            return false;
+        }
+        return ++stalledTicks>=50;
+    }
+
     private void resetProgress() {
         closest = Double.POSITIVE_INFINITY;
         stalledTicks = 0;
@@ -244,4 +289,6 @@ final class GuardPatrol {
     }
 
     private Vec3 point(int i) { return Vec3.atBottomCenterOf(route.get(i)); }
+
+    Vec3 fixedPost() { return route.size()==1 ? point(0) : null; }
 }

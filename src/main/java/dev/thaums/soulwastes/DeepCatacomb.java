@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
+import java.util.Set;
 import static dev.thaums.soulwastes.DeepPlan.*;
 import static dev.thaums.soulwastes.RuinBuilder.*;
 import static dev.thaums.soulwastes.SoulBlocks.*;
@@ -31,6 +32,10 @@ final class DeepCatacomb {
     }
 
     void build() {
+        build(true);
+    }
+
+    void build(boolean alignVault) {
         for (var s : plan.sites.values()) {
             var p=s.at();
             int r=s.room().radius+1;
@@ -57,14 +62,7 @@ final class DeepCatacomb {
             var local=b.at(p);
             switch (s.room()) {
                 case SHAFT -> { if (p.getY()==0) shaft(local,p); }
-                case VAULT, NEST, CRYPT -> {
-                    var room=CatacombPlan.Room.valueOf(s.room().name());
-                    local.at(BlockPos.ZERO.above(-FLOOR)).chamber(0,0,room,s.room().radius,s.exits(),true);
-                    long salt=seed ^ p.asLong();
-                    var graves=new BurialRooms(local,salt);
-                    graves.furnishings(room,RandomSource.create(salt));
-                    graves.deepTomb(s);
-                }
+                case VAULT, NEST, CRYPT -> tomb(local,s,seed,alignVault);
                 default -> chamber(local,s);
             }
         }
@@ -74,6 +72,21 @@ final class DeepCatacomb {
             if (l.to().room()==Room.SEALED) CryptWard.build(b,l);
         }
         for (var circuit : plan.circuits) b.patrol(circuit);
+    }
+
+    static void tomb(RuinBuilder local, Site s, long seed, boolean alignVault) {
+        // Model the entire vault in a north-facing local frame, including
+        // the wall niches, alarm circuits, guards and both chest halves.
+        if (alignVault && s.room()==Room.VAULT && s.exits().size()==1) {
+            local = local.facing(s.exits().iterator().next());
+            s = new Site(s.at(),s.room(),s.height(),Set.of(Direction.NORTH));
+        }
+        var room=CatacombPlan.Room.valueOf(s.room().name());
+        local.at(BlockPos.ZERO.above(-FLOOR)).chamber(0,0,room,s.room().radius,s.exits(),true);
+        long salt=seed ^ s.at().asLong();
+        var graves=new BurialRooms(local,salt);
+        graves.furnishings(room,RandomSource.create(salt));
+        graves.deepTomb(s);
     }
 
     private void chamber(RuinBuilder local,Site s) {

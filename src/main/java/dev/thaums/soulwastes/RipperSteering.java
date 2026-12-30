@@ -2,6 +2,8 @@ package dev.thaums.soulwastes;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
@@ -68,6 +70,12 @@ final class RipperSteering {
         }
         for (var step=best; step!=root; step=step.parent)
             detour.addFirst(Vec3.atBottomCenterOf(step.pos));
+    }
+
+    static boolean clear(ServerLevel level, Ripper mob, AABB box) {
+        // Don't cause synchronous chunk loads at the edge of the simulation.
+        return level.hasChunksAt(BlockPos.containing(box.minX,box.minY,box.minZ),
+                BlockPos.containing(box.maxX,box.maxY,box.maxZ)) && level.noCollision(mob,box);
     }
 
     private static boolean clear(Ripper mob, Vec3 at) {
