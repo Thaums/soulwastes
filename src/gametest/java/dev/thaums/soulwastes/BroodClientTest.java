@@ -46,7 +46,7 @@ public class BroodClientTest implements FabricClientGameTest {
                 var level=game.getLevel(Level.NETHER);
                 var shaft=nest.offset(-QueenChamber.OFFSET,-2,0);
                 var regents=level.getEntitiesOfClass(Regent.class,new AABB(shaft).inflate(10,24,10));
-                var queens=level.getEntitiesOfClass(RipperQueen.class,new AABB(nest).inflate(6));
+                var queens=level.getEntitiesOfClass(RipperQueen.class,new AABB(nest).inflate(11));
                 if (regents.size()!=1 || queens.size()!=1 || queens.getFirst().getPassengers().size()!=6)
                     throw new AssertionError("Incorrect shaft or nursery "+regents+" "+queens);
                 for (int z=-1;z<=1;z++) for (int y=1;y<=3;y++)
@@ -63,16 +63,23 @@ public class BroodClientTest implements FabricClientGameTest {
                 var hit=new BlockHitResult(Vec3.atCenterOf(gate),Direction.WEST,gate,false);
                 p.level().getBlockState(gate).useWithoutItem(p.level(),p,hit);
                 p.setGameMode(GameType.SPECTATOR);
+                var queen=(RipperQueen)p.level().getEntity(queenId);
+                if (queen.distanceToSqr(Vec3.atBottomCenterOf(nest))<2) throw new AssertionError("Queen failed to leave her perch");
+                queen.setNoAi(true);
+                queen.setDeltaMovement(Vec3.ZERO);
+                queen.snapTo(Vec3.atBottomCenterOf(nest).add(0,2,0),90,0);
+                queen.setYBodyRot(90);
+                queen.setYHeadRot(90);
                 if (!p.level().isEmptyBlock(gate)) throw new AssertionError("Seal failed");
             });
-            for (int angle : new int[]{0,30,46,79}) {
+            for (int angle : new int[]{0,-46,-82,32,115}) {
                 server.runOnServer(game -> {
                     var p=game.getPlayerList().getPlayers().getFirst();
-                    double a=Math.toRadians(angle), r=angle==0 ? 5.7 : 5.8;
-                    p.teleportTo(nest.getX()+.5-r*Math.cos(a),nest.getY()+(angle==0 ? .12 : 1.5),nest.getZ()+.5-r*Math.sin(a));
+                    double a=Math.toRadians(angle), r=5.85;
+                    p.teleportTo(nest.getX()+.5-r*Math.cos(a),nest.getY()+2.85,nest.getZ()+.5-r*Math.sin(a));
                 });
-                ctx.getInput().lookAt(-90+angle,angle==0 ? 0 : 14);
-                ctx.runOnClient(mc->mc.options.fov().set(angle==0 ? 49 : 47));
+                ctx.getInput().lookAt(-90+angle,4);
+                ctx.runOnClient(mc->mc.options.fov().set(47));
                 ctx.waitFor(mc->mc.level.getEntity(queenId) instanceof RipperQueen q && q.getPassengers().size()==6,180);
                 ctx.waitTicks(28);
                 ctx.takeScreenshot("brood_"+angle);
@@ -80,6 +87,7 @@ public class BroodClientTest implements FabricClientGameTest {
             server.runOnServer(game -> {
                 var level=game.getLevel(Level.NETHER);
                 var queen=(RipperQueen)level.getEntity(queenId);
+                queen.setNoAi(false);
                 queen.hurtServer(level,queen.damageSources().generic(),1);
             });
             ctx.waitTicks(50);

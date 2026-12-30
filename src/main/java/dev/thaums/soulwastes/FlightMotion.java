@@ -3,8 +3,10 @@ package dev.thaums.soulwastes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
-/** Client animation history. Each Ripper samples its own tracked position once per tick. */
+/** Per-tick animation history. The Queen also uses it for server-side passenger positions. */
 final class FlightMotion {
+    private enum Steering { VELOCITY, TURN_AT_REST, PILOT, QUEEN }
+
     final RipperSpine spine = new RipperSpine();
     private Vec3 previous;
     private Vec3 velocity = Vec3.ZERO;
@@ -17,14 +19,18 @@ final class FlightMotion {
     }
 
     void tick(Vec3 position,float yaw,int pose,boolean followYaw) {
-        tick(position,yaw,pose,followYaw,false);
+        tick(position,yaw,pose,followYaw ? Steering.TURN_AT_REST : Steering.VELOCITY);
     }
 
     void tickPilot(Vec3 position, float yaw) {
-        tick(position,yaw,Ripper.IDLE,true,true);
+        tick(position,yaw,Ripper.IDLE,Steering.PILOT);
     }
 
-    private void tick(Vec3 position, float yaw, int pose, boolean followYaw, boolean piloted) {
+    void tickQueen(Vec3 position,float yaw,int pose) {
+        tick(position,yaw,pose,Steering.QUEEN);
+    }
+
+    private void tick(Vec3 position, float yaw, int pose, Steering steering) {
         Vec3 step = previous == null ? Vec3.ZERO : position.subtract(previous);
         boolean reset = previous == null || step.lengthSqr() > 4;
         if (reset) {
@@ -59,7 +65,10 @@ final class FlightMotion {
         // Hold the last heading near the vertical and at rest. Only wrap the difference,
         // so the two render samples always interpolate across the short arc.
         float turn = 0;
-        if (piloted) {
+        if (steering==Steering.QUEEN) {
+            // Keep watching an intruder while swimming backwards.
+            turn=Math.clamp(.34f*Mth.wrapDegrees(yaw-heading),-7,7);
+        } else if (steering==Steering.PILOT) {
             // Let the shoulders follow a strafe without turning the claws
             // away from the crosshair when flying backwards or straight up.
             double angle = yaw * Mth.DEG_TO_RAD;
@@ -69,7 +78,7 @@ final class FlightMotion {
         } else if (horizontal > Math.max(0.012, magnitude * 0.09)) {
             float target = (float)Math.toDegrees(Math.atan2(-velocity.x, velocity.z));
             turn = Math.clamp(0.28f * Mth.wrapDegrees(target - heading), -12, 12);
-        } else if ((pose==Ripper.INSPECT || followYaw) && magnitude<0.012)
+        } else if ((pose==Ripper.INSPECT || steering==Steering.TURN_AT_REST) && magnitude<0.012)
             turn=Math.clamp(0.15f*Mth.wrapDegrees(yaw-heading),-5,5);
         heading += turn;
         float incline = magnitude < 0.012 ? 0 : (float)-Math.atan2(velocity.y, horizontal);

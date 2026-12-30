@@ -3,6 +3,7 @@ package dev.thaums.soulwastes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.level.Level;
@@ -14,12 +15,16 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Comparator;
 import java.util.List;
 
-/** A stationary mother. The six occupants of her abdomen are live passengers,
+/** The six occupants of her abdomen are live passengers,
  * saved once by vanilla, never replenished by a chunk reload. */
 final class RipperQueen extends Ripper {
     static final int CLUTCH=6, REACH_TICKS=32;
     private BlockPos catacomb;
-    private Vec3 perch;
+    private Vec3 nest, lastHit;
+    private Entity attacker;
+    private int hitMemory;
+    private boolean lowVault;
+    private double phase;
     private boolean hatched;
     private int danger, callDelay, reach, recovery;
     private LivingEntity intruder;
@@ -29,7 +34,11 @@ final class RipperQueen extends Ripper {
         setPersistenceRequired();
     }
 
-    void bind(BlockPos origin) { catacomb=origin.immutable(); }
+    void bind(BlockPos origin,int height) {
+        catacomb=origin.immutable();
+        nest=position();
+        lowVault=height<=QueenChamber.LEGACY;
+    }
 
     @Override boolean listening() { return false; }
     @Override void hear(BlockPos source,RipperAlarm.Kind kind,RipperAlarm.Group group) {}
@@ -40,6 +49,9 @@ final class RipperQueen extends Ripper {
     @Override protected void addAdditionalSaveData(ValueOutput out) {
         super.addAdditionalSaveData(out);
         if (catacomb!=null) out.store("Catacomb",BlockPos.CODEC,catacomb);
+        if (nest!=null) out.store("Nest",Vec3.CODEC,nest);
+        out.putBoolean("LowVault",lowVault);
+        out.putDouble("FlightPhase",phase);
         out.putBoolean("Hatched",hatched);
         out.putInt("Distress",danger);
         out.putInt("CallDelay",callDelay);
@@ -48,6 +60,9 @@ final class RipperQueen extends Ripper {
     @Override protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
         catacomb=in.read("Catacomb",BlockPos.CODEC).orElse(null);
+        nest=in.read("Nest",Vec3.CODEC).orElse(null);
+        lowVault=in.getBooleanOr("LowVault",catacomb!=null);
+        phase=in.getDoubleOr("FlightPhase",0);
         hatched=in.getBooleanOr("Hatched",false);
         danger=in.getIntOr("Distress",0);
         callDelay=in.getIntOr("CallDelay",0);
@@ -60,13 +75,10 @@ final class RipperQueen extends Ripper {
     @Override protected void positionRider(Entity rider, Entity.MoveFunction move) {
         int i=getPassengers().indexOf(rider);
         if (i<0 || !(rider instanceof SoulLarva)) { super.positionRider(rider,move); return; }
-        // Flank, crown and tail pairs. Keep these in the abdomen's local frame.
-        int pair=i/2, side=i%2==0 ? 1 : -1;
-        double x=side*(pair==1 ? .48 : pair==0 ? 1.02 : .92);
-        double y=pair==1 ? 2.34 : pair==0 ? 1.83 : 1.50;
-        var offset=new Vec3(x,y,-.32-pair*.65).yRot((float)-Math.toRadians(getYRot()));
+        float heading=flight.initialized() ? flight.heading(1) : getYRot();
+        var offset=QueenPose.sample(flight,1).seat(i,heading);
         move.accept(rider,getX()+offset.x,getY()+offset.y,getZ()+offset.z);
-        rider.setYRot(getYRot()+side*(pair==1 ? 15 : 17));
+        rider.setYRot(heading);
         rider.setYBodyRot(rider.getYRot());
         rider.setYHeadRot(rider.getYRot());
     }
@@ -102,39 +114,86 @@ final class RipperQueen extends Ripper {
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float damage) {
         boolean hit=super.hurtServer(level,source,damage);
         if (hit && !isNoAi()) {
-            if (source.getEntity() instanceof LivingEntity attacker && valid(attacker)) intruder=attacker;
+            // Even a shooter outside soul reach can drive her back.
+            attacker=source.getEntity();
+            lastHit=attacker!=null ? attacker.position() : source.getSourcePosition();
+            hitMemory=lastHit==null ? 0 : 50;
+            if (attacker instanceof LivingEntity living && valid(living) && living!=intruder) {
+                intruder=living;
+                reach=0;
+            }
             warn(level);
         }
         return hit;
     }
 
+    private void flyVault(ServerLevel level) {
+        phase=(phase+.024)%(Math.PI*10);
+        // The old low chamber has a fruit hanging directly above the nest.
+        double radius=lowVault ? 1.5 : 3.25;
+        double rise=lowVault ? -.28 : 3.1*(1-Math.cos(phase*1.2));
+        Vec3 focus=intruder==null ? null : intruder.position();
+        if (hitMemory>0) {
+            if (attacker!=null && attacker.isAlive() && attacker.level()==level() && hasLineOfSight(attacker))
+                lastHit=attacker.position();
+            focus=lastHit;
+            if (--hitMemory==0) attacker=null;
+        }
+        Vec3 goal;
+        if (focus==null) {
+            goal=nest.add(-radius*Math.sin(phase),rise,radius*.9*Math.cos(phase));
+        } else {
+            Vec3 away=position().subtract(focus).horizontal();
+            if (away.lengthSqr()<.01) away=new Vec3(0,0,-1).yRot(-getYRot()*Mth.DEG_TO_RAD);
+            // Back up within the nest, then sidestep along the perimeter.
+            away=away.normalize().yRot((float)(.48*Math.sin(phase*1.6)));
+            if (!lowVault) rise=focus.y<position().y+1 ? 4.2+rise*.35 : .4+rise*.33;
+            goal=nest.add(away.scale(radius+.25)).add(0,rise,0);
+        }
+
+        var path=goal.subtract(position());
+        double speed=focus==null ? .14 : (reach>0 && hitMemory==0 ? .035 : .19);
+        var wish=path.scale(Math.min(.21,speed/Math.max(.001,path.length())));
+        var motion=getDeltaMovement().lerp(wish,focus==null ? .19 : .28);
+        // Slide past obstructions without loading chunks beyond the simulation.
+        if (!clear(level,motion)) {
+            if (clear(level,motion.horizontal())) motion=motion.horizontal();
+            else if (clear(level,new Vec3(0,motion.y,0))) motion=new Vec3(0,motion.y,0);
+            else motion=Vec3.ZERO;
+        }
+        setDeltaMovement(motion);
+        var facing=focus==null ? motion : focus.subtract(position());
+        if (facing.horizontalDistanceSqr()>.0001) {
+            float yaw=Mth.approachDegrees(getYRot(),(float)Math.toDegrees(Math.atan2(-facing.x,facing.z)),focus==null ? 3 : 6);
+            setYRot(yaw);
+            setYBodyRot(yaw);
+            setYHeadRot(yaw);
+        }
+    }
+
+    private boolean clear(ServerLevel level,Vec3 move) {
+        return RipperSteering.clear(level,this,getBoundingBox().expandTowards(move.scale(3)));
+    }
+
     @Override protected void customServerAiStep(ServerLevel level) {
-        if (perch==null) perch=position();
+        if (nest==null) nest=position();
         if (!hatched) {
             hatched=true;
             for (int i=getPassengers().size();i<CLUTCH;i++)
                 SoulLarva.spawn(level,position(),getUUID(),danger>0 ? null : this);
         }
-        setDeltaMovement(perch.subtract(position()).scale(.08));
         if (danger>0) danger--;
         if (callDelay>0) callDelay--;
         if (recovery>0) recovery--;
         if (!valid(intruder)) { intruder=null; reach=0; }
-        if (tickCount%5==0) {
+        if (tickCount%5==0 && (intruder==null || hitMemory==0)) {
             var nearest=level.getEntitiesOfClass(ServerPlayer.class,getBoundingBox().inflate(9),
                     p->distanceToSqr(p)<=100 && valid(p)).stream()
                     .min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
             if (nearest!=null && nearest!=intruder) { intruder=nearest; reach=0; }
         }
-        if (intruder!=null) {
-            warn(level);
-            var delta=intruder.position().subtract(position());
-            float yaw=net.minecraft.util.Mth.approachDegrees(getYRot(),
-                    (float)Math.toDegrees(Math.atan2(-delta.x,delta.z)),4);
-            setYRot(yaw);
-            setYBodyRot(yaw);
-            setYHeadRot(yaw);
-        }
+        if (intruder!=null) warn(level);
+        flyVault(level);
         // A long telegraph and a short reach. Never lunge, chase or follow
         // an extraction with a melee hit against the unprotected spirit.
         if (intruder==null || SoulWastes.ghost(intruder) || recovery>0 ||

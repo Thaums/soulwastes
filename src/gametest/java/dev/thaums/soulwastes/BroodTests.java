@@ -27,6 +27,9 @@ public class BroodTests {
         var nest=entrance.offset(QueenChamber.OFFSET,2,0);
         var queens=level.getEntitiesOfClass(RipperQueen.class,new AABB(nest).inflate(5));
         h.assertTrue(queens.size()==1 && queens.getFirst().blockPosition().equals(nest),"Missing queen in separate wing");
+        h.assertTrue(level.isEmptyBlock(nest.above(11)) &&
+                level.getBlockState(nest.above(QueenChamber.HEIGHT-2)).is(SoulBlocks.WARD_STONE),
+                "Missing high vault or room for flight");
         var husks=level.getEntitiesOfClass(Mob.class,new AABB(nest).inflate(7),e->e.hasAttached(SoulWastes.EMPTY));
         h.assertTrue(husks.size()==2 && husks.stream().allMatch(SoulLarva::vessel),"Missing empty sentinels");
         var gate=entrance.offset(9,3,1);
@@ -59,11 +62,54 @@ public class BroodTests {
         return q;
     }
 
+    @GameTest public void queenFlight(GameTestHelper h) {
+        var level=h.getLevel();
+        var spot=stage(h,280);
+        var q=mother(level,spot);
+        var home=q.position();
+        double height=0, span=0;
+        for (int i=0;i<300;i++) {
+            q.customServerAiStep(level);
+            q.move(MoverType.SELF,q.getDeltaMovement());
+            q.flight.tickQueen(q.position(),q.getYRot(),Ripper.IDLE);
+            height=Math.max(height,q.getY()-home.y);
+            span=Math.max(span,q.position().subtract(home).horizontalDistance());
+            for (var passenger : q.getPassengers()) {
+                q.positionRider(passenger);
+                h.assertTrue(passenger.distanceToSqr(q)<10,"Larva left the moving shell");
+            }
+            h.assertTrue(q.getPassengers().size()==6 && span<4 && height<7,"Queen escaped or shed the brood");
+        }
+        h.assertTrue(height>5 && span>2.5,"Queen did not circle through the vault");
+        var data=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        q.saveWithoutId(data);
+        var restored=WastesMobs.QUEEN.create(level,EntitySpawnReason.LOAD);
+        restored.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data.buildResult()));
+        for (int i=0;i<160;i++) {
+            restored.customServerAiStep(level);
+            restored.move(MoverType.SELF,restored.getDeltaMovement());
+            h.assertTrue(restored.position().subtract(home).horizontalDistance()<4 && restored.getY()<home.y+7,
+                    "Reload moved the nest");
+        }
+        q.snapTo(spot,90,0);
+        q.setDeltaMovement(Vec3.ZERO);
+        var p=SpiritTests.player(h,1);
+        p.snapTo(Vec3.atBottomCenterOf(spot.west(5)));
+        q.hurtServer(level,q.damageSources().playerAttack(p),1);
+        for (int i=0;i<22;i++) {
+            q.customServerAiStep(level);
+            q.move(MoverType.SELF,q.getDeltaMovement());
+        }
+        h.assertTrue(q.getX()>home.x+1 && q.getY()>home.y+1 && q.getViewVector(1).x<-.8,
+                "Queen failed to back away facing her attacker");
+        h.succeed();
+    }
+
     @GameTest public void returnToMother(GameTestHelper h) {
         var level=h.getLevel();
         var spot=stage(h,300);
         var q=mother(level,spot);
-        q.bind(spot);
+        q.bind(spot,QueenChamber.HEIGHT);
         var wild=WastesMobs.RIPPER.create(level,EntitySpawnReason.NATURAL);
         var outside=WastesMobs.RIPPER.create(level,EntitySpawnReason.NATURAL);
         wild.snapTo(spot.west(5),0,0);

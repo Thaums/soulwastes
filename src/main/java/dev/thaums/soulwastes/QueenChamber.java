@@ -14,7 +14,7 @@ import static net.minecraft.world.level.block.Blocks.NETHER_BRICKS;
 /** An independent, fully lined eastern wing. Only the landing touches the
  * Grand Shaft. All coordinates, including the brood, are clipped per chunk. */
 final class QueenChamber {
-    static final int OFFSET=21, EXTENSION=20;
+    static final int OFFSET=21, EXTENSION=20, LEGACY=12, HEIGHT=18;
     private static final int R=8;
 
     // Meet the first raised gallery, one square before its top stair.
@@ -22,7 +22,8 @@ final class QueenChamber {
         return new BlockPos(plan.east,plan.decks[1],plan.south+plan.decks[1]-6);
     }
 
-    static void build(RuinBuilder b, DeepPlan plan) {
+    static void build(RuinBuilder b, DeepPlan plan,int height) {
+        boolean tall=height>LEGACY;
         int east=plan.east, south=plan.south;
         if (!b.intersects(east+OFFSET-3,south,12)) return;
         var shaft=b.at(landing(plan));
@@ -33,17 +34,18 @@ final class QueenChamber {
             int a=Math.max(Math.abs(x),Math.abs(z)), t=Math.min(Math.abs(x),Math.abs(z));
             int d=Math.max(a,a+t-4);
             boolean rib=t==0 || t==4 || a==t;
-            int roof=12-Math.max(0,d-3);
+            int roof=height-Math.max(0,d-3);
             Direction face=Math.abs(x)>Math.abs(z) ? (x<0 ? Direction.EAST : Direction.WEST)
                     : (z<0 ? Direction.SOUTH : Direction.NORTH);
-            for (int y=-1;y<=12;y++) {
-                if (y==-1 || a==R || y==12) room.put(x,y,z,WARD_STONE);
+            for (int y=-1;y<=height;y++) {
+                if (y==-1 || a==R || y==height) room.put(x,y,z,WARD_STONE);
                 else if (y==0) room.put(x,y,z,d==3 || d==6 ? CHISELED : rib ? CUT : SMOOTH);
                 else if (d>7 || y>=roof) room.put(x,y,z,NETHER_BRICKS);
                 else if (d==7 && rib || y==roof-1 && rib)
                     room.put(x,y,z,y%3==1 ? CHISELED : CUT);
-                else if (d==7 && (y==2 || y==4)) room.put(x,y,z,OSSUARY.facing(face));
-                else if (d==7 && y<=5) room.put(x,y,z,SMOOTH);
+                else if (tall && d==7 && (y==6 || y==11)) room.put(x,y,z,CUT);
+                else if (d==7 && (y==2 || y==4 || tall && (y==8 || y==10))) room.put(x,y,z,OSSUARY.facing(face));
+                else if (d==7 && y<=(tall ? 11 : 5)) room.put(x,y,z,SMOOTH);
                 else room.put(x,y,z,CAVE_AIR);
             }
             if (d==6 && (t==0 || t==4)) {
@@ -53,10 +55,16 @@ final class QueenChamber {
                 room.put(x,4,z,CANDLE.defaultBlockState().setValue(CandleBlock.CANDLES,3).setValue(CandleBlock.LIT,true));
             }
             if (d==5 && (t==2 || a==t) || d==2 && t==2 || a==0) {
-                int end=d==2 ? 8 : 6;
+                // Keep the flight volume clear beneath the canopy.
+                int end=tall ? roof-3 : d==2 ? 8 : 6;
                 room.put(x,roof-1,z,CAP);
                 for (int y=roof-2;y>end;y--) room.put(x,y,z,SpoulVine.link());
                 room.put(x,end,z,fringe(true));
+            }
+            if (tall && d==6 && t==3) {
+                room.put(x,9,z,CUT);
+                room.put(x,8,z,SpoulVine.link());
+                room.put(x,7,z,fringe(true));
             }
         }
         // Reinforce the whole connector, including its floor and ceiling.
@@ -72,6 +80,6 @@ final class QueenChamber {
                 else p.put(0,y,0,CAVE_AIR);
             }
         }
-        b.brood(landing(plan).offset(OFFSET,2,0));
+        b.brood(landing(plan).offset(OFFSET,2,0),height);
     }
 }

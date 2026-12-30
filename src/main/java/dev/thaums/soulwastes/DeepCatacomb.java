@@ -37,9 +37,9 @@ final class DeepCatacomb {
 
     void build(boolean alignVault) { build(alignVault,true); }
 
-    void build(boolean alignVault,boolean grand) { build(alignVault,grand,grand); }
+    void build(boolean alignVault,boolean grand) { build(alignVault,grand,grand ? QueenChamber.HEIGHT : 0); }
 
-    void build(boolean alignVault,boolean grand,boolean nursery) {
+    void build(boolean alignVault,boolean grand,int nurseryHeight) {
         for (var s : plan.sites.values()) {
             var p=s.at();
             int r=s.room().radius+1;
@@ -77,7 +77,7 @@ final class DeepCatacomb {
         if (spiral) for (var l : plan.links) {
             if (l.to().room()==Room.SEALED) CryptWard.build(b,l);
         }
-        if (nursery) QueenChamber.build(b,plan);
+        if (nurseryHeight>0) QueenChamber.build(b,plan,nurseryHeight);
         for (var circuit : plan.circuits) b.patrol(circuit);
     }
 

@@ -74,13 +74,14 @@ public class DeepTests {
             int extra=64+RuinBuilder.FLOOR-RuinSite.base(64)-top(levels);
             var piece=new Ruins.Piece(Ruins.Kind.CATACOMBS,entrance,i,extra,levels);
             var copy=(Ruins.Piece)Ruins.PIECE.load(ctx,piece.createTag(ctx));
-            h.assertTrue(copy.spiral && copy.alignVault && copy.levels==levels && copy.extraDescent()==extra && copy.getLocatorPosition().equals(entrance)
+            h.assertTrue(copy.spiral && copy.alignVault && copy.nurseryHeight==QueenChamber.HEIGHT && copy.levels==levels && copy.extraDescent()==extra && copy.getLocatorPosition().equals(entrance)
                     && new DeepPlan(copy.seed,copy.levels).links.equals(plan.links),"changed on reload");
             var old=piece.createTag(ctx);
             old.remove("Spiral");
             old.remove("AlignVault");
+            old.remove("HighVault");
             var legacy=(Ruins.Piece)Ruins.PIECE.load(ctx,old);
-            h.assertTrue(!legacy.spiral && !legacy.alignVault && legacy.levels==levels,"upgraded a partial ruin");
+            h.assertTrue(!legacy.spiral && !legacy.alignVault && legacy.nurseryHeight==QueenChamber.LEGACY && legacy.levels==levels,"upgraded a partial ruin");
         }
         h.succeed();
     }

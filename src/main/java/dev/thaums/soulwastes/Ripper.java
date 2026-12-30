@@ -243,7 +243,7 @@ class Ripper extends Monster {
 
     Ripper(EntityType<? extends Ripper> type, Level level) {
         super(type, level);
-        flight = level.isClientSide() ? new FlightMotion() : null;
+        flight = (level.isClientSide() || this instanceof RipperQueen) ? new FlightMotion() : null;
         sounds = level.isClientSide() ? null : new RipperSounds();
         hearing = level.isClientSide() ? null : new DynamicGameEventListener<>(new RipperHearing(this));
         setNoGravity(true);
@@ -252,8 +252,9 @@ class Ripper extends Monster {
 
     @Override public void tick() {
         super.tick();
-        if (flight != null) flight.tick(position(), getYRot(), getAttachedOrElse(WastesMobs.POSE, IDLE), this instanceof Regent || this instanceof Collector);
-        else if (stunTicks==0 && level() instanceof ServerLevel server) sounds.tick(server, this, prey != null);
+        if (this instanceof RipperQueen) flight.tickQueen(position(),getYRot(),getAttachedOrElse(WastesMobs.POSE,IDLE));
+        else if (flight != null) flight.tick(position(), getYRot(), getAttachedOrElse(WastesMobs.POSE, IDLE), this instanceof Regent || this instanceof Collector);
+        if (stunTicks==0 && level() instanceof ServerLevel server) sounds.tick(server, this, prey != null);
     }
 
     @Override protected void checkFallDamage(boolean grounded, BlockState surface, BlockPos pos) {

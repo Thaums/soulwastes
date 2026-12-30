@@ -27,7 +27,7 @@ final class WastesMobs {
     static final EntityType<Regent> REGENT = type("regent", Regent::new, MobCategory.MONSTER, 1.94f, 2.5f);
     static final EntityType<Collector> COLLECTOR = type("collector", Collector::new, MobCategory.CREATURE, 1.94f, 2.5f);
     static final EntityType<Collector> INFESTED_COLLECTOR = type("infested_collector", Collector::new, MobCategory.CREATURE, 1.94f, 2.5f);
-    static final EntityType<RipperQueen> QUEEN = type("ripper_queen", RipperQueen::new, MobCategory.MONSTER, 3.2f, 3.2f);
+    static final EntityType<RipperQueen> QUEEN = type("ripper_queen", RipperQueen::new, MobCategory.MONSTER, 3.2f, 4.0f);
     static final EntityType<SoulLarva> LARVA = type("soul_larva", SoulLarva::new, MobCategory.AMBIENT, .42f, .38f);
     static final Item CLAW = item("ripper_claw", new Item.Properties(), Item::new);
 

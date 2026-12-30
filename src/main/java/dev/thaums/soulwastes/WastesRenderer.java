@@ -13,6 +13,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.WritableRegistry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.AABB;
@@ -67,7 +68,8 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     static final class State extends ArmedEntityRenderState {
         int pose;
         boolean clinging;
-        float roll;
+        org.joml.Quaternionf grip;
+        QueenPose queenPose;
         boolean wild, elite, mantled;
         Regalia.Robe robe = Regalia.Robe.NONE;
         void dress(net.minecraft.world.entity.LivingEntity wearer) {
@@ -97,7 +99,11 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             if (!mob.getMainHandItem().isEmpty() || !mob.getOffhandItem().isEmpty())
                 ArmedEntityRenderState.extractArmedEntityRenderState(mob,state,items,delta);
             flightPose(ripper,state,delta);
-            if (ripper instanceof RipperQueen) state.bodyRot=bearing(ripper,delta);
+            if (ripper instanceof RipperQueen) {
+                state.queenPose=QueenPose.sample(ripper.flight,delta);
+                // A faint residual glow remains after the luminous brood launches.
+                state.lightCoords=LightCoordsUtil.lightCoordsWithEmission(state.lightCoords,ripper.isVehicle() ? 11 : 9);
+            }
         } else if (mob instanceof SpoulGhoul ghoul) {
             state.depth = ghoul.depth(delta);
             state.burial = ghoul.burial(delta);
@@ -111,12 +117,10 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             state.swayPhase = (mob.getId() & 255) * 2.4f;
             state.lightCoords = 0x00f000f0;
             state.clinging=mob.getVehicle() instanceof RipperQueen;
-            state.roll=0;
             if (mob.getVehicle() instanceof RipperQueen q) {
                 int i=q.getPassengers().indexOf(mob);
-                int side=i%2==0 ? 1 : -1;
-                state.bodyRot=bearing(q,delta)+side*(i/2==1 ? 15 : 17);
-                state.roll=side*(i/2==1 ? .4f : 1.14f);
+                state.bodyRot=q.flight.initialized() ? q.flight.heading(delta) : bearing(q,delta);
+                state.grip=QueenPose.sample(q.flight,delta).grip(i);
             }
         }
     }
