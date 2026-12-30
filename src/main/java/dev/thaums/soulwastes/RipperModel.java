@@ -3,6 +3,9 @@ package dev.thaums.soulwastes;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.*;
 import net.minecraft.client.model.geom.builders.*;
+import net.minecraft.core.Direction;
+
+import java.util.Set;
 
 final class RipperModel extends EntityModel<WastesRenderer.State> {
     private final ModelPart flight, body, head, back, train, fringe;
@@ -30,12 +33,17 @@ final class RipperModel extends EntityModel<WastesRenderer.State> {
         growths = new ModelPart[]{crown, sprouts, brackets, bloom, spine, skirt, armGrowth};
     }
 
-    // Crossed, two-sided sprites share the Ghoul's pixel scale. The root sits
-    // just inside the cloth so it stays attached as each joint turns.
+    // entityCutout draws both sides of each quad. A zero-thickness box with
+    // both faces enabled draws competing textures at exactly the same depth.
+    // Model Y increases downward, so DOWN selects the painted cap surface.
+    private static final Set<Direction> CAP = Set.of(Direction.DOWN);
+    private static final Set<Direction> FRONT = Set.of(Direction.NORTH);
+    private static final Set<Direction> SIDE = Set.of(Direction.WEST);
+
     private static CubeListBuilder patch(int u, int size, int height) {
         return CubeListBuilder.create()
-                .texOffs(u,55).addBox(-size/2f,-height,0,size,height,0)
-                .texOffs(u+2*size,55).addBox(0,-height,-size/2f,0,height,size);
+                .texOffs(u,55).addBox(-size/2f,-height,0,size,height,0,FRONT)
+                .texOffs(u+2*size,55).addBox(0,-height,-size/2f,0,height,size,SIDE);
     }
 
     private static ModelPart make() {
@@ -63,17 +71,17 @@ final class RipperModel extends EntityModel<WastesRenderer.State> {
         hood.addOrReplaceChild("sprouts",patch(102,5,4),
                 PartPose.offsetAndRotation(0.65f,-4.25f,-4.4f,-0.25f,-0.59f,0.18f));
         hood.addOrReplaceChild("brackets",CubeListBuilder.create()
-                .texOffs(54,44).addBox(-3.55f,0,-2.5f,5,0,5)
-                .texOffs(73,44).addBox(-2.25f,1.85f,-0.4f,3,0,4)
-                .texOffs(88,44).addBox(-0.38f,0,-2,0,5,4),
+                .texOffs(54,44).addBox(-3.55f,0,-2.5f,5,0,5,CAP)
+                .texOffs(73,44).addBox(-2.25f,1.85f,-0.4f,3,0,4,CAP)
+                .texOffs(88,44).addBox(-0.38f,0,-2,0,5,4,SIDE),
                 PartPose.offsetAndRotation(-4.94f,-2.8f,-5.85f,0.06f,0.03f,-0.08f));
         body.addOrReplaceChild("bloom",patch(80,5,5)
-                .texOffs(54,44).addBox(-0.25f,1,-1.5f,5,0,5),
+                .texOffs(54,44).addBox(-0.25f,1,-1.5f,5,0,5,CAP),
                 PartPose.offsetAndRotation(3.45f,-4.68f,2.4f,-0.42f,-0.28f,0.24f));
         back.addOrReplaceChild("colony",patch(52,7,7),
                 PartPose.offsetAndRotation(-1.45f,-4.05f,3.9f,-0.09f,-0.61f,-0.13f));
         train.addOrReplaceChild("buds",patch(102,5,4)
-                .texOffs(73,44).addBox(-2.55f,-0.35f,-2,3,0,4),
+                .texOffs(73,44).addBox(-2.55f,-0.35f,-2,3,0,4,CAP),
                 PartPose.offsetAndRotation(-3.2f,-4.65f,2.45f,0.35f,0.21f,-0.42f));
 
         for (int side : new int[]{-1, 1}) {

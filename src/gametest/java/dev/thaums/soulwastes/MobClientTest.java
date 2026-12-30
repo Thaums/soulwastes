@@ -22,6 +22,16 @@ public class MobClientTest implements FabricClientGameTest {
         var model = new RipperModel();
         var state = new WastesRenderer.State();
         var hood = model.root().getChild("flight").getChild("mantle").getChild("hood");
+        // Both sides of a mushroom are visible with the standard cutout renderer.
+        // Each shelf must submit only its painted top, even when viewed from below.
+        int[] shelves = {0};
+        model.root().visit(new PoseStack(), (pose, path, index, cube) -> {
+            if (cube.minY != cube.maxY) return;
+            if (cube.polygons.length != 1 || cube.polygons[0].normal().y() != -1)
+                throw new AssertionError("Overlapping or inverted Ripper shelf at " + path);
+            shelves[0]++;
+        });
+        if (shelves[0] != 4) throw new AssertionError("Expected four Ripper shelves");
         for (boolean wild : new boolean[]{true, false, true, false}) {
             state.wild = wild;
             model.setupAnim(state);
