@@ -147,9 +147,12 @@ public class CollectorTests {
     @GameTest public void rotatedDens(GameTestHelper h) {
         ServerLevel level=h.getLevel();
         var context=StructurePieceSerializationContext.fromLevel(level);
+        // Keep the resident in the test's ticking chunk. Generating a room's
+        // blocks in a distant chunk doesn't make its entities queryable yet.
+        var residentChunk=ChunkPos.containing(h.absolutePos(BlockPos.ZERO));
         int height=65;
         for (var face:Direction.Plane.HORIZONTAL) {
-            var base=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(height).east(48);
+            var base=residentChunk.getMiddleBlockPosition(height);
             height+=24;
             boolean infected=face.getAxis()==Direction.Axis.X;
             var original=new CollectorLair.Piece(base,face,infected,height);
@@ -161,7 +164,8 @@ public class CollectorTests {
                         level.getRandom(),clip,ChunkPos.containing(corner),base);
             }
             var residents=level.getEntitiesOfClass(Collector.class,new AABB(base).inflate(9));
-            h.assertTrue(residents.size()==1 && residents.getFirst().infested()==infected,"Wrong residents");
+            h.assertTrue(residents.size()==1 && residents.getFirst().infested()==infected,
+                    "Wrong residents at "+base+" facing "+face+": "+residents);
             var back=base.relative(face.getOpposite(),5);
             h.assertTrue(level.getBlockState(back.above()).is(infected ? Blocks.SOUL_CAMPFIRE : Blocks.OBSIDIAN),
                     "Wrong den decoration");

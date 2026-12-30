@@ -2,6 +2,7 @@ package dev.thaums.soulwastes;
 
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.core.Direction;
@@ -22,12 +23,24 @@ final class CollectorKit {
     }
 
     private static void pack(PartDefinition joint,String name,float x,float y,float z,float yaw) {
-        joint.addOrReplaceChild(name,CubeListBuilder.create()
+        // Swing in the torso's frame before turning the bundle to face out.
+        // Otherwise the rear pair tilts into the coat when the spine curls.
+        var pivot=joint.addOrReplaceChild(name,CubeListBuilder.create(),PartPose.offset(x,y,z));
+        var strap = pivot.addOrReplaceChild("bundle",CubeListBuilder.create()
                 .texOffs(20,18).addBox(-.49f,-.52f,0,1,1,4)
-                .texOffs(92,90).addBox(-.5f,0,-.5f,1,5,1)
-                .texOffs(105,84).addBox(-1,4,-1,2,2,2)
-                .texOffs(89,118).addBox(-2.5f,6,-1,5,6,2),
-                PartPose.offsetAndRotation(x,y,z,0,yaw,0));
+                .texOffs(92,90).addBox(-.5f,0,-.5f,1,3,1)
+                // The band doubles as the glass lip on the Tattered Robe.
+                .texOffs(106,83).addBox(-2,4,-2,4,2,4)
+                // Shrink the cube uniformly while retaining seven texels per side.
+                .texOffs(46,23).addBox(-3.5f,5.5f,-3.5f,7,7,7,new CubeDeformation(-.5f)),
+                PartPose.offsetAndRotation(0,0,0,0,yaw,0));
+        strap.addOrReplaceChild("cork",CubeListBuilder.create()
+                .texOffs(92,43).addBox(-1,2,-1,2,2,2), PartPose.ZERO);
+        // One two-sided quad per fold avoids coplanar faces on the cutouts.
+        strap.addOrReplaceChild("folds",CubeListBuilder.create()
+                .texOffs(89,118).addBox(-3.5f,1,0,7,3,0,FRONT)
+                .texOffs(89,115).addBox(0,1,-3.5f,0,3,7,SIDE),
+                PartPose.offsetAndRotation(0,0,0,0,.57f,0));
     }
 
     static void define(PartDefinition body, PartDefinition hood, PartDefinition back, PartDefinition train) {
@@ -42,9 +55,9 @@ final class CollectorKit {
         back.addOrReplaceChild("roll",CubeListBuilder.create().texOffs(60,44)
                 .addBox(-6.5f,-3,-1.5f,13,3,3),PartPose.offsetAndRotation(0,-4.8f,5,.14f,.06f,0));
         for (int s:new int[]{-1,1}) {
-            pack(body,"belt"+s,s*7.42f,2.6f,-5.4f,s*-.22f);
-            pack(body,"hip"+s,s*9.1f,.25f,5.7f,s*-.94f);
-            pack(back,"pack"+s,s*7.8f,.7f,5.5f,s*-1.28f);
+            pack(body,"belt"+s,s*8.65f,4.25f,-6.25f,s*-.28f);
+            pack(body,"hip"+s,s*10.65f,2.65f,3.7f,s*-1.06f);
+            pack(back,"pack"+s,s*9.4f,.7f,6.8f,s*-1.32f);
             body.addOrReplaceChild("charm"+s,CubeListBuilder.create()
                     .texOffs(20,18).addBox(-.5f,-.5f,0,1,1,4)
                     .texOffs(54,98).addBox(-2.5f,0,0,5,8,0,FRONT),
@@ -79,18 +92,16 @@ final class CollectorKit {
             var part=goods[i];
             part.visible=laden;
             if (!laden) continue;
+            var bundle=part.getChild("bundle");
+            bundle.getChild("folds").visible=merchant;
+            bundle.getChild("cork").visible=!merchant;
             float swing=(float)Math.sin(state.stroke*2+i*1.7f);
             float side=(i%2==0 ? 1 : -1);
             // Keep the cords near vertical when hovering, stream behind on dives.
             part.xRot=-state.pitch*.6f + state.speed*.34f - .38f*state.hover + .08f*swing;
-            part.zRot=-state.bank*.7f + side*(-.21f+.065f*swing);
-            if (i>=4) part.xRot+=.87f*state.hover;
-            if (merchant) {
-                part.y-=i<2 ? .38f : 1;
-                part.xScale=1.14f;
-                part.zScale=1.55f;
-            }
-            if (i==1 || i==2) part.y-=1.5f;
+            part.zRot=-state.bank*.7f + side*(-.14f+.045f*swing);
+            if (i>=4) part.xRot-=back.xRot;
+            if (i==1 || i==2) part.y-=1;
         }
         for (int i=0;i<2;i++) {
             trinkets[i].visible=laden;
