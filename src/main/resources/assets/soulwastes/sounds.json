@@ -73,5 +73,35 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "entity.ripper.hurt": {
+    "subtitle": "subtitles.soulwastes.ripper.hurt",
+    "sounds": [
+      {
+        "name": "soulwastes:ripper/hurt_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "soulwastes:ripper/hurt_2",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "soulwastes:ripper/hurt_3",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "soulwastes:ripper/hurt_4",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "entity.ripper.death": {
+    "subtitle": "subtitles.soulwastes.ripper.death",
+    "sounds": [
+      {
+        "name": "soulwastes:ripper/death_1",
+        "attenuation_distance": 24
+      }
+    ]
   }
 }

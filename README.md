@@ -144,6 +144,8 @@ All Angry Souls share a five-minute scare cooldown per player.
 
 ### [The Ripper](https://imgur.com/a/tRBHLfp) and [Ripper Claw](https://imgur.com/a/R87hHR4)
 
+In **Alpha.43**, wild Rippers and guards share four equally likely hurt sounds. Their death cry, Last Word, finishes at the spot where they died even after they disappear.
+
 In **Alpha.42**, listen for a broken mutter (Fracture) up to 24 blocks away. Patrolling guards sometimes click their mandibles instead. A Ripper that stops to hover wheezes, and nearby sentries take turns calling. Short flutters mark a change in flight, with longer flutters on sustained flights. A sharp recognition call means the Ripper has spotted prey. The strike has its own sound. All cues follow the mob, use the Hostile Creatures volume setting and have subtitles.
 
 Wild Rippers grow Spoul Shrooms and twitch their heads as they hover. They share a weathered purple-brown coat. Vault and patrol guards keep their original appearance. Both use Minecraft’s standard entity renderer.

@@ -8,6 +8,8 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.monster.Monster;
@@ -46,6 +48,26 @@ final class Ripper extends Monster {
     }
 
     boolean isGuard() { return entityData.get(GUARD); }
+
+    @Override protected SoundEvent getHurtSound(DamageSource source) {
+        return RipperSounds.Cue.HURT.sound;
+    }
+
+    // Vanilla can skip the death sound when a stronger hit kills during damage
+    // cooldown. Play it once on the actual death transition instead.
+    @Override protected SoundEvent getDeathSound() {
+        return null;
+    }
+
+    @Override public void die(DamageSource source) {
+        boolean wasDead = dead;
+        super.die(source);
+        if (!wasDead && dead && level() instanceof ServerLevel) {
+            // Keep the sound at the death position so it outlasts entity removal.
+            var cry = RipperSounds.Cue.DEATH;
+            playSound(cry.sound, cry.volume, 1.0f);
+        }
+    }
 
     void guard(BlockPos post, List<BlockPos> route) {
         patrol = new GuardPatrol(post, route);

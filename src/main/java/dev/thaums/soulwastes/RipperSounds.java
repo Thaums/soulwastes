@@ -8,12 +8,13 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
-/** Server-side, one-shot calls. The entity sound packet keeps each call on the flying mob. */
+/** Ripper sound events and the timing of calls that follow the flying mob. */
 final class RipperSounds {
     enum Cue {
         FRACTURE("fracture", 24, 0.85f), MANDIBLE("mandible", 20, 0.70f), WHEEZE("wheeze", 16, 0.60f),
         FLUTTER_SHORT("flutter_short", 16, 0.50f), FLUTTER_LONG("flutter_long", 16, 0.55f),
-        NOTICE("notice", 24, 0.90f), STRIKE("strike", 24, 0.95f);
+        NOTICE("notice", 24, 0.90f), STRIKE("strike", 24, 0.95f),
+        HURT("hurt", 20, 1.0f), DEATH("death", 24, 1.0f);
 
         final SoundEvent sound;
         final int range;

@@ -5,6 +5,7 @@ import net.minecraft.core.*;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
@@ -489,6 +490,36 @@ public class MobTests {
         LostSouls.release(body);
         Spirits.enter(p, body);
         h.assertTrue(!ghost(p) && p.getMainHandItem().getCount() == 5, "owner inventory lost");
+        h.succeed();
+    }
+
+    @GameTest public void ripperDamageSounds(GameTestHelper h) {
+        var listener = SpiritTests.connect(h, 1.5);
+        listener.player().setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        var level = h.getLevel();
+        var post = arena(h).above(288);
+        listener.player().snapTo(Vec3.atBottomCenterOf(post.south(5)));
+        for (boolean guard : new boolean[]{false, true}) {
+            var ripper = h.spawn(WastesMobs.RIPPER, 1, 2, 1);
+            ripper.snapTo(Vec3.atBottomCenterOf(post));
+            if (guard) ripper.guard(post, java.util.List.of(post));
+            ripper.setSilent(false);
+            var hit = ripper.damageSources().generic();
+            h.assertTrue(ripper.hurtServer(level, hit, 2), "First hit was rejected");
+            h.assertTrue(!ripper.hurtServer(level, hit, 2), "Repeated hit bypassed damage immunity");
+            // Test both an ordinary kill and a stronger fatal hit during cooldown.
+            if (!guard) ripper.damageCooldownTime = 0;
+            ripper.hurtServer(level, hit, 100);
+            h.assertTrue(ripper.isDeadOrDying(), "Expected a fatal second hit");
+            var calls = new java.util.ArrayList<net.minecraft.sounds.SoundEvent>();
+            for (Object packet; (packet = listener.channel().readOutbound()) != null;) {
+                if (packet instanceof ClientboundSoundPacket sound && sound.getSource() == SoundSource.HOSTILE)
+                    calls.add(sound.getSound().value());
+            }
+            h.assertTrue(calls.equals(java.util.List.of(RipperSounds.Cue.HURT.sound, RipperSounds.Cue.DEATH.sound)),
+                    "Expected one positional hurt sound and one death cry, got " + calls);
+            ripper.discard();
+        }
         h.succeed();
     }
 

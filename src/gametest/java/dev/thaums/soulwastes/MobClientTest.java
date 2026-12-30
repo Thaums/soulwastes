@@ -28,11 +28,14 @@ public class MobClientTest implements FabricClientGameTest {
                 throw new AssertionError("Missing sound or subtitle for " + id);
             int variants = switch (cue) {
                 case FRACTURE, MANDIBLE, WHEEZE -> 2;
+                case HURT -> 4;
                 default -> 1;
             };
             if (event.getWeight() != variants) throw new AssertionError("Missing recording for " + id);
             for (int i = 0; i < 32; i++) {
                 var sample = event.getSound(random);
+                if (cue == RipperSounds.Cue.DEATH && !sample.getPath().equals(SoulWastes.id("sounds/ripper/death_1.ogg")))
+                    throw new AssertionError("Unexpected Ripper death recording");
                 if (sample.getAttenuationDistance() != cue.range) throw new AssertionError("Wrong range for " + id);
                 if (!files.add(sample.getPath())) continue;
                 try (var stream = new net.minecraft.client.sounds.JOrbisAudioStream(mc.getResourceManager().open(sample.getPath()))) {
@@ -43,7 +46,10 @@ public class MobClientTest implements FabricClientGameTest {
                 }
             }
         }
-        if (files.size() != 10) throw new AssertionError("Expected ten distinct Ripper sounds");
+        for (int i = 1; i <= 4; i++)
+            if (!files.contains(SoulWastes.id("sounds/ripper/hurt_" + i + ".ogg")))
+                throw new AssertionError("Missing Ripper hurt recording " + i);
+        if (files.size() != 15) throw new AssertionError("Expected fifteen distinct Ripper sounds");
     }
 
     private static void checkRipperModels() {
