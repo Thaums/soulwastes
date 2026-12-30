@@ -21,7 +21,7 @@ import java.util.List;
 
 final class Regent extends Ripper {
     enum Move {
-        REST(0), SWEEP(30), FLURRY(56), GRASP(34), DIVE(53), GUARD(36), CARRY(0), STUN(55), ROAR(32);
+        REST(0), SWEEP(30), FLURRY(56), GRASP(34), DIVE(53), GUARD(36), CARRY(0), STUN(STUN_TICKS), ROAR(32);
         final int duration;
         Move(int duration) { this.duration=duration; }
         static final Move[] ALL=values();
@@ -32,7 +32,7 @@ final class Regent extends Ripper {
     BlockPos throne;
     FuneralProcession procession;
     private Move move=Move.REST;
-    private int age, delay, immunity, nextCommand, combo, respite, provoked;
+    private int age, delay, nextCommand, combo, respite, provoked;
     private boolean furious, chained;
     private Vec3 dive;
     private LivingEntity aggressor;
@@ -57,14 +57,12 @@ final class Regent extends Ripper {
         super.addAdditionalSaveData(out);
         if (throne!=null) out.store("Throne",BlockPos.CODEC,throne);
         out.putBoolean("Desecrated",furious);
-        out.putInt("BellProtection",immunity);
     }
 
     @Override protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
         throne=in.read("Throne",BlockPos.CODEC).orElse(null);
         furious=in.getBooleanOr("Desecrated",false);
-        immunity=Math.clamp(in.getIntOr("BellProtection",0),0,180);
         if (furious) pose(RAGE);
     }
 
@@ -81,7 +79,7 @@ final class Regent extends Ripper {
         super.onRemoval(reason);
     }
 
-    void standDown() {
+    @Override void standDown() {
         if (procession!=null) procession.release();
         if (investigating()) endInvestigation();
         clearOrders();
@@ -110,13 +108,13 @@ final class Regent extends Ripper {
     }
 
     Move action() { return move; }
-    boolean vulnerable() { return furious && move==Move.STUN && !isNoAi() && !SoulWastes.occupied(this); }
+    @Override boolean vulnerable() { return furious && move==Move.STUN && !isNoAi() && !SoulWastes.occupied(this); }
 
     private void stagger() {
         if (procession!=null) procession.release();
         if (investigating()) endInvestigation();
         clearOrders();
-        immunity=160;
+        bellProtection=BELL_COOLDOWN;
         prey=null;
         brake();
         change(Move.STUN);
@@ -145,8 +143,8 @@ final class Regent extends Ripper {
     void bell(BlockPos pos,BlockPos source,RipperAlarm.Group group) {
         if (!isAlive() || isNoAi() || move==Move.STUN) return;
         double d=distanceToSqr(Vec3.atCenterOf(pos));
-        if (d<=36) {
-            if (immunity==0) stagger();
+        if (d<=STUN_RADIUS*STUN_RADIUS) {
+            if (bellProtection==0) stagger();
         } else if (d<=48*48 && move==Move.REST && prey==null) {
             hear(source,RipperAlarm.Kind.ALARM,group);
         }
@@ -311,7 +309,7 @@ final class Regent extends Ripper {
         if (throne==null || patrol==null) bind(blockPosition().below(2));
         if (quiet>0) quiet--;
         if (delay>0) delay--;
-        if (immunity>0) immunity--;
+        if (bellProtection>0) bellProtection--;
         if (nextCommand>0) nextCommand--;
         if (provoked>0 && --provoked==0) aggressor=null;
         if (!furious && getHealth()<=getMaxHealth()*.4f) {

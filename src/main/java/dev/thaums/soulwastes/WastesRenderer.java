@@ -43,7 +43,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         Regent.Move move=Regent.Move.REST;
         float elapsed;
         int motionSeed;
-        float pitch, bank, stroke, speed, hover, windup, rage;
+        float pitch, bank, stroke, speed, hover, windup, rage, stun;
         float hoodYaw, hoodPitch, backYaw, backPitch, trainYaw, trainPitch, fringeYaw, fringePitch;
         float depth, reach, bite, swayPhase, trailingYaw, burial, emerging, slump;
     }
@@ -78,6 +78,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             state.stroke = flight.initialized() ? flight.stroke(delta) : state.ageInTicks * 0.105f;
             state.windup = flight.windup(delta);
             state.rage = flight.rage(delta);
+            state.stun = flight.stun(delta);
             var spine = flight.spine;
             state.hoodYaw = spine.head.yaw(delta);
             state.hoodPitch = spine.head.pitch(delta);
@@ -124,7 +125,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             case SOUL -> "lost_soul_" + (state.pose == LostSoul.PASSING ? "kind" : state.pose == LostSoul.SCARE ? "scare" : state.pose == LostSoul.FADE
                     ? "angry" : LostSouls.Nature.values()[state.pose].name().toLowerCase(Locale.ROOT));
             case GHOUL -> "spoul_ghoul";
-            case RIPPER, REGENT -> state.pose == Ripper.RAGE ? "ripper_rage" : (state.pose == Ripper.IDLE || state.pose == Ripper.INSPECT) ? "ripper" : "ripper_alert";
+            case RIPPER, REGENT -> state.pose == Ripper.RAGE ? "ripper_rage" : (state.pose == Ripper.IDLE || state.pose == Ripper.INSPECT || state.pose == Ripper.STUNNED) ? "ripper" : "ripper_alert";
         };
         if (kind == Kind.REGENT) texture = "elite_" + texture;
         else if (kind == Kind.RIPPER && state.wild) texture = "wild_" + texture;

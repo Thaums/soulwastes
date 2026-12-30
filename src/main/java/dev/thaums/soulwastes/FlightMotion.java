@@ -10,7 +10,7 @@ final class FlightMotion {
     private Vec3 velocity = Vec3.ZERO;
     private float heading, oldHeading, pitch, oldPitch, bank, oldBank;
     private float stroke, oldStroke, speed, oldSpeed, windup, oldWindup, rage, oldRage;
-    private float hover = 1, oldHover = 1;
+    private float hover = 1, oldHover = 1, stun, oldStun;
 
     void tick(Vec3 position, float yaw, int pose) {
         tick(position,yaw,pose,false);
@@ -39,6 +39,7 @@ final class FlightMotion {
         oldStroke = stroke;
         oldWindup = windup;
         oldRage = rage;
+        oldStun = stun;
         if (!reset) velocity = velocity.lerp(step, 0.52);
         double horizontal = velocity.horizontalDistance();
         double magnitude = velocity.length();
@@ -63,6 +64,7 @@ final class FlightMotion {
         spine.tick(step, heading * Mth.DEG_TO_RAD, pitch, bank, turn * Mth.DEG_TO_RAD, pitch - oldPitch, reset);
         stroke += 0.105f + 0.16f * speed;
         windup = Mth.approach(windup, pose == Ripper.WINDUP ? 1 : 0, pose == Ripper.WINDUP ? 0.05f : 0.22f);
+        stun = Mth.approach(stun, pose == Ripper.STUNNED ? 1 : 0, 0.18f);
         rage = Mth.approach(rage, pose == Ripper.RAGE ? 1 : 0, 0.16f);
     }
 
@@ -74,5 +76,6 @@ final class FlightMotion {
     float hover(float delta) { return Mth.lerp(delta, oldHover, hover); }
     float stroke(float delta) { return Mth.lerp(delta, oldStroke, stroke); }
     float windup(float delta) { return Mth.lerp(delta, oldWindup, windup); }
+    float stun(float delta) { return Mth.lerp(delta, oldStun, stun); }
     float rage(float delta) { return Mth.lerp(delta, oldRage, rage); }
 }

@@ -52,7 +52,7 @@ public class MobClientTest implements FabricClientGameTest {
         if (files.size() != 15) throw new AssertionError("Expected fifteen distinct Ripper sounds");
     }
 
-    private static void checkRipperModels() {
+    static void checkRipperModels() {
         var model = new RipperModel();
         var state = new WastesRenderer.State();
         var hood = model.root().getChild("flight").getChild("mantle").getChild("hood");
@@ -71,6 +71,16 @@ public class MobClientTest implements FabricClientGameTest {
             model.setupAnim(state);
             if (hood.getChild("crown").visible != wild)
                 throw new AssertionError("Wild growths leaked across models");
+            var flight=new FlightMotion();
+            float normal=hood.xRot;
+            for (int i=0;i<8;i++) flight.tick(Vec3.ZERO,0,Ripper.STUNNED);
+            state.stun=flight.stun(1);
+            model.setupAnim(state);
+            if (hood.xRot<normal+.6f) throw new AssertionError("Stunned Ripper did not bow");
+            for (int i=0;i<8;i++) flight.tick(Vec3.ZERO,0,Ripper.IDLE);
+            state.stun=flight.stun(1);
+            model.setupAnim(state);
+            if (Math.abs(hood.xRot-normal)>.001f) throw new AssertionError("Stun leaked into idle pose");
             var texture = SoulWastes.id("textures/entity/" + (wild ? "wild_ripper" : "ripper") + ".png");
             if (model.renderType(texture) != RenderTypes.entityCutout(texture))
                 throw new AssertionError("Ripper bypassed the standard entity renderer");

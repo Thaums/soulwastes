@@ -133,6 +133,10 @@ final class RipperModel extends EntityModel<WastesRenderer.State> {
         right.animate(state);
         for (var part : growths) part.visible = state.wild;
         if (state.wild) feral(state);
+        // Let the head and claws droop while the mantle rocks back to rest.
+        flight.y += state.stun*1.3f;
+        head.xRot += state.stun*.78f;
+        body.zRot += state.stun*.19f*sin(t*1.8f);
     }
 
     private static float ease(float t) {
@@ -154,7 +158,7 @@ final class RipperModel extends EntityModel<WastesRenderer.State> {
         mix = (mix ^ (mix >>> 16)) * 0x45d9f3b;
         float t = age - beat*48 - 4 - ((mix>>>9)&15);
         float side = mix<0 ? -1 : 1;
-        float strength = (0.72f + 0.28f * state.hover) * (1-state.windup) * (1-0.86f*state.rage);
+        float strength = (1-state.stun) * (0.72f + 0.28f * state.hover) * (1-state.windup) * (1-0.86f*state.rage);
         float second = (mix & 4)==0 ? 0.68f : 0;
         float jerk = strength * (catchAt(t) - second*catchAt(t-10));
         float recoil = strength * (catchAt(t-2.2f) - second*catchAt(t-12.2f));
@@ -200,6 +204,9 @@ final class RipperModel extends EntityModel<WastesRenderer.State> {
             upper.xRot = 0.32f - 0.19f * state.hover + 0.1f * sin(t) + 0.32f * state.speed - 0.78f * draw + 0.46f * slash;
             forearm.xRot = -1.78f - 0.19f * state.hover - 0.25f * draw - 0.16f * state.speed + 0.07f * sin(t - 0.75f);
             wrist.xRot = 1.42f + 0.12f * sin(t - 1.5f) - 0.42f * draw + 0.23f * slash;
+            upper.zRot *= 1 - 0.78f * state.stun;
+            forearm.xRot += 0.87f * state.stun;
+            wrist.xRot -= 0.72f * state.stun;
             blade.zRot = side * (0.36f + 0.4f * draw + 0.14f * slash);
             blade.yRot = -side * (0.29f + 0.06f * sin(t - 1.9f));
         }

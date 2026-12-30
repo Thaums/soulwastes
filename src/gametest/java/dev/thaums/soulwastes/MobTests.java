@@ -66,6 +66,95 @@ public class MobTests {
         h.succeed();
     }
 
+    @GameTest public void bellInterruptsRipper(GameTestHelper h) {
+        var level=h.getLevel();
+        var player=SpiritTests.player(h,1.5);
+        var post=arena(h).above(187);
+        var guard=h.spawn(WastesMobs.RIPPER,2,2,2);
+        guard.setNoAi(false);
+        guard.guard(post,java.util.List.of(post,post.north(10)));
+        guard.snapTo(Vec3.atCenterOf(post));
+        player.snapTo(guard.position().add(2,0,0));
+        guard.tickCount=5;
+        for (int i=0;i<23;i++) guard.customServerAiStep(level);
+        h.assertTrue(guard.getAttached(WastesMobs.POSE)==Ripper.WINDUP,"Expected an imminent rip");
+        RipperAlarm.ring(level,post.west(7));
+        h.assertTrue(!guard.vulnerable() && guard.investigating(),"Distant bell stunned a guard");
+        var bell=post.west(6);
+        level.setBlockAndUpdate(bell.below(),SoulBlocks.CHISELED.defaultBlockState());
+        level.setBlockAndUpdate(bell,Blocks.BELL.defaultBlockState());
+        ((net.minecraft.world.level.block.BellBlock)Blocks.BELL).attemptToRing(level,bell,Direction.NORTH);
+        guard.setDeltaMovement(Vec3.ZERO);
+        for (int i=0;i<Ripper.STUN_TICKS;i++) {
+            if (i==30) RipperAlarm.ring(level,bell);
+            h.assertTrue(guard.vulnerable() && guard.getAttached(WastesMobs.POSE)==Ripper.STUNNED,
+                    "Stun interrupted at "+i);
+            guard.customServerAiStep(level);
+        }
+        h.assertTrue(!guard.vulnerable() && guard.investigating() && form(player)==NORMAL,
+                "Ring extended stun, lost the alarm or failed to interrupt strike");
+        RipperAlarm.ring(level,bell);
+        h.assertTrue(!guard.vulnerable(),"Repeated bell bypassed protection");
+        for (int i=0;i<23;i++) guard.customServerAiStep(level);
+        h.assertTrue(form(player)==NORMAL && guard.getAttached(WastesMobs.POSE)==Ripper.WINDUP,
+                "Interrupted windup kept its progress or did not restart");
+        player.snapTo(guard.position().add(0,-40,0));
+        guard.tickCount=1;
+        for (int i=Ripper.STUN_TICKS+23;i<Ripper.BELL_COOLDOWN;i++) guard.customServerAiStep(level);
+        RipperAlarm.ring(level,bell);
+        h.assertTrue(guard.vulnerable(),"Guard never became stunnable again");
+        guard.discard();
+        h.succeed();
+    }
+
+    @GameTest public void possessRipperAfterBell(GameTestHelper h) {
+        var level=h.getLevel();
+        var p=SpiritTests.player(h,1.5);
+        var post=arena(h).above(158);
+        p.snapTo(Vec3.atBottomCenterOf(post.west(2)));
+        for (boolean guard:new boolean[]{false,true}) {
+            var r=h.spawn(WastesMobs.RIPPER,2,2,2);
+            r.setNoAi(false);
+            r.snapTo(Vec3.atBottomCenterOf(post));
+            if (guard) r.guard(post,java.util.List.of(post));
+            var scythe=new ItemStack(guard ? Regalia.SCYTHE : SCYTHE);
+            p.setItemInHand(InteractionHand.MAIN_HAND,scythe);
+            for (int i=0;i<(guard ? 3 : 4);i++) scythe.hurtEnemy(r,p);
+            var hit=p.damageSources().playerAttack(p);
+            r.hurtServer(level,hit,2);
+            h.assertTrue(r.getHealth()<r.getMaxHealth() && SoulScythe.charged(p)
+                    && !r.hasAttached(EMPTY) && !LooseSouls.rip(r,p),"Premature extraction or lost charge");
+            r.setHealth(r.getMaxHealth());
+            r.damageCooldownTime=0;
+            RipperAlarm.ring(level,post.east(3));
+            r.hurtServer(level,hit,2);
+            h.assertTrue(!SoulScythe.charged(p) && r.hasAttached(EMPTY) && r.isNoAi()
+                    && !r.investigating() && r.getHealth()==r.getMaxHealth(),"Full-health capture failed");
+            if (guard) {
+                var loose=level.getEntitiesOfClass(Ripper.class,r.getBoundingBox().inflate(1),e->form(e)==LOOSE).getFirst();
+                loose.hurtServer(level,hit,2);
+                h.assertTrue(loose.isRemoved(),"Failed to destroy guard's loose soul");
+            }
+            Spirits.separate(p,false);
+            Spirits.enter(p,r);
+            h.assertTrue(form(p)==MOB && p.getAttached(HOST)==WastesMobs.RIPPER &&
+                    p.getAbilities().mayfly && p.getAbilities().flying,"Lost Ripper flight");
+            for (int i=0;i<160;i++) LooseSouls.tick();
+            if (guard) {
+                h.assertTrue(form(p)==MOB,"Slain soul ejected its pilot");
+                Spirits.exitHost(p);
+            }
+            h.assertTrue(form(p)==FREE && r.isGuard()==guard && r.hasAttached(EMPTY)==guard
+                    && r.isNoAi()==guard && !r.vulnerable(),"Incorrect soul return or host state");
+            r.discard();
+            var body=Spirits.of(p).body;
+            p.snapTo(body.position().add(0,0,2));
+            Spirits.enter(p,body);
+            h.assertTrue(form(p)==NORMAL && !p.getAbilities().mayfly,"Returning to player body kept flight");
+        }
+        h.succeed();
+    }
+
     @GameTest public void ripperOutsideAnyRuin(GameTestHelper h) {
         var level = h.getLevel();
         var pos = arena(h).above(90);

@@ -2,6 +2,7 @@ package dev.thaums.soulwastes;
 
 import net.minecraft.server.level.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -25,7 +26,10 @@ import java.util.List;
 import java.util.function.BiConsumer;
 
 class Ripper extends Monster {
-    static final int IDLE = 0, DETECTED = 1, WINDUP = 2, RAGE = 3, INSPECT = 4;
+    static final int IDLE = 0, DETECTED = 1, WINDUP = 2, RAGE = 3, INSPECT = 4, STUNNED = 5;
+    static final int STUN_TICKS = 55, BELL_COOLDOWN = 160, STUN_RADIUS = 6;
+    int bellProtection;
+    private int stunTicks;
     static final String GUARD_LOOK = "RipperGuard";
     private static final EntityDataAccessor<Boolean> GUARD =
             SynchedEntityData.defineId(Ripper.class, EntityDataSerializers.BOOLEAN);
@@ -86,7 +90,7 @@ class Ripper extends Monster {
 
     boolean patrolling() { return patrol!=null && patrol.fixedPost()==null; }
     boolean listening() {
-        return isAlive() && !isNoAi() && soothed==0 && prey==null && quiet==0
+        return isAlive() && !isNoAi() && soothed==0 && stunTicks==0 && prey==null && quiet==0
                 && (alarm==null || alarm.kind==RipperAlarm.Kind.NOISE);
     }
 
@@ -106,17 +110,61 @@ class Ripper extends Monster {
         quiet = 10; // Bound replanning for a moving source.
     }
 
+    boolean vulnerable() {
+        return stunTicks>0 && !isNoAi() && !SoulWastes.occupied(this);
+    }
+
+    void standDown() {
+        if (alarm!=null) endInvestigation();
+        alarmPost=null;
+        prey=null;
+        roam=null;
+        stunTicks=windup=0;
+        brake();
+        pose(IDLE);
+    }
+
+    // The physical bell interrupts a strike. A guard's orders or a
+    // tripwire's remote investigation point must never count as a ring.
+    void closeBell() {
+        // Pacification suppresses investigation, not the physical stun. The
+        // same ring can dismiss the Regent's escort in either entity order.
+        if (!isAlive() || isNoAi() || bellProtection>0) return;
+        bellProtection=BELL_COOLDOWN;
+        stunTicks=STUN_TICKS;
+        prey=null;
+        windup=0;
+        brake();
+        pose(STUNNED);
+        playSound(RipperSounds.Cue.WHEEZE.sound,1,.8f);
+    }
+
+    private void stunned(ServerLevel level) {
+        brake();
+        if (stunTicks%4==0)
+            level.sendParticles(ParticleTypes.END_ROD,getX(),getY()+getBbHeight(),getZ(),3,.52,.12,.52,.01);
+        // Guards ignore vanilla pushes. Avoid freezing two colliding flyers
+        // inside one another for the whole stun, even at identical positions.
+        for (var other : level.getEntitiesOfClass(Ripper.class,getBoundingBox(),r->r!=this && r.stunTicks>0)) {
+            Vec3 away=position().subtract(other.position()).horizontal();
+            if (away.lengthSqr()<1e-5) away=new Vec3(getId()<other.getId() ? -1 : 1,0,0);
+            setDeltaMovement(away.normalize().scale(.085));
+            break;
+        }
+        if (--stunTicks==0) pose(IDLE);
+    }
+
     void pacify(int ticks) {
         if (alarm!=null) endInvestigation();
         prey=null;
         windup=0;
         soothed=ticks;
         brake();
-        pose(IDLE);
+        if (stunTicks==0) pose(IDLE);
     }
 
     void order(Regent leader,BlockPos post,RipperAlarm.Group group) {
-        if (!isGuard() || this instanceof Regent || isNoAi() || !isAlive() || soothed>0) return;
+        if (!isGuard() || this instanceof Regent || stunTicks>0 || isNoAi() || !isAlive() || soothed>0) return;
         if (commander!=null && !commander.equals(leader.getUUID())) return;
         if (alarm!=null) endInvestigation();
         hear(post,RipperAlarm.Kind.ALARM,group);
@@ -135,8 +183,7 @@ class Ripper extends Monster {
             if (alarm.kind.compareTo(kind)>0 || alarm.kind==kind && alarm.source.equals(source)) return;
             endInvestigation();
         }
-        // A bell interrupts a rest, routine noise search or incidental mob
-        // hunt. Don't let a player ring a bell to cancel an incoming strike.
+        // A distant alarm cannot interrupt an attack on a player.
         if (!(prey instanceof ServerPlayer)) {
             prey = null;
             windup = 0;
@@ -177,11 +224,16 @@ class Ripper extends Monster {
     @Override protected void addAdditionalSaveData(ValueOutput out) {
         super.addAdditionalSaveData(out);
         if (patrol != null) patrol.save(out);
+        if (bellProtection>0) out.putInt("BellProtection",bellProtection);
+        if (stunTicks>0) out.putInt("BellStun",stunTicks);
     }
 
     @Override protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
         patrol = GuardPatrol.load(in);
+        bellProtection=Math.clamp(in.getIntOr("BellProtection",0),0,BELL_COOLDOWN);
+        stunTicks=Math.clamp(in.getIntOr("BellStun",0),0,STUN_TICKS);
+        if (stunTicks>0) pose(STUNNED);
         // Possessed client models receive appearance data without the guard's route.
         entityData.set(GUARD, patrol != null || (level().isClientSide() && in.getBooleanOr(GUARD_LOOK, false)));
     }
@@ -198,7 +250,7 @@ class Ripper extends Monster {
     @Override public void tick() {
         super.tick();
         if (flight != null) flight.tick(position(), getYRot(), getAttachedOrElse(WastesMobs.POSE, IDLE), this instanceof Regent);
-        else if (level() instanceof ServerLevel server) sounds.tick(server, this, prey != null);
+        else if (stunTicks==0 && level() instanceof ServerLevel server) sounds.tick(server, this, prey != null);
     }
 
     @Override protected void checkFallDamage(boolean grounded, BlockState surface, BlockPos pos) {
@@ -259,6 +311,14 @@ class Ripper extends Monster {
     }
 
     @Override protected void customServerAiStep(ServerLevel level) {
+        if (bellProtection>0) bellProtection--;
+        // Keep the shared alarm and its reserved landing positions. Resume
+        // the investigation after recovery instead of losing the patrol.
+        if (stunTicks>0) {
+            if (soothed>0) soothed--;
+            stunned(level);
+            return;
+        }
         if (soothed>0) {
             soothed--;
             if (patrol!=null) patrol.tick(level,this);

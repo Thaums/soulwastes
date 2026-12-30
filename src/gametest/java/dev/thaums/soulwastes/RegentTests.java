@@ -27,8 +27,11 @@ public class RegentTests {
     // Build the arena one strip at a time, clipping through the paired stones
     // and the Regent's spawn point. Each scene has its own vertical slice.
     private static Scene arena(GameTestHelper h,int height) {
+        return arena(h,ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(height).west(48));
+    }
+
+    private static Scene arena(GameTestHelper h,BlockPos base) {
         var level=h.getLevel();
-        var base=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(height).west(48);
         var plan=new DeepPlan(72,5);
         for (int z=9;z>=-9;z--) {
             var clip=new BoundingBox(base.south(z)).inflatedBy(9,0,0).encapsulate(base.south(z).below(3)).encapsulate(base.south(z).above(23));
@@ -116,9 +119,11 @@ public class RegentTests {
         r.customServerAiStep(level);
         h.assertTrue(r.action()==Regent.Move.ROAR && !LooseSouls.rip(r,p),"Rage alone made extraction possible");
         r.snapTo(Vec3.atBottomCenterOf(bell.south(3)));
+        guard.snapTo(r.position().add(2,0,0));
         p.snapTo(r.position().add(0,0,2));
         RipperAlarm.ring(level,bell);
-        h.assertTrue(r.vulnerable() && !guard.commandedBy(r),"Close bell did not interrupt command");
+        h.assertTrue(r.vulnerable() && !guard.commandedBy(r) && guard.vulnerable(),
+                "Close bell must interrupt the command and stun both the Regent and its escort");
         var tool=new ItemStack(Regalia.SCYTHE);
         p.setItemInHand(InteractionHand.MAIN_HAND,tool);
         for (int i=0;i<3;i++) Regalia.SCYTHE.hurtEnemy(tool,r,p);
@@ -168,7 +173,9 @@ public class RegentTests {
     }
 
     @GameTest public void plateStunsRegent(GameTestHelper h) {
-        var a=arena(h,250);
+        // The repeater needs scheduled block ticks. Keep the entire circuit
+        // in the test's ticking chunk, regardless of batch order.
+        var a=arena(h,ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(250));
         var p=a.player;
         var level=h.getLevel();
         var plate=a.base.offset(-3,1,-7);
@@ -178,11 +185,18 @@ public class RegentTests {
         r.applyEffectsFromBlocks(pos.add(0,0,.1),pos);
         h.assertTrue(!level.hasNeighborSignal(plate.east().below()),"Regent triggered plate");
         r.snapTo(pos.add(2,0,3));
+        var guard=h.spawn(WastesMobs.RIPPER,2,2,2);
+        guard.setNoAi(false);
+        guard.snapTo(pos.add(-1,1,2));
+        guard.guard(guard.blockPosition(),List.of(guard.blockPosition()));
         p.snapTo(pos);
         p.applyEffectsFromBlocks(pos.add(0,0,.1),pos);
+        h.assertTrue(level.hasNeighborSignal(plate.east().below()),"Player did not power repeater input");
         h.runAfterDelay(11,()->{
             h.assertTrue(r.action()==Regent.Move.STUN,"Plate did not ring bell, repeater "+level.getBlockState(plate.east().below())+
                     ", bell "+level.getBlockState(plate.east(2))+", action "+r.action());
+            h.assertTrue(guard.vulnerable(),"The same redstone bell missed the nearby guard");
+            guard.discard();
             r.discard();
             h.succeed();
         });
@@ -244,8 +258,9 @@ public class RegentTests {
         p.setItemInHand(InteractionHand.MAIN_HAND,seal);
         Regalia.pacify(p,other,InteractionHand.MAIN_HAND);
         h.assertTrue(p.getCooldowns().isOnCooldown(seal),"Missing seal cooldown");
+        h.assertTrue(!other.vulnerable(),"Seal alone allowed extraction");
         RipperAlarm.ring(level,other.blockPosition());
-        h.assertTrue(!other.investigating(),"Pacified Ripper answered the alarm");
+        h.assertTrue(other.vulnerable() && !other.investigating(),"Pacified Ripper should be stunned without pursuing");
         for (int i=0;i<240;i++) other.customServerAiStep(level);
         RipperAlarm.ring(level,other.blockPosition());
         h.assertTrue(other.investigating(),"Pacified Ripper did not recover");

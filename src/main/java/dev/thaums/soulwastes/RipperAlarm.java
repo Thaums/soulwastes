@@ -51,8 +51,9 @@ public final class RipperAlarm {
                 continue;
             }
             int range = !alarm ? 24 : mob.patrolling() ? 80 : 40;
-            if (mob.distanceToSqr(Vec3.atCenterOf(pos))<=range*range)
-                mob.hear(source,alarm ? Kind.ALARM : Kind.BELL,group);
+            double distance=mob.distanceToSqr(Vec3.atCenterOf(pos));
+            if (distance<=Ripper.STUN_RADIUS*Ripper.STUN_RADIUS) mob.closeBell();
+            if (distance<=range*range) mob.hear(source,alarm ? Kind.ALARM : Kind.BELL,group);
         }
     }
 

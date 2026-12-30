@@ -89,7 +89,7 @@ final class HostControl {
 
     boolean canFly() {
         var type = target.getType();
-        return target instanceof Regent || type == EntityTypes.GHAST || type == EntityTypes.BLAZE || type == EntityTypes.VEX ||
+        return target instanceof Ripper || type == EntityTypes.GHAST || type == EntityTypes.BLAZE || type == EntityTypes.VEX ||
                 type == EntityTypes.BAT || type == EntityTypes.PHANTOM || type == EntityTypes.ALLAY ||
                 type == EntityTypes.PARROT || type == EntityTypes.BEE;
     }

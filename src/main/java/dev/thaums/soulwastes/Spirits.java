@@ -404,7 +404,6 @@ final class Spirits {
             return true;
         }
         if (scythe && SoulScythe.charged(attacker) && amount > 0) {
-            if (target instanceof Regent regent && !regent.vulnerable()) return true;
             if (target instanceof ServerPlayer p) {
                 if (!attacker.canHarmPlayer(p) || p.isCreative() || p.isSpectator()) return false;
                 if (!separate(p, false)) return true;

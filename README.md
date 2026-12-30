@@ -170,6 +170,10 @@ All Angry Souls share a five-minute scare cooldown per player.
 
 ### [The Ripper](https://imgur.com/a/tRBHLfp) and [Ripper Claw](https://imgur.com/a/R87hHR4)
 
+In **Alpha.45**, ring a bell within **six blocks** of a wild Ripper, patrolling guard or vault sentry to interrupt its attack. Measure from the bell itself, even when a tripwire triggers it. Its head and claws droop and pale sparks appear for **2.75 seconds**. The Ripper can investigate the alarm once it recovers. Ringing again within eight seconds of the first stun cannot extend or restart it.
+
+A charged Soul Scythe can extract an ordinary Ripper’s soul at any health during the stun. Outside that window a strike deals ordinary damage and keeps the charge. The Regent still needs to enter its enraged phase first. Strike the loose soul with the scythe before it returns, eat a Spoul Fruit and right-click the vacant body to fly as the Ripper. A Ripper pacified by the Regent’s Seal ignores the alarm but still needs a bell stun for extraction.
+
 In **Alpha.43**, wild Rippers and guards share four equally likely hurt sounds. Their death cry, Last Word, finishes at the spot where they died even after they disappear.
 
 In **Alpha.42**, listen for a broken mutter (Fracture) up to 24 blocks away. Patrolling guards sometimes click their mandibles instead. A Ripper that stops to hover wheezes, and nearby sentries take turns calling. Short flutters mark a change in flight, with longer flutters on sustained flights. A sharp recognition call means the Ripper has spotted prey. The strike has its own sound. All cues follow the mob, use the Hostile Creatures volume setting and have subtitles.
@@ -290,6 +294,7 @@ If the displaced owner dies, the invader keeps playing. When the invader eventua
 | Skeleton, pillager, piglin or another equipped mob | Attack, mine and use the host’s gear with the usual controls |
 | Villager | Full inventory including items from the villager’s storage |
 | Armor stand | Hop to move |
+| Wild Ripper or Ripper Guard | Fly and make basic melee attacks |
 | Regent | Fly and use a claw sweep, two-second cooldown |
 | Ghast or blaze | Fly and right-click to fire, three-second cooldown |
 | Evoker | Right-click the air with both hands empty for a line of fangs, four-second cooldown |
