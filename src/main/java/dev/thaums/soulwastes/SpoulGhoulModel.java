@@ -70,19 +70,11 @@ final class SpoulGhoulModel extends EntityModel<WastesRenderer.State> {
 
     @Override public void setupAnim(WastesRenderer.State state) {
         super.setupAnim(state);
-        if (state.pose == SpoulGhoul.DORMANT) {
-            body.y += 3;
-            body.zRot = 0.20f;
-            lower.xRot = -0.08f;
-            head.xRot = 0.52f;
-            head.zRot = -0.45f;
-            jaw.xRot = 0.09f;
-            left.xRot = right.xRot = -1.5f;
-            left.yRot = -0.88f;
-            right.yRot = 0.48f;
-            return;
-        }
-
+        // Long limbs would stick out of the side of a one-block ledge.
+        boolean hidden = state.burial >= 1;
+        body.skipDraw = head.skipDraw = hidden;
+        lower.visible = left.visible = right.visible = jaw.visible = !hidden;
+        body.getChild("back").visible = !hidden;
         float sand = Math.min(1, state.depth / SpoulGhoul.SAND_DEPTH);
         float reach = state.reach * state.reach * (3 - 2 * state.reach);
         float sway = Mth.sin(state.ageInTicks * 0.135f + state.swayPhase);
@@ -111,6 +103,58 @@ final class SpoulGhoulModel extends EntityModel<WastesRenderer.State> {
         jaw.xRot = 0.40f + 0.055f * sway + 0.05f * stride * lift + 0.17f * reach - 0.51f * bite;
         arm(left, 1, stride, pull, lift, sand, reach, bite);
         arm(right, -1, stride, pull, lift, sand, reach, bite);
+        if (state.slump > 0) slump(smooth(state.slump));
+        if (state.burial > 0) burrow(state.burial,state.emerging);
+    }
+
+    private static float smooth(float t) { return t*t*(3-2*t); }
+
+    private void slump(float weight) {
+        body.y = Mth.lerp(weight,body.y,21.6f);
+        body.zRot = 0.20f * weight;
+        lower.xRot = Mth.lerp(weight,lower.xRot,-0.08f);
+        head.xRot = Mth.lerp(weight,head.xRot,0.52f);
+        head.zRot = Mth.lerp(weight,head.zRot,-0.45f);
+        head.yRot *= 1-weight;
+        jaw.xRot = Mth.lerp(weight,jaw.xRot,0.09f);
+        left.xRot = Mth.lerp(weight,left.xRot,-1.5f);
+        right.xRot = Mth.lerp(weight,right.xRot,-1.5f);
+        left.yRot = Mth.lerp(weight,left.yRot,-0.88f);
+        right.yRot = Mth.lerp(weight,right.yRot,0.48f);
+    }
+
+    private void burrow(float t, float up) {
+        float down = smooth(t);
+        float stroke = Mth.sin(t*Mth.PI);
+        float rake = Mth.sin(t*4*Mth.PI);
+        // Fold the hips under, then draw the skull back until only its fungi
+        // breach the surface. The upward stroke lifts the chin and opens the jaw.
+        body.y = Mth.lerp(down,body.y,31.2f) + stroke * Mth.lerp(up,0.62f*rake,-1.35f);
+        body.z = Mth.lerp(down,body.z,5.6f) - up * stroke;
+        body.zRot = stroke * Mth.lerp(up,0.12f*rake,-0.16f);
+        lower.xRot = Mth.lerp(down,lower.xRot,-0.14f) - 0.32f*stroke;
+        head.y = Mth.lerp(down,head.y,-2.2f);
+        head.yRot *= 1-down;
+        head.xRot = Mth.lerp(down,head.xRot,0.12f) + stroke * Mth.lerp(up,0.35f,-0.34f);
+        head.zRot = head.zRot*(1-down) + stroke * Mth.lerp(up,-0.13f*rake,0.24f);
+        jaw.xRot = Mth.lerp(down,jaw.xRot,0.06f) + stroke * Mth.lerp(up,-0.1f,0.44f);
+        digArm(left,1,t,up,stroke,rake);
+        digArm(right,-1,t,up,stroke,rake);
+    }
+
+    private void digArm(ModelPart arm, int side, float t, float up, float stroke, float rake) {
+        // Alternate long scoops on the way down. On the way up one arm breaks
+        // through first, then both brace on the sand and lever the chest up.
+        float scoop = side * rake;
+        float lead = Math.clamp((1-t)*5 - (side == 1 ? 0 : 0.8f),0,1);
+        float plant = Math.clamp((21-body.y)/ARM_LENGTH,-1,1);
+        float brace = -Mth.HALF_PI + (float)Math.asin(plant) - 0.24f*stroke*lead;
+        float tuck = smooth(Math.clamp((t-0.48f)*3,0,1));
+        float dig = Mth.lerp(tuck,-Mth.HALF_PI + (float)Math.asin(plant)
+                + stroke*(0.06f+0.26f*scoop),-1.43f);
+        arm.xRot = Mth.lerp(up,dig,Mth.lerp(smooth(lead),-1.43f,brace));
+        arm.yRot = Mth.lerp(smooth(t),arm.yRot,-side*0.28f)
+                - side * stroke * Mth.lerp(up,0.38f+0.52f*scoop,0.44f+0.2f*side);
     }
 
     private void arm(ModelPart arm, int side, float stride, float pull, float lift, float sand, float reach, float bite) {

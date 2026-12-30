@@ -105,10 +105,40 @@ public class MobClientTest implements FabricClientGameTest {
         }
     }
 
+    static void checkGhoulBurial() {
+        var model = new SpoulGhoulModel();
+        var body = model.root().getChild("body");
+        var head = body.getChild("head");
+        var left = body.getChild("left");
+        var right = body.getChild("right");
+        var state = new WastesRenderer.State();
+        state.depth = SpoulGhoul.SAND_DEPTH;
+        state.burial = 1;
+        model.setupAnim(state);
+        if (!body.skipDraw || !head.skipDraw || left.visible || right.visible || body.getChild("lower").visible)
+            throw new AssertionError("Buried Ghoul showed through the side of a ledge");
+        var stack = new PoseStack();
+        body.translateAndRotate(stack);
+        head.translateAndRotate(stack);
+        head.getChild("crown").translateAndRotate(stack);
+        var tip = stack.last().pose().transformPosition(new Vector3f(0,-5,0).div(16)).mul(16);
+        if (!(tip.y < 22 && tip.y > 17))
+            throw new AssertionError("Crown outside the exposed hitbox at " + tip);
+        state.burial = 0.75f;
+        state.emerging = 1;
+        model.setupAnim(state);
+        if (!(left.xRot < right.xRot && head.getChild("jaw").xRot > 0.4f))
+            throw new AssertionError("Ghoul didn't lead with one arm and open its mouth");
+        model.setupAnim(new WastesRenderer.State());
+        if (body.skipDraw || head.skipDraw || !left.visible || !right.visible || !body.getChild("lower").visible)
+            throw new AssertionError("Burial state leaked to a crawling Ghoul");
+    }
+
     @Override public void runTest(ClientGameTestContext context) {
         context.runOnClient(mc -> {
             checkLostSoulForms();
             checkGhoulCrawl();
+            checkGhoulBurial();
             checkRipperModels();
         });
         net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave save;

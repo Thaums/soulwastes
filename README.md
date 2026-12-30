@@ -77,7 +77,7 @@ Ruins generated since Alpha.22 use working redstone. Existing structure starts k
 
 In **Alpha.24**, the hardware takes its appearance from the supporting masonry. Bells on chiseled Soul Sandstone have a weathered metal body. Tripwire hooks backed by that block have iron fittings, and horizontal dispensers on it have a carved face. Cut Soul Sandstone supports the matching pressure plates and marks the hinged grates. This applies to old traps and player builds with the same mounts. All these devices still use their vanilla items, sounds and redstone behaviour.
 
-- **Vault** — One lock rings a bell and the other wakes the dead. Follow each observer's output away from the lock and remove the repeater before mining the redstone block. You can also take the bell or remove its chiseled base. A triggered Grave Seal turns to soul sand and releases up to two Spoul Ghouls where there is space. It stays spent.
+- **Vault** — One lock rings a bell and the other wakes the dead. Follow each observer's output away from the lock and remove the repeater before mining the redstone block. You can also take the bell or remove its chiseled base. A triggered Grave Seal turns to soul sand and releases up to two Spoul Ghouls where there is space. Watch for one clawing its way up through the broken seal. It stays spent.
 - **Mausoleum** — About half are trapped. Their offering chest has a Ghoul or splash poison trap. Removing the skull on the sarcophagus can wake another pair. Watch for pressure plates next to iron floor panels. Fly out through the opening in the west aisle after the plates reset. A plate in the lower chamber can raise a piston gate and wake the dead. Leave the plate to reopen the gate.
 - **Catacombs** — Watch the lower corridors for strings between hook posts. Some power two dispensers, others fire darts and sound an alarm. Each dispenser holds three poisoned arrows. Use shears on the string to disarm it. Disturbing a bone block in a burial niche can also trigger a seal. Some side tombs have a trapped lock or a concealed ossuary. Rippers ignore both tripwires and pressure plates.
 - **Alarm** — Ringing an ordinary bell draws Rippers within 24 blocks for a short search. Mount it on chiseled Soul Sandstone to call patrolling guards within 80 blocks and wild Rippers and vault sentries within 40. Redstone, projectiles and hand ringing all work. Responders spread out and search for 20–40 seconds after reaching the alarm. At recessed tripwire bells they search the crossing. Guards then retrace their flight to resume patrol or return to their individual vault posts. You can lure guards away from a door this way.
@@ -114,7 +114,11 @@ All three mobs spawn in the Soul Wastes. You can also use their spawn eggs or su
 
 ### [Spoul Ghouls](https://imgur.com/a/4rZYUdR) and [Soul Paste](https://imgur.com/a/7hIxcwv)
 
-Look for mushrooms sprouting from a crooked skull just above the sand. Spoul Ghouls are undead. Sleeping and awake Ghouls alike start without a soul, so you can possess one without using the Soul Scythe first. A Ripper will hunt a Ghoul only while a player or Lost Soul occupies it.
+Watch for a small tuft of mushrooms sticking out of the Soul Sand. Wild Spoul Ghouls start buried. A Ghoul that spots you within four blocks claws its way out before it can grab you. Striking the exposed mushrooms, digging away the sand or disturbing the bones above a grave also wakes it. Free spirits can slip past.
+
+After four quiet seconds, a Ghoul on stone looks for a short route back to Soul Sand or Possessed Soul Sand. It takes 1.6 seconds to dig in and 0.8 seconds to emerge from full depth. You can interrupt it partway through. Grave sleepers on hard floors lie among the bones.
+
+Spoul Ghouls are undead. Sleeping and awake Ghouls alike start without a soul, so you can possess one without using the Soul Scythe first. A Ripper will hunt a Ghoul only while a player or Lost Soul occupies it.
 
 On stone, a Ghoul plants one long arm at a time and drags itself forward. In soul sand it sinks lower and spreads its arms wide. When both arms reach for you at once, watch the jaw. It snaps shut with each bite.
 

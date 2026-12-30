@@ -106,6 +106,7 @@ final class HostControl {
     }
 
     void start(ServerPlayer p) {
+        if (target instanceof SpoulGhoul ghoul) ghoul.onPossessed();
         target.stopUsingItem();
         if (target instanceof Mob mob) mob.setTarget(null);
         if (claim == null) Possessions.borrow(p, target);

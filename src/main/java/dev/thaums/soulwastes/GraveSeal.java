@@ -38,8 +38,9 @@ final class GraveSeal extends Block {
             var ghoul = WastesMobs.GHOUL.create(level,EntitySpawnReason.TRIGGERED);
             if (ghoul==null) return;
             ghoul.snapTo(Vec3.atBottomCenterOf(at));
-            if (level.noCollision(ghoul) && level.isUnobstructed(ghoul) && level.addFreshEntity(ghoul)
-                    && ++count==2) break;
+            if (!level.noCollision(ghoul) || !level.isUnobstructed(ghoul)) continue;
+            ghoul.emergeFromSeal();
+            if (level.addFreshEntity(ghoul) && ++count==2) break;
         }
     }
 }

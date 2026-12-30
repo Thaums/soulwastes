@@ -227,6 +227,8 @@ public class TrapTests {
             h.assertTrue(level.getBlockState(seal).is(Blocks.SOUL_SAND),"observer missed removal of lock");
             var ghouls=level.getEntitiesOfClass(SpoulGhoul.class,new AABB(seal).inflate(6));
             h.assertTrue(ghouls.size()==2,"expected one pair of Ghouls, got "+ghouls.size());
+            h.assertTrue(ghouls.stream().anyMatch(g -> g.getAttachedOrElse(WastesMobs.POSE,0)==SpoulGhoul.EMERGE),
+                    "No Ghoul emerged from the broken seal");
             for (var ghoul : ghouls) ghoul.discard();
             level.setBlockAndUpdate(lock,Blocks.REDSTONE_BLOCK.defaultBlockState());
         });

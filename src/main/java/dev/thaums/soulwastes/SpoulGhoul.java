@@ -2,13 +2,19 @@ package dev.thaums.soulwastes;
 
 import net.fabricmc.fabric.api.attachment.v1.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.*;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.storage.ValueInput;
@@ -17,12 +23,20 @@ import net.minecraft.world.level.block.SoulSandBlock;
 import net.minecraft.world.phys.*;
 
 import java.util.Comparator;
+import java.util.HashSet;
 
 final class SpoulGhoul extends Monster {
     static final int CRAWL = 0, SAND = 1, DIVE = 2, GRAB = 3, DORMANT = 4;
+    static final int BURROW = 5, EMERGE = 6;
     static final float SAND_DEPTH = 1.7f;
     private static final int BITE_PERIOD = 20;
-    private boolean dormant;
+    private static final int QUIET_TICKS = 80, DIG_TICKS = 32;
+    // A short, reversible stroke. A newly tracking client also gets the exact depth.
+    private static final EntityDataAccessor<Byte> BURIAL =
+            SynchedEntityData.defineId(SpoulGhoul.class, EntityDataSerializers.BYTE);
+    private boolean grave;
+    private int idle;
+    private float burial, oldBurial, emerging, oldEmerging, slump, oldSlump;
     private static final AttachmentType<SpoulGhoul> GRIP = AttachmentRegistry.create(SoulWastes.id("grip"));
     private ServerPlayer victim;
     private Vec3 surface;
@@ -34,39 +48,115 @@ final class SpoulGhoul extends Monster {
     private int gripTicks;
 
     void sleepInGrave() {
-        dormant=true;
+        grave=true;
         setPersistenceRequired();
         pose(DORMANT);
     }
 
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(BURIAL, (byte)0);
+    }
+
+    private int dug() { return entityData.get(BURIAL); }
+    private boolean rising() { return getAttachedOrElse(WastesMobs.POSE, CRAWL) == EMERGE; }
+    boolean buried() { return dug() == DIG_TICKS && !rising(); }
+
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (key == BURIAL) refreshDimensions();
+    }
+
+    @Override protected EntityDimensions getDefaultDimensions(Pose pose) {
+        // Keep the feet on the collision surface. Only the crown remains targetable.
+        float t = (float)dug() / DIG_TICKS;
+        return super.getDefaultDimensions(pose).scale(1, 1 - 0.60f * t*t*(3-2*t));
+    }
+
+    @Override public boolean isPushable() { return dug() == 0 && super.isPushable(); }
+    @Override protected void pushEntities() { if (dug() == 0) super.pushEntities(); }
+
+    private void conceal() {
+        pose(BURROW);
+        entityData.set(BURIAL, (byte)DIG_TICKS);
+    }
+
+    void emergeFromSeal() {
+        if (!soft(level(),footing())) return;
+        // The seal itself already plays the wake-up sound.
+        pose(EMERGE);
+        entityData.set(BURIAL, (byte)DIG_TICKS);
+    }
+
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
+                                                   EntitySpawnReason reason, SpawnGroupData group) {
+        var result = super.finalizeSpawn(level,difficulty,reason,group);
+        if ((reason == EntitySpawnReason.NATURAL || reason == EntitySpawnReason.CHUNK_GENERATION)
+                && soft(level,footing())) conceal();
+        return result;
+    }
+
+    void onPossessed() {
+        if (victim != null) release(victim);
+        grave = false;
+        idle = dive = 0;
+        getNavigation().stop();
+        entityData.set(BURIAL, (byte)0);
+        pose(CRAWL);
+    }
+
     @Override protected void addAdditionalSaveData(ValueOutput out) {
         super.addAdditionalSaveData(out);
-        if (dormant) out.putBoolean("Dormant",true);
+        if (grave) out.putBoolean("Dormant",true);
+        if (dug() > 0) {
+            out.putInt("Burial",dug());
+            if (rising()) out.putBoolean("Emerging",true);
+        }
     }
 
     @Override protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
-        dormant=in.getBooleanOr("Dormant",false);
-        if (dormant) pose(DORMANT);
+        grave=in.getBooleanOr("Dormant",false);
+        entityData.set(BURIAL,(byte)Math.clamp(in.getIntOr("Burial",0),0,DIG_TICKS));
+        if (dug() > 0) pose(in.getBooleanOr("Emerging",false) ? EMERGE : BURROW);
+        else if (grave) pose(DORMANT);
     }
 
     @Override public void tick() {
         super.tick();
         if (!level().isClientSide()) return;
         int pose = getAttachedOrElse(WastesMobs.POSE, CRAWL);
+        oldBurial = burial;
+        oldEmerging = emerging;
+        oldSlump = slump;
+        // Tracking updates can span two ticks. Spread the change over both.
+        float progress = (float)dug()/DIG_TICKS;
+        float step = (pose == EMERGE ? 2f : 1f)/DIG_TICKS;
+        burial = Mth.approach(burial,progress,Math.max(step,Math.abs(progress-burial)*0.5f));
+        emerging = Mth.approach(emerging, pose == EMERGE ? 1 : 0, 0.25f);
+        slump = Mth.approach(slump, pose == DORMANT ? 1 : 0, 0.1f);
         oldDepth = depth;
         oldReach = reach;
         // Keep the hips behind a turn, then ease them back in line with the shoulders.
         oldTrailingYaw = trailingYaw;
         float turn = tickCount > 1 ? Mth.wrapDegrees(yBodyRot - yBodyRotO) : 0;
         trailingYaw = Math.clamp(0.74f * (trailingYaw + turn), -32, 32);
-        float target = pose == DIVE ? 22 : pose == SAND ? SAND_DEPTH : 0;
+        float target = pose == DIVE ? 22 : pose == SAND || pose == BURROW || pose == EMERGE ? SAND_DEPTH : 0;
         depth = Mth.approach(depth, target, pose == DIVE ? 4 : depth > SAND_DEPTH ? 2.5f : 0.35f);
+        if (tickCount == 1) {
+            burial = oldBurial = progress;
+            emerging = oldEmerging = pose == EMERGE ? 1 : 0;
+            slump = oldSlump = pose == DORMANT ? 1 : 0;
+            depth = oldDepth = target;
+        }
         gripTicks = pose == GRAB ? gripTicks + 1 : 0;
         reach = Mth.approach(reach, pose == GRAB ? 1 : 0, 0.22f);
     }
 
     float depth(float delta) { return Mth.lerp(delta, oldDepth, depth); }
+    float burial(float delta) { return tickCount == 0 ? (float)dug()/DIG_TICKS : Mth.lerp(delta, oldBurial, burial); }
+    float emerging(float delta) { return Mth.lerp(delta, oldEmerging, emerging); }
+    float slump(float delta) { return Mth.lerp(delta, oldSlump, slump); }
     float reach(float delta) { return Mth.lerp(delta, oldReach, reach); }
     float trailingYaw(float delta) { return Mth.lerp(delta, oldTrailingYaw, trailingYaw) * Mth.DEG_TO_RAD; }
 
@@ -92,6 +182,7 @@ final class SpoulGhoul extends Monster {
     }
 
     private boolean inSand() { return soft(level(), getOnPos()) || soft(level(), blockPosition().below()); }
+    private BlockPos footing() { return BlockPos.containing(getX(),getY()-0.2,getZ()); }
 
     @Override protected float getBlockSpeedFactor() { return inSand() ? 1 : super.getBlockSpeedFactor(); }
 
@@ -102,8 +193,12 @@ final class SpoulGhoul extends Monster {
     @Override public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (dive > 0 && inSand() && source.getEntity() != null) return false;
         boolean hit = super.hurtServer(level, source, amount);
-        if (hit) dormant=false;
-        if (hit && victim == null && inSand() && cooldown == 0) dive = 14;
+        if (hit) {
+            idle = 0;
+            getNavigation().stop();
+            if (grave || dug() > 0) wake();
+            else if (victim == null && inSand() && cooldown == 0) dive = 14;
+        }
         return hit;
     }
 
@@ -193,13 +288,93 @@ final class SpoulGhoul extends Monster {
         p.teleportTo(top.x, y, top.z);
     }
 
+    private ServerPlayer prey(ServerLevel level, double radius) {
+        return level.players().stream().filter(p -> WastesMobs.prey(p) && !SoulWastes.ghost(p)
+                && !p.hasAttached(GRIP) && distanceToSqr(p) < Math.pow(radius * PhaseEffect.visibility(p), 2)
+                && hasLineOfSight(p)).min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+    }
+
+    private void wake() {
+        if (rising()) return;
+        grave = false;
+        idle = 0;
+        playSound(SoundEvents.SOUL_ESCAPE,0.6f,0.7f);
+        if (dug() > 0) pose(EMERGE);
+        else {
+            pose(CRAWL);
+            cooldown = 10; // Unfold from a stone niche before grabbing.
+        }
+    }
+
+    private void stroke(ServerLevel level, BlockPos bed, boolean up) {
+        int next = Math.clamp(dug() + (up ? -2 : 1),0,DIG_TICKS);
+        entityData.set(BURIAL,(byte)next);
+        if (next == 0) pose(inSand() ? SAND : CRAWL);
+        if (next % 4 != 0 || !soft(level,bed)) return;
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,level.getBlockState(bed)),
+                getX(),bed.getY()+1.05,getZ(),up ? 7 : 3,0.25,0.05,0.25,0.045);
+        if (next % 12 == 0) SoundEvents.SOUL_SAND.hitSound().ifPresent(sound ->
+                playSound(sound.value(),0.6f,up ? 1.15f : 0.8f));
+    }
+
+    private void rest(ServerLevel level) {
+        var bed = footing();
+        boolean sand = soft(level,bed);
+        // Structure placement cannot safely query the live level. Check the floor
+        // on the first AI tick, including for graves saved before sand burial.
+        if (grave && sand && dug() == 0) conceal();
+        setDeltaMovement(0,getDeltaMovement().y,0);
+        if (!rising()) {
+            boolean disturbed = (!sand && dug() > 0) || (grave && !level.getBlockState(bed.above()).is(SoulBlocks.BONES));
+            boolean asleep = grave || buried();
+            if (asleep && !disturbed && tickCount % 5 != 0) return;
+            var nearby = prey(level,asleep ? 4 : 14);
+            if (disturbed || nearby != null) {
+                wake();
+                if (nearby != null) WastesMobs.face(this,nearby.position().subtract(position()));
+            }
+        }
+        if (rising()) stroke(level,bed,true);
+        else if (dug() > 0 && !buried()) stroke(level,bed,false);
+    }
+
+    private void seekBed(ServerLevel level) {
+        if (idle < QUIET_TICKS || !onGround() || isPassenger() || isVehicle()) return;
+        var bed = footing();
+        if (soft(level,bed)) {
+            getNavigation().stop();
+            // Clear the lip of the adjoining stone before sinking into a single tile.
+            var offset = Vec3.atCenterOf(bed).subtract(position()).horizontal();
+            if (offset.lengthSqr() > 0.05*0.05) {
+                var step = offset.normalize().scale(Math.min(0.065,offset.length()));
+                setDeltaMovement(step.x,getDeltaMovement().y,step.z);
+                return;
+            }
+            if (getY() > bed.getY()+0.9) return;
+            setDeltaMovement(0,getDeltaMovement().y,0);
+            pose(BURROW);
+            stroke(level,bed,false);
+            return;
+        }
+        // Ask for one route to any nearby patch. Don't keep pathfinding in a
+        // sealed stone room, or follow a partial path towards inaccessible sand.
+        if (idle % 40 != 0 || !getNavigation().isDone()) return;
+        var targets = new HashSet<BlockPos>();
+        for (var pos : BlockPos.betweenClosed(bed.offset(-5,-1,-5),bed.offset(5,1,5))) {
+            if (!level.hasChunkAt(pos) || !soft(level,pos)) continue;
+            var at = pos.above();
+            if (level.getFluidState(at).isEmpty() && level.getBlockState(at).getCollisionShape(level,at).isEmpty())
+                targets.add(at.immutable());
+        }
+        if (targets.isEmpty()) return;
+        var path = getNavigation().createPath(targets,0);
+        if (path != null && path.canReach()) getNavigation().moveTo(path,0.7);
+    }
+
     @Override protected void customServerAiStep(ServerLevel level) {
-        if (dormant) {
-            if (tickCount%5!=0 || level.getBlockState(BlockPos.containing(position().add(0,0.25,0))).is(SoulBlocks.BONES)
-                    && level.players().stream().noneMatch(p -> WastesMobs.prey(p) && !SoulWastes.ghost(p)
-                        && distanceToSqr(p)<16 && hasLineOfSight(p))) return;
-            dormant=false;
-            playSound(SoundEvents.SOUL_ESCAPE,0.6f,0.7f);
+        if (grave || dug() > 0) {
+            rest(level);
+            return;
         }
         if (victim != null) { drag(level); return; }
         if (cooldown > 0) cooldown--;
@@ -207,10 +382,14 @@ final class SpoulGhoul extends Monster {
         if (dive > 0) dive--;
         pose(digging ? dive > 0 ? DIVE : SAND : CRAWL);
         if (cooldown > 0) return;
-        var p = level.players().stream().filter(player -> WastesMobs.prey(player) && !SoulWastes.ghost(player)
-                && !player.hasAttached(GRIP) && distanceToSqr(player) < Math.pow(14 * PhaseEffect.visibility(player), 2)
-                && hasLineOfSight(player)).min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
-        if (p == null) return;
+        var p = prey(level,14);
+        if (p == null) {
+            idle++;
+            seekBed(level);
+            return;
+        }
+        idle = 0;
+        getNavigation().stop();
         var dir = p.position().subtract(position()).horizontal().normalize();
         WastesMobs.face(this, dir);
         if (distanceToSqr(p) < 2.4 && dive == 0) {

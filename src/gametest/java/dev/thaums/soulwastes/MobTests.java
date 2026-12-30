@@ -694,6 +694,131 @@ public class MobTests {
         h.succeed();
     }
 
+    private static SpoulGhoul restingGhoul(GameTestHelper h, BlockPos bed) {
+        var level = h.getLevel();
+        level.setBlockAndUpdate(bed,Blocks.SOUL_SAND.defaultBlockState());
+        var ghoul = h.spawn(WastesMobs.GHOUL,1,1,1);
+        ghoul.snapTo(Vec3.atBottomCenterOf(bed).add(0,0.875,0));
+        ghoul.setNoAi(false);
+        ghoul.setOnGround(true);
+        return ghoul;
+    }
+
+    private static SpoulGhoul reloadGhoul(GameTestHelper h, SpoulGhoul ghoul) {
+        var level = h.getLevel();
+        var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        ghoul.saveWithoutId(out);
+        ghoul.discard();
+        var copy = WastesMobs.GHOUL.create(level,EntitySpawnReason.LOAD);
+        copy.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),out.buildResult()));
+        level.addFreshEntity(copy);
+        return copy;
+    }
+
+    @GameTest public void sandAmbush(GameTestHelper h) {
+        var p = SpiritTests.player(h,1.5);
+        var level = p.level();
+        var bed = arena(h).above(170);
+        var ghoul = restingGhoul(h,bed);
+        float height = ghoul.getBbHeight();
+        for (int i=0;i<95;i++) ghoul.customServerAiStep(level);
+        h.assertTrue(ghoul.getBbHeight()<height && !ghoul.buried(),"Ghoul skipped digging down");
+        ghoul = reloadGhoul(h,ghoul);
+        for (int i=0;i<40;i++) ghoul.customServerAiStep(level);
+        h.assertTrue(ghoul.buried() && ghoul.getBbHeight()<0.4 && !ghoul.isPushable(),"Ghoul didn't hide");
+        ghoul = reloadGhoul(h,ghoul);
+        p.snapTo(ghoul.position().add(5,0,0));
+        ghoul.tickCount = 5;
+        ghoul.customServerAiStep(level);
+        h.assertTrue(ghoul.buried(),"Buried Ghoul woke at pursuit range");
+        p.snapTo(ghoul.position().add(1,0,0));
+        float health = p.getHealth();
+        for (int i=0;i<8;i++) ghoul.customServerAiStep(level);
+        h.assertTrue(ghoul.getBbHeight()>0.4 && ghoul.getBbHeight()<height && p.getHealth()==health,
+                "Ghoul attacked before surfacing or failed to rise");
+        ghoul = reloadGhoul(h,ghoul);
+        for (int i=0;i<8;i++) ghoul.customServerAiStep(level);
+        h.assertTrue(ghoul.getBbHeight()==height && ghoul.isPushable() && p.getHealth()==health,
+                "Reload interrupted emergence");
+        ghoul.customServerAiStep(level);
+        h.assertTrue(p.getHealth()<health && ghoul.getAttached(WastesMobs.POSE)==SpoulGhoul.GRAB,
+                "Ghoul missed the grab after surfacing");
+        SpoulGhoul.release(p);
+        ghoul.discard();
+        h.succeed();
+    }
+
+    @GameTest public void disturbBuriedGhoul(GameTestHelper h) {
+        var level = h.getLevel();
+        var bed = arena(h).above(177);
+        var ghoul = restingGhoul(h,bed);
+        float height = ghoul.getBbHeight();
+        ghoul.finalizeSpawn(level,level.getCurrentDifficultyAt(bed),EntitySpawnReason.NATURAL,null);
+        h.assertTrue(ghoul.buried(),"Wild Ghoul spawned exposed");
+        level.setBlockAndUpdate(bed,SoulBlocks.SANDSTONE.defaultBlockState());
+        for (int i=0;i<120;i++) ghoul.customServerAiStep(level);
+        h.assertTrue(ghoul.getBbHeight()==height && ghoul.getAttached(WastesMobs.POSE)==SpoulGhoul.CRAWL,
+                "Ghoul burrowed in stone");
+        level.setBlockAndUpdate(bed,SoulBlocks.SAND.defaultBlockState());
+        for (int i=0;i<13;i++) ghoul.customServerAiStep(level);
+        float midway = ghoul.getBbHeight();
+        h.assertTrue(midway<height && !ghoul.buried(),"Ghoul ignored Possessed Soul Sand");
+        ghoul.hurtServer(level,ghoul.damageSources().generic(),1);
+        ghoul.customServerAiStep(level);
+        h.assertTrue(ghoul.getBbHeight()>midway && ghoul.getBbHeight()<height,
+                "Damage didn't reverse a partial burial");
+        for (int i=0;i<125;i++) ghoul.customServerAiStep(level);
+        h.assertTrue(ghoul.buried(),"Undisturbed Ghoul didn't rebury");
+        LostSouls.invade(h.spawn(WastesMobs.SOUL,1,1,1),ghoul);
+        h.assertTrue(ghoul.getBbHeight()==height && ghoul.isPushable(),"Possessed Ghoul stayed buried");
+        ghoul.discard();
+        h.succeed();
+    }
+
+    @GameTest public void buriedGraveAndPossession(GameTestHelper h) {
+        var p = SpiritTests.player(h,1.5);
+        var level = p.level();
+        var bed = arena(h).above(191);
+        var ghoul = restingGhoul(h,bed);
+        float height = ghoul.getBbHeight();
+        level.setBlockAndUpdate(bed.above(),SoulBlocks.BONES.defaultBlockState());
+        ghoul.sleepInGrave();
+        ghoul.tickCount = 5;
+        ghoul.customServerAiStep(level);
+        h.assertTrue(ghoul.buried(),"Grave sleeper lay on top of the sand");
+        level.removeBlock(bed.above(),false);
+        ghoul.customServerAiStep(level);
+        h.assertTrue(ghoul.getAttached(WastesMobs.POSE)==SpoulGhoul.EMERGE,"Removing bones didn't wake Ghoul");
+        for (int i=0;i<140;i++) ghoul.customServerAiStep(level);
+        p.snapTo(ghoul.position().add(2,0,0));
+        Spirits.separate(p,false);
+        ghoul.customServerAiStep(level);
+        h.assertTrue(ghoul.buried(),"A disembodied player woke the Ghoul");
+        Spirits.enter(p,ghoul);
+        h.assertTrue(p.getAttached(HOST)==WastesMobs.GHOUL && ghoul.getBbHeight()==height,
+                "Player couldn't take control of buried Ghoul");
+        Spirits.exitHost(p);
+        h.assertTrue(ghoul.getAttached(WastesMobs.POSE)==SpoulGhoul.CRAWL && ghoul.isPushable(),
+                "Abandoned body returned to the grave immediately");
+        Spirits.disconnect(p);
+        ghoul.discard();
+        h.succeed();
+    }
+
+    @GameTest public void ghoulReturnsToNearbySand(GameTestHelper h) {
+        var level = h.getLevel();
+        var bed = arena(h).above(184);
+        var ghoul = restingGhoul(h,bed);
+        for (int x=1;x<=5;x++) level.setBlockAndUpdate(bed.east(x),SoulBlocks.SANDSTONE.defaultBlockState());
+        ghoul.snapTo(Vec3.atBottomCenterOf(bed.east(4).above()));
+        for (int i=0;i<230 && !ghoul.buried();i++) ghoul.tick();
+        h.assertTrue(ghoul.buried() && ghoul.getOnPos().equals(bed)
+                && ghoul.position().distanceToSqr(Vec3.atBottomCenterOf(bed).add(0,0.875,0))<0.01,
+                "Ghoul couldn't crawl back to a nearby bed at "+bed+" from "+ghoul.position());
+        ghoul.discard();
+        h.succeed();
+    }
+
     @GameTest public void ghoulStruggle(GameTestHelper h) {
         var p = SpiritTests.player(h, 1.5);
         var floor = arena(h).above(34);

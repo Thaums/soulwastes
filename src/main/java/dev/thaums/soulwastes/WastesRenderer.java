@@ -42,7 +42,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         int motionSeed;
         float pitch, bank, stroke, speed, hover, windup, rage;
         float hoodYaw, hoodPitch, backYaw, backPitch, trainYaw, trainPitch, fringeYaw, fringePitch;
-        float depth, reach, bite, swayPhase, trailingYaw;
+        float depth, reach, bite, swayPhase, trailingYaw, burial, emerging, slump;
     }
 
     @Override public State createRenderState() { return new State(); }
@@ -79,6 +79,9 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             state.fringePitch = spine.fringe.pitch(delta);
         } else if (mob instanceof SpoulGhoul ghoul) {
             state.depth = ghoul.depth(delta);
+            state.burial = ghoul.burial(delta);
+            state.emerging = ghoul.emerging(delta);
+            state.slump = ghoul.slump(delta);
             state.reach = ghoul.reach(delta);
             state.bite = ghoul.bite(delta);
             state.swayPhase = (ghoul.getId() & 255) * 2.4f;
@@ -87,6 +90,10 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             state.swayPhase = (mob.getId() & 255) * 2.4f;
             state.lightCoords = 0x00f000f0;
         }
+    }
+
+    @Override protected float getShadowRadius(State state) {
+        return super.getShadowRadius(state) * (1 - state.burial);
     }
 
     @Override protected AABB getBoundingBoxForCulling(Mob mob, float delta) {

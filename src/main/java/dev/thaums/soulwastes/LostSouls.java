@@ -74,6 +74,7 @@ final class LostSouls {
         this.nature = nature;
         this.host = host;
         this.pet = pet;
+        if (host instanceof SpoulGhoul ghoul) ghoul.onPossessed();
         if (!host.hasAttached(FLAGS)) HostControl.remember(host);
         if (form(host) != BODY) host.setAttached(INHABITANT, nature.name());
         if (host instanceof Mob m) { m.setNoAi(true); m.setTarget(null); }
