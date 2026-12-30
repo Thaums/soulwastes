@@ -3,8 +3,8 @@ package dev.thaums.soulwastes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.gameevent.*;
 import net.minecraft.world.phys.Vec3;
@@ -31,10 +31,12 @@ final class RipperHearing implements GameEventListener {
                                                GameEvent.Context context, Vec3 pos) {
         var source = context.sourceEntity();
         if (!mob.listening() || source instanceof Ripper || source instanceof LostSoul) return false;
-        var actor = source instanceof Projectile shot ? shot.getOwner() : source;
-        if (actor instanceof ServerPlayer p && !WastesMobs.prey(p)) return false;
         double volume = volume(event,source);
         if (volume==0) return false;
+        // Shots report the shooter at launch and the projectile at impact.
+        // Ignore both before they can add to or redirect an existing trail.
+        var actor = source instanceof Projectile shot ? shot.getOwner() : source;
+        if (actor instanceof LivingEntity living && !Ripper.hasSoul(living)) return false;
 
         // Footfalls close together build suspicion. A single quiet step
         // fades, and noise in another part of the room starts a new trail.

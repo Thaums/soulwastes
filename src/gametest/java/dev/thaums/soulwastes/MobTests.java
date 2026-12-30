@@ -525,6 +525,70 @@ public class MobTests {
         h.succeed();
     }
 
+    @GameTest public void patrolIgnoresSoullessSteps(GameTestHelper h) {
+        var post = arena(h).above(210);
+        var guard = h.spawn(WastesMobs.RIPPER,1,2,1);
+        guard.setNoAi(false);
+        guard.snapTo(Vec3.atBottomCenterOf(post));
+        guard.guard(post,java.util.List.of(post,post.south(8)));
+        var ghoul = h.spawn(WastesMobs.GHOUL,1,1,1);
+        var skeleton = h.spawn(EntityTypes.SKELETON,1,1,1);
+        var empty = h.spawn(EntityTypes.COW,1,1,1);
+        for (var mob : java.util.List.of(ghoul,skeleton,empty)) {
+            mob.snapTo(guard.position().add(10,0,0));
+            mob.setSilent(false);
+        }
+        LooseSouls.empty(empty);
+        for (int i=0; i<6; i++) {
+            ghoul.gameEvent(GameEvent.STEP);
+            skeleton.gameEvent(GameEvent.STEP);
+        }
+        h.assertTrue(!guard.investigating(),"Undead footsteps distracted the patrol");
+        empty.gameEvent(GameEvent.HIT_GROUND);
+        h.assertTrue(!guard.investigating(),"Landing of a drained mob distracted the patrol");
+
+        LostSouls.invade(h.spawn(WastesMobs.SOUL,1,1,1),ghoul);
+        ghoul.gameEvent(GameEvent.STEP);
+        h.assertTrue(!guard.investigating(),"Soulless noise contributed to suspicion");
+        ghoul.gameEvent(GameEvent.STEP);
+        h.assertTrue(guard.investigating(),"Patrol ignored a Ghoul carrying a Lost Soul");
+        guard.discard();
+        ghoul.discard();
+        skeleton.discard();
+        empty.discard();
+        h.succeed();
+    }
+
+    @GameTest public void ripperListensForTheArcherSoul(GameTestHelper h) {
+        var p = SpiritTests.player(h,1.5);
+        var r = h.spawn(WastesMobs.RIPPER,1,2,1);
+        r.setNoAi(false);
+        r.snapTo(Vec3.atBottomCenterOf(arena(h).above(240)));
+        var skeleton = h.spawn(EntityTypes.SKELETON,1,1,1);
+        skeleton.snapTo(r.position().add(10,0,0));
+        var arrow = h.spawn(EntityTypes.ARROW,1,1,1);
+        arrow.snapTo(r.position().add(5,0,0));
+        arrow.setOwner(skeleton);
+        skeleton.gameEvent(GameEvent.PROJECTILE_SHOOT);
+        arrow.gameEvent(GameEvent.PROJECTILE_LAND);
+        h.assertTrue(!r.investigating(),"A skeleton's shot distracted a wild Ripper");
+
+        p.snapTo(skeleton.position().add(1,0,0));
+        Spirits.separate(p,false);
+        Spirits.enter(p,skeleton);
+        h.assertTrue(p.getAttached(HOST)==EntityTypes.SKELETON,"Player failed to possess the skeleton");
+        h.assertTrue(!r.investigating(),"Investigation began before the arrow landed");
+        arrow.setOwner(p);
+        arrow.gameEvent(GameEvent.PROJECTILE_LAND);
+        h.assertTrue(r.investigating(),"The possessed skeleton's arrow failed to lure the Ripper");
+        r.discard();
+        arrow.discard();
+        Spirits.exitHost(p);
+        Spirits.disconnect(p);
+        skeleton.discard();
+        h.succeed();
+    }
+
     @GameTest public void ripperHearsStepsAndSearchesBehindCover(GameTestHelper h) {
         var p = SpiritTests.player(h,1.5);
         var level = p.level();

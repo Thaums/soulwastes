@@ -148,6 +148,8 @@ In **Alpha.38**, standing up in silence is safe outside a Ripper's sight range. 
 
 Rippers listen for activity within 16 blocks. Repeated footsteps build up attention, which fades between sounds. Sneaking softens steps. Sprinting, landing, breaking or placing blocks, opening chests, fighting and firing a projectile can draw a Ripper immediately. A Ripper goes to the sound's location and needs a clear view to attack. Try shooting an arrow into a side passage from out of earshot.
 
+Rippers ignore noises from empty bodies and unoccupied undead, including Spoul Ghoul footsteps and skeleton arrows. Once a player or Lost Soul takes control, the host can give itself away by making noise. Alarm bells still call Rippers regardless of who sets them off.
+
 Rippers consume stray Lost Souls, loose mob spirits and Lost Souls occupying bodies. They also wind up a claw strike against mobs with souls, sparing other Rippers and the Ender Dragon. The strike separates riders from mounts and leaves the original body alive, silent and available for possession with its equipment intact. Empty bodies and ordinary undead are safe until a soul moves in.
 
 A strike against you sends your spirit flying, leaving the inventory with the body. A Ripper chasing an exposed spirit swings continuously and can damage it on contact. Fly back and use your body to reclaim it. If a Lost Soul gets there first, **punch your body once**, then use it. Player invaders follow the PvP rules above.

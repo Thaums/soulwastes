@@ -181,7 +181,7 @@ final class Ripper extends Monster {
     void glide(Vec3 goal, double speed) { steering.fly(this,goal,speed); }
     void brake() { steering.brake(this); }
 
-    private static boolean hasSoul(LivingEntity e) {
+    static boolean hasSoul(LivingEntity e) {
         if (e instanceof ServerPlayer p) return WastesMobs.prey(p);
         if (e instanceof LostSoul || SoulWastes.form(e)==SoulWastes.LOOSE || LostSouls.occupied(e)) return true;
         return e instanceof Mob mob && !(mob instanceof Ripper) && LooseSouls.hasSoul(mob);
