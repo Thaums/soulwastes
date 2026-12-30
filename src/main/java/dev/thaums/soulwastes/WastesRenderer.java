@@ -38,6 +38,8 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
 
     static final class State extends LivingEntityRenderState {
         int pose;
+        boolean wild;
+        int motionSeed;
         float pitch, bank, stroke, speed, hover, windup, rage;
         float hoodYaw, hoodPitch, backYaw, backPitch, trainYaw, trainPitch, fringeYaw, fringePitch;
         float depth, reach, bite, swayPhase, trailingYaw;
@@ -55,6 +57,8 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         super.extractRenderState(mob, state, delta);
         state.pose = mob.getAttachedOrElse(WastesMobs.POSE, 0);
         if (mob instanceof Ripper ripper) {
+            state.wild = !ripper.isGuard();
+            state.motionSeed = ripper.getUUID().hashCode();
             FlightMotion flight = ripper.flight;
             if (flight.initialized()) state.bodyRot = flight.heading(delta);
             state.pitch = flight.pitch(delta);
@@ -105,6 +109,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             case GHOUL -> "spoul_ghoul";
             case RIPPER -> state.pose == Ripper.RAGE ? "ripper_rage" : (state.pose == Ripper.IDLE || state.pose == Ripper.INSPECT) ? "ripper" : "ripper_alert";
         };
+        if (kind == Kind.RIPPER && state.wild) texture = "wild_" + texture;
         return SoulWastes.id("textures/entity/" + texture + ".png");
     }
 }

@@ -3,6 +3,9 @@ package dev.thaums.soulwastes;
 import net.minecraft.server.level.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.sounds.SoundEvents;
@@ -19,6 +22,9 @@ import java.util.List;
 
 final class Ripper extends Monster {
     static final int IDLE = 0, DETECTED = 1, WINDUP = 2, RAGE = 3, INSPECT = 4;
+    static final String GUARD_LOOK = "RipperGuard";
+    private static final EntityDataAccessor<Boolean> GUARD =
+            SynchedEntityData.defineId(Ripper.class, EntityDataSerializers.BOOLEAN);
     private LivingEntity prey;
     private Vec3 roam;
     private int windup, cooldown;
@@ -30,9 +36,17 @@ final class Ripper extends Monster {
     private final RipperSteering steering = new RipperSteering();
     final FlightMotion flight;
 
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(GUARD, false);
+    }
+
+    boolean isGuard() { return entityData.get(GUARD); }
+
     void guard(BlockPos post, List<BlockPos> route) {
         patrol = new GuardPatrol(post, route);
         patrol.postYaw = getYRot();
+        entityData.set(GUARD, true);
     }
 
     // Vanilla tripwire and pressure plates both consult this per occupant.
@@ -80,6 +94,8 @@ final class Ripper extends Monster {
     @Override protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
         patrol = GuardPatrol.load(in);
+        // Possessed client models receive appearance data without the guard's route.
+        entityData.set(GUARD, patrol != null || (level().isClientSide() && in.getBooleanOr(GUARD_LOOK, false)));
     }
 
     Ripper(EntityType<? extends Ripper> type, Level level) {

@@ -147,6 +147,7 @@ final class HostControl {
                 var value = data.get(key);
                 if (value != null) look.put(key, value.copy());
             }
+            if (target instanceof Ripper ripper && ripper.isGuard()) look.putBoolean(Ripper.GUARD_LOOK, true);
             p.setAttached(LOOK, look);
         }
         if (target instanceof Mob mob) {

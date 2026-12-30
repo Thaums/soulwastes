@@ -7,6 +7,8 @@ import net.minecraft.client.model.geom.builders.*;
 final class RipperModel extends EntityModel<WastesRenderer.State> {
     private final ModelPart flight, body, head, back, train, fringe;
     private final Arm left, right;
+    private final ModelPart crown, bloom, sprouts, brackets, spine, skirt, armGrowth;
+    private final ModelPart[] growths;
 
     RipperModel() {
         super(make());
@@ -18,6 +20,22 @@ final class RipperModel extends EntityModel<WastesRenderer.State> {
         fringe = train.getChild("fringe");
         left = new Arm(body.getChild("left"), 1);
         right = new Arm(body.getChild("right"), -1);
+        crown = head.getChild("crown");
+        sprouts = head.getChild("sprouts");
+        brackets = head.getChild("brackets");
+        bloom = body.getChild("bloom");
+        spine = back.getChild("colony");
+        skirt = train.getChild("buds");
+        armGrowth = left.forearm.getChild("armGrowth");
+        growths = new ModelPart[]{crown, sprouts, brackets, bloom, spine, skirt, armGrowth};
+    }
+
+    // Crossed, two-sided sprites share the Ghoul's pixel scale. The root sits
+    // just inside the cloth so it stays attached as each joint turns.
+    private static CubeListBuilder patch(int u, int size, int height) {
+        return CubeListBuilder.create()
+                .texOffs(u,55).addBox(-size/2f,-height,0,size,height,0)
+                .texOffs(u+2*size,55).addBox(0,-height,-size/2f,0,height,size);
     }
 
     private static ModelPart make() {
@@ -26,7 +44,7 @@ final class RipperModel extends EntityModel<WastesRenderer.State> {
         var body = flight.addOrReplaceChild("mantle", CubeListBuilder.create()
                 .texOffs(80,0).addBox(-5,-5,-3,10,8,12), PartPose.ZERO);
         // The cutout hood is half a pixel proud of the face. Both layers turn together.
-        body.addOrReplaceChild("hood", CubeListBuilder.create()
+        var hood = body.addOrReplaceChild("hood", CubeListBuilder.create()
                 .texOffs(0,0).addBox(-4.5f,-4,-8.5f,9,8,9)
                 .texOffs(0,18).addBox(-4.5f,4,-8.5f,9,2,0)
                 .texOffs(38,0).addBox(-5,-4.5f,-9,10,11,10), PartPose.offset(0,0,-2.8f));
@@ -40,12 +58,32 @@ final class RipperModel extends EntityModel<WastesRenderer.State> {
         train.addOrReplaceChild("fringe", CubeListBuilder.create()
                 .texOffs(0,42).addBox(-5,-5,-3,10,10,12, new CubeDeformation(-0.02f, -0.02f, 0)), PartPose.offset(0,0,RipperSpine.TRAIN));
 
+        hood.addOrReplaceChild("crown",patch(52,7,7),
+                PartPose.offsetAndRotation(-2.7f,-4.15f,-5.2f,-0.10f,0.29f,-0.18f));
+        hood.addOrReplaceChild("sprouts",patch(102,5,4),
+                PartPose.offsetAndRotation(0.65f,-4.25f,-4.4f,-0.25f,-0.59f,0.18f));
+        hood.addOrReplaceChild("brackets",CubeListBuilder.create()
+                .texOffs(54,44).addBox(-3.55f,0,-2.5f,5,0,5)
+                .texOffs(73,44).addBox(-2.25f,1.85f,-0.4f,3,0,4)
+                .texOffs(88,44).addBox(-0.38f,0,-2,0,5,4),
+                PartPose.offsetAndRotation(-4.94f,-2.8f,-5.85f,0.06f,0.03f,-0.08f));
+        body.addOrReplaceChild("bloom",patch(80,5,5)
+                .texOffs(54,44).addBox(-0.25f,1,-1.5f,5,0,5),
+                PartPose.offsetAndRotation(3.45f,-4.68f,2.4f,-0.42f,-0.28f,0.24f));
+        back.addOrReplaceChild("colony",patch(52,7,7),
+                PartPose.offsetAndRotation(-1.45f,-4.05f,3.9f,-0.09f,-0.61f,-0.13f));
+        train.addOrReplaceChild("buds",patch(102,5,4)
+                .texOffs(73,44).addBox(-2.55f,-0.35f,-2,3,0,4),
+                PartPose.offsetAndRotation(-3.2f,-4.65f,2.45f,0.35f,0.21f,-0.42f));
+
         for (int side : new int[]{-1, 1}) {
             var arm = body.addOrReplaceChild(side == 1 ? "left" : "right", CubeListBuilder.create()
                     .texOffs(0,64).addBox(-1,-1,-1,2,12,2), PartPose.offset(5.75f*side,0,-1.8f));
             var forearm = arm.addOrReplaceChild("forearm", CubeListBuilder.create()
                     .texOffs(14,64).addBox(-1.5f,-1.5f,-1.5f,3,11,3), PartPose.offset(0,10.5f,0));
             var wrist = forearm.addOrReplaceChild("wrist", CubeListBuilder.create(), PartPose.offset(0,9.5f,0));
+            if (side==1) forearm.addOrReplaceChild("armGrowth",patch(102,5,4),
+                    PartPose.offsetAndRotation(0.5f,2,-1.32f,1.43f,0.35f,0.16f));
             // The hook is the alpha mask of a single plane, with mirrored UVs on the reverse.
             wrist.addOrReplaceChild("blade", CubeListBuilder.create()
                     .texOffs(32,64).addBox(0,-0.5f,-5,0,18,9), PartPose.ZERO);
@@ -79,6 +117,53 @@ final class RipperModel extends EntityModel<WastesRenderer.State> {
         fringe.yRot = state.fringeYaw + 0.06f * sin(t - 2.8f);
         left.animate(state);
         right.animate(state);
+        for (var part : growths) part.visible = state.wild;
+        if (state.wild) feral(state);
+    }
+
+    private static float ease(float t) {
+        float f = Math.clamp(t,0f,1f);
+        return f*f*(3-2*f);
+    }
+
+    // A fast catch, a held stare, then a slower release. Independent timing
+    // per individual with occasional paired jerks. No random numbers per frame.
+    private static float catchAt(float tick) {
+        return ease(tick/1.65f) - 0.28f*ease((tick-1.65f)/1.9f)
+                - 0.72f*ease((tick-6.2f)/6.8f);
+    }
+
+    private void feral(WastesRenderer.State state) {
+        float age = state.ageInTicks + (state.motionSeed & 255);
+        int beat = (int)(age/48);
+        int mix = (beat * 0x9e3779b9) ^ state.motionSeed;
+        mix = (mix ^ (mix >>> 16)) * 0x45d9f3b;
+        float t = age - beat*48 - 4 - ((mix>>>9)&15);
+        float side = mix<0 ? -1 : 1;
+        float strength = (0.72f + 0.28f * state.hover) * (1-state.windup) * (1-0.86f*state.rage);
+        float second = (mix & 4)==0 ? 0.68f : 0;
+        float jerk = strength * (catchAt(t) - second*catchAt(t-10));
+        float recoil = strength * (catchAt(t-2.2f) - second*catchAt(t-12.2f));
+        float twitch = jerk - recoil;
+        float weight = strength * (0.35f + 0.65f*state.hover);
+        float drift = sin(age*0.082f) * sin(age*0.13f);
+
+        head.zRot += weight*(-0.16f+0.10f*drift) + side*(0.29f*jerk + 0.08f*twitch);
+        head.yRot += side*0.40f*jerk + weight*0.10f*sin(age*0.115f);
+        head.xRot += 0.10f*weight - 0.17f*twitch + 0.07f*jerk;
+        head.z -= 0.66f*jerk;
+        body.zRot += 0.05f*weight*drift + side*0.066f*recoil;
+        back.yRot -= side*0.08f*recoil;
+        crown.zRot -= side*0.12f*twitch;
+        sprouts.zRot -= side*0.06f*twitch;
+        bloom.xRot += 0.05f*sin(state.stroke-0.65f);
+        spine.xRot += 0.08f*sin(state.stroke-1.3f);
+        // The colonised arm curls in. The opposite blade hangs a little low.
+        left.upper.xRot -= 0.15f*weight + 0.14f*recoil;
+        left.forearm.xRot -= 0.14f*weight;
+        left.wrist.xRot += 0.18f*weight + 0.24f*twitch;
+        right.upper.xRot += 0.09f*weight;
+        right.wrist.xRot += 0.14f*drift*weight - 0.14f*recoil;
     }
 
     private static final class Arm {

@@ -20,6 +20,48 @@ import net.minecraft.world.phys.Vec3;
 import static dev.thaums.soulwastes.SoulWastes.*;
 
 public class MobTests {
+    @GameTest public void ripperAppearanceOnReload(GameTestHelper h) {
+        var level = h.getLevel();
+        var ripper = WastesMobs.RIPPER.create(level, EntitySpawnReason.NATURAL);
+        h.assertTrue(!ripper.isGuard(), "Natural Ripper started as a guard");
+        var old = new net.minecraft.nbt.CompoundTag();
+        for (float t : new float[]{0f, 0.5f, 1f}) {
+            old.putFloat("SpoulBlend", t);
+            ripper.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), old));
+            h.assertTrue(!ripper.isGuard(), "Old palette changed the Ripper's role");
+        }
+        var post = arena(h);
+        for (boolean guard : new boolean[]{false, true}) {
+            if (guard) ripper.guard(post, java.util.List.of(post));
+            var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+            ripper.saveWithoutId(out);
+            var saved = out.buildResult();
+            h.assertTrue(!saved.contains("SpoulBlend"), "Obsolete palette was saved");
+            var loaded = WastesMobs.RIPPER.create(level, EntitySpawnReason.LOAD);
+            loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+            h.assertTrue(loaded.isGuard() == guard, "Ripper changed appearance on reload");
+        }
+        h.succeed();
+    }
+
+    @GameTest public void possessedRipperKeepsAppearance(GameTestHelper h) {
+        var player = SpiritTests.player(h, 1.5);
+        var ripper = h.spawn(WastesMobs.RIPPER, 3, 2, 1);
+        Spirits.separate(player, false);
+        for (boolean guard : new boolean[]{false, true}) {
+            if (guard) ripper.guard(ripper.blockPosition(), java.util.List.of(ripper.blockPosition()));
+            ripper.setAttached(EMPTY, true);
+            Spirits.enter(player, ripper);
+            var look = player.getAttachedOrThrow(LOOK);
+            h.assertTrue(look.getBooleanOr(Ripper.GUARD_LOOK, false) == guard, "Incorrect possessed Ripper appearance");
+            h.assertTrue(!look.contains("Patrol") && !look.contains("SpoulBlend"), "Unexpected appearance data");
+            Spirits.exitHost(player);
+            h.assertTrue(ripper.isGuard() == guard, "Released Ripper changed appearance");
+        }
+        Spirits.disconnect(player);
+        h.succeed();
+    }
+
     @GameTest public void ripperOutsideAnyRuin(GameTestHelper h) {
         var level = h.getLevel();
         var pos = arena(h).above(90);

@@ -6,6 +6,7 @@ import com.mojang.renderpearl.api.pipeline.BlendOp;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.renderer.oit.OitStage;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -17,6 +18,21 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 public class MobClientTest implements FabricClientGameTest {
+    private static void checkRipperModels() {
+        var model = new RipperModel();
+        var state = new WastesRenderer.State();
+        var hood = model.root().getChild("flight").getChild("mantle").getChild("hood");
+        for (boolean wild : new boolean[]{true, false, true, false}) {
+            state.wild = wild;
+            model.setupAnim(state);
+            if (hood.getChild("crown").visible != wild)
+                throw new AssertionError("Wild growths leaked across models");
+            var texture = SoulWastes.id("textures/entity/" + (wild ? "wild_ripper" : "ripper") + ".png");
+            if (model.renderType(texture) != RenderTypes.entityCutout(texture))
+                throw new AssertionError("Ripper bypassed the standard entity renderer");
+        }
+    }
+
     private static void checkLostSoulForms() {
         var model = new LostSoulModel();
         var texture = SoulWastes.id("textures/entity/lost_soul_neutral.png");
@@ -83,6 +99,7 @@ public class MobClientTest implements FabricClientGameTest {
         context.runOnClient(mc -> {
             checkLostSoulForms();
             checkGhoulCrawl();
+            checkRipperModels();
         });
         net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave save;
         java.util.UUID pet;
