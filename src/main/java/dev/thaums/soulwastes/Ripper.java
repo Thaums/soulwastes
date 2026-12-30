@@ -27,6 +27,7 @@ import java.util.function.BiConsumer;
 
 class Ripper extends Monster {
     static final int IDLE = 0, DETECTED = 1, WINDUP = 2, RAGE = 3, INSPECT = 4, STUNNED = 5;
+    static final int RIP_TICKS = 24, RIP_RECOVERY = 18;
     static final int STUN_TICKS = 55, BELL_COOLDOWN = 160, STUN_RADIUS = 6;
     int bellProtection;
     private int stunTicks;
@@ -386,14 +387,29 @@ class Ripper extends Monster {
             prey = null;
         } else {
             pose(WINDUP);
-            if (++windup >= 24) {
+            if (++windup >= RIP_TICKS) {
                 strike(level);
-                cooldown = 18;
+                cooldown = RIP_RECOVERY;
                 windup = 0;
             }
         }
         // An immediate hit takes precedence over a simultaneous recognition call.
         if (searching && prey != null) sounds.notice(level, this);
+    }
+
+    // Both the AI and a pilot consume the soul immediately. A Soul Scythe
+    // alone creates a loose copy that can return and reclaim the host.
+    static boolean consumeSoul(LivingEntity victim) {
+        if (SoulWastes.form(victim)==SoulWastes.LOOSE) return LooseSouls.consume(victim);
+        if (victim instanceof LostSoul) {
+            Spirits.burst(victim);
+            victim.discard();
+        } else if (LostSouls.occupied(victim)) LostSouls.consume(victim);
+        else if (victim instanceof Mob mob && hasSoul(mob)) {
+            LooseSouls.empty(mob);
+            Spirits.burst(mob);
+        } else return false;
+        return true;
     }
 
     private void strike(ServerLevel level) {
@@ -404,12 +420,7 @@ class Ripper extends Monster {
             Phasing.launch(target, away);
             pose(RAGE);
         } else {
-            if (LostSouls.occupied(prey)) LostSouls.consume(prey);
-            else if (prey instanceof Mob mob) {
-                LooseSouls.empty(mob);
-                Spirits.burst(mob);
-            }
-            heal(4);
+            if (consumeSoul(prey)) heal(4);
             prey = null;
             pose(IDLE);
         }

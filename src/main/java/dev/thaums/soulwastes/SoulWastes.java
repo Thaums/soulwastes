@@ -89,11 +89,16 @@ public final class SoulWastes implements ModInitializer {
         return form(p) == NORMAL || form(p) == BORROWED || usesHostGear(p);
     }
 
+    public static boolean claws(Player p) {
+        var host = p.getAttached(HOST);
+        return host == WastesMobs.RIPPER || host == WastesMobs.REGENT;
+    }
+
     public static boolean useAbility(Player p) {
         if (form(p) == MOB) return true;
         if (form(p) != EQUIPPED || !p.getMainHandItem().isEmpty() || !p.getOffhandItem().isEmpty()) return false;
         var type = p.getAttached(HOST);
-        return type == EntityTypes.EVOKER || type == EntityTypes.BLAZE || type == EntityTypes.GHAST;
+        return type == WastesMobs.REGENT || type == EntityTypes.EVOKER || type == EntityTypes.BLAZE || type == EntityTypes.GHAST;
     }
 
     static Item item(String name, Item.Properties properties, Function<Item.Properties, Item> factory) {
@@ -207,7 +212,9 @@ public final class SoulWastes implements ModInitializer {
     }
 
     private static InteractionResult use(Player player) {
-        if (hands(player) && !useAbility(player)) return InteractionResult.PASS;
+        // The Regent's shortcut is an air click, handled by HostInputMixin.
+        // A pass from a block or item must not trigger a sweep.
+        if (claws(player) || hands(player) && !useAbility(player)) return InteractionResult.PASS;
         if (player instanceof ServerPlayer p) Spirits.ability(p);
         return InteractionResult.SUCCESS;
     }

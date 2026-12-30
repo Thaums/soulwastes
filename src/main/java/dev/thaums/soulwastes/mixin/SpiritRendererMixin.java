@@ -19,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class SpiritRendererMixin {
     @Inject(method = "extractPlayerState", at = @At("TAIL"))
     private void soulwastes$clearOverlay(Camera camera, DeltaTracker tick, float delta, PlayerRenderState state, CallbackInfo ci) {
+        dev.thaums.soulwastes.ClawHands.extract(camera.entity(),delta,state);
         if (PhaseEffect.tier(camera.entity()) > 0) state.blockOverlay = null;
     }
 

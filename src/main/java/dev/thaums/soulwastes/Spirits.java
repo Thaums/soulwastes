@@ -197,7 +197,10 @@ final class Spirits {
         p.setAttached(METER, 100);
         s.host.start(p);
         s.flight(s.host.canFly());
-        p.sendOverlayMessage(Component.translatable("soulwastes.host", target.getName(), Component.keybind("key.soulwastes.leave")));
+        var leave = Component.keybind("key.soulwastes.leave");
+        p.sendOverlayMessage(s.host.claws != null
+                ? Component.translatable("soulwastes.ripper_host", target.getName(), Component.keybind("key.soulwastes.rip"), leave)
+                : Component.translatable("soulwastes.host", target.getName(), leave));
         burst(p);
     }
 
@@ -330,7 +333,10 @@ final class Spirits {
         s.rememberBody();
         s.hideBody();
         ACTIVE.remove(p);
-        if (s.host != null) s.host.target.removeAttached(PILOT);
+        if (s.host != null) {
+            s.host.target.removeAttached(PILOT);
+            p.removeAttached(WastesMobs.ACTION);
+        }
     }
 
     static void respawn(ServerPlayer old, ServerPlayer next, boolean alive) {

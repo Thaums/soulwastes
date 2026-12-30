@@ -28,6 +28,7 @@ public final class SoulClient implements ClientModInitializer {
     private static final String[] GHOST = {"..###..", ".#####.", ".#.#.#.", ".#.#.#.", ".#####.", ".#####.", ".#.#.#."};
 
     public static final KeyMapping LEAVE = new KeyMapping("key.soulwastes.leave", InputConstants.KEY_V, KeyMapping.Category.MISC);
+    public static final KeyMapping RIP = new KeyMapping("key.soulwastes.rip", InputConstants.KEY_R, KeyMapping.Category.MISC);
     private record Model(LivingEntity entity, CompoundTag look) {}
     private static final AttachmentType<Model> MODEL = AttachmentRegistry.create(id("client_model"));
 
@@ -52,10 +53,15 @@ public final class SoulClient implements ClientModInitializer {
     public void onInitializeClient() {
         RuinHardware.register();
         KeyMappingHelper.registerKeyMapping(LEAVE);
+        KeyMappingHelper.registerKeyMapping(RIP);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (LEAVE.consumeClick()) {
                 if (mc.player != null && mc.player.hasAttached(HOST))
-                    ClientPlayNetworking.send(new HostAction(true));
+                    ClientPlayNetworking.send(HostAction.LEAVE);
+            }
+            while (RIP.consumeClick()) {
+                if (mc.player != null && claws(mc.player) && mc.gui.screen() == null)
+                    ClientPlayNetworking.send(HostAction.RIP);
             }
         });
         // A held use key must not immediately reclaim the body under the crosshair.

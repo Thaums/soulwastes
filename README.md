@@ -4,7 +4,7 @@ A Fabric mod for Minecraft Java Edition 26.4.1 based on [Endergy’s Soul Wastes
 
 Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and the mod on the client and server. Use a test world or back up a save before trying the alpha.
 
-**Multiplayer warning** — With PvP enabled, another player can possess your vacated body, use your equipment and take items. The invader can keep playing in it indefinitely, even while the owner is offline. The displaced owner can fly to the invader as a free spirit and right-click to reclaim the body. Turning off PvP prevents player-to-player possession and scythe extraction.
+**Multiplayer warning** — With PvP enabled, another player can possess your vacated body, use your equipment and take items. The invader can keep playing in it indefinitely, even while the owner is offline. The displaced owner can fly to the invader as a free spirit and right-click to reclaim the body. Turning off PvP prevents player-to-player possession and soul extraction by scythes or claws.
 
 ## Finding the [Soul Wastes](https://imgur.com/a/U8oatjJ)
 
@@ -287,6 +287,15 @@ If the displaced owner dies, the invader keeps playing. When the invader eventua
 
 ## Hosts and bottled souls
 
+In **Alpha.46**, wild Rippers, Ripper Guards and the Regent can use tools, build, mine and carry an inventory. Both claws appear in first person and hold the selected and offhand items in third person. The Regent holds equipment in its upper pair. The lower pair performs Soul Grasp.
+
+Aim at a creature within **3¼ blocks** and press **R** once to rip its soul, even with both hands full. Rebind “Rip Soul” under Miscellaneous. Keep the target in front of you and in sight through the **1.2-second windup**. The attack has a further **0.9 seconds of recovery**.
+
+- On a successful grasp, a living mob loses its soul. You recover two hearts and the vacant body keeps its gear. No loose soul comes back.
+- An unoccupied undead mob has no soul to take. A Lost Soul inhabiting a host is consumed, and a player inhabiting one is ejected.
+- A player in their own body becomes a free spirit and can reclaim their body and inventory. PvP and team protections apply. Creative players, spectators and free spirits are immune.
+- To use the Regent’s sweep, empty both hands and right-click the air. The sweep and grasp share recovery time. Commands, Funeral Procession and the remaining boss attacks stay with the AI.
+
 | Host | Controls and limits |
 | --- | --- |
 | Chicken | Low gravity, no fall damage, weak attacks |
@@ -294,8 +303,8 @@ If the displaced owner dies, the invader keeps playing. When the invader eventua
 | Skeleton, pillager, piglin or another equipped mob | Attack, mine and use the host’s gear with the usual controls |
 | Villager | Full inventory including items from the villager’s storage |
 | Armor stand | Hop to move |
-| Wild Ripper or Ripper Guard | Fly and make basic melee attacks |
-| Regent | Fly and use a claw sweep, two-second cooldown |
+| Wild Ripper or Ripper Guard | Fly, use both claws as hands and press R to rip a soul |
+| Regent | All Ripper controls plus an empty-handed sweep with a two-second cooldown |
 | Ghast or blaze | Fly and right-click to fire, three-second cooldown |
 | Evoker | Right-click the air with both hands empty for a line of fangs, four-second cooldown |
 | Other eligible mobs | Basic movement and attacks, flight for selected airborne mobs |
@@ -303,7 +312,7 @@ If the displaced owner dies, the invader keeps playing. When the invader eventua
 
 Hosts with hands can use all nine hotbar slots, 27 backpack slots, armor, offhand, crafting and containers. When you leave, the selected stack becomes the mob’s main-hand item. Other stacks stay with the mob and return when you possess it again. Killing a vacant mob drops its extra inventory. Animal armor and saddles stay on the animal.
 
-Hold use to draw a skeleton’s bow. Hold use to load a pillager’s or piglin’s crossbow, then use it again to fire. Real ammunition takes priority. When the host can normally fire that weapon without arrows, you can too. These extra arrows cannot be picked up. For a host with a special ability, empty both hands to use the ability.
+Hold use to draw a skeleton’s bow. Hold use to load a pillager’s or piglin’s crossbow, then use it again to fire. Real ammunition takes priority. When the host can normally fire that weapon without arrows, you can too. These extra arrows cannot be picked up. Empty both hands for right-click abilities. Rip Soul has its own key and works with items equipped.
 
 Use a bottled soul on a vacant host, or release it into the air. Released souls look for nearby empty hosts, including player bodies. Undead require direct application. A glass bottle catches a released soul. An occupying lost soul absorbs 12 damage before the host becomes vulnerable.
 

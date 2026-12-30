@@ -22,7 +22,7 @@ abstract class HostInputMixin {
         var hit = Minecraft.getInstance().hitResult;
         if (SoulWastes.hands(p) && hit != null && hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) return;
         if (SoulWastes.useAbility(p)) {
-            ClientPlayNetworking.send(new HostAction(false));
+            ClientPlayNetworking.send(HostAction.ABILITY);
             rightClickDelay = 4;
             ci.cancel();
         }

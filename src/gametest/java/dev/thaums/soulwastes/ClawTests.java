@@ -1,0 +1,198 @@
+package dev.thaums.soulwastes;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.phys.Vec3;
+
+import static dev.thaums.soulwastes.SoulWastes.*;
+
+public class ClawTests {
+    private static ServerPlayer possess(GameTestHelper h, boolean elite) {
+        var p=SpiritTests.player(h,1.5);
+        var at=h.absolutePos(new BlockPos(2,112,2));
+        p.snapTo(Vec3.atBottomCenterOf(at.north(2)));
+        Spirits.separate(p,false);
+        var r=(elite ? WastesMobs.REGENT : WastesMobs.RIPPER).create(p.level(),EntitySpawnReason.TRIGGERED);
+        r.snapTo(Vec3.atBottomCenterOf(at));
+        p.level().addFreshEntity(r);
+        LooseSouls.empty(r);
+        Spirits.enter(p,r);
+        h.assertTrue(claws(p) && hands(p) && usesHostGear(p) && p.getAbilities().mayfly,"Missing claw inventory or flight");
+        p.snapTo(r.position(),0,25);
+        p.setOldPosAndRot();
+        return p;
+    }
+
+    private static void advance(ServerPlayer p, int ticks) {
+        var s=Spirits.of(p);
+        for (int i=0;i<ticks;i++) {
+            if (s.abilityDelay>0) s.abilityDelay--;
+            s.host.tick(p);
+        }
+    }
+
+    @GameTest public void clawsKeepTheirPack(GameTestHelper h) {
+        var p=possess(h,false);
+        var r=(Ripper)Spirits.of(p).host.target;
+        h.assertTrue(p.getAttributeValue(Attributes.ATTACK_DAMAGE)==5,"Lost unarmed claw damage");
+        p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.IRON_PICKAXE));
+        p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.TORCH,8));
+        p.getInventory().setItem(20,new ItemStack(Items.COBBLESTONE,57));
+        advance(p,1);
+        h.assertTrue(!useAbility(p) && p.getAttribute(Attributes.ATTACK_DAMAGE).getModifier(id("possession"))==null,
+                "Claws multiplied weapon damage or blocked item use");
+        Spirits.exitHost(p);
+        h.assertTrue(p.getInventory().isEmpty() && !claws(p) && r.getMainHandItem().is(Items.IRON_PICKAXE)
+                && r.getOffhandItem().getCount()==8,"Exit lost or duplicated a hand");
+        Spirits.enter(p,r);
+        h.assertTrue(p.getMainHandItem().is(Items.IRON_PICKAXE) && p.getOffhandItem().getCount()==8
+                && p.getInventory().getItem(20).getCount()==57,"Re-entry lost cargo");
+        var old=p.getAttachedOrThrow(STOWED).copy();
+        old.putInt("soulwastes_form",MOB);
+        h.assertTrue(HostControl.restore(p,old).form()==EQUIPPED,"Handless legacy save");
+        h.succeed();
+    }
+
+    @GameTest public void graspAndDodge(GameTestHelper h) {
+        var p=possess(h,false);
+        var point=p.position().add(0,0,2.5);
+        var cow=h.spawn(EntityTypes.COW,1,1,1);
+        cow.snapTo(point);
+        p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.IRON_AXE));
+        // The attack should follow a turn before the head animation catches up.
+        p.setYHeadRot(90);
+        ClawCombat.begin(p);
+        h.assertTrue(p.hasAttached(WastesMobs.ACTION),"Grasp failed to start");
+        advance(p,23);
+        h.assertTrue(!cow.hasAttached(EMPTY),"No windup");
+        cow.snapTo(point.add(0,0,5));
+        advance(p,19);
+        h.assertTrue(!cow.hasAttached(EMPTY),"Captured fleeing target");
+        cow.snapTo(point);
+        ClawCombat.begin(p);
+        var wall=p.blockPosition().south();
+        for(int i=0;i<3;i++) p.level().setBlockAndUpdate(wall.above(i),Blocks.STONE.defaultBlockState());
+        advance(p,42);
+        h.assertTrue(!cow.hasAttached(EMPTY),"Reached through cover");
+        for(int i=0;i<3;i++) p.level().removeBlock(wall.above(i),false);
+        p.setHealth(10);
+        ClawCombat.begin(p);
+        advance(p,24);
+        h.assertTrue(cow.isNoAi() && cow.hasAttached(EMPTY) && cow.isAlive() && p.getHealth()==14
+                && p.getMainHandItem().is(Items.IRON_AXE),"Failed to consume mob soul with a tool equipped");
+        advance(p,18);
+        ClawCombat.begin(p);
+        h.assertTrue(!p.hasAttached(WastesMobs.ACTION),"Drained a body twice");
+        h.succeed();
+    }
+
+    @GameTest public void graspCannotFollowAHostChange(GameTestHelper h) {
+        var p=possess(h,false);
+        var cow=h.spawn(EntityTypes.COW,1,1,1);
+        cow.snapTo(p.position().add(0,0,2.5));
+        ClawCombat.begin(p);
+        advance(p,12);
+        h.assertTrue(p.hasAttached(WastesMobs.ACTION),"Missing windup");
+        LooseSouls.empty(cow);
+        p.setHealth(10);
+        advance(p,30);
+        h.assertTrue(p.getHealth()==10,"Consumed an already extracted soul");
+        cow.discard();
+        var sheep=h.spawn(EntityTypes.SHEEP,1,1,1);
+        sheep.snapTo(p.position().add(0,0,2.5));
+        ClawCombat.begin(p);
+        h.assertTrue(p.hasAttached(WastesMobs.ACTION),"Did not recover");
+        Spirits.exitHost(p);
+        ClawCombat.begin(p);
+        h.assertTrue(!p.hasAttached(WastesMobs.ACTION) && !sheep.hasAttached(EMPTY),"Free spirit kept the attack");
+        h.succeed();
+    }
+
+    @GameTest public void regentGraspAndSweep(GameTestHelper h) {
+        var p=possess(h,true);
+        var zombie=h.spawn(EntityTypes.ZOMBIE,1,1,1);
+        zombie.snapTo(p.position().add(0,0,2.5));
+        ClawCombat.begin(p);
+        h.assertTrue(!p.hasAttached(WastesMobs.ACTION),"A vacant zombie had a soul");
+        LostSouls.invade(h.spawn(WastesMobs.SOUL,1,1,1),zombie);
+        ClawCombat.begin(p);
+        advance(p,24);
+        h.assertTrue(!LostSouls.occupied(zombie) && zombie.isAlive(),"Did not consume the occupant");
+        float health=zombie.getHealth();
+        Spirits.ability(p);
+        h.assertTrue(zombie.getHealth()==health,"Sweep bypassed grasp recovery");
+        advance(p,18);
+        p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.SHIELD));
+        Spirits.ability(p);
+        h.assertTrue(!useAbility(p) && zombie.getHealth()==health,"Shield triggered sweep");
+        p.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
+        h.assertTrue(useAbility(p),"Missing empty-hand sweep");
+        Spirits.ability(p);
+        h.assertTrue(zombie.getHealth()<health && Spirits.of(p).abilityDelay==40,"Lost Regent sweep");
+        h.succeed();
+    }
+
+    @GameTest public void ripEjectsPlayerFromUndeadHost(GameTestHelper h) {
+        var p=possess(h,false);
+        var pilot=SpiritTests.player(h,3.5);
+        pilot.snapTo(p.position().add(2,0,2.5));
+        Spirits.separate(pilot,false);
+        var original=Spirits.of(pilot).body;
+        var zombie=h.spawn(EntityTypes.ZOMBIE,1,1,1);
+        zombie.snapTo(p.position().add(0,0,2.5));
+        Spirits.enter(pilot,zombie);
+        h.assertTrue(form(pilot)==ZOMBIE,"Failed to possess zombie");
+        pilot.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.BOW));
+        ClawCombat.begin(p);
+        advance(p,24);
+        h.assertTrue(form(pilot)==FREE && Spirits.of(pilot).body==original && zombie.isAlive()
+                && zombie.getMainHandItem().is(Items.BOW),"Failed to eject pilot and leave gear with host");
+        h.succeed();
+    }
+
+    @GameTest public void playerGraspChecksPvp(GameTestHelper h) {
+        var p=possess(h,true);
+        var target=SpiritTests.player(h,3.5);
+        target.snapTo(p.position().add(0,0,2.5));
+        target.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.DIAMOND,5));
+        var rules=p.level().getGameRules();
+        var initial=rules.get(GameRules.PVP);
+        try {
+            rules.set(GameRules.PVP,false,p.level().getServer());
+            ClawCombat.begin(p);
+            h.assertTrue(!p.hasAttached(WastesMobs.ACTION),"PvP disabled");
+            rules.set(GameRules.PVP,true,p.level().getServer());
+            target.setGameMode(GameType.CREATIVE);
+            ClawCombat.begin(p);
+            h.assertTrue(!p.hasAttached(WastesMobs.ACTION),"Grasp targeted creative player");
+            target.setGameMode(GameType.SURVIVAL);
+            ClawCombat.begin(p);
+            h.assertTrue(p.hasAttached(WastesMobs.ACTION),"Failed to target player");
+            rules.set(GameRules.PVP,false,p.level().getServer());
+            advance(p,42);
+            h.assertTrue(form(target)==NORMAL,"PvP changed during windup");
+            rules.set(GameRules.PVP,true,p.level().getServer());
+            ClawCombat.begin(p);
+            advance(p,24);
+            var s=Spirits.of(target);
+            h.assertTrue(form(target)==FREE && s.body!=null && s.procession==null
+                    && target.getInventory().isEmpty() && s.body.getMainHandItem().getCount()==5,"Player rip lost body or invoked procession");
+            target.snapTo(s.body.position().add(0,0,1));
+            Spirits.enter(target,s.body);
+            h.assertTrue(form(target)==NORMAL && target.getMainHandItem().getCount()==5,"Player failed to reclaim gear");
+        } finally {
+            rules.set(GameRules.PVP,initial,p.level().getServer());
+        }
+        h.succeed();
+    }
+}

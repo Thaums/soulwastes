@@ -2,7 +2,13 @@ package dev.thaums.soulwastes;
 
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.entity.*;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.core.Registry;
 import net.minecraft.core.WritableRegistry;
 import net.minecraft.resources.Identifier;
@@ -14,6 +20,7 @@ import java.util.Locale;
 public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State, EntityModel<WastesRenderer.State>> {
     enum Kind { GHOUL, SOUL, RIPPER, REGENT }
     private final Kind kind;
+    private final ItemModelResolver items;
 
     public static void register(WritableRegistry<EntityRendererProvider<?>> registry) {
         for (Kind kind : Kind.values()) {
@@ -35,9 +42,21 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             case RIPPER, REGENT -> new RipperModel();
         }, kind == Kind.SOUL ? 0 : kind == Kind.GHOUL ? 0.45f : 0.9f);
         this.kind = kind;
+        items = context.getItemModelResolver();
+        if (model instanceof RipperModel ripper) {
+            // Only the clawed models implement ArmedModel. Delegate the item
+            // transforms and use animations to Minecraft's normal hand layer.
+            var hands = new ItemInHandLayer<State,RipperModel>(() -> ripper);
+            addLayer(new RenderLayer<>(this) {
+                @Override public void submit(PoseStack stack, SubmitNodeCollector nodes, int light,
+                                             State state, float yaw, float pitch) {
+                    hands.submit(stack,nodes,light,state,yaw,pitch);
+                }
+            });
+        }
     }
 
-    static final class State extends LivingEntityRenderState {
+    static final class State extends ArmedEntityRenderState {
         int pose;
         boolean wild, elite;
         Regent.Move move=Regent.Move.REST;
@@ -60,6 +79,8 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         super.extractRenderState(mob, state, delta);
         state.pose = mob.getAttachedOrElse(WastesMobs.POSE, 0);
         if (mob instanceof Ripper ripper) {
+            if (!mob.getMainHandItem().isEmpty() || !mob.getOffhandItem().isEmpty())
+                ArmedEntityRenderState.extractArmedEntityRenderState(mob,state,items,delta);
             state.elite = mob instanceof Regent;
             if (state.elite) {
                 int action=mob.getAttachedOrElse(WastesMobs.ACTION,0);
@@ -101,6 +122,20 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             state.swayPhase = (mob.getId() & 255) * 2.4f;
             state.lightCoords = 0x00f000f0;
         }
+    }
+
+    static void pilot(Player player, State state, float delta) {
+        state.bodyRot = player.getViewYRot(delta);
+        state.hoodYaw = 0;
+        state.hoodPitch = (float)Math.toRadians(Math.clamp(state.xRot,-55,55));
+        int action = player.getAttachedOrElse(WastesMobs.ACTION,0);
+        state.move = Regent.Move.ALL[action & 15];
+        state.elapsed = (((int)player.level().getGameTime() - (action >>> 4)) & 0xffffff) + delta;
+        if (state.elapsed >= state.move.duration) state.move = Regent.Move.REST;
+        if (state.move == Regent.Move.GRASP) {
+            state.pose = Ripper.WINDUP;
+            state.windup = Math.clamp(Math.min(state.elapsed / 20, (Ripper.RIP_TICKS-state.elapsed) / 4),0,1);
+        } else if (state.move==Regent.Move.SWEEP) state.pose = Ripper.DETECTED;
     }
 
     @Override protected float getShadowRadius(State state) {

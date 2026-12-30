@@ -155,6 +155,13 @@ final class EliteRipperModel {
             float fold=inner && state.pose==Ripper.IDLE ? rest*(1-state.rage) : 0;
             upper.zRot+=side*fold*.46f;
             blade.zRot+=side*fold*.78f;
+            if (!inner) {
+                float hit=RipperModel.swing(state,side);
+                upper.xRot-=hit*.8f;
+                upper.zRot+=side*hit*.52f;
+                forearm.xRot+=hit*.48f;
+                wrist.xRot-=hit*.53f;
+            }
             if (state.move==Regent.Move.REST) return;
             float strike=0;
             switch(state.move) {

@@ -53,6 +53,7 @@ final class HostControl {
     final LivingEntity target;
     final String claim;
     private final int form;
+    final ClawCombat claws;
 
     HostControl(LivingEntity target, String claim) {
         this(target, claim, classify(target, claim));
@@ -61,7 +62,9 @@ final class HostControl {
     private HostControl(LivingEntity target, String claim, int form) {
         this.target = target;
         this.claim = claim;
-        this.form = form;
+        // Old saves stored unequipped Rippers as handless MOB hosts.
+        claws = target instanceof Ripper ? new ClawCombat() : null;
+        this.form = claws != null ? EQUIPPED : form;
     }
 
     static boolean available(LivingEntity e) {
@@ -167,11 +170,13 @@ final class HostControl {
         } else if (form() == MOB && target.getAttribute(Attributes.ATTACK_DAMAGE) != null) {
             adjust(p, Attributes.ATTACK_DAMAGE, Math.clamp(target.getAttributeValue(Attributes.ATTACK_DAMAGE), 1, 15));
         }
+        if (claws != null) claws.melee(p, target);
         adjust(p, Attributes.SCALE, Math.clamp(target.getBbHeight() / 1.8, 0.4, 2.2));
         p.refreshDimensions();
     }
 
     void tick(ServerPlayer p) {
+        if (claws != null) claws.tick(p, target);
         if (target instanceof ArmorStand) adjust(p, Attributes.MOVEMENT_SPEED, p.onGround() ? 0 : 0.8);
         if (target.fireImmune()) p.clearFire();
         else if (target.is(EntityTypeTags.BURN_IN_DAYLIGHT) && !p.isCreative()) sunlight(p);
@@ -214,6 +219,7 @@ final class HostControl {
 
     static void clearForm(ServerPlayer p) {
         p.removeAttached(HOST);
+        p.removeAttached(WastesMobs.ACTION);
         p.removeAttached(AMMO);
         p.removeAttached(PROFILE);
         p.removeAttached(LOOK);
@@ -228,6 +234,8 @@ final class HostControl {
     int ability(ServerPlayer p) {
         var type = target.getType();
         if (target instanceof Regent) {
+            if (!useAbility(p) || !p.isAlive() || p.isSpectator()) return 0;
+            claws.sweep(p);
             for (var e : p.level().getEntitiesOfClass(Mob.class,p.getBoundingBox().inflate(4),
                     m -> !(m instanceof Ripper) && p.hasLineOfSight(m)))
                 e.hurtServer(p.level(),p.damageSources().playerAttack(p),8);

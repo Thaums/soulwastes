@@ -1,13 +1,17 @@
 package dev.thaums.soulwastes;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.model.ArmedModel;
 import net.minecraft.client.model.EntityModel;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.client.model.geom.*;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.core.Direction;
 
 import java.util.Set;
 
-final class RipperModel extends EntityModel<WastesRenderer.State> {
+final class RipperModel extends EntityModel<WastesRenderer.State> implements ArmedModel<WastesRenderer.State> {
     private final ModelPart flight, body, head, back, train, fringe;
     private final Arm left, right;
     private final EliteRipperModel regent;
@@ -103,6 +107,34 @@ final class RipperModel extends EntityModel<WastesRenderer.State> {
     }
 
     private static float sin(float angle) { return (float)Math.sin(angle); }
+
+    @Override public void translateToHand(WastesRenderer.State state, HumanoidArm arm, PoseStack stack) {
+        var torso = state.elite ? regent.flight : flight;
+        var mantle = torso.getChild("mantle");
+        var upper = mantle.getChild(arm == HumanoidArm.RIGHT ? "right" : "left");
+        var lower = upper.getChild("forearm");
+        torso.translateAndRotate(stack);
+        mantle.translateAndRotate(stack);
+        upper.translateAndRotate(stack);
+        lower.translateAndRotate(stack);
+        lower.getChild("wrist").translateAndRotate(stack);
+        // Pivot around the root of the blade. Counter the splayed shoulders
+        // and turn each tool outwards so the handle clears the curved edge.
+        int side = arm == HumanoidArm.RIGHT ? 1 : -1;
+        stack.translate(0,2/16f,-2/16f);
+        stack.rotateDegrees(Axis.ZP,side*(state.elite ? -52 : -24));
+        stack.rotateDegrees(Axis.YP,side*(state.elite ? 20 : 44));
+        stack.rotateDegrees(Axis.XP,-26);
+        // Undo the humanoid elbow-to-palm offset applied by ItemInHandLayer.
+        stack.translate(side/16f,-10/16f,2/16f);
+    }
+
+    static float swing(WastesRenderer.State state, int side) {
+        if (state.currentSwing == null || state.swingAnimation <= 0) return 0;
+        var arm = state.currentSwing.hand().asArm(state.mainArm);
+        if ((side == 1) != (arm == HumanoidArm.LEFT)) return 0;
+        return sin((float)Math.sqrt(state.swingAnimation)*(float)Math.PI);
+    }
 
     @Override public void setupAnim(WastesRenderer.State state) {
         super.setupAnim(state);
@@ -204,6 +236,12 @@ final class RipperModel extends EntityModel<WastesRenderer.State> {
             upper.xRot = 0.32f - 0.19f * state.hover + 0.1f * sin(t) + 0.32f * state.speed - 0.78f * draw + 0.46f * slash;
             forearm.xRot = -1.78f - 0.19f * state.hover - 0.25f * draw - 0.16f * state.speed + 0.07f * sin(t - 0.75f);
             wrist.xRot = 1.42f + 0.12f * sin(t - 1.5f) - 0.42f * draw + 0.23f * slash;
+            float hit = swing(state,side);
+            if (state.move == Regent.Move.GRASP) hit += Math.max(0,1-Math.abs(state.elapsed-24)/7);
+            upper.xRot -= .76f*hit;
+            upper.zRot += side*.32f*hit;
+            forearm.xRot += .51f*hit;
+            wrist.xRot -= .45f*hit;
             upper.zRot *= 1 - 0.78f * state.stun;
             forearm.xRot += 0.87f * state.stun;
             wrist.xRot -= 0.72f * state.stun;

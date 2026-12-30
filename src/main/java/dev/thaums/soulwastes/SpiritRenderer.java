@@ -68,6 +68,8 @@ public final class SpiritRenderer {
         state.yRot = Math.clamp(Mth.wrapDegrees(yaw - body), -75f, 75f);
         state.bodyRot = yaw - state.yRot;
         state.xRot = player.getViewXRot(delta);
+        if (state instanceof WastesRenderer.State claw && model instanceof Ripper)
+            WastesRenderer.pilot(player,claw,delta);
         if (state instanceof ArmedEntityRenderState armed)
             soulwastes$equipment(mc, player, armed, delta);
         else if (state instanceof HoldingEntityRenderState holding)

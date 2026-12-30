@@ -137,11 +137,11 @@ public class MobTests {
             }
             Spirits.separate(p,false);
             Spirits.enter(p,r);
-            h.assertTrue(form(p)==MOB && p.getAttached(HOST)==WastesMobs.RIPPER &&
+            h.assertTrue(form(p)==EQUIPPED && hands(p) && p.getAttached(HOST)==WastesMobs.RIPPER &&
                     p.getAbilities().mayfly && p.getAbilities().flying,"Lost Ripper flight");
             for (int i=0;i<160;i++) LooseSouls.tick();
             if (guard) {
-                h.assertTrue(form(p)==MOB,"Slain soul ejected its pilot");
+                h.assertTrue(form(p)==EQUIPPED,"Slain soul ejected its pilot");
                 Spirits.exitHost(p);
             }
             h.assertTrue(form(p)==FREE && r.isGuard()==guard && r.hasAttached(EMPTY)==guard
