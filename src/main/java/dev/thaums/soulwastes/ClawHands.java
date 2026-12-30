@@ -22,8 +22,7 @@ public final class ClawHands {
     private static final ClawHands WILD = new ClawHands("wild_ripper",false,true);
     private static final ClawHands GUARD = new ClawHands("ripper",false,false);
     private static final ClawHands REGENT = new ClawHands("elite_ripper",true,false);
-
-    private static final ClawHands UNROBED = new ClawHands("unrobed_ripper",true,false);
+    private static final ClawHands UNROBED = new ClawHands("elite_ripper",true,false).withoutCuffs();
 
     private final Identifier texture;
     private final ModelPart right, left, innerRight, innerLeft;
@@ -35,8 +34,11 @@ public final class ClawHands {
         left = arm(body,"left",-1,wild);
         innerRight = elite ? arm(body,"rightInner",1,false) : null;
         innerLeft = elite ? arm(body,"leftInner",-1,false) : null;
-        if (elite && name.equals("unrobed_ripper"))
-            for (var arm : new ModelPart[]{right,left,innerRight,innerLeft}) arm.getChild("cuff").visible = false;
+    }
+
+    private ClawHands withoutCuffs() {
+        for (var arm : new ModelPart[]{right,left,innerRight,innerLeft}) arm.getChild("cuff").visible = false;
+        return this;
     }
 
     private static ModelPart arm(ModelPart body,String name,int sign,boolean wild) {

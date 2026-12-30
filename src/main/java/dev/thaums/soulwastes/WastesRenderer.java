@@ -179,7 +179,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             case GHOUL -> "spoul_ghoul";
             case RIPPER, REGENT -> state.pose == Ripper.RAGE ? "ripper_rage" : (state.pose == Ripper.IDLE || state.pose == Ripper.INSPECT || state.pose == Ripper.STUNNED) ? "ripper" : "ripper_alert";
         };
-        if (kind == Kind.REGENT) texture = (state.mantled ? "elite_" : "unrobed_") + texture;
+        if (kind == Kind.REGENT) texture = "elite_" + texture;
         else if (kind == Kind.RIPPER && state.wild) texture = "wild_" + texture;
         return SoulWastes.id("textures/entity/" + texture + ".png");
     }
