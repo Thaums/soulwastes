@@ -103,5 +103,23 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "entity.regent.command": {
+    "subtitle": "subtitles.soulwastes.regent.command",
+    "sounds": [
+      {
+        "name": "soulwastes:regent/command",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "entity.regent.rage": {
+    "subtitle": "subtitles.soulwastes.regent.rage",
+    "sounds": [
+      {
+        "name": "soulwastes:regent/rage",
+        "attenuation_distance": 40
+      }
+    ]
   }
 }

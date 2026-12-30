@@ -28,15 +28,14 @@ final class Mausoleum {
     void build() {
         var crypt=b.at(new BlockPos(0,FLOOR,0));
         boolean decayed=style==Style.RUINED || style==Style.SUNKEN;
-        crypt.put(0,1,2,switch (style) {
+        crypt.tomb(0,1,2,switch (style) {
             case RUINED -> OPEN;
             case SUNKEN -> CRACKED;
             case FAMILY -> OVERGROWN;
             default -> TOMB;
-        });
+        },Direction.NORTH);
         crypt.put(0,2,2,CAVE_AIR);
-        crypt.put(0,1,1,decayed ? BONES : CUT);
-        crypt.put(0,2,1,decayed ? CAVE_AIR : SLAB);
+        crypt.put(0,2,1,CAVE_AIR);
         if (decayed) {
             crypt.put(0,0,2,SAND);
             crypt.put(1,1,0,BONES);
@@ -54,9 +53,8 @@ final class Mausoleum {
             case FAMILY -> {
                 for (int x : new int[]{-3,3}) {
                     for (int z=-2; z<=2; z++) b.put(x,0,z,SMOOTH);
-                    b.put(x,1,-2,TOMB);
-                    b.put(x,1,0,OVERGROWN);
-                    b.put(x,1,2,TOMB);
+                    b.tomb(x,1,-2,TOMB,Direction.SOUTH);
+                    b.tomb(x,1,1,OVERGROWN,Direction.NORTH);
                     b.put(x,2,3,OSSUARY);
                 }
             }
@@ -100,8 +98,9 @@ final class Mausoleum {
                     for (int y=x==4 ? 2 : 4; y<=6; y++) b.put(broken*x,y,z,CAVE_AIR);
                     if (x<3) continue;
                     b.put(broken*x,0,z,SOUL_SAND);
-                    b.put(broken*x,1,z,z==2 ? OVERGROWN : z%2==0 ? SHROOM : SLAB);
+                    b.put(broken*x,1,z,z%2==0 ? SHROOM : SLAB);
                 }
+                b.tomb(-broken*3,1,0,OVERGROWN,Direction.NORTH);
                 b.put(-broken*3,5,1,CAP);
                 b.put(-broken*3,4,1,SpoulVine.link());
                 b.put(-broken*3,3,1,fringe(true));

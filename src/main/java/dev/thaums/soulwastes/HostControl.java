@@ -65,7 +65,7 @@ final class HostControl {
     }
 
     static boolean available(LivingEntity e) {
-        if (!e.isAlive() || e.isPassenger() || e.isVehicle() || SoulWastes.form(e) == LOOSE ||
+        if (!e.isAlive() || Spirits.carried(e) || e.isPassenger() || e.isVehicle() || SoulWastes.form(e) == LOOSE ||
                 e.getType() == EntityTypes.WITHER || e.getType() == EntityTypes.ENDER_DRAGON) return false;
         return Spirits.owner(e) != null || e instanceof ArmorStand stand && !stand.isMarker()
                 || e instanceof Mob && (e.hasAttached(EMPTY) || e.typeHolder().is(EntityTypeTags.UNDEAD));
@@ -89,7 +89,7 @@ final class HostControl {
 
     boolean canFly() {
         var type = target.getType();
-        return type == EntityTypes.GHAST || type == EntityTypes.BLAZE || type == EntityTypes.VEX ||
+        return target instanceof Regent || type == EntityTypes.GHAST || type == EntityTypes.BLAZE || type == EntityTypes.VEX ||
                 type == EntityTypes.BAT || type == EntityTypes.PHANTOM || type == EntityTypes.ALLAY ||
                 type == EntityTypes.PARROT || type == EntityTypes.BEE;
     }
@@ -227,6 +227,13 @@ final class HostControl {
 
     int ability(ServerPlayer p) {
         var type = target.getType();
+        if (target instanceof Regent) {
+            for (var e : p.level().getEntitiesOfClass(Mob.class,p.getBoundingBox().inflate(4),
+                    m -> !(m instanceof Ripper) && p.hasLineOfSight(m)))
+                e.hurtServer(p.level(),p.damageSources().playerAttack(p),8);
+            p.playSound(RipperSounds.Cue.STRIKE.sound,1,0.72f);
+            return 40;
+        }
         if (type == EntityTypes.GHAST || type == EntityTypes.BLAZE) {
             var fireball = new LargeFireball(p.level(), p, p.getLookAngle(), type == EntityTypes.BLAZE ? 0 : 1);
             fireball.setPos(p.getEyePosition().add(p.getLookAngle().scale(target.getBbWidth() / 2 + 0.8)));

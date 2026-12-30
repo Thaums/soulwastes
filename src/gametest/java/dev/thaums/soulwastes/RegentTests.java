@@ -1,0 +1,255 @@
+package dev.thaums.soulwastes;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.BellBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import java.util.List;
+
+import static dev.thaums.soulwastes.SoulBlocks.*;
+
+public class RegentTests {
+    private record Scene(ServerPlayer player,Regent boss,BlockPos base) {}
+
+    // Build the arena one strip at a time, clipping through the paired stones
+    // and the Regent's spawn point. Each scene has its own vertical slice.
+    private static Scene arena(GameTestHelper h,int height) {
+        var level=h.getLevel();
+        var base=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(height).west(48);
+        var plan=new DeepPlan(72,5);
+        for (int z=9;z>=-9;z--) {
+            var clip=new BoundingBox(base.south(z)).inflatedBy(9,0,0).encapsulate(base.south(z).below(3)).encapsulate(base.south(z).above(23));
+            GrandShaft.build(new RuinBuilder(level,clip,base,72),plan);
+        }
+        var bosses=level.getEntitiesOfClass(Regent.class,new AABB(base).inflate(14));
+        h.assertTrue(bosses.size()==1,"Expected one Regent from split shaft");
+        var r=bosses.getFirst();
+        h.assertTrue(r.throne.equals(base) && r.getMaxHealth()==120 && r.isPersistenceRequired(),"Unbound Regent");
+        var p=SpiritTests.player(h,1.5);
+        var start=Vec3.atBottomCenterOf(base.above(2));
+        r.snapTo(start,0,0);
+        p.snapTo(start.add(0,0,2));
+        p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.DIAMOND,17));
+        return new Scene(p,r,base);
+    }
+
+    private static Spirits grasp(GameTestHelper h,Scene a) {
+        var r=a.boss;
+        for (int i=0;i<27;i++) r.customServerAiStep(h.getLevel());
+        var s=Spirits.of(a.player);
+        h.assertTrue(s!=null && s.procession!=null && r.action()==Regent.Move.CARRY,
+                "Grasp did not start procession, move was "+r.action());
+        h.assertTrue(a.player.getInventory().isEmpty() && Spirits.carried(s.body),"Missing custody of inventory");
+        return s;
+    }
+
+    private static void reclaim(GameTestHelper h,Scene a,Spirits s) {
+        var body=s.body;
+        a.player.snapTo(body.position().add(0,0,-1.4));
+        Spirits.enter(a.player,body);
+        var stack=a.player.getMainHandItem();
+        h.assertTrue(Spirits.of(a.player)==null && body.isRemoved() && stack.is(Items.DIAMOND)
+                && stack.getCount()==17,"Failed to recover original inventory");
+        a.boss.discard();
+    }
+
+    @GameTest public void rescueDuringAscent(GameTestHelper h) {
+        var a=arena(h,50);
+        var s=grasp(h,a);
+        var r=a.boss;
+        var forward=r.getForward().horizontal().normalize().scale(2);
+        a.player.snapTo(r.position().add(forward));
+        Spirits.enter(a.player,s.body);
+        Spirits.enter(a.player,r);
+        h.assertTrue(s.procession!=null && Spirits.of(a.player)==s,"Front interaction bypassed rescue");
+        a.player.snapTo(r.position().subtract(forward));
+        Spirits.enter(a.player,r);
+        h.assertTrue(s.procession==null && r.action()==Regent.Move.STUN,"Rear interaction did not release captive");
+        reclaim(h,a,s);
+        h.succeed();
+    }
+
+    @GameTest public void burialAndReclaim(GameTestHelper h) {
+        var a=arena(h,90);
+        var s=grasp(h,a);
+        var r=a.boss;
+        a.player.snapTo(r.position().add(0,0,-4));
+        for (int i=0;i<360 && s.procession!=null;i++) {
+            r.customServerAiStep(h.getLevel());
+            r.move(MoverType.SELF,r.getDeltaMovement());
+        }
+        h.assertTrue(s.procession==null && s.body.blockPosition().equals(a.base.offset(GrandShaft.BERTHS[0]).south()),
+                "Unfinished burial at "+s.body.position().subtract(Vec3.atBottomCenterOf(a.base))+
+                ", Regent at "+r.position().subtract(Vec3.atBottomCenterOf(a.base)));
+        reclaim(h,a,s);
+        h.succeed();
+    }
+
+    @GameTest public void bellAndPossession(GameTestHelper h) {
+        var a=arena(h,130);
+        var level=h.getLevel();
+        var r=a.boss;
+        var p=a.player;
+        var guard=WastesMobs.RIPPER.create(level,EntitySpawnReason.STRUCTURE);
+        guard.snapTo(r.position().add(3,0,0));
+        guard.guard(guard.blockPosition(),List.of(guard.blockPosition()));
+        level.addFreshEntity(guard);
+        var bell=a.base.offset(-1,1,-7);
+        ((BellBlock)Blocks.BELL).attemptToRing(level,bell,Direction.NORTH);
+        h.assertTrue(r.investigating() && !r.vulnerable(),"Distant bell should draw the Regent");
+        r.customServerAiStep(level);
+        h.assertTrue(guard.commandedBy(r),"Regent failed to call a guard");
+        r.setHealth(45);
+        r.customServerAiStep(level);
+        h.assertTrue(r.action()==Regent.Move.ROAR && !LooseSouls.rip(r,p),"Rage alone made extraction possible");
+        r.snapTo(Vec3.atBottomCenterOf(bell.south(3)));
+        p.snapTo(r.position().add(0,0,2));
+        RipperAlarm.ring(level,bell);
+        h.assertTrue(r.vulnerable() && !guard.commandedBy(r),"Close bell did not interrupt command");
+        var tool=new ItemStack(Regalia.SCYTHE);
+        p.setItemInHand(InteractionHand.MAIN_HAND,tool);
+        for (int i=0;i<3;i++) Regalia.SCYTHE.hurtEnemy(tool,r,p);
+        h.assertTrue(SoulScythe.charged(p),"Wrong Regent scythe charge threshold");
+        h.assertTrue(!Spirits.damage(r,p.damageSources().playerAttack(p),4) && !SoulScythe.charged(p)
+                && r.isNoAi(),"Extraction failed");
+        Spirits.separate(p,false);
+        Spirits.enter(p,r);
+        h.assertTrue(Spirits.of(p).host!=null && p.getAbilities().mayfly,"Lost flight on possession");
+        guard.discard();
+        h.succeed();
+    }
+
+    @GameTest public void pairedTombs(GameTestHelper h) {
+        var level=h.getLevel();
+        var p=h.absolutePos(BlockPos.ZERO).west(24).above(160);
+        int i=0;
+        for (var stone:List.of(TOMB,CRACKED,OPEN,OVERGROWN)) {
+            var head=p.east(i*6);
+            var dir=Direction.Plane.HORIZONTAL.stream().toList().get(i);
+            var foot=head.relative(dir);
+            var b=new RuinBuilder(level,new BoundingBox(head).inflatedBy(2),head,17);
+            b.tomb(0,0,0,stone,dir);
+            level.destroyBlock(i%2==0 ? head : foot,true);
+            h.assertTrue(level.isEmptyBlock(head) && level.isEmptyBlock(foot),"Orphaned half of "+stone);
+            var drops=level.getEntitiesOfClass(ItemEntity.class,new AABB(head).inflate(2),e->e.getItem().is(stone.asItem()));
+            h.assertTrue(drops.size()==1 && drops.getFirst().getItem().getCount()==1,"Wrong item count for "+stone);
+            i++;
+        }
+        h.succeed();
+    }
+
+    static void checkPairs(net.minecraft.server.level.ServerLevel level,BoundingBox box) {
+        int seen=0;
+        for(var pos:BlockPos.betweenClosed(box.minX(),box.minY(),box.minZ(),box.maxX(),box.maxY(),box.maxZ())) {
+            var state=level.getBlockState(pos);
+            if (!(state.getBlock() instanceof Sarcophagus stone)) continue;
+            var facing=state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING);
+            var section=state.getValue(Sarcophagus.SECTION);
+            boolean head=section==Sarcophagus.Section.HEAD;
+            var neighbor=level.getBlockState(pos.relative(head ? facing : facing.getOpposite()));
+            if (section==Sarcophagus.Section.SINGLE || neighbor!=stone.part(facing,head ? Sarcophagus.Section.FOOT : Sarcophagus.Section.HEAD))
+                throw new AssertionError("Unpaired "+state+" at "+pos.subtract(box.getCenter())+" beside "+neighbor);
+            seen++;
+        }
+        if (seen<2) throw new AssertionError("No sarcophagi generated");
+    }
+
+    @GameTest public void plateStunsRegent(GameTestHelper h) {
+        var a=arena(h,250);
+        var p=a.player;
+        var level=h.getLevel();
+        var plate=a.base.offset(-3,1,-7);
+        var pos=Vec3.atBottomCenterOf(plate);
+        var r=a.boss;
+        r.snapTo(pos);
+        r.applyEffectsFromBlocks(pos.add(0,0,.1),pos);
+        h.assertTrue(!level.hasNeighborSignal(plate.east().below()),"Regent triggered plate");
+        r.snapTo(pos.add(2,0,3));
+        p.snapTo(pos);
+        p.applyEffectsFromBlocks(pos.add(0,0,.1),pos);
+        h.runAfterDelay(11,()->{
+            h.assertTrue(r.action()==Regent.Move.STUN,"Plate did not ring bell, repeater "+level.getBlockState(plate.east().below())+
+                    ", bell "+level.getBlockState(plate.east(2))+", action "+r.action());
+            r.discard();
+            h.succeed();
+        });
+    }
+
+    @GameTest public void duel(GameTestHelper h) {
+        var a=arena(h,195);
+        var level=h.getLevel();
+        var r=a.boss;
+        var p=a.player;
+        var start=r.position();
+        var moves=java.util.EnumSet.noneOf(Regent.Move.class);
+        int guarding=0, hits=0;
+        float blocked=0;
+        for(int t=0;t<400;t++) {
+            // Dodge the first grasp, then stay in reach for a complete sequence.
+            p.snapTo(start.add(0,0,r.action()==Regent.Move.GRASP ? 5 : 2));
+            p.setHealth(20);
+            // This loop advances AI manually, so advance the victim’s vanilla hurt cooldown as well.
+            if (p.damageCooldownTime>0) p.damageCooldownTime--;
+            r.customServerAiStep(level);
+            moves.add(r.action());
+            if (r.action()==Regent.Move.GUARD && ++guarding==10) {
+                float hp=r.getHealth();
+                r.hurtServer(level,p.damageSources().playerAttack(p),8);
+                blocked=hp-r.getHealth();
+                r.damageCooldownTime=0;
+                p.snapTo(start.add(0,0,-2));
+                hp=r.getHealth();
+                r.hurtServer(level,p.damageSources().playerAttack(p),8);
+                h.assertTrue(blocked>0 && hp-r.getHealth()>blocked*3,"Crossed Guard failed to protect the front only");
+            }
+            if (p.getHealth()<20) hits++;
+            r.move(MoverType.SELF,r.getDeltaMovement());
+            if (hits>=6 && moves.contains(Regent.Move.DIVE)) break;
+        }
+        h.assertTrue(hits==6 && blocked>0 && moves.containsAll(List.of(Regent.Move.GRASP,Regent.Move.SWEEP,
+                Regent.Move.FLURRY,Regent.Move.GUARD,Regent.Move.DIVE)),"Incomplete attack cycle "+moves+", hits "+hits);
+        r.discard();
+        h.succeed();
+    }
+
+    @GameTest public void interruptedProcessionAndRewards(GameTestHelper h) {
+        var a=arena(h,155);
+        var r=a.boss;
+        var p=a.player;
+        var level=h.getLevel();
+        var s=grasp(h,a);
+        r.hurtServer(level,p.damageSources().playerAttack(p),500);
+        h.assertTrue(s.procession==null && r.isDeadOrDying(),"Death left a prisoner");
+        var loot=level.getEntitiesOfClass(ItemEntity.class,new AABB(a.base).inflate(6));
+        for (var item:List.of(Regalia.CLAW,Regalia.MANTLE,Regalia.SEAL))
+            h.assertTrue(loot.stream().filter(e->e.getItem().is(item)).count()==1,"Missing or duplicated "+item);
+        reclaim(h,a,s);
+        var other=WastesMobs.RIPPER.create(level,EntitySpawnReason.NATURAL);
+        other.snapTo(p.position().add(2,0,0));
+        level.addFreshEntity(other);
+        var seal=new ItemStack(Regalia.SEAL);
+        p.setItemInHand(InteractionHand.MAIN_HAND,seal);
+        Regalia.pacify(p,other,InteractionHand.MAIN_HAND);
+        h.assertTrue(p.getCooldowns().isOnCooldown(seal),"Missing seal cooldown");
+        RipperAlarm.ring(level,other.blockPosition());
+        h.assertTrue(!other.investigating(),"Pacified Ripper answered the alarm");
+        for (int i=0;i<240;i++) other.customServerAiStep(level);
+        RipperAlarm.ring(level,other.blockPosition());
+        h.assertTrue(other.investigating(),"Pacified Ripper did not recover");
+        other.discard();
+        h.succeed();
+    }
+}

@@ -4,6 +4,6 @@
   "version": "1.0.0",
   "entrypoints": {
     "fabric-client-gametest": ["dev.thaums.soulwastes.WastesClientTest", "dev.thaums.soulwastes.MobClientTest", "dev.thaums.soulwastes.BlockClientTest", "dev.thaums.soulwastes.SpiritClientTest"],
-    "fabric-gametest": ["dev.thaums.soulwastes.DeepTests", "dev.thaums.soulwastes.WastesTests", "dev.thaums.soulwastes.TrapTests", "dev.thaums.soulwastes.MobTests", "dev.thaums.soulwastes.SpiritTests", "dev.thaums.soulwastes.BlockTests"]
+    "fabric-gametest": ["dev.thaums.soulwastes.DeepTests", "dev.thaums.soulwastes.WastesTests", "dev.thaums.soulwastes.TrapTests", "dev.thaums.soulwastes.MobTests", "dev.thaums.soulwastes.SpiritTests", "dev.thaums.soulwastes.BlockTests", "dev.thaums.soulwastes.RegentTests"]
   }
 }

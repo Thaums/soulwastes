@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "soulwastes:soul_scythe",
+    "soulwastes:regent_claw",
+    "soulwastes:soul_paste"
+  ],
+  "result": {
+    "id": "soulwastes:regent_scythe"
+  }
+}

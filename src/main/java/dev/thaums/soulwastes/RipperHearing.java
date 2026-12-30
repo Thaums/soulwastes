@@ -25,7 +25,7 @@ final class RipperHearing implements GameEventListener {
     }
 
     @Override public PositionSource getListenerSource() { return ears; }
-    @Override public int getListenerRadius() { return RANGE; }
+    @Override public int getListenerRadius() { return mob instanceof Regent ? 26 : RANGE; }
 
     @Override public boolean handleGameEvent(ServerLevel level, Holder<GameEvent> event,
                                                GameEvent.Context context, Vec3 pos) {
@@ -33,6 +33,10 @@ final class RipperHearing implements GameEventListener {
         if (!mob.listening() || source instanceof Ripper || source instanceof LostSoul) return false;
         double volume = volume(event,source);
         if (volume==0) return false;
+        if (mob instanceof Regent) volume*=1.55;
+        if (source instanceof LivingEntity stepper && stepper.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(Regalia.MANTLE)
+                && (event.is(GameEvent.STEP) || event.is(GameEvent.SWIM) || event.is(GameEvent.FLAP) || event.is(GameEvent.HIT_GROUND)))
+            volume*=0.18;
         // Shots report the shooter at launch and the projectile at impact.
         // Ignore both before they can add to or redirect an existing trail.
         var actor = source instanceof Projectile shot ? shot.getOwner() : source;

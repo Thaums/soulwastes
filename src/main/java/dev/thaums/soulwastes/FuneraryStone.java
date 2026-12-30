@@ -12,7 +12,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** These small carvings have no block entities or tickers. */
-final class FuneraryStone extends Block {
+class FuneraryStone extends Block {
     private final VoxelShape shape;
 
     FuneraryStone(Properties p,int inset,int height) {
@@ -38,10 +38,10 @@ final class FuneraryStone extends Block {
     }
 
     @Override protected BlockState rotate(BlockState s,Rotation rotation) {
-        return facing(rotation.rotate(s.getValue(BlockStateProperties.HORIZONTAL_FACING)));
+        return s.setValue(BlockStateProperties.HORIZONTAL_FACING, rotation.rotate(s.getValue(BlockStateProperties.HORIZONTAL_FACING)));
     }
 
     @Override protected BlockState mirror(BlockState s,Mirror mirror) {
-        return facing(mirror.mirror(s.getValue(BlockStateProperties.HORIZONTAL_FACING)));
+        return s.setValue(BlockStateProperties.HORIZONTAL_FACING, mirror.mirror(s.getValue(BlockStateProperties.HORIZONTAL_FACING)));
     }
 }

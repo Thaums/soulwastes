@@ -45,7 +45,11 @@ public final class RipperAlarm {
         boolean alarm = isAlarm(level,pos);
         var source = alarm ? crossing(level,pos) : pos;
         var group = new Group();
-        for (var mob : level.getEntitiesOfClass(Ripper.class,new AABB(pos).inflate(alarm ? 80 : 24))) {
+        for (var mob : level.getEntitiesOfClass(Ripper.class,new AABB(pos).inflate(alarm ? 80 : 48))) {
+            if (mob instanceof Regent regent) {
+                regent.bell(pos,source,group);
+                continue;
+            }
             int range = !alarm ? 24 : mob.patrolling() ? 80 : 40;
             if (mob.distanceToSqr(Vec3.atCenterOf(pos))<=range*range)
                 mob.hear(source,alarm ? Kind.ALARM : Kind.BELL,group);

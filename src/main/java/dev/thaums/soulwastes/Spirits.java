@@ -32,6 +32,12 @@ final class Spirits {
     Mannequin body; // Present only while our own body is vacant.
     final boolean flying;
     HostControl host;
+    FuneralProcession procession;
+
+    static boolean carried(LivingEntity body) {
+        var session=body.getAttached(OWNER);
+        return session!=null && session.procession!=null;
+    }
     int preservation = FULL;
     int reclaimDelay;
     int flashTicks, phaseTicks, phaseDelay, abilityDelay;
@@ -75,6 +81,7 @@ final class Spirits {
     }
 
     private void hideBody() {
+        if (procession!=null) procession.release();
         if (body == null) return;
         LostSouls.release(body);
         body.removeAttached(OWNER);
@@ -152,6 +159,8 @@ final class Spirits {
         if (s == null || s.origin == null || s.host != null || !target.isAlive() ||
                 target.level() != p.level() || p.distanceToSqr(target) > 25 || !p.hasLineOfSight(target)) return;
         // A displaced owner may still reclaim by reaching their physical body.
+        if (target instanceof Regent regent && regent.freeFromBehind(p)) return;
+        if (carried(target)) return;
         if (target instanceof ServerPlayer other) {
             var invader = of(other);
             if (invader == null || invader.host == null || !s.origin.equals(invader.host.claim)) return;
@@ -244,6 +253,7 @@ final class Spirits {
     private void finish(boolean died) {
         if (ACTIVE.remove(player) == null) return;
         leave(false);
+        if (procession!=null) procession.release();
         rememberBody();
         var home = origin == null ? null : BodyStore.get(player, origin);
         hideBody();
@@ -316,6 +326,7 @@ final class Spirits {
         p.setAttached(REMAINING, s.preservation);
         // The player's actual inventory is already part of the vanilla save.
         // Only remove the temporary display, never return or transfer gear here.
+        if (s.procession!=null) s.procession.release();
         s.rememberBody();
         s.hideBody();
         ACTIVE.remove(p);
@@ -356,7 +367,7 @@ final class Spirits {
     static boolean damage(LivingEntity target, DamageSource source, float amount) {
         if (source.is(DamageTypes.GENERIC_KILL)) return true;
         ServerPlayer attacker = source.getDirectEntity() instanceof ServerPlayer p ? p : null;
-        boolean scythe = attacker != null && attacker.getMainHandItem().getItem() == SCYTHE;
+        boolean scythe = attacker != null && attacker.getMainHandItem().getItem() instanceof SoulScythe;
         if (target instanceof LostSoul) {
             if (scythe || source.getEntity() instanceof Ripper) {
                 burst(target);
@@ -393,6 +404,7 @@ final class Spirits {
             return true;
         }
         if (scythe && SoulScythe.charged(attacker) && amount > 0) {
+            if (target instanceof Regent regent && !regent.vulnerable()) return true;
             if (target instanceof ServerPlayer p) {
                 if (!attacker.canHarmPlayer(p) || p.isCreative() || p.isSpectator()) return false;
                 if (!separate(p, false)) return true;
@@ -444,6 +456,7 @@ final class Spirits {
         if (flashTicks > 0 && --flashTicks == 0) player.removeAttached(FLASH);
         if (abilityDelay > 0) abilityDelay--;
         if (reclaimDelay > 0) reclaimDelay--;
+        if (procession!=null && !procession.valid()) procession.release();
         if (body != null) {
             if (!body.isAlive()) { player.kill(player.level()); return; }
             if (player.tickCount % 20 == 0) {

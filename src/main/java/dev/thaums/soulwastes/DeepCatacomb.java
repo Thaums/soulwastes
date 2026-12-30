@@ -35,7 +35,9 @@ final class DeepCatacomb {
         build(true);
     }
 
-    void build(boolean alignVault) {
+    void build(boolean alignVault) { build(alignVault,true); }
+
+    void build(boolean alignVault,boolean grand) {
         for (var s : plan.sites.values()) {
             var p=s.at();
             int r=s.room().radius+1;
@@ -61,11 +63,13 @@ final class DeepCatacomb {
             if (!b.intersects(p.getX(),p.getZ(),s.room().radius)) continue;
             var local=b.at(p);
             switch (s.room()) {
-                case SHAFT -> { if (p.getY()==0) shaft(local,p); }
+                case SHAFT -> { if (p.getY()==0 && !(grand && p.getX()==plan.east && p.getZ()==plan.south)) shaft(local,p); }
                 case VAULT, NEST, CRYPT -> tomb(local,s,seed,alignVault);
                 default -> chamber(local,s);
             }
         }
+        if (grand && b.intersects(plan.east,plan.south,GrandShaft.RADIUS))
+            GrandShaft.build(b.at(new BlockPos(plan.east,0,plan.south)),plan);
         for (var l : plan.links) passage(l);
         for (var l : plan.links) RuinDecay.passage(b,l,seed);
         if (spiral) for (var l : plan.links) {
@@ -116,7 +120,7 @@ final class DeepCatacomb {
             for (int side : new int[]{-1,1}) {
                 int z=side*2;
                 local.put(0,0,z,side<0 ? SAND : CHISELED);
-                local.put(0,1,z,side<0 ? OPEN : OVERGROWN);
+                local.tomb(0,1,z,side<0 ? OPEN : OVERGROWN,side<0 ? Direction.NORTH : Direction.SOUTH);
                 local.put(-1,1,z,BONES);
                 local.put(1,1,z,SHROOM);
             }
@@ -180,7 +184,7 @@ final class DeepCatacomb {
             local.put(x,18,z,fringe(true));
             // Keep the pair of graves under the high side of the helix.
             if (spiral && z==SpiralStair.point(turn,0,3).getZ()) continue;
-            local.put(x,1,z,(x*z>0 ? TOMB : CRACKED).facing(z<0 ? Direction.SOUTH : Direction.NORTH));
+            local.tomb(x,1,z,x*z>0 ? TOMB : CRACKED,z<0 ? Direction.NORTH : Direction.SOUTH);
             if (x*z<0) local.put(x,0,z,SAND);
         }
         RuinDecay.shaft(local,turn,plan.decks,seed ^ center.asLong(),spiral);
@@ -231,23 +235,20 @@ final class DeepCatacomb {
                     Direction face=s<lo ? side : side.getOpposite();
                     b.put(x,y+1,z,CUT);
                     b.put(x,y+2,z,(t%4==0 ? OSSUARY : BONES).facing(face));
-                    if (h>=5) b.put(x,y+4,z,(t%3==0 ? OVERGROWN : BONES).facing(face));
+                    if (h>=5) b.put(x,y+4,z,(t%3==0 ? OSSUARY : BONES).facing(face));
                 }
                 if (wall && !portal && h>=3 && t%6==2) {
                     b.put(x,y+3,z,CAP);
                     b.put(x,y+2,z,fringe(true));
                 }
             }
-            if (l.type()==Passage.PROCESSION && !portal && t%5==3) {
+            if (l.type()==Passage.PROCESSION && t-1>start && !portal && t%5==4) {
                 for (int s : new int[]{-3,3}) {
                     var q=center.relative(side,s);
                     int x=q.getX(), y=q.getY(), z=q.getZ();
-                    var inward=s>0 ? side.getOpposite() : side;
                     boolean damaged=Math.floorMod(seed+x+z,4)==0;
                     b.put(x,y,z,damaged ? SAND : CHISELED);
-                    b.put(x,y+1,z,(damaged ? CRACKED : t%2==0 ? TOMB : OVERGROWN).facing(inward));
-                    var foot=q.relative(d);
-                    b.put(foot.getX(),y+1,foot.getZ(),damaged ? SHROOM : BONES);
+                    b.tomb(x,y+1,z,damaged ? CRACKED : t%2==0 ? TOMB : OVERGROWN,d.getOpposite());
                 }
             }
             if (l.type()==Passage.PROCESSION && !portal && t%5==0) {

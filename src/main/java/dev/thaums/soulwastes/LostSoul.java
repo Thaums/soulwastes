@@ -94,7 +94,7 @@ final class LostSoul extends PathfinderMob {
         danger = level.getEntitiesOfClass(Ripper.class, getBoundingBox().inflate(10), Entity::isAlive)
                 .stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
         if (danger == null && nearby != null && (nature == Nature.TIMID ||
-                nearby.isHolding(SCYTHE))) danger = nearby;
+                (nearby.isHolding(SCYTHE) || nearby.isHolding(Regalia.SCYTHE)))) danger = nearby;
         body = null;
         if (grace == 0 && danger == null) {
             body = level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(8),

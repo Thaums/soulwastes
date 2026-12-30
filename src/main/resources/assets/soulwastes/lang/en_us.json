@@ -79,5 +79,16 @@
   "block.soulwastes.spoul_roots": "Spoul Roots",
   "block.soulwastes.crypt_ward": "Crypt Ward",
   "block.soulwastes.warded_soul_sandstone": "Warded Soul Sandstone",
-  "soulwastes.crypt_ward": "Drink a Potion of Phasing or possess the armor stand to cross the ward."
+  "soulwastes.crypt_ward": "Drink a Potion of Phasing or possess the armor stand to cross the ward.",
+  "entity.soulwastes.regent": "The Regent",
+  "item.soulwastes.regent_spawn_egg": "Regent Spawn Egg",
+  "item.soulwastes.regent_claw": "Regent’s Claw",
+  "item.soulwastes.regent_scythe": "Regent’s Scythe",
+  "item.soulwastes.regent_mantle": "Regent’s Mantle",
+  "item.soulwastes.regent_seal": "Regent’s Seal",
+  "soulwastes.procession": "The Regent has your body! Use the gold sigil on its back to free it.",
+  "soulwastes.entombed": "Your body rests in an open sarcophagus on the highest balcony.",
+  "soulwastes.rescued": "Your body has been released.",
+  "subtitles.soulwastes.regent.command": "Regent summons its guard",
+  "subtitles.soulwastes.regent.rage": "Regent roars"
 }

@@ -24,19 +24,21 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.function.BiConsumer;
 
-final class Ripper extends Monster {
+class Ripper extends Monster {
     static final int IDLE = 0, DETECTED = 1, WINDUP = 2, RAGE = 3, INSPECT = 4;
     static final String GUARD_LOOK = "RipperGuard";
     private static final EntityDataAccessor<Boolean> GUARD =
             SynchedEntityData.defineId(Ripper.class, EntityDataSerializers.BOOLEAN);
-    private LivingEntity prey;
+    private java.util.UUID commander;
+    private int soothed;
+    LivingEntity prey;
     private Vec3 roam;
     private int windup, cooldown;
     static final Component GUARD_NAME = Component.translatable("entity.soulwastes.ripper_guard");
-    private GuardPatrol patrol;
-    private RipperAlarm alarm;
-    private Vec3 alarmPost;
-    private int quiet;
+    GuardPatrol patrol;
+    RipperAlarm alarm;
+    Vec3 alarmPost;
+    int quiet;
     private final DynamicGameEventListener<RipperHearing> hearing;
     private final RipperSteering steering = new RipperSteering();
     final RipperSounds sounds;
@@ -84,7 +86,7 @@ final class Ripper extends Monster {
 
     boolean patrolling() { return patrol!=null && patrol.fixedPost()==null; }
     boolean listening() {
-        return isAlive() && !isNoAi() && prey==null && quiet==0
+        return isAlive() && !isNoAi() && soothed==0 && prey==null && quiet==0
                 && (alarm==null || alarm.kind==RipperAlarm.Kind.NOISE);
     }
 
@@ -104,8 +106,31 @@ final class Ripper extends Monster {
         quiet = 10; // Bound replanning for a moving source.
     }
 
+    void pacify(int ticks) {
+        if (alarm!=null) endInvestigation();
+        prey=null;
+        windup=0;
+        soothed=ticks;
+        brake();
+        pose(IDLE);
+    }
+
+    void order(Regent leader,BlockPos post,RipperAlarm.Group group) {
+        if (!isGuard() || this instanceof Regent || isNoAi() || !isAlive() || soothed>0) return;
+        if (commander!=null && !commander.equals(leader.getUUID())) return;
+        if (alarm!=null) endInvestigation();
+        hear(post,RipperAlarm.Kind.ALARM,group);
+        commander=leader.getUUID();
+    }
+
+    boolean commandedBy(Regent leader) { return leader.getUUID().equals(commander); }
+
+    void dismiss(Regent leader) {
+        if (commandedBy(leader)) pacify(30);
+    }
+
     void hear(BlockPos source, RipperAlarm.Kind kind, RipperAlarm.Group group) {
-        if (!isAlive() || isNoAi()) return;
+        if (!isAlive() || isNoAi() || soothed>0) return;
         if (alarm!=null) {
             if (alarm.kind.compareTo(kind)>0 || alarm.kind==kind && alarm.source.equals(source)) return;
             endInvestigation();
@@ -125,7 +150,8 @@ final class Ripper extends Monster {
 
     boolean investigating() { return alarm!=null; }
 
-    private void endInvestigation() {
+    void endInvestigation() {
+        commander=null;
         alarm.release(this);
         alarm = null;
         quiet = 10;
@@ -171,7 +197,7 @@ final class Ripper extends Monster {
 
     @Override public void tick() {
         super.tick();
-        if (flight != null) flight.tick(position(), getYRot(), getAttachedOrElse(WastesMobs.POSE, IDLE));
+        if (flight != null) flight.tick(position(), getYRot(), getAttachedOrElse(WastesMobs.POSE, IDLE), this instanceof Regent);
         else if (level() instanceof ServerLevel server) sounds.tick(server, this, prey != null);
     }
 
@@ -233,6 +259,12 @@ final class Ripper extends Monster {
     }
 
     @Override protected void customServerAiStep(ServerLevel level) {
+        if (soothed>0) {
+            soothed--;
+            if (patrol!=null) patrol.tick(level,this);
+            else brake();
+            return;
+        }
         if (quiet>0) quiet--;
         if (cooldown > 0) cooldown--;
         boolean searching = !sees(prey);

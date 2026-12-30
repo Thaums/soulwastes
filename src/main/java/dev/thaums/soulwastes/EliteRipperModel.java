@@ -1,0 +1,211 @@
+package dev.thaums.soulwastes;
+
+import net.minecraft.client.model.geom.*;
+import net.minecraft.client.model.geom.builders.*;
+import net.minecraft.core.Direction;
+
+import java.util.Set;
+
+/** The Regent. Model units are sixteenths of a block. */
+final class EliteRipperModel {
+    private static final Set<Direction> SIDE = Set.of(Direction.WEST);
+    private static final Set<Direction> FRONT = Set.of(Direction.NORTH);
+    private static final Set<Direction> WRAP = Set.of(Direction.WEST, Direction.EAST, Direction.UP, Direction.DOWN);
+    final ModelPart flight;
+    private final ModelPart body, hood, back, train, fringe, stole;
+    private final Arm[] arms;
+
+    static void define(PartDefinition root) {
+        var flight = root.addOrReplaceChild("regent", CubeListBuilder.create(), PartPose.offset(0,-10,0));
+        var body = flight.addOrReplaceChild("mantle", CubeListBuilder.create()
+                .texOffs(0,24).addBox(-8,-5,-4,16,11,14)
+                .texOffs(62,24).addBox(-9,-6.75f,-4.5f,18,6,13), PartPose.ZERO);
+        // Same nine-pixel mask and sockets as the guard inside a deeper embroidered cowl.
+        body.addOrReplaceChild("hood", CubeListBuilder.create()
+                .texOffs(0,0).addBox(-4.5f,-4,-8.5f,9,8,9)
+                .texOffs(0,18).addBox(-4.5f,4,-8.5f,9,2,0,FRONT)
+                .texOffs(38,0).addBox(-5.5f,-5.5f,-9,11,13,10),
+                PartPose.offset(0,-0.3f,-4.1f));
+        body.addOrReplaceChild("stole",CubeListBuilder.create()
+                .texOffs(60,74).addBox(-4,0,0,8,15,0,FRONT),
+                PartPose.offset(0,3.6f,-4.45f));
+        var back = body.addOrReplaceChild("back",CubeListBuilder.create()
+                .texOffs(0,50).addBox(-6.5f,-5,-1,13,10,10),PartPose.offset(0,0,RipperSpine.SHOULDERS));
+        var train = back.addOrReplaceChild("train",CubeListBuilder.create()
+                .texOffs(48,50).addBox(-7,-5.7f,-2.5f,14,12,10),PartPose.offset(0,0,RipperSpine.BACK));
+        train.addOrReplaceChild("fringe",CubeListBuilder.create()
+                .texOffs(0,73).addBox(-8,-6,-2.25f,16,12,13,WRAP),PartPose.offset(0,0,RipperSpine.TRAIN));
+        for (int side : new int[]{-1,1}) {
+            String name = side>0 ? "left" : "right";
+            // High shoulder pair with broad sleeves. The second pair folds under the front ribs.
+            var high = body.addOrReplaceChild(name,CubeListBuilder.create()
+                    .texOffs(60,90).addBox(-1.5f,-1.5f,-1.5f,3,14,3)
+                    .texOffs(98,48).addBox(-3.5f,-2,-3.5f,7,7,7),PartPose.offset(8*side,-2.6f,1.3f));
+            var outer = high.addOrReplaceChild("forearm",CubeListBuilder.create()
+                    .texOffs(76,90).addBox(-2,-2,-2,4,13,4)
+                    .texOffs(60,108).addBox(-2.5f,5.8f,-2.5f,5,4,5),PartPose.offset(0,12,0));
+            var hook = outer.addOrReplaceChild("wrist",CubeListBuilder.create(),PartPose.offset(0,10.6f,0));
+            hook.addOrReplaceChild("blade",CubeListBuilder.create()
+                    .texOffs(0,98).addBox(0,-.8f,-5.6f,0,20,10,SIDE),PartPose.ZERO);
+
+            var low = body.addOrReplaceChild(name+"Inner",CubeListBuilder.create()
+                    .texOffs(98,90).addBox(-1,-1,-1,2,11,2)
+                    .texOffs(98,63).addBox(-2.5f,-1.6f,-2.5f,5,6,5),PartPose.offset(6.75f*side,3.2f,-2.65f));
+            var inner = low.addOrReplaceChild("forearm",CubeListBuilder.create()
+                    .texOffs(108,90).addBox(-1.5f,-1.5f,-1.5f,3,11,3)
+                    .texOffs(86,108).addBox(-2,4.7f,-2,4,3,4),PartPose.offset(0,9.5f,0));
+            var sickle = inner.addOrReplaceChild("wrist",CubeListBuilder.create(),PartPose.offset(0,9.15f,0));
+            sickle.addOrReplaceChild("blade",CubeListBuilder.create()
+                    .texOffs(24,100).addBox(0,-.6f,-5,0,16,9,SIDE),PartPose.ZERO);
+        }
+    }
+
+    EliteRipperModel(ModelPart root) {
+        flight = root.getChild("regent");
+        body = flight.getChild("mantle");
+        hood = body.getChild("hood");
+        stole = body.getChild("stole");
+        back = body.getChild("back");
+        train = back.getChild("train");
+        fringe = train.getChild("fringe");
+        arms = new Arm[]{new Arm("left",1,false), new Arm("right",-1,false),
+                new Arm("leftInner",1,true), new Arm("rightInner",-1,true)};
+    }
+
+    private static float sin(float a) { return (float)Math.sin(a); }
+
+    void animate(WastesRenderer.State state) {
+        float t=state.stroke, rest=state.hover;
+        flight.y += sin(t)*(.43f+.65f*rest)-rest;
+        flight.xRot=state.pitch;
+        body.zRot=state.bank;
+        body.xRot=.32f*rest+sin(t+1.2f)*(.024f+.04f*state.speed);
+        hood.y+=1.04f*rest;
+        hood.z-=.72f*rest;
+        hood.xRot=state.hoodPitch-.72f*body.xRot+.08f*rest-.12f*state.windup;
+        hood.yRot=state.hoodYaw+.08f*rest*sin(t);
+        float wave=.069f+.105f*state.speed;
+        back.xRot=state.backPitch-.88f*rest+wave*sin(t-.45f);
+        train.xRot=state.trainPitch-.14f-.74f*rest+wave*sin(t-1.35f);
+        fringe.xRot=state.fringePitch-.14f-.32f*rest+1.3f*wave*sin(t-2.35f);
+        back.yRot=state.backYaw;
+        train.yRot=state.trainYaw;
+        fringe.yRot=state.fringeYaw+.056f*sin(t-2.8f);
+        stole.xRot=-.36f*rest+.68f*state.speed+.10f*sin(t-.8f);
+        stole.zRot=-.4f*state.bank+.042f*sin(t-1.2f);
+        float weight=amount(state);
+        if (state.move==Regent.Move.STUN) {
+            hood.xRot+=.81f*weight;
+            body.zRot+=.24f*weight*sin(t*2);
+        } else if (state.move==Regent.Move.ROAR) {
+            hood.xRot-=.78f*weight;
+            body.xRot+=.25f*weight;
+        } else if (state.move==Regent.Move.DIVE) {
+            hood.xRot+=.35f*weight;
+        } else if (state.move==Regent.Move.CARRY) {
+            // Keep the forearms level while the bearer floats up the well.
+            flight.xRot*=1-weight;
+            body.xRot+=.12f*weight;
+        }
+        if (state.rage>0) {
+            hood.zRot=state.rage*.15f*sin(7.2f*t);
+            fringe.yRot+=state.rage*.14f*sin(4*t);
+        }
+        for (Arm arm:arms) arm.animate(state,weight);
+    }
+
+    private static float amount(WastesRenderer.State s) {
+        float age=s.elapsed;
+        float fade=s.move.duration==0 ? 1 : Math.min(1,(s.move.duration-age)/6);
+        return Math.clamp(Math.min(fade,age/6),0,1);
+    }
+
+    private static float pulse(float age,float peak,float width) {
+        float u=Math.clamp(1-Math.abs(age-peak)/width,0,1);
+        return u*u*(3-2*u);
+    }
+
+    private final class Arm {
+        final boolean inner;
+        final int side;
+        final ModelPart upper, forearm, wrist, blade;
+        Arm(String name, int side, boolean inner) {
+            this.inner=inner;
+            this.side=side;
+            upper=body.getChild(name);
+            forearm=upper.getChild("forearm");
+            wrist=forearm.getChild("wrist");
+            blade=wrist.getChild("blade");
+        }
+
+        void animate(WastesRenderer.State state,float weight) {
+            float t=state.stroke+side*.26f-(inner ? 1.37f : 0);
+            float sweep=side*state.rage*sin(state.ageInTicks*(float)Math.PI/12-(inner ? 1.57f : 0));
+            float draw=state.windup, rest=state.hover;
+            upper.zRot=-side*((inner ? .32f : .86f)+.09f*rest+(inner ? .1f : .26f)*draw+.072f*sweep)-.25f*state.bank;
+            upper.xRot=(inner ? -.26f : -.04f)+.095f*sin(t)+.32f*state.speed-.66f*draw+.37f*sweep;
+            forearm.xRot=(inner ? -1.48f : -1.67f)-.13f*rest-.13f*state.speed-.16f*draw+.067f*sin(t-.76f);
+            forearm.yRot=side*(inner ? .04f : -.56f);
+            wrist.xRot=(inner ? 1.51f : 1.49f)+.091f*sin(t-1.41f)-.39f*draw+.17f*sweep;
+            blade.zRot=side*((inner ? .53f : .79f)+.24f*draw+.06f*sweep);
+            blade.yRot=-side*((inner ? 1.14f : 1.19f)+.053f*sin(t-1.82f));
+            float age=state.elapsed;
+            // The idle lower pair folds into the stole. In the second phase
+            // both pairs stay spread even during a pause between attacks.
+            float fold=inner && state.pose==Ripper.IDLE ? rest*(1-state.rage) : 0;
+            upper.zRot+=side*fold*.46f;
+            blade.zRot+=side*fold*.78f;
+            if (state.move==Regent.Move.REST) return;
+            float strike=0;
+            switch(state.move) {
+                case GUARD -> {
+                    if (!inner) {
+                        upper.zRot+=side*.75f*weight;
+                        upper.xRot-=.8f*weight;
+                        forearm.xRot+=.65f*weight;
+                        blade.zRot+=side*1.15f*weight;
+                    }
+                }
+                case SWEEP -> {
+                    if (!inner) {
+                        upper.zRot-=side*.48f*weight;
+                        strike=pulse(age,18,8);
+                    }
+                }
+                case FLURRY -> {
+                    int index=(inner ? 2 : 0)+(side>0 ? 0 : 1);
+                    strike=pulse(age,13+11*index,7);
+                }
+                case GRASP -> {
+                    if (inner) {
+                        upper.zRot-=side*.31f*weight;
+                        strike=pulse(age,24,10);
+                    }
+                }
+                case CARRY -> {
+                    if (inner) {
+                        upper.zRot+=side*.38f*weight;
+                        wrist.xRot+=.52f*weight;
+                        blade.zRot+=side*.63f*weight;
+                    } else strike=pulse(age%36,26,8);
+                }
+                case DIVE -> {
+                    upper.zRot-=side*weight*.36f;
+                    strike=weight*Math.clamp((age-16)/5,0,1);
+                }
+                case ROAR -> upper.zRot-=side*1.02f*weight;
+                case STUN -> {
+                    upper.zRot*=1-.72f*weight;
+                    forearm.xRot+=.86f*weight;
+                    wrist.xRot-=.72f*weight;
+                }
+                default -> {}
+            }
+            upper.xRot-=strike*.9f;
+            upper.zRot+=side*strike*.69f;
+            forearm.xRot+=strike*.56f;
+            blade.zRot+=side*strike*.85f;
+            wrist.xRot-=strike*.71f;
+        }
+    }
+}

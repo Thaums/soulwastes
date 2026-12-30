@@ -33,8 +33,8 @@ To visit the alpha.10 terrain screenshots on seed `1`, enter the Nether in spect
 ### [Shrines, Mausoleums and Catacombs](https://imgur.com/a/JA4YshC)
 
 - **Shrines** have two overgrown pillars and a scatter of fallen masonry. Look for a stash buried in the sand beside the ruins.
-- **Mausoleums** come in five forms. Family tombs have rows of small sarcophagi. Noble tombs have a carved pediment, grand tombs have side colonnades, ruined tombs have lost part of the roof and sunken tombs begin two blocks below the surrounding ground. Pass the hooded mourners and descend to the offering chest. Look behind the screen for the canopied tomb. Fly down through the two-by-two opening in the west aisle to reach the lower ossuary.
-- **Catacombs** have a tall gateway and a broad staircase with switchbacks. The stairs enter the highest of three to five floors. Follow the narrow upper passages to one of six burial shafts. Each has a 13-block-wide interior and 20 blocks of open height. A continuous Soul Sandstone staircase spirals around the inside of each shaft. Every half-turn reaches a balcony on the opposite side. The broken bridges stop short of the central flight path.
+- **Mausoleums** come in five forms. Family tombs have rows of carved sarcophagi. Noble tombs have a carved pediment, grand tombs have side colonnades, ruined tombs have lost part of the roof and sunken tombs begin two blocks below the surrounding ground. Pass the hooded mourners and descend to the offering chest. Look behind the screen for the canopied tomb. Fly down through the two-by-two opening in the west aisle to reach the lower ossuary.
+- **Catacombs** have a tall gateway and a broad staircase with switchbacks. The stairs enter the highest of three to five floors. Follow the narrow upper passages to one of six burial shafts. Five have a 13-block-wide interior, 20 blocks of open height and a continuous Soul Sandstone staircase spiralling around the walls. The southeast shaft houses the Regent. Every half-turn reaches a balcony on the opposite side. The broken bridges stop short of the central flight path.
 
 ### Sealed crypts in Alpha.26
 
@@ -70,6 +70,32 @@ Previously generated rooms retain their original layout and any ladders already 
 To watch a patrol from the upper gallery, enter the Nether in spectator mode on a fresh Alpha.17 world with seed `1` and run `/tp @s 3374.25 15.12 990.75 -135 36`. A guard enters from the lower north passage, climbs the shaft and heads back along the upper passage. Allow a couple of minutes for a full circuit.
 
 Keep your distance from the patrols and the two guards stationed at the vault. The double Cursed Chest sits on a stepped dais under a cluster of glowing fruit. Both redstone blocks beneath it must lose power to unlock it. You have to stand up to open it the first time. Opening the lid can draw guards, so plan your way out.
+
+### The Regent and the Grand Burial Shaft
+
+Alpha.44 adds one persistent Regent to the **southeast shaft of each new catacomb**. It stays dead once slain. Existing structure starts keep their old shafts, including chunks that generate after the update. Use `/locate structure soulwastes:catacombs` in a fresh stretch of Nether. You can summon the mob alone with `/summon soulwastes:regent`. It needs the shaft’s open burial places to carry a body away.
+
+The shaft has 25 blocks of open height. Look down past the broken bridges for the ceremonial tomb. The balconies lead to the other floors, with stairs on the east and south walls and Soul Glass panels for shortcuts with Phasing. The other five wells let you bypass the fight.
+
+The Regent has 120 health and 10 armour. It circles the graves and listens within 26 blocks. With a clear view it senses a body within 10 blocks or an exposed soul within 17. Phasing shortens these distances. A command cry sends nearby guards to investigate, intercept you or cover the exits. Only existing guards respond. A distant bell can lure the idle Regent. **Ring a bell within six blocks** to stun it for 2.75 seconds and dismiss its orders. It resists another stun from bells for eight seconds. Two balcony pressure plates connect to bells through repeaters. Rippers can fly across the plates safely.
+
+| Move | What to watch for |
+| --- | --- |
+| Soul Grasp | The lower claws reach forward. Retreat beyond three blocks or get behind cover before they close. |
+| Royal Sweep | Both upper claws open wide. Get behind the Regent or move out of reach. |
+| Crossed Guard | Crossed blades absorb most frontal damage. Strike the back. |
+| Reaping Flurry | Four alternating cuts. Break sight or back away from the first cut. |
+| Execution Dive | It rises and commits to a landing spot. Move sideways once it starts down. |
+
+**Funeral Procession.** After tearing you out of your own body, the Regent can carry it up the central shaft while swiping at pursuers. As a free spirit, fly behind it and right-click the glowing mark on its back. A stun or killing the Regent also frees the body. If it reaches the top, look for your body in an open sarcophagus on the highest balcony. Right-click the released body to recover your inventory. The usual preservation timer still applies. If you were possessing another host, the Regent ejects you without moving your original body.
+
+At **48 health or less**, the Regent shrieks, spreads its lower arms and chains attacks. To take its body, stun it in this phase and land a charged Soul Scythe hit. Slay its loose soul with the scythe before it returns, then enter the vacant body as a free spirit. A possessed Regent can fly and use a close-range claw sweep every two seconds.
+
+- Combine a **Regent’s Claw**, Soul Scythe and Soul Paste in any order to make the Regent’s Scythe. Three hits charge it and the next eligible strike tears out a soul.
+- Wear the **Regent’s Mantle** in the chest slot to muffle steps, swimming, flapping and landings. Combat and opening chests can still give you away.
+- Right-click an ordinary Ripper with the **Regent’s Seal** to pacify it for 12 seconds. The seal takes 30 seconds to recharge.
+
+Closed, cracked, open and overgrown sarcophagi now occupy two blocks. Place one with a clear block ahead. Breaking either end drops one item. Single stones already in a save keep their original footprint.
 
 ### Tomb traps and Ripper alarms
 
@@ -264,6 +290,7 @@ If the displaced owner dies, the invader keeps playing. When the invader eventua
 | Skeleton, pillager, piglin or another equipped mob | Attack, mine and use the host’s gear with the usual controls |
 | Villager | Full inventory including items from the villager’s storage |
 | Armor stand | Hop to move |
+| Regent | Fly and use a claw sweep, two-second cooldown |
 | Ghast or blaze | Fly and right-click to fire, three-second cooldown |
 | Evoker | Right-click the air with both hands empty for a line of fangs, four-second cooldown |
 | Other eligible mobs | Basic movement and attacks, flight for selected airborne mobs |

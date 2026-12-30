@@ -129,6 +129,7 @@ public final class SoulWastes implements ModInitializer {
         SoulBlocks.register();
         LostSouls.register();
         WastesMobs.register();
+        Regalia.register();
         PhaseEffect.register();
         HostAction.register();
         CreativeModeTabEvents.modifyOutputEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB,
@@ -137,6 +138,10 @@ public final class SoulWastes implements ModInitializer {
             output.accept(WastesMobs.CLAW);
             output.accept(PhaseEffect.PASTE);
             output.accept(SCYTHE);
+            output.accept(Regalia.CLAW);
+            output.accept(Regalia.MANTLE);
+            output.accept(Regalia.SEAL);
+            output.accept(Regalia.SCYTHE);
             output.accept(AMULET);
             for (var bottle : LostSouls.bottles.values()) output.accept(bottle);
         });
@@ -187,6 +192,10 @@ public final class SoulWastes implements ModInitializer {
         UseEntityCallback.EVENT.register((p, level, hand, target, hit) -> {
             if (form(p) == FREE) {
                 if (p instanceof ServerPlayer sp && target instanceof LivingEntity body) Spirits.enter(sp, body);
+                return InteractionResult.SUCCESS;
+            }
+            if (hands(p) && p.getItemInHand(hand).is(Regalia.SEAL) && target instanceof Ripper r && !(r instanceof Regent)) {
+                if (p instanceof ServerPlayer sp) Regalia.pacify(sp,r,hand);
                 return InteractionResult.SUCCESS;
             }
             if (hands(p) && LostSouls.interact(p, hand, target)) return InteractionResult.SUCCESS;

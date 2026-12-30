@@ -1,6 +1,6 @@
 {
-  "model": {
-    "type": "minecraft:model",
-    "model": "soulwastes:block/open_sarcophagus"
-  }
+ "model": {
+  "type": "minecraft:model",
+  "model": "soulwastes:item/open_sarcophagus"
+ }
 }

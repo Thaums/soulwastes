@@ -12,7 +12,7 @@ import net.minecraft.world.phys.AABB;
 import java.util.Locale;
 
 public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State, EntityModel<WastesRenderer.State>> {
-    enum Kind { GHOUL, SOUL, RIPPER }
+    enum Kind { GHOUL, SOUL, RIPPER, REGENT }
     private final Kind kind;
 
     public static void register(WritableRegistry<EntityRendererProvider<?>> registry) {
@@ -21,6 +21,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
                 case SOUL -> "lost_soul";
                 case GHOUL -> "spoul_ghoul";
                 case RIPPER -> "ripper";
+                case REGENT -> "regent";
             };
             EntityRendererProvider<Mob> factory = ctx -> new WastesRenderer(ctx, kind);
             Registry.register(registry, SoulWastes.id(name), factory);
@@ -31,14 +32,16 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         super(context, switch (kind) {
             case GHOUL -> new SpoulGhoulModel();
             case SOUL -> new LostSoulModel();
-            case RIPPER -> new RipperModel();
+            case RIPPER, REGENT -> new RipperModel();
         }, kind == Kind.SOUL ? 0 : kind == Kind.GHOUL ? 0.45f : 0.9f);
         this.kind = kind;
     }
 
     static final class State extends LivingEntityRenderState {
         int pose;
-        boolean wild;
+        boolean wild, elite;
+        Regent.Move move=Regent.Move.REST;
+        float elapsed;
         int motionSeed;
         float pitch, bank, stroke, speed, hover, windup, rage;
         float hoodYaw, hoodPitch, backYaw, backPitch, trainYaw, trainPitch, fringeYaw, fringePitch;
@@ -57,10 +60,17 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         super.extractRenderState(mob, state, delta);
         state.pose = mob.getAttachedOrElse(WastesMobs.POSE, 0);
         if (mob instanceof Ripper ripper) {
-            state.wild = !ripper.isGuard();
+            state.elite = mob instanceof Regent;
+            if (state.elite) {
+                int action=mob.getAttachedOrElse(WastesMobs.ACTION,0);
+                state.move=Regent.Move.ALL[action&15];
+                state.elapsed=(((int)mob.level().getGameTime()-(action>>>4)) & 0xffffff)+delta;
+            }
+            state.wild = !state.elite && !ripper.isGuard();
             state.motionSeed = ripper.getUUID().hashCode();
             FlightMotion flight = ripper.flight;
-            if (flight.initialized()) state.bodyRot = flight.heading(delta);
+            if (flight.initialized() && !(state.elite && state.move!=Regent.Move.REST && state.move!=Regent.Move.DIVE))
+                state.bodyRot = flight.heading(delta);
             state.pitch = flight.pitch(delta);
             state.bank = flight.bank(delta);
             state.speed = flight.speed(delta);
@@ -99,7 +109,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     @Override protected AABB getBoundingBoxForCulling(Mob mob, float delta) {
         var bounds = super.getBoundingBoxForCulling(mob, delta);
         // The trailing mantle and swept claws extend beyond the combat hitbox on steep banks.
-        return kind == Kind.RIPPER ? bounds.inflate(1.65) : bounds.inflate(0.6);
+        return kind == Kind.RIPPER || kind == Kind.REGENT ? bounds.inflate(1.65) : bounds.inflate(0.6);
     }
 
     @Override protected int getModelTint(State state) {
@@ -114,9 +124,10 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             case SOUL -> "lost_soul_" + (state.pose == LostSoul.PASSING ? "kind" : state.pose == LostSoul.SCARE ? "scare" : state.pose == LostSoul.FADE
                     ? "angry" : LostSouls.Nature.values()[state.pose].name().toLowerCase(Locale.ROOT));
             case GHOUL -> "spoul_ghoul";
-            case RIPPER -> state.pose == Ripper.RAGE ? "ripper_rage" : (state.pose == Ripper.IDLE || state.pose == Ripper.INSPECT) ? "ripper" : "ripper_alert";
+            case RIPPER, REGENT -> state.pose == Ripper.RAGE ? "ripper_rage" : (state.pose == Ripper.IDLE || state.pose == Ripper.INSPECT) ? "ripper" : "ripper_alert";
         };
-        if (kind == Kind.RIPPER && state.wild) texture = "wild_" + texture;
+        if (kind == Kind.REGENT) texture = "elite_" + texture;
+        else if (kind == Kind.RIPPER && state.wild) texture = "wild_" + texture;
         return SoulWastes.id("textures/entity/" + texture + ".png");
     }
 }

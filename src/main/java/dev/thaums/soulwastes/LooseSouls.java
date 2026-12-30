@@ -37,6 +37,7 @@ final class LooseSouls {
     static boolean rip(Mob body, ServerPlayer attacker) {
         if (!(body.level() instanceof ServerLevel level) || !hasSoul(body) || body.isPassenger() || body.isVehicle())
             return false;
+        if (body instanceof Regent regent && !regent.vulnerable()) return false;
         Entity copy = body.getType().create(level, EntitySpawnReason.TRIGGERED);
         if (!(copy instanceof Mob soul)) return false;
         soul.setAttached(FORM, LOOSE);
@@ -58,6 +59,7 @@ final class LooseSouls {
     // A Ripper eats the spirit at extraction. Only a scythe creates a
     // returning copy. Both leave the very same mob and equipment in place.
     static void empty(Mob body) {
+        if (body instanceof Regent regent) regent.standDown();
         body.stopRiding();
         body.ejectPassengers();
         body.setAttached(EMPTY, true);

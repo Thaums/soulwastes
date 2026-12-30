@@ -349,6 +349,7 @@ public class DeepTests {
             var piece=new Ruins.Piece(Ruins.Kind.CATACOMBS,origin,n,12,n);
             new RuinBuilder(level,piece.getBoundingBox(),origin,n).build(piece.kind,12,true,true,n);
             var plan=new DeepPlan(n,n);
+            RegentTests.checkPairs(level,piece.getBoundingBox());
             checkRoutes(level,piece.getBoundingBox(),base,plan);
             // Start on the opposite upper gallery. The patrol needs to
             // descend a real shaft and approach the tripwire from the aisle.
@@ -377,6 +378,7 @@ public class DeepTests {
             var entrance=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(210).west(56+seed*20);
             var box=new BoundingBox(entrance).inflatedBy(8,21,8);
             new RuinBuilder(level,box,entrance,seed).build(Ruins.Kind.MAUSOLEUM,0,false,true,1);
+            RegentTests.checkPairs(level,box);
             var center=entrance.below(16);
             h.assertTrue(level.getBlockState(center.offset(-5,6,0)).is(SoulBlocks.ROOTS)
                     && level.getBlockState(center.offset(-5,1,1)).is(SoulBlocks.STEM)==(seed>=3),

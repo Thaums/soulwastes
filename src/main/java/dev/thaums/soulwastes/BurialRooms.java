@@ -171,12 +171,12 @@ final class BurialRooms {
             // three courses. Keep damaged burials and sleepers off that line.
             int x=seed<0 ? -3 : 3;
             b.put(x,0,-3,SAND);
-            b.put(x,1,-3,seed%2==0 ? CRACKED : OPEN);
+            b.tomb(x,1,-3,seed%2==0 ? CRACKED : OPEN,Direction.NORTH);
             b.put(x,0,-2,SOUL_SAND);
             b.put(x,1,-2,BONES);
             b.sleeper(x,1,-2);
             // Keep the west corner clear for the flight opening.
-            b.put(3,1,3,OVERGROWN);
+            b.tomb(3,1,3,OVERGROWN,Direction.SOUTH);
             b.put(3,1,2,SHROOM);
         }
     }
@@ -250,8 +250,7 @@ final class BurialRooms {
         b.put(x+1,2,z+1,candles(3));
         if (treasure) b.chest(x,1,z,Ruins.CRYPT);
         else {
-            b.put(x,2,z,SLAB);
-            b.put(x,2,z-1,SLAB);
+            b.tomb(x,2,z,TOMB,Direction.NORTH);
         }
     }
 

@@ -10,11 +10,13 @@ import java.util.Set;
 final class RipperModel extends EntityModel<WastesRenderer.State> {
     private final ModelPart flight, body, head, back, train, fringe;
     private final Arm left, right;
+    private final EliteRipperModel regent;
     private final ModelPart crown, bloom, sprouts, brackets, spine, skirt, armGrowth;
     private final ModelPart[] growths;
 
     RipperModel() {
         super(make());
+        regent = new EliteRipperModel(root);
         flight = root.getChild("flight");
         body = flight.getChild("mantle");
         head = body.getChild("hood");
@@ -48,6 +50,7 @@ final class RipperModel extends EntityModel<WastesRenderer.State> {
 
     private static ModelPart make() {
         var mesh = new MeshDefinition();
+        EliteRipperModel.define(mesh.getRoot());
         var flight = mesh.getRoot().addOrReplaceChild("flight", CubeListBuilder.create(), PartPose.offset(0,-8,0));
         var body = flight.addOrReplaceChild("mantle", CubeListBuilder.create()
                 .texOffs(80,0).addBox(-5,-5,-3,10,8,12), PartPose.ZERO);
@@ -103,6 +106,9 @@ final class RipperModel extends EntityModel<WastesRenderer.State> {
 
     @Override public void setupAnim(WastesRenderer.State state) {
         super.setupAnim(state);
+        flight.visible = !state.elite;
+        regent.flight.visible = state.elite;
+        if (state.elite) { regent.animate(state); return; }
         float t = state.stroke;
         float speed = state.speed;
         float rest = state.hover;

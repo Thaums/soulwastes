@@ -13,6 +13,10 @@ final class FlightMotion {
     private float hover = 1, oldHover = 1;
 
     void tick(Vec3 position, float yaw, int pose) {
+        tick(position,yaw,pose,false);
+    }
+
+    void tick(Vec3 position,float yaw,int pose,boolean followYaw) {
         Vec3 step = previous == null ? Vec3.ZERO : position.subtract(previous);
         boolean reset = previous == null || step.lengthSqr() > 4;
         if (reset) {
@@ -50,7 +54,7 @@ final class FlightMotion {
             float target = (float)Math.toDegrees(Math.atan2(-velocity.x, velocity.z));
             turn = Math.clamp(0.28f * Mth.wrapDegrees(target - heading), -12, 12);
         }
-        if (pose==Ripper.INSPECT && magnitude<0.012)
+        if ((pose==Ripper.INSPECT || followYaw) && magnitude<0.012)
             turn=Math.clamp(0.15f*Mth.wrapDegrees(yaw-heading),-5,5);
         heading += turn;
         float incline = magnitude < 0.012 ? 0 : (float)-Math.atan2(velocity.y, horizontal);

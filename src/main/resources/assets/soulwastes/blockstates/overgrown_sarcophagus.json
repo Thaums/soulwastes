@@ -1,20 +1,52 @@
 {
-  "variants": {
-    "facing=north": {
-      "model": "soulwastes:block/overgrown_sarcophagus",
-      "y": 0
-    },
-    "facing=east": {
-      "model": "soulwastes:block/overgrown_sarcophagus",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "soulwastes:block/overgrown_sarcophagus",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "soulwastes:block/overgrown_sarcophagus",
-      "y": 270
-    }
+ "variants": {
+  "facing=north,section=head": {
+   "model": "soulwastes:block/overgrown_sarcophagus_head",
+   "y": 0
+  },
+  "facing=east,section=head": {
+   "model": "soulwastes:block/overgrown_sarcophagus_head",
+   "y": 90
+  },
+  "facing=south,section=head": {
+   "model": "soulwastes:block/overgrown_sarcophagus_head",
+   "y": 180
+  },
+  "facing=west,section=head": {
+   "model": "soulwastes:block/overgrown_sarcophagus_head",
+   "y": 270
+  },
+  "facing=north,section=foot": {
+   "model": "soulwastes:block/overgrown_sarcophagus_foot",
+   "y": 0
+  },
+  "facing=east,section=foot": {
+   "model": "soulwastes:block/overgrown_sarcophagus_foot",
+   "y": 90
+  },
+  "facing=south,section=foot": {
+   "model": "soulwastes:block/overgrown_sarcophagus_foot",
+   "y": 180
+  },
+  "facing=west,section=foot": {
+   "model": "soulwastes:block/overgrown_sarcophagus_foot",
+   "y": 270
+  },
+  "facing=north,section=single": {
+   "model": "soulwastes:block/overgrown_sarcophagus",
+   "y": 0
+  },
+  "facing=east,section=single": {
+   "model": "soulwastes:block/overgrown_sarcophagus",
+   "y": 90
+  },
+  "facing=south,section=single": {
+   "model": "soulwastes:block/overgrown_sarcophagus",
+   "y": 180
+  },
+  "facing=west,section=single": {
+   "model": "soulwastes:block/overgrown_sarcophagus",
+   "y": 270
   }
+ }
 }

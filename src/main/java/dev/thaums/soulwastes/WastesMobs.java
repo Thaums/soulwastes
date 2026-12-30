@@ -18,10 +18,12 @@ import net.minecraft.world.phys.Vec3;
 import static dev.thaums.soulwastes.SoulWastes.*;
 
 final class WastesMobs {
+    static final AttachmentType<Integer> ACTION = synced("regent_action");
     static final AttachmentType<Integer> POSE = synced("mob_pose");
     static final EntityType<SpoulGhoul> GHOUL = type("spoul_ghoul", SpoulGhoul::new, MobCategory.MONSTER, 0.85f, 0.93f);
     static final EntityType<LostSoul> SOUL = type("lost_soul", LostSoul::new, MobCategory.AMBIENT, 0.55f, 0.72f);
     static final EntityType<Ripper> RIPPER = type("ripper", Ripper::new, MobCategory.MONSTER, 1.9f, 2.5f);
+    static final EntityType<Regent> REGENT = type("regent", Regent::new, MobCategory.MONSTER, 1.94f, 2.5f);
     static final Item CLAW = item("ripper_claw", new Item.Properties(), Item::new);
 
     private static <T extends Mob> EntityType<T> type(String name, EntityType.EntityFactory<T> factory,
@@ -37,6 +39,9 @@ final class WastesMobs {
 
     static void register() {
         RipperSounds.register();
+        FabricDefaultAttributeRegistry.register(REGENT, Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH,120).add(Attributes.ARMOR,10).add(Attributes.ATTACK_DAMAGE,8)
+                .add(Attributes.MOVEMENT_SPEED,0.3).add(Attributes.KNOCKBACK_RESISTANCE,0.8));
         FabricDefaultAttributeRegistry.register(GHOUL, Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 18).add(Attributes.MOVEMENT_SPEED, 0.25).add(Attributes.ATTACK_DAMAGE, 3));
         FabricDefaultAttributeRegistry.register(SOUL, Mob.createMobAttributes()

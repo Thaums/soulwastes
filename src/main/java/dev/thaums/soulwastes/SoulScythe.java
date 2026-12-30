@@ -16,8 +16,11 @@ final class SoulScythe extends Item {
 
     // The same persisted stack component drives the item model and extraction.
     static boolean charged(ServerPlayer p) {
-        return p.getMainHandItem().getItem() == SoulWastes.SCYTHE && charge(p.getMainHandItem()) == 4;
+        var stack=p.getMainHandItem();
+        return stack.getItem() instanceof SoulScythe && charge(stack)>=capacity(stack);
     }
+
+    private static int capacity(ItemStack stack) { return stack.is(Regalia.SCYTHE) ? 3 : 4; }
 
     static void spend(ServerPlayer p) {
         ItemStack stack = p.getMainHandItem();
@@ -29,7 +32,7 @@ final class SoulScythe extends Item {
     @Override
     public void hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         if (!(attacker instanceof ServerPlayer p) || p.getMainHandItem() != stack) return;
-        int count = Math.min(4, charge(stack) + 1);
+        int count = Math.min(capacity(stack), charge(stack) + 1);
         stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of((float)count), List.of(), List.of(), List.of()));
         target.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1, 0.5f + 0.32f * count);
     }
@@ -40,6 +43,6 @@ final class SoulScythe extends Item {
     }
 
     @Override public boolean isBarVisible(ItemStack stack) { return charge(stack) > 0 || super.isBarVisible(stack); }
-    @Override public int getBarWidth(ItemStack stack) { return charge(stack) > 0 ? charge(stack) * 13 / 4 : super.getBarWidth(stack); }
+    @Override public int getBarWidth(ItemStack stack) { return charge(stack) > 0 ? charge(stack) * 13 / capacity(stack) : super.getBarWidth(stack); }
     @Override public int getBarColor(ItemStack stack) { return charge(stack) > 0 ? 0xff2334 : super.getBarColor(stack); }
 }

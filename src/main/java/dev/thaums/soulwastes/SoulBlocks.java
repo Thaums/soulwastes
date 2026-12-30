@@ -50,10 +50,10 @@ public final class SoulBlocks {
             p -> new FuneraryStone(p.noCollision().strength(0.4f),1,5));
     static final FuneraryStone OSSUARY = carving("ossuary",0,16);
     static final FuneraryStone STATUE = carving("hooded_mourner",1,16);
-    static final FuneraryStone TOMB = carving("sarcophagus",1,12);
-    static final FuneraryStone CRACKED = carving("cracked_sarcophagus",1,12);
-    static final FuneraryStone OPEN = carving("open_sarcophagus",1,9);
-    static final FuneraryStone OVERGROWN = carving("overgrown_sarcophagus",1,12);
+    static final Sarcophagus TOMB = block("sarcophagus",BUILDING,Blocks.SANDSTONE,p -> new Sarcophagus(p,12));
+    static final Sarcophagus CRACKED = block("cracked_sarcophagus",BUILDING,Blocks.SANDSTONE,p -> new Sarcophagus(p,12));
+    static final Sarcophagus OPEN = block("open_sarcophagus",BUILDING,Blocks.SANDSTONE,p -> new Sarcophagus(p,9));
+    static final Sarcophagus OVERGROWN = block("overgrown_sarcophagus",BUILDING,Blocks.SANDSTONE,p -> new Sarcophagus(p,12));
     static final Block FRACTURED = block("fractured_soul_sandstone", BUILDING, Blocks.SANDSTONE, Block::new);
     static final Block ROOTED = block("rooted_soul_sandstone", BUILDING, Blocks.SANDSTONE, Block::new);
     static final Block RUBBLE = block("soul_sandstone_rubble", BUILDING, Blocks.SANDSTONE,

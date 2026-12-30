@@ -1,0 +1,372 @@
+package dev.thaums.soulwastes;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+final class Regent extends Ripper {
+    enum Move {
+        REST(0), SWEEP(30), FLURRY(56), GRASP(34), DIVE(53), GUARD(36), CARRY(0), STUN(55), ROAR(32);
+        final int duration;
+        Move(int duration) { this.duration=duration; }
+        static final Move[] ALL=values();
+    }
+
+    private final ServerBossEvent bar;
+    private final List<Ripper> escort=new ArrayList<>();
+    BlockPos throne;
+    FuneralProcession procession;
+    private Move move=Move.REST;
+    private int age, delay, immunity, nextCommand, combo, respite, provoked;
+    private boolean furious, chained;
+    private Vec3 dive;
+    private LivingEntity aggressor;
+
+    Regent(EntityType<? extends Regent> type,Level level) {
+        super(type,level);
+        setPersistenceRequired();
+        xpReward=60;
+        bar=level.isClientSide() ? null : new ServerBossEvent(getUUID(),Component.translatable("entity.soulwastes.regent"),
+                BossEvent.BossBarColor.PURPLE,BossEvent.BossBarOverlay.NOTCHED_10);
+        if (bar!=null) bar.setVisible(false);
+    }
+
+    void bind(BlockPos origin) {
+        throne=origin.immutable();
+        var route=List.of(throne.above(10),throne.offset(0,3,-3),throne.offset(0,2,2),
+                throne.offset(0,11,3),throne.offset(0,19,1),throne.offset(0,18,-3),throne.above(10));
+        guard(route.getFirst(),route);
+    }
+
+    @Override protected void addAdditionalSaveData(ValueOutput out) {
+        super.addAdditionalSaveData(out);
+        if (throne!=null) out.store("Throne",BlockPos.CODEC,throne);
+        out.putBoolean("Desecrated",furious);
+        out.putInt("BellProtection",immunity);
+    }
+
+    @Override protected void readAdditionalSaveData(ValueInput in) {
+        super.readAdditionalSaveData(in);
+        throne=in.read("Throne",BlockPos.CODEC).orElse(null);
+        furious=in.getBooleanOr("Desecrated",false);
+        immunity=Math.clamp(in.getIntOr("BellProtection",0),0,180);
+        if (furious) pose(RAGE);
+    }
+
+    @Override public void startSeenByPlayer(ServerPlayer p) { super.startSeenByPlayer(p); bar.addPlayer(p); }
+    @Override public void stopSeenByPlayer(ServerPlayer p) { super.stopSeenByPlayer(p); bar.removePlayer(p); }
+
+    @Override public void die(DamageSource source) {
+        if (bar!=null) standDown();
+        super.die(source);
+    }
+
+    @Override public void onRemoval(RemovalReason reason) {
+        if (bar!=null) { standDown(); bar.removeAllPlayers(); }
+        super.onRemoval(reason);
+    }
+
+    void standDown() {
+        if (procession!=null) procession.release();
+        if (investigating()) endInvestigation();
+        clearOrders();
+        prey=aggressor=null;
+        bar.setVisible(false);
+        change(Move.REST);
+    }
+
+    private void clearOrders() {
+        for (var ally:escort) if (ally.isAlive()) ally.dismiss(this);
+        escort.clear();
+    }
+
+    private void change(Move next) {
+        age=0;
+        move=next;
+        // One update per transition. Evaluate the animation on each client
+        // against the shared world clock rather than sending each frame.
+        int start=(int)level().getGameTime() & 0xffffff;
+        setAttached(WastesMobs.ACTION,(start<<4)|next.ordinal());
+        pose(furious ? RAGE : switch(next) {
+            case REST, STUN -> IDLE;
+            case GRASP -> WINDUP;
+            default -> DETECTED;
+        });
+    }
+
+    Move action() { return move; }
+    boolean vulnerable() { return furious && move==Move.STUN && !isNoAi() && !SoulWastes.occupied(this); }
+
+    private void stagger() {
+        if (procession!=null) procession.release();
+        if (investigating()) endInvestigation();
+        clearOrders();
+        immunity=160;
+        prey=null;
+        brake();
+        change(Move.STUN);
+        playSound(RipperSounds.Cue.WHEEZE.sound,1.5f,.6f);
+    }
+
+    boolean freeFromBehind(ServerPlayer p) {
+        if (procession==null || SoulWastes.form(p)!=SoulWastes.FREE || p.level()!=level()
+                || distanceToSqr(p)>16 || !p.hasLineOfSight(this)) return false;
+        if (front(p.position())<-.2) stagger();
+        else p.sendOverlayMessage(Component.translatable("soulwastes.procession"));
+        return true;
+    }
+
+    private double front(Vec3 at) {
+        return getForward().horizontal().normalize().dot(at.subtract(position()).horizontal().normalize());
+    }
+
+    @Override void glide(Vec3 goal,double speed) {
+        boolean patrolling=move==Move.REST && prey==null && alarm==null;
+        super.glide(goal,patrolling && !furious ? speed*.73 : speed);
+    }
+
+    @Override boolean listening() { return move==Move.REST && super.listening(); }
+
+    void bell(BlockPos pos,BlockPos source,RipperAlarm.Group group) {
+        if (!isAlive() || isNoAi() || move==Move.STUN) return;
+        double d=distanceToSqr(Vec3.atCenterOf(pos));
+        if (d<=36) {
+            if (immunity==0) stagger();
+        } else if (d<=48*48 && move==Move.REST && prey==null) {
+            hear(source,RipperAlarm.Kind.ALARM,group);
+        }
+    }
+
+    @Override public boolean hurtServer(ServerLevel level,DamageSource source,float amount) {
+        var from=source.getSourcePosition();
+        if (move==Move.GUARD && age>=5 && from!=null && front(from)>.25 && !source.is(DamageTypeTags.BYPASSES_ARMOR)) {
+            amount*=.18f;
+            playSound(net.minecraft.sounds.SoundEvents.SHIELD_BLOCK,1,.67f);
+        }
+        boolean hurt=super.hurtServer(level,source,amount);
+        if (hurt && source.getEntity() instanceof LivingEntity attacker && hasSoul(attacker)) {
+            aggressor=attacker;
+            provoked=150;
+        }
+        return hurt;
+    }
+
+    private boolean detects(LivingEntity e) {
+        if (e==null || e==this || !e.isAlive() || level()!=e.level() || !hasSoul(e)) return false;
+        double range=(e==prey || e==aggressor ? 32 : SoulWastes.ghost(e) || e instanceof LostSoul ? 17 : 10)
+                *PhaseEffect.visibility(e);
+        if (alarm!=null && e.distanceToSqr(alarmPost)<25) range=25;
+        return distanceToSqr(e)<=range*range && (patrol.inRange(e) || alarm!=null && e.distanceToSqr(alarmPost)<225)
+                && hasLineOfSight(e);
+    }
+
+    private void call(ServerLevel level) {
+        nextCommand=furious ? 155 : 245;
+        clearOrders();
+        var guards=level.getEntitiesOfClass(Ripper.class,getBoundingBox().inflate(56),
+                r->r.isAlive() && !(r instanceof Regent) && r.isGuard() && !r.isNoAi());
+        guards.sort(Comparator.comparingDouble(this::distanceToSqr));
+        if (guards.isEmpty()) return;
+        playSound(Regalia.COMMAND,1.5f,1);
+        var group=new RipperAlarm.Group();
+        var intercept=prey.position().add(prey.getDeltaMovement().horizontal().scale(10));
+        var exits=List.of(throne.offset(-7,1,0),throne.offset(-7,patrolDeck(level),0));
+        for (var r:guards) {
+            int i=escort.size();
+            var post=i==0 ? prey.blockPosition() : i==1 ? BlockPos.containing(intercept) : exits.get(i-2);
+            r.order(this,post,group);
+            if (r.commandedBy(this)) escort.add(r);
+            if (escort.size()==(furious ? 4 : 3)) break;
+        }
+    }
+
+    private int patrolDeck(ServerLevel level) {
+        for (int y : new int[]{16,14,12}) {
+            var p=throne.offset(-8,y,0);
+            if (level.hasChunkAt(p) && level.getBlockState(p).isSolid()) return y+1;
+        }
+        return 13;
+    }
+
+    private void start(Move next) {
+        change(next);
+        if (next==Move.DIVE) dive=null;
+        var cue=switch(next) {
+            case GRASP -> RipperSounds.Cue.NOTICE;
+            case DIVE -> RipperSounds.Cue.FLUTTER_LONG;
+            case FLURRY -> RipperSounds.Cue.MANDIBLE;
+            case GUARD -> RipperSounds.Cue.WHEEZE;
+            default -> RipperSounds.Cue.FLUTTER_SHORT;
+        };
+        playSound(cue.sound,1.2f,.72f);
+    }
+
+    private void strike(ServerLevel level,double reach,float damage,double arc) {
+        var center=getBoundingBox().getCenter();
+        for (var victim:level.getEntitiesOfClass(LivingEntity.class,getBoundingBox().inflate(reach),Ripper::hasSoul)) {
+            if (victim==this || center.distanceToSqr(victim.getBoundingBox().getCenter())>reach*reach
+                    || front(victim.position())<arc || !hasLineOfSight(victim)) continue;
+            if (SoulWastes.form(victim)==SoulWastes.LOOSE) LooseSouls.consume(victim);
+            else victim.hurtServer(level,damageSources().mobAttack(this),damage);
+        }
+        sounds.strike(level,this);
+    }
+
+    private void grasp(ServerLevel level) {
+        if (!detects(prey) || prey.distanceToSqr(this)>10 || front(prey.position())<-.05) return;
+        if (prey instanceof ServerPlayer p) {
+            boolean original=Spirits.of(p)==null;
+            if (!Spirits.tearOut(p)) return;
+            Phasing.launch(p,p.position().subtract(position()));
+            if (original) procession=FuneralProcession.begin(this,Spirits.of(p));
+        } else if (prey instanceof LostSoul soul) {
+            Spirits.burst(soul);
+            soul.discard();
+        } else if (LostSouls.occupied(prey)) LostSouls.consume(prey);
+        else if (prey instanceof Mob mob) LooseSouls.empty(mob);
+        sounds.strike(level,this);
+        prey=null;
+        clearOrders();
+        if (procession!=null) change(Move.CARRY);
+    }
+
+    private void fight(ServerLevel level) {
+        age++;
+        if (move!=Move.CARRY) brake();
+        if (move==Move.STUN || move==Move.ROAR) {
+            if (move==Move.STUN && age%4==0)
+                level.sendParticles(ParticleTypes.END_ROD,getX(),getY()+2.5,getZ(),4,.68,.12,.68,.01);
+            if (age>=move.duration) { change(Move.REST); delay=10; }
+            return;
+        }
+        if (move==Move.CARRY) {
+            if (procession==null) { change(Move.REST); delay=60; return; }
+            procession.tick(level);
+            if (age%36==26) strike(level,3.25,4,.15);
+            if (age%36==12) playSound(RipperSounds.Cue.FLUTTER_SHORT.sound,1,.7f);
+            return;
+        }
+        if (prey!=null && prey.isAlive() && (age<9 || move==Move.FLURRY || move==Move.GUARD))
+            WastesMobs.face(this,prey.position().subtract(position()));
+        switch(move) {
+            case SWEEP -> { if (age==18) strike(level,4.35,8,-.25); }
+            case FLURRY -> {
+                if (age>=13 && age<=46 && (age-13)%11==0) {
+                    playSound(RipperSounds.Cue.MANDIBLE.sound,.75f,1.2f);
+                    strike(level,3.7,4,.05);
+                }
+            }
+            case GRASP -> { if (age==24) grasp(level); }
+            case DIVE -> {
+                if (age<20) {
+                    if (!verticalCollision) setDeltaMovement(0,.34,0);
+                } else {
+                    if (age==20 && detects(prey)) {
+                        dive=prey.position().add(0,.3,0);
+                        playSound(RipperSounds.Cue.STRIKE.sound,1,.8f);
+                    }
+                    if (dive!=null) {
+                        var diff=dive.subtract(position());
+                        if (diff.lengthSqr()<1.1 || verticalCollision && age>21 || horizontalCollision) {
+                            strike(level,4.35,10,-1);
+                            dive=null;
+                            level.sendParticles(ParticleTypes.SOUL,getX(),getY(),getZ(),20,1,.1,1,.05);
+                        } else {
+                            WastesMobs.face(this,diff);
+                            setDeltaMovement(diff.normalize().scale(.79));
+                        }
+                    }
+                }
+            }
+            default -> {}
+        }
+        if (move!=Move.CARRY && age>=move.duration) {
+            if (furious && !chained && detects(prey) && distanceToSqr(prey)<14) {
+                chained=true;
+                start(move==Move.SWEEP ? Move.FLURRY : Move.SWEEP);
+            } else {
+                chained=false;
+                delay=furious ? 9 : 22;
+                change(Move.REST);
+            }
+        }
+    }
+
+    @Override protected void customServerAiStep(ServerLevel level) {
+        if (throne==null || patrol==null) bind(blockPosition().below(2));
+        if (quiet>0) quiet--;
+        if (delay>0) delay--;
+        if (immunity>0) immunity--;
+        if (nextCommand>0) nextCommand--;
+        if (provoked>0 && --provoked==0) aggressor=null;
+        if (!furious && getHealth()<=getMaxHealth()*.4f) {
+            furious=true;
+            pose(RAGE);
+            playSound(Regalia.RAGE,1.6f,1);
+            if (move!=Move.CARRY && move!=Move.STUN) change(Move.ROAR);
+        }
+        bar.setProgress(Math.clamp(getHealth()/getMaxHealth(),0,1));
+        bar.setColor(furious ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.PURPLE);
+        if (move!=Move.REST) {
+            patrol.chase(position());
+            fight(level);
+            return;
+        }
+        if (!detects(prey)) {
+            prey=null;
+            if (detects(aggressor)) prey=aggressor;
+            else if (tickCount%5==0)
+                prey=level.getEntitiesOfClass(LivingEntity.class,getBoundingBox().inflate(26),this::detects).stream()
+                        .min(Comparator.comparingDouble(e->distanceToSqr(e)+(e instanceof ServerPlayer ? 0 : 300))).orElse(null);
+            if (prey!=null) sounds.notice(level,this);
+        }
+        if (prey==null) {
+            if (++respite==60) { clearOrders(); bar.setVisible(false); }
+            if (alarm!=null) {
+                patrol.chase(position());
+                if (alarm.tick(level,this)) { pose(furious ? RAGE : DETECTED); return; }
+                endInvestigation();
+            }
+            pose(furious ? RAGE : IDLE);
+            patrol.tick(level,this);
+            if (furious) pose(RAGE);
+            return;
+        }
+        if (alarm!=null) endInvestigation();
+        respite=0;
+        bar.setVisible(prey instanceof ServerPlayer);
+        patrol.chase(position());
+        if (nextCommand==0 && prey instanceof ServerPlayer) call(level);
+        pose(furious ? RAGE : DETECTED);
+        double dist=distanceToSqr(prey);
+        if (delay==0 && dist<10) {
+            Move next=switch(combo++%5) {
+                case 0 -> Move.GRASP;
+                case 1 -> Move.SWEEP;
+                case 2 -> Move.GUARD;
+                case 3 -> Move.FLURRY;
+                default -> Move.DIVE;
+            };
+            if (next==Move.GRASP && SoulWastes.ghost(prey)) next=Move.SWEEP;
+            if (next==Move.DIVE && !RipperSteering.clear(level,this,getBoundingBox().expandTowards(0,3,0))) next=Move.SWEEP;
+            WastesMobs.face(this,prey.position().subtract(position()));
+            start(next);
+        } else if (dist>4) glide(prey.position().add(0,.18,0),furious ? .34 : .23);
+        else brake();
+    }
+}

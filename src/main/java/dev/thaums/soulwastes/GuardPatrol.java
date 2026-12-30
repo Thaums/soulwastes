@@ -217,7 +217,8 @@ final class GuardPatrol {
 
         // Watch an open stretch for a few seconds. Do not stop halfway
         // through a shaft or while going around a corner.
-        if ((--untilRest<=0 && Math.abs(goal.y-mob.getY())<0.15 && mob.position().distanceToSqr(goal)>16)
+        if ((--untilRest<=0 && (mob instanceof Regent ? distance<1.25 :
+                Math.abs(goal.y-mob.getY())<0.15 && mob.position().distanceToSqr(goal)>16))
                 || (reversing && distance<0.28)) {
             inspecting=Graves.find(level,mob,false);
             rest = 32+mob.getRandom().nextInt(44);
