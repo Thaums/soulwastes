@@ -146,13 +146,20 @@ final class LostSouls {
         }
     }
 
-    static void release(LivingEntity e) {
+    private static LostSouls detach(LivingEntity e) {
         var s = souls.remove(e);
-        if (s == null) return;
+        if (s == null) return null;
         e.removeAttached(INHABITANT);
         HostControl.recover(e);
         Spirits.burst(e);
-        if (e.isAlive() && e.level() instanceof ServerLevel level)
+        return s;
+    }
+
+    static void consume(LivingEntity e) { detach(e); }
+
+    static void release(LivingEntity e) {
+        var s = detach(e);
+        if (s != null && e.isAlive() && e.level() instanceof ServerLevel level)
             LostSoul.spawn(level, e.getEyePosition(), s.nature, s.pet);
     }
 

@@ -5,6 +5,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.TripWireHookBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -13,11 +15,12 @@ import java.util.*;
 
 import static dev.thaums.soulwastes.RipperSteering.clear;
 
-/** A bell gives a location, never a target. Plan a flight through loaded air
+/** A sound gives a location, never a target. Plan a flight through loaded air
  * a few nodes per tick, then sweep the area until the investigation expires. */
 public final class RipperAlarm {
-    private static final int RANGE = 40;
-    private final BlockPos bell;
+    enum Kind { NOISE, BELL, ALARM }
+    final Kind kind;
+    final BlockPos source;
     // Shared only by responders to this ring. Reserve destinations, never the
     // route through a doorway that both flyers may have to use.
     static final class Group {
@@ -26,11 +29,11 @@ public final class RipperAlarm {
         // landing space even while the other is still searching the vault.
         final Map<Integer,AABB> posts = new HashMap<>();
     }
-    private final Group group;
+    final Group group;
     private final ArrayDeque<Vec3> path = new ArrayDeque<>();
     private Search search;
     private Vec3 center;
-    private int travel = 600, remaining, pause;
+    private int travel, remaining, pause;
     private int stalled, retries;
     private double closest = Double.POSITIVE_INFINITY;
 
@@ -39,17 +42,55 @@ public final class RipperAlarm {
     }
 
     public static void ring(ServerLevel level, BlockPos pos) {
-        if (!isAlarm(level,pos)) return;
+        boolean alarm = isAlarm(level,pos);
+        var source = alarm ? crossing(level,pos) : pos;
         var group = new Group();
-        for (var mob : level.getEntitiesOfClass(Ripper.class,new AABB(pos).inflate(RANGE)))
-            if (mob.isAlive() && mob.distanceToSqr(Vec3.atCenterOf(pos))<=RANGE*RANGE) mob.hear(pos,group);
+        for (var mob : level.getEntitiesOfClass(Ripper.class,new AABB(pos).inflate(alarm ? 80 : 24))) {
+            int range = !alarm ? 24 : mob.patrolling() ? 80 : 40;
+            if (mob.distanceToSqr(Vec3.atCenterOf(pos))<=range*range)
+                mob.hear(source,alarm ? Kind.ALARM : Kind.BELL,group);
+        }
     }
 
-    RipperAlarm(BlockPos bell, Ripper mob, Group group) {
-        this.bell = bell.immutable();
+    // A wired bell sits in a wall recess three blocks off the aisle.
+    // The guard's hitbox fits over the string but cannot see into that recess.
+    private static BlockPos crossing(ServerLevel level, BlockPos bell) {
+        for (var dir : Direction.Plane.HORIZONTAL) {
+            var hook = bell.below().relative(dir);
+            if (!level.hasChunkAt(hook)) continue;
+            var state = level.getBlockState(hook);
+            if (state.is(Blocks.TRIPWIRE_HOOK) && state.getValue(TripWireHookBlock.FACING)==dir)
+                return hook.relative(dir,2);
+        }
+        return bell;
+    }
+
+    RipperAlarm(BlockPos source, Kind kind, Ripper mob, Group group) {
+        this.source = source.immutable();
+        this.kind = kind;
         this.group = group;
         search = new Search(mob.blockPosition());
-        remaining = 400+mob.getRandom().nextInt(401);
+        travel = kind==Kind.ALARM ? 900 : 240;
+        remaining = switch (kind) {
+            case NOISE -> 80;
+            case BELL -> 160;
+            case ALARM -> 400+mob.getRandom().nextInt(401);
+        };
+    }
+
+    boolean arrived() { return center!=null; }
+
+    // Losing sight of an intruder on the way to a bell must not cancel
+    // the alarm. Restart from the end of the chase, keeping the time limit.
+    boolean defer(Ripper mob) {
+        if (kind==Kind.NOISE || arrived() || --travel<=0) return false;
+        if (search!=null || !path.isEmpty()) {
+            release(mob);
+            search = null;
+            path.clear();
+            closest = Double.POSITIVE_INFINITY;
+        }
+        return true;
     }
 
     void release(Ripper mob) { group.stations.remove(mob.getId()); }
@@ -86,6 +127,7 @@ public final class RipperAlarm {
 
     boolean tick(ServerLevel level, Ripper mob) {
         if (center==null && --travel<=0) return false;
+        if (center==null && search==null && path.isEmpty()) search = new Search(mob.blockPosition());
         if (search!=null) {
             mob.brake();
             if (!search.advance(level,mob)) return false;
@@ -159,11 +201,14 @@ public final class RipperAlarm {
 
         boolean advance(ServerLevel level, Ripper mob) {
             for (int i=0; i<40; i++) {
-                if (open.isEmpty() || seen.size()>6000) return false;
+                if (open.isEmpty() || seen.size()>(kind==Kind.ALARM ? 6000 : 900)) return false;
                 var step = open.remove();
                 var p = step.pos();
-                if (p.distSqr(bell)<=(group.stations.isEmpty() ? 6 : 12) && Math.abs(p.getY()-bell.getY())<=1
-                        && canReachBell(level,mob,p) && reserve(level,mob,mob.getBoundingBox()
+                // Keep bell approaches at the bell's height. A higher landing
+                // puts vault guards in the same space above the chest.
+                if (p.distSqr(source)<=(group.stations.isEmpty() ? 6 : 12)
+                        && Math.abs(p.getY()-source.getY())<=(kind==Kind.NOISE ? 2 : 1)
+                        && canReachSource(level,mob,p) && reserve(level,mob,mob.getBoundingBox()
                                 .move(Vec3.atBottomCenterOf(p).subtract(mob.position())))) {
                     // Keep corners and both lips of a shaft, skip collinear nodes.
                     BlockPos last = null;
@@ -175,25 +220,25 @@ public final class RipperAlarm {
                     }
                     return true;
                 }
-                if (step.steps()>=80) continue;
+                if (step.steps()>=(kind==Kind.ALARM ? 150 : 42)) continue;
                 for (var dir : Direction.values()) {
                     var next = p.relative(dir);
                     if (Math.abs(next.getY()-start.getY())>24 || !seen.add(next)) continue;
                     var at = Vec3.atBottomCenterOf(next);
                     if (!clear(level,mob,mob.getBoundingBox().move(at.subtract(mob.position())))) continue;
                     int n = step.steps()+1;
-                    open.add(new Step(next,step,n,n+next.distManhattan(bell)));
+                    open.add(new Step(next,step,n,n+next.distManhattan(source)));
                 }
             }
             return true;
         }
 
-        private boolean canReachBell(ServerLevel level, Ripper mob, BlockPos p) {
+        private boolean canReachSource(ServerLevel level, Ripper mob, BlockPos p) {
             // Do not start searching on the wrong side of a thin partition.
-            if (!level.hasChunksAt(p,bell)) return false;
-            var hit = level.clip(new ClipContext(Vec3.atCenterOf(p),Vec3.atCenterOf(bell),
+            if (!level.hasChunksAt(p,source)) return false;
+            var hit = level.clip(new ClipContext(Vec3.atCenterOf(p),Vec3.atCenterOf(source),
                     ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,mob));
-            return hit.getType()==HitResult.Type.MISS || hit.getBlockPos().equals(bell);
+            return hit.getType()==HitResult.Type.MISS || hit.getBlockPos().equals(source);
         }
     }
 }

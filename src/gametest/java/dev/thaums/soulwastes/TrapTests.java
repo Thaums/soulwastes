@@ -9,6 +9,7 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -254,6 +255,78 @@ public class TrapTests {
         });
     }
 
+    @GameTest public void sentriesInvestigateOneImpact(GameTestHelper h) {
+        var level=h.getLevel();
+        var impact=center(h,95);
+        var left=h.spawn(WastesMobs.RIPPER,1,2,1);
+        var right=h.spawn(WastesMobs.RIPPER,1,2,1);
+        var guards=List.of(left,right);
+        for (var guard : guards) {
+            var post=impact.west(10).south(guard==left ? 2 : -2);
+            guard.snapTo(Vec3.atBottomCenterOf(post));
+            guard.guard(post,List.of(post));
+            guard.setNoAi(false);
+            guard.tickCount=1;
+            guard.getRandom().setSeed(guard==left ? 54 : 82);
+        }
+        level.gameEvent(null,GameEvent.PROJECTILE_LAND,impact.east(10));
+        h.assertTrue(guards.stream().noneMatch(Ripper::investigating),"Distant impact was audible");
+        level.gameEvent(null,GameEvent.PROJECTILE_LAND,impact);
+        h.assertTrue(guards.stream().allMatch(Ripper::investigating),"A sentry ignored the impact");
+        int overlap=0, visited=0;
+        for (int tick=0;tick<350;tick++) {
+            for (var guard : guards) {
+                guard.customServerAiStep(level);
+                guard.move(MoverType.SELF,guard.getDeltaMovement());
+                if (guard.investigating() && guard.distanceToSqr(Vec3.atCenterOf(impact))<15)
+                    visited|=guard==left ? 1 : 2;
+            }
+            if (left.getBoundingBox().intersects(right.getBoundingBox())) overlap++;
+            else overlap=0;
+            h.assertTrue(overlap<=32,"Sentries stuck together after an impact");
+        }
+        h.assertTrue(visited==3 && guards.stream().noneMatch(Ripper::investigating),"Sentries failed to search");
+        guards.forEach(Entity::discard);
+        h.succeed();
+    }
+
+    @GameTest public void patrolFindsRecessedBell(GameTestHelper h) {
+        var level=h.getLevel();
+        var start=center(h,134);
+        var wire=start.east(50);
+        var bell=wire.south(3).above();
+        for (int x=-5;x<56;x++) for (int y=-1;y<4;y++) for (int z=-2;z<=2;z++) {
+            boolean hall = Math.abs(z)<=1 && y>=0 && y<3;
+            level.setBlockAndUpdate(start.offset(x,y,z),(hall ? Blocks.AIR : Blocks.NETHER_BRICKS).defaultBlockState());
+        }
+        traps(h,wire.west(9).below()).wire(Direction.EAST,true);
+        var guard=h.spawn(WastesMobs.RIPPER,1,2,1);
+        guard.setNoAi(false);
+        guard.snapTo(Vec3.atBottomCenterOf(start));
+        guard.guard(start,List.of(start,start.west(3)));
+        guard.tickCount=5;
+        var p=SpiritTests.player(h,1.5);
+        p.snapTo(guard.position().add(2,0,0));
+        guard.customServerAiStep(level);
+        var block=(BellBlock)Blocks.BELL;
+        block.attemptToRing(level,bell,Direction.NORTH);
+        guard.customServerAiStep(level);
+        h.assertTrue(guard.getAttached(WastesMobs.POSE)==Ripper.WINDUP,"Bell cancelled a close attack");
+        p.snapTo(guard.position().add(0,-40,0));
+        guard.tickCount=1;
+        h.assertTrue(guard.investigating(),"Patrol ignored a distant trap bell");
+        boolean arrived=false, resumed=false;
+        for (int tick=0;tick<1850;tick++) {
+            guard.customServerAiStep(level);
+            guard.move(MoverType.SELF,guard.getDeltaMovement());
+            arrived |= guard.investigating() && guard.position().distanceToSqr(Vec3.atBottomCenterOf(wire))<9;
+            resumed |= arrived && !guard.investigating() && guard.getX()<start.getX()-1;
+        }
+        h.assertTrue(arrived && resumed,"Patrol missed the recessed bell or failed to resume at "+guard.position());
+        guard.discard();
+        h.succeed();
+    }
+
     @GameTest public void alarmThroughShaftAndBack(GameTestHelper h) {
         var level=h.getLevel();
         var hub=center(h,218);
@@ -273,7 +346,7 @@ public class TrapTests {
         level.setBlockAndUpdate(bell,Blocks.BELL.defaultBlockState());
         var block=(BellBlock)Blocks.BELL;
         block.attemptToRing(level,bell,Direction.NORTH);
-        h.assertTrue(!guard.investigating(),"ordinary bell summoned Rippers");
+        h.assertTrue(guard.investigating(),"ordinary bell was inaudible");
         level.setBlockAndUpdate(bell.below(),SoulBlocks.CHISELED.defaultBlockState());
         block.attemptToRing(level,bell,Direction.NORTH);
         h.assertTrue(guard.investigating(),"missed bell");

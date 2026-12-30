@@ -95,9 +95,21 @@ final class GuardPatrol {
         }
     }
 
+    // Some patrol legs span an entire 78-block gallery. Measure to the
+    // actual route, including the shafts, rather than just its corners.
     boolean inRange(LivingEntity prey) {
-        for (var point : route)
-            if (prey.distanceToSqr(Vec3.atBottomCenterOf(point))<=20*20) return true;
+        var from = point(0);
+        if (prey.distanceToSqr(from)<=20*20) return true;
+        for (int i=1; i<route.size(); i++) {
+            var to = point(i);
+            var leg = to.subtract(from);
+            double length = leg.lengthSqr();
+            if (length>0) {
+                double t = Math.clamp(prey.position().subtract(from).dot(leg)/length,0,1);
+                if (prey.distanceToSqr(from.add(leg.scale(t)))<=20*20) return true;
+            }
+            from = to;
+        }
         return false;
     }
 

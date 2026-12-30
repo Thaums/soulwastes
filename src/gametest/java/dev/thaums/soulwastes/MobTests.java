@@ -13,6 +13,7 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.item.alchemy.*;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -491,21 +492,141 @@ public class MobTests {
 
     @GameTest public void ripperHunt(GameTestHelper h) {
         var p = SpiritTests.player(h, 1.5);
-        // Keep other GameTest players outside hunting range while this player crouches.
         p.snapTo(Vec3.atCenterOf(arena(h).above(222)));
         var ripper = h.spawn(WastesMobs.RIPPER, 1, 2, 1);
-        ripper.setPos(p.position().add(0, 0, 1.8));
+        ripper.setPos(p.position().add(0, 0, 8));
         ripper.tickCount = 10;
         p.setShiftKeyDown(true);
-        for (int i = 0; i < 30; i++) ripper.customServerAiStep(p.level());
-        h.assertTrue(!ghost(p), "Ripper saw a sneaking player");
+        ripper.customServerAiStep(p.level());
         p.setShiftKeyDown(false);
+        for (int i = 0; i < 30; i++) ripper.customServerAiStep(p.level());
+        h.assertTrue(ripper.getAttachedOrElse(WastesMobs.POSE, Ripper.IDLE)==Ripper.IDLE,
+                "Standing up in silence attracted the Ripper");
+        p.setShiftKeyDown(true);
+        ripper.setPos(p.position().add(0, 0, 6));
+        ripper.customServerAiStep(p.level());
+        h.assertTrue(ripper.getAttached(WastesMobs.POSE)==Ripper.DETECTED,"Crouch hid a nearby soul");
+        ripper.setPos(p.position().add(0, 0, 1.8));
         for (int i = 0; i < 24; i++) ripper.customServerAiStep(p.level());
         h.assertTrue(ghost(p) && p.distanceToSqr(Spirits.of(p).body) > 36, "no separation or knockback");
         var before = p.getHealth();
+        // A second Ripper must detect the exposed player independently.
+        ripper.discard();
+        ripper = h.spawn(WastesMobs.RIPPER, 1, 2, 1);
+        ripper.tickCount = 10;
+        ripper.setPos(p.position().add(0,0,9));
+        ripper.customServerAiStep(p.level());
+        h.assertTrue(ripper.getAttached(WastesMobs.POSE)==Ripper.RAGE,"Crouching hid a free soul");
         ripper.setPos(p.position());
         for (int i = 0; i < 20; i++) ripper.customServerAiStep(p.level());
         h.assertTrue(p.getHealth() < before, "Ripper couldn't hurt a free spirit");
+        ripper.discard();
+        Spirits.disconnect(p);
+        h.succeed();
+    }
+
+    @GameTest public void ripperHearsStepsAndSearchesBehindCover(GameTestHelper h) {
+        var p = SpiritTests.player(h,1.5);
+        var level = p.level();
+        var post = arena(h).above(113);
+        var r = h.spawn(WastesMobs.RIPPER,1,2,1);
+        r.setNoAi(false);
+        r.snapTo(Vec3.atBottomCenterOf(post));
+        r.tickCount = 5;
+        r.guard(post.west(35),java.util.List.of(post.west(35),post.east(35)));
+        p.snapTo(r.position().add(0,0,11));
+        p.setShiftKeyDown(true);
+        for (int i=0; i<3; i++) p.gameEvent(GameEvent.STEP);
+        h.assertTrue(!r.investigating(),"Quiet footsteps were too loud");
+        p.setShiftKeyDown(false);
+        p.gameEvent(GameEvent.STEP);
+        h.assertTrue(!r.investigating(),"One walking step gave the player away");
+        p.gameEvent(GameEvent.STEP);
+        h.assertTrue(r.investigating(),"Repeated footsteps were ignored");
+        r.customServerAiStep(level);
+        h.assertTrue(!r.investigating() && r.getAttached(WastesMobs.POSE)==Ripper.DETECTED,
+                "Patrol failed to spot the noisy player midway along its route");
+        p.setShiftKeyDown(true);
+        r.customServerAiStep(level);
+        h.assertTrue(r.getAttached(WastesMobs.POSE)==Ripper.DETECTED,"Sneaking cancelled the chase");
+        for (int y=0;y<=3;y++) level.setBlockAndUpdate(post.south(5).above(y),Blocks.STONE.defaultBlockState());
+        for (int i=0;i<12;i++) r.customServerAiStep(level);
+        h.assertTrue(r.getAttached(WastesMobs.POSE)==Ripper.IDLE,"Guard tracked prey through stone");
+        p.gameEvent(GameEvent.CONTAINER_OPEN);
+        h.assertTrue(r.investigating(),"Sneaking silenced a chest");
+        p.snapTo(r.position().add(0,0,-12));
+        boolean arrived = false;
+        for (int i=0;i<160;i++) {
+            r.customServerAiStep(level);
+            r.move(MoverType.SELF,r.getDeltaMovement());
+            if (r.distanceToSqr(Vec3.atCenterOf(post.south(11)))<10) { arrived = true; break; }
+        }
+        h.assertTrue(arrived,"Guard failed to investigate the sound's original location");
+        r.discard();
+        h.succeed();
+    }
+
+    @GameTest public void ripperLeavesPossessableMob(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = Vec3.atBottomCenterOf(arena(h).above(270));
+        var r = h.spawn(WastesMobs.RIPPER,1,2,1);
+        r.snapTo(pos);
+        r.tickCount = 5;
+        var undead = h.spawn(EntityTypes.ZOMBIE,1,2,1);
+        undead.snapTo(pos.add(1,0,0));
+        var mob = h.spawn(EntityTypes.PILLAGER,1,2,1);
+        mob.snapTo(pos.add(2,0,0));
+        mob.setNoAi(false);
+        mob.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.CROSSBOW));
+        var boat = h.spawn(EntityTypes.OAK_BOAT,1,2,1);
+        boat.snapTo(mob.position());
+        h.assertTrue(mob.startRiding(boat),"Could not mount test mob");
+        var hp = mob.getHealth();
+        for (int i=0;i<23;i++) r.customServerAiStep(level);
+        h.assertTrue(!mob.hasAttached(EMPTY) && r.getAttached(WastesMobs.POSE)==Ripper.WINDUP,"Missing windup");
+        r.customServerAiStep(level);
+        h.assertTrue(mob.isAlive() && mob.getHealth()==hp && mob.isNoAi() && mob.isSilent() && !mob.isPassenger()
+                && mob.hasAttached(EMPTY) && HostControl.available(mob) && mob.getMainHandItem().is(Items.CROSSBOW),
+                "Ripper destroyed the body or its gear");
+        for (int i=0;i<45;i++) r.customServerAiStep(level);
+        h.assertTrue(!undead.hasAttached(EMPTY) && r.getAttachedOrElse(WastesMobs.POSE,0)==Ripper.IDLE,
+                "Ripper kept hunting an empty body or undead");
+        var soul = h.spawn(WastesMobs.SOUL,1,2,1);
+        LostSouls.invade(soul,undead);
+        for (int i=0;i<24;i++) r.customServerAiStep(level);
+        h.assertTrue(!Spirits.occupied(undead) && undead.isAlive()
+                && level.getEntitiesOfClass(LostSoul.class,undead.getBoundingBox().inflate(3)).isEmpty(),
+                "Ripper failed to consume the occupying soul");
+        r.discard();
+        boat.discard();
+        var p = SpiritTests.player(h,1.5);
+        p.snapTo(pos);
+        Spirits.separate(p,false);
+        Spirits.enter(p,mob);
+        h.assertTrue(form(p)==EQUIPPED && p.getMainHandItem().is(Items.CROSSBOW),"Vacant body could not be used");
+        Spirits.exitHost(p);
+        Spirits.disconnect(p);
+        mob.discard();
+        undead.discard();
+        h.succeed();
+    }
+
+    @GameTest public void ripperConsumesLooseSpirit(GameTestHelper h) {
+        var p = SpiritTests.player(h,1.5);
+        var pos = Vec3.atBottomCenterOf(arena(h).above(68));
+        p.snapTo(pos.add(12,0,0));
+        var cow = h.spawn(EntityTypes.COW,1,2,1);
+        cow.snapTo(pos);
+        h.assertTrue(LooseSouls.rip(cow,p),"Scythe failed");
+        var soul = p.level().getEntitiesOfClass(Mob.class,cow.getBoundingBox(),e->form(e)==LOOSE).getFirst();
+        var r = h.spawn(WastesMobs.RIPPER,1,2,1);
+        r.snapTo(pos);
+        r.tickCount = 10;
+        r.customServerAiStep(p.level());
+        LooseSouls.reclaim(cow);
+        h.assertTrue(soul.isRemoved() && cow.hasAttached(EMPTY) && cow.isAlive(),"Consumed spirit came back");
+        r.discard();
+        cow.discard();
         h.succeed();
     }
 

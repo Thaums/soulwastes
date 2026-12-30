@@ -69,7 +69,7 @@ Previously generated rooms retain their original layout and any ladders already 
 
 To watch a patrol from the upper gallery, enter the Nether in spectator mode on a fresh Alpha.17 world with seed `1` and run `/tp @s 3374.25 15.12 990.75 -135 36`. A guard enters from the lower north passage, climbs the shaft and heads back along the upper passage. Allow a couple of minutes for a full circuit.
 
-Sneak past the patrols and the two guards stationed at the vault. The double Cursed Chest sits on a stepped dais under a cluster of glowing fruit. Both redstone blocks beneath it must lose power to unlock it. You have to stand up to open it the first time, so plan your way out.
+Keep your distance from the patrols and the two guards stationed at the vault. The double Cursed Chest sits on a stepped dais under a cluster of glowing fruit. Both redstone blocks beneath it must lose power to unlock it. You have to stand up to open it the first time. Opening the lid can draw guards, so plan your way out.
 
 ### Tomb traps and Ripper alarms
 
@@ -80,7 +80,7 @@ In **Alpha.24**, the hardware takes its appearance from the supporting masonry. 
 - **Vault** — One lock rings a bell and the other wakes the dead. Follow each observer's output away from the lock and remove the repeater before mining the redstone block. You can also take the bell or remove its chiseled base. A triggered Grave Seal turns to soul sand and releases up to two Spoul Ghouls where there is space. It stays spent.
 - **Mausoleum** — About half are trapped. Their offering chest has a Ghoul or splash poison trap. Removing the skull on the sarcophagus can wake another pair. Watch for pressure plates next to iron floor panels. Fly out through the opening in the west aisle after the plates reset. A plate in the lower chamber can raise a piston gate and wake the dead. Leave the plate to reopen the gate.
 - **Catacombs** — Watch the lower corridors for strings between hook posts. Some power two dispensers, others fire darts and sound an alarm. Each dispenser holds three poisoned arrows. Use shears on the string to disarm it. Disturbing a bone block in a burial niche can also trigger a seal. Some side tombs have a trapped lock or a concealed ossuary. Rippers ignore both tripwires and pressure plates.
-- **Alarm** — A vanilla bell on chiseled Soul Sandstone attracts idle Rippers within 40 blocks, including wild ones. Redstone, projectiles and hand ringing all work. The bell gives away its location. Sneaking and breaking line of sight still work. Rippers responding to the same bell spread out to search for 20–40 seconds. Guards then retrace their flight to resume the interrupted patrol or return to their individual vault posts. You can lure guards away from a door this way.
+- **Alarm** — Ringing an ordinary bell draws Rippers within 24 blocks for a short search. Mount it on chiseled Soul Sandstone to call patrolling guards within 80 blocks and wild Rippers and vault sentries within 40. Redstone, projectiles and hand ringing all work. Responders spread out and search for 20–40 seconds after reaching the alarm. At recessed tripwire bells they search the crossing. Guards then retrace their flight to resume patrol or return to their individual vault posts. You can lure guards away from a door this way.
 
 <details>
 <summary>Alpha.11 ruin screenshots on seed 1 (includes hidden rooms)</summary>
@@ -142,7 +142,13 @@ Wild Rippers grow Spoul Shrooms and twitch their heads as they hover. They share
 
 Look for a single pale mark beneath the torn hood. Ivory patches appear on the face when the Ripper spots prey. In a rage its eyes, central mark and open mouth turn red. The hood leads each turn, climb and dive. The shoulders bank after it, then the bend travels down the back to the torn edge of the mantle. A hovering Ripper hunches forward, lowering its hood and curling its mantle underneath it. Watch for both claws lifting together before a strike.
 
-Sneak to evade the Ripper. It consumes stray Lost Souls and winds up a claw strike when it closes in on you. The strike sends your spirit flying, leaving the inventory with the body. A Ripper chasing an exposed spirit swings continuously and can damage it on contact. Fly back and use your body to reclaim it. If a Lost Soul gets there first, **punch your body once**, then use it. Player invaders follow the PvP rules above.
+In **Alpha.38**, standing up in silence is safe outside a Ripper's sight range. With a clear view it can see your soul within **6 blocks** in a body or **10 blocks** as a free spirit, even when you sneak. Phasing reduces both ranges. Once spotted, break line of sight or get more than 24 blocks away to lose it.
+
+Rippers listen for activity within 16 blocks. Repeated footsteps build up attention, which fades between sounds. Sneaking softens steps. Sprinting, landing, breaking or placing blocks, opening chests, fighting and firing a projectile can draw a Ripper immediately. A Ripper goes to the sound's location and needs a clear view to attack. Try shooting an arrow into a side passage from out of earshot.
+
+Rippers consume stray Lost Souls, loose mob spirits and Lost Souls occupying bodies. They also wind up a claw strike against mobs with souls, sparing other Rippers and the Ender Dragon. The strike separates riders from mounts and leaves the original body alive, silent and available for possession with its equipment intact. Empty bodies and ordinary undead are safe until a soul moves in.
+
+A strike against you sends your spirit flying, leaving the inventory with the body. A Ripper chasing an exposed spirit swings continuously and can damage it on contact. Fly back and use your body to reclaim it. If a Lost Soul gets there first, **punch your body once**, then use it. Player invaders follow the PvP rules above.
 
 The Ripper has a 35% chance to drop one claw. For the recipes below, each slash separates rows and a dot marks an empty slot. Use individual nether bricks.
 

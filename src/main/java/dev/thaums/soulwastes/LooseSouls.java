@@ -28,10 +28,15 @@ final class LooseSouls {
         impulse = body.position().subtract(attacker.position()).horizontal().normalize().scale(0.75).add(0, 0.19, 0);
     }
 
+    static boolean hasSoul(Mob body) {
+        return body.isAlive() && form(body) == NORMAL && !(body instanceof LostSoul)
+                && !body.hasAttached(EMPTY) && !Spirits.occupied(body)
+                && !body.typeHolder().is(EntityTypeTags.UNDEAD) && body.getType() != EntityTypes.ENDER_DRAGON;
+    }
+
     static boolean rip(Mob body, ServerPlayer attacker) {
-        if (!(body.level() instanceof ServerLevel level) || body instanceof LostSoul || body.hasAttached(EMPTY) || Spirits.occupied(body)
-                || body.typeHolder().is(EntityTypeTags.UNDEAD) || body.getType() == EntityTypes.ENDER_DRAGON
-                || body.isPassenger() || body.isVehicle() || !body.isAlive() || form(body) != NORMAL) return false;
+        if (!(body.level() instanceof ServerLevel level) || !hasSoul(body) || body.isPassenger() || body.isVehicle())
+            return false;
         Entity copy = body.getType().create(level, EntitySpawnReason.TRIGGERED);
         if (!(copy instanceof Mob soul)) return false;
         soul.setAttached(FORM, LOOSE);
@@ -45,21 +50,34 @@ final class LooseSouls {
         soul.setCustomName(body.getCustomName());
         if (!level.addFreshEntity(soul)) return false;
         FLYING.put(soul, new LooseSouls(soul, body, attacker));
-        body.setAttached(EMPTY, true);
-        body.setNoAi(true);
-        body.setSilent(true);
-        body.setTarget(null);
-        body.setDeltaMovement(Vec3.ZERO);
+        empty(body);
         Spirits.burst(soul);
         return true;
     }
 
+    // A Ripper eats the spirit at extraction. Only a scythe creates a
+    // returning copy. Both leave the very same mob and equipment in place.
+    static void empty(Mob body) {
+        body.stopRiding();
+        body.ejectPassengers();
+        body.setAttached(EMPTY, true);
+        body.setNoAi(true);
+        body.setSilent(true);
+        body.setTarget(null);
+        body.getNavigation().stop();
+        body.setDeltaMovement(Vec3.ZERO);
+    }
+
+    static boolean consume(LivingEntity target) {
+        var loose = FLYING.get(target);
+        if (loose == null) return false;
+        target.playSound(net.minecraft.sounds.SoundEvents.SOUL_ESCAPE, 1, 0.6f);
+        loose.end(false);
+        return true;
+    }
+
     static void slay(LivingEntity target, ServerPlayer attacker) {
-        if (FLYING.containsKey(target)) {
-            target.playSound(net.minecraft.sounds.SoundEvents.SOUL_ESCAPE, 1, 0.6f);
-            FLYING.remove(target).end(false);
-            SoulScythe.spend(attacker);
-        }
+        if (consume(target)) SoulScythe.spend(attacker);
     }
 
     private void end(boolean restore) {

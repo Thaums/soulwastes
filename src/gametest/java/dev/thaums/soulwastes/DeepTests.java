@@ -22,6 +22,7 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BellBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.PushReaction;
@@ -347,7 +348,25 @@ public class DeepTests {
             var origin=base.above(16+top(n)+12);
             var piece=new Ruins.Piece(Ruins.Kind.CATACOMBS,origin,n,12,n);
             new RuinBuilder(level,piece.getBoundingBox(),origin,n).build(piece.kind,12,true,true,n);
-            checkRoutes(level,piece.getBoundingBox(),base,new DeepPlan(n,n));
+            var plan=new DeepPlan(n,n);
+            checkRoutes(level,piece.getBoundingBox(),base,plan);
+            // Start on the opposite upper gallery. The patrol needs to
+            // descend a real shaft and approach the tripwire from the aisle.
+            var crossing=plan.links.stream().filter(l->l.wired() && l.from().at().getZ()==plan.north)
+                    .findFirst().orElseThrow();
+            var wire=base.offset(crossing.wire());
+            var bell=wire.relative(crossing.dir().getClockWise(),3).above();
+            var start=base.offset(plan.circuits.getFirst().getFirst());
+            var guard=level.getEntitiesOfClass(Ripper.class,new AABB(start).inflate(1),Ripper::patrolling).getFirst();
+            guard.snapTo(Vec3.atBottomCenterOf(base.offset(plan.east,top(n)+1,plan.north)));
+            ((BellBlock)Blocks.BELL).attemptToRing(level,bell,Direction.NORTH);
+            h.assertTrue(guard.investigating(),"Patrol missed a generated alarm on "+n+" decks");
+            for (int tick=0;tick<900 && guard.investigating() && guard.distanceToSqr(Vec3.atCenterOf(wire))>12;tick++) {
+                guard.customServerAiStep(level);
+                guard.move(MoverType.SELF,guard.getDeltaMovement());
+            }
+            h.assertTrue(guard.distanceToSqr(Vec3.atCenterOf(wire))<=12,"Patrol stopped at "+guard.position()
+                    +" before reaching "+wire+" on "+n+" decks");
         }
         h.succeed();
     }

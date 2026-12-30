@@ -15,10 +15,13 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.SoulSandBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.DynamicGameEventListener;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.BiConsumer;
 
 final class Ripper extends Monster {
     static final int IDLE = 0, DETECTED = 1, WINDUP = 2, RAGE = 3, INSPECT = 4;
@@ -33,6 +36,7 @@ final class Ripper extends Monster {
     private RipperAlarm alarm;
     private Vec3 alarmPost;
     private int quiet;
+    private final DynamicGameEventListener<RipperHearing> hearing;
     private final RipperSteering steering = new RipperSteering();
     final FlightMotion flight;
 
@@ -52,12 +56,48 @@ final class Ripper extends Monster {
     // Vanilla tripwire and pressure plates both consult this per occupant.
     @Override public boolean isIgnoringBlockTriggers() { return true; }
 
-    void hear(BlockPos bell, RipperAlarm.Group group) {
-        if (prey!=null || alarm!=null || quiet>0 || isNoAi()) return;
-        alarm = new RipperAlarm(bell,this,group);
+    @Override public void updateDynamicGameEventListener(BiConsumer<DynamicGameEventListener<?>, ServerLevel> update) {
+        if (level() instanceof ServerLevel server) update.accept(hearing,server);
+    }
+
+    boolean patrolling() { return patrol!=null && patrol.fixedPost()==null; }
+    boolean listening() {
+        return isAlive() && !isNoAi() && prey==null && quiet==0
+                && (alarm==null || alarm.kind==RipperAlarm.Kind.NOISE);
+    }
+
+    void hearNoise(ServerLevel level, BlockPos source) {
+        if (alarm!=null && alarm.source.distSqr(source)<=16) return;
+        // Game events arrive once per listener. Share the first responder's
+        // search spaces just as we do for a single ring of a bell.
+        var group = new RipperAlarm.Group();
+        for (var other : level.getEntitiesOfClass(Ripper.class,new AABB(source).inflate(RipperHearing.RANGE))) {
+            if (other!=this && other.alarm!=null && other.alarm.kind==RipperAlarm.Kind.NOISE
+                    && other.alarm.source.equals(source)) {
+                group = other.alarm.group;
+                break;
+            }
+        }
+        hear(source,RipperAlarm.Kind.NOISE,group);
+        quiet = 10; // Bound replanning for a moving source.
+    }
+
+    void hear(BlockPos source, RipperAlarm.Kind kind, RipperAlarm.Group group) {
+        if (!isAlive() || isNoAi()) return;
+        if (alarm!=null) {
+            if (alarm.kind.compareTo(kind)>0 || alarm.kind==kind && alarm.source.equals(source)) return;
+            endInvestigation();
+        }
+        // A bell interrupts a rest, routine noise search or incidental mob
+        // hunt. Don't let a player ring a bell to cancel an incoming strike.
+        if (!(prey instanceof ServerPlayer)) {
+            prey = null;
+            windup = 0;
+        }
+        alarm = new RipperAlarm(source,kind,this,group);
         if (patrol!=null && patrol.fixedPost()!=null)
             group.posts.put(getId(),getBoundingBox().move(patrol.fixedPost().subtract(position())));
-        alarmPost = Vec3.atCenterOf(bell);
+        alarmPost = Vec3.atCenterOf(source);
         roam = null;
     }
 
@@ -66,7 +106,7 @@ final class Ripper extends Monster {
     private void endInvestigation() {
         alarm.release(this);
         alarm = null;
-        quiet = 100;
+        quiet = 10;
         brake();
     }
 
@@ -101,6 +141,7 @@ final class Ripper extends Monster {
     Ripper(EntityType<? extends Ripper> type, Level level) {
         super(type, level);
         flight = level.isClientSide() ? new FlightMotion() : null;
+        hearing = level.isClientSide() ? null : new DynamicGameEventListener<>(new RipperHearing(this));
         setNoGravity(true);
         xpReward = 15;
     }
@@ -140,12 +181,26 @@ final class Ripper extends Monster {
     void glide(Vec3 goal, double speed) { steering.fly(this,goal,speed); }
     void brake() { steering.brake(this); }
 
+    private static boolean hasSoul(LivingEntity e) {
+        if (e instanceof ServerPlayer p) return WastesMobs.prey(p);
+        if (e instanceof LostSoul || SoulWastes.form(e)==SoulWastes.LOOSE || LostSouls.occupied(e)) return true;
+        return e instanceof Mob mob && !(mob instanceof Ripper) && LooseSouls.hasSoul(mob);
+    }
+
     private boolean sees(LivingEntity e) {
-        if (e == null || !e.isAlive() || e.level() != level() || distanceToSqr(e) > 24 * 24) return false;
-        if (patrol != null && (!(e instanceof ServerPlayer) || !patrol.inRange(e)
-                && (alarmPost==null || e.distanceToSqr(alarmPost)>20*20))) return false;
-        if (e instanceof ServerPlayer p && (!WastesMobs.prey(p) || p.isShiftKeyDown()
-                || distanceToSqr(p) > Math.pow(24 * PhaseEffect.visibility(p), 2))) return false;
+        if (e==null || e==this || !e.isAlive() || e.level()!=level() || !hasSoul(e)) return false;
+        // Check the actual soul in sight. Changing pose never creates sound
+        // or erases an existing chase. Cover still breaks visual contact.
+        double distance = distanceToSqr(e);
+        double range = 24 * PhaseEffect.visibility(e);
+        if (distance>range*range) return false;
+        if (alarm!=null && alarm.kind!=RipperAlarm.Kind.NOISE && !alarm.arrived() && !(e instanceof ServerPlayer))
+            return false;
+        if (e!=prey && !(e instanceof LostSoul) && SoulWastes.form(e)!=SoulWastes.LOOSE) {
+            double sense = (SoulWastes.ghost(e) ? 10 : 6) * PhaseEffect.visibility(e);
+            if (distance>sense*sense && (alarm==null || e.distanceToSqr(alarmPost)>4*4)) return false;
+        }
+        if (patrol!=null && !patrol.inRange(e) && (alarmPost==null || e.distanceToSqr(alarmPost)>20*20)) return false;
         return hasLineOfSight(e);
     }
 
@@ -161,8 +216,7 @@ final class Ripper extends Monster {
             if (alarm==null) alarmPost = null;
             windup = 0;
             if (tickCount % 5 == 0) {
-                prey = level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(24),
-                        e -> (e instanceof ServerPlayer || e instanceof LostSoul) && sees(e)).stream()
+                prey = level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(24),this::sees).stream()
                         .min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
             }
         }
@@ -183,7 +237,7 @@ final class Ripper extends Monster {
             glide(roam, 0.095);
             return;
         }
-        if (alarm!=null) endInvestigation();
+        if (alarm!=null && !alarm.defer(this)) endInvestigation();
         if (patrol != null) patrol.chase(position());
         var aim = prey.getEyePosition().add(0, -1.25, 0);
         boolean exposed = SoulWastes.ghost(prey);
@@ -192,7 +246,10 @@ final class Ripper extends Monster {
             pose(RAGE);
             windup = 0;
             if (cooldown == 0 && getBoundingBox().inflate(0.23).intersects(prey.getBoundingBox())) {
-                prey.hurtServer(level, damageSources().mobAttack(this), 5);
+                if (SoulWastes.form(prey)==SoulWastes.LOOSE) {
+                    if (LooseSouls.consume(prey)) heal(4);
+                    prey = null;
+                } else prey.hurtServer(level, damageSources().mobAttack(this), 5);
                 cooldown = 12;
             }
         } else if (position().distanceToSqr(aim) > 2.6 * 2.6 || cooldown > 0) {
@@ -204,20 +261,34 @@ final class Ripper extends Monster {
             heal(4);
             cooldown = 20;
             prey = null;
-        } else if (prey instanceof ServerPlayer target) {
+        } else {
             pose(WINDUP);
             if (++windup == 1) playSound(SoundEvents.WARDEN_SONIC_CHARGE, 0.7f, 1.5f);
             if (windup >= 24) {
-                Vec3 away = target.position().subtract(position());
-                if (away.horizontalDistanceSqr() < 0.01) away = target.getLookAngle().reverse();
-                if (Spirits.tearOut(target)) {
-                    Phasing.launch(target, away);
-                    pose(RAGE);
-                    playSound(SoundEvents.GHAST_SCREAM, 0.7f, 0.65f);
-                }
+                strike();
                 cooldown = 18;
                 windup = 0;
             }
         }
+    }
+
+    private void strike() {
+        if (prey instanceof ServerPlayer target) {
+            Vec3 away = target.position().subtract(position());
+            if (away.horizontalDistanceSqr() < 0.01) away = target.getLookAngle().reverse();
+            if (!Spirits.tearOut(target)) return;
+            Phasing.launch(target, away);
+            pose(RAGE);
+        } else {
+            if (LostSouls.occupied(prey)) LostSouls.consume(prey);
+            else if (prey instanceof Mob mob) {
+                LooseSouls.empty(mob);
+                Spirits.burst(mob);
+            }
+            heal(4);
+            prey = null;
+            pose(IDLE);
+        }
+        playSound(SoundEvents.GHAST_SCREAM, 0.7f, 0.65f);
     }
 }
