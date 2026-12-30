@@ -91,7 +91,8 @@ final class LostSoul extends PathfinderMob {
     }
 
     private void scan(ServerLevel level, ServerPlayer nearby) {
-        danger = level.getEntitiesOfClass(Ripper.class, getBoundingBox().inflate(10), Entity::isAlive)
+        danger = level.getEntitiesOfClass(Ripper.class, getBoundingBox().inflate(10),
+                        r -> r.isAlive() && (!(r instanceof Collector c) || c.infested()))
                 .stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
         if (danger == null && nearby != null && (nature == Nature.TIMID ||
                 (nearby.isHolding(SCYTHE) || nearby.isHolding(Regalia.SCYTHE)))) danger = nearby;

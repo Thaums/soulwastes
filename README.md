@@ -6,6 +6,29 @@ Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and th
 
 **Multiplayer warning** — With PvP enabled, another player can possess your vacated body, use your equipment and take items. The invader can keep playing in it indefinitely, even while the owner is offline. The displaced owner can fly to the invader as a free spirit and right-click to reclaim the body. Turning off PvP prevents player-to-player possession and soul extraction by scythes or claws.
 
+## Collectors
+
+Listen for a Ripper’s voice in a cave and look for pairs of lamps along a carved passage. Each passage leads to one permanent trader. Both lairs generate in new chunks with structures enabled. Use the command for the dimension you are in.
+
+| Trader | Where to look | Command |
+| --- | --- | --- |
+| The Collector | Overworld caves near a broken Nether portal | `/locate structure soulwastes:collector_lair` |
+| Infested Collector | Nether caves near hanging Spoul Fruit | `/locate structure soulwastes:infested_collector_lair` |
+
+Right-click with usable hands to trade. The Overworld Collector is peaceful. Bring emeralds and ordinary supplies to buy Spoul Fruit, Soul Paste, blaze rods, a Ripper Claw, a Soul Scythe, an Amulet of Preservation or a Netherite Upgrade template.
+
+The Infested Collector takes bottled souls. Keep them bottled while you shop. It interrupts trading to hunt a visible free spirit, a Lost Soul or a soul cut loose by a scythe within 24 blocks. Crouching cannot hide a free spirit. Getting inside a body ends the pursuit. It returns to the counter when the hunt ends.
+
+| Payment | Reward |
+| --- | --- |
+| 1 Neutral Soul | 6 gold ingots |
+| 1 Timid Soul | 5 emeralds |
+| 2 Teasing Souls | 1 diamond |
+| 3 Angry Souls | 1 netherite scrap |
+| 3 Kind Souls | 1 enchanted golden apple |
+
+Stock is shared between players and replenishes when you next open the shop at least 24,000 game ticks after the first purchase. Each trader wears a real chest-slot item. The **Traveller’s Robe** carries satchels and charms. The **Tattered Robe** carries decorative bottles. Like the Regent’s Mantle, each robe drops if still equipped on death. You can also ring a bell up close, use a charged Soul Scythe during the stun, then possess the empty trader and move its robe. The infestation stays with the body. Both robes can be worn by players, Collectors and Regents.
+
 ## Finding the [Soul Wastes](https://imgur.com/a/U8oatjJ)
 
 Explore **new Nether chunks** with the standard Nether generator and **Generate Structures** enabled. Since **Alpha.33**, catacombs, mausoleums and shrines protect their masonry and carved spaces from later terrain decoration, including basalt columns from neighbouring chunks. Single-entrance vaults face the doorway. Existing chunks keep their blocks and partially generated vaults keep their original orientation. For a complete new maze, look for a catacomb entrance at least 48 blocks from previously generated chunks.

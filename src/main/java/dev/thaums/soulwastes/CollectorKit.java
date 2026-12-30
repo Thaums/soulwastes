@@ -1,0 +1,101 @@
+package dev.thaums.soulwastes;
+
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.core.Direction;
+
+import java.util.Set;
+
+/** Accessories hang from the coat. The colony stays rooted in the host. */
+final class CollectorKit {
+    private static final Set<Direction> FRONT=Set.of(Direction.NORTH);
+    private static final Set<Direction> SIDE=Set.of(Direction.WEST);
+    private static final Set<Direction> CAP=Set.of(Direction.DOWN);
+    private final ModelPart crown, bloom, shelf, sprouts, colony, bedroll;
+    private final ModelPart[] goods, trinkets;
+
+    private static CubeListBuilder tuft() {
+        return CubeListBuilder.create().texOffs(120,90).addBox(-3.5f,-7,0,7,7,0,FRONT)
+                .texOffs(120,90).addBox(0,-7,-3.5f,0,7,7,SIDE);
+    }
+
+    private static void pack(PartDefinition joint,String name,float x,float y,float z,float yaw) {
+        joint.addOrReplaceChild(name,CubeListBuilder.create()
+                .texOffs(20,18).addBox(-.49f,-.52f,0,1,1,4)
+                .texOffs(92,90).addBox(-.5f,0,-.5f,1,5,1)
+                .texOffs(105,84).addBox(-1,4,-1,2,2,2)
+                .texOffs(89,118).addBox(-2.5f,6,-1,5,6,2),
+                PartPose.offsetAndRotation(x,y,z,0,yaw,0));
+    }
+
+    static void define(PartDefinition body, PartDefinition hood, PartDefinition back, PartDefinition train) {
+        hood.addOrReplaceChild("crown",tuft(),PartPose.offsetAndRotation(-2.9f,-3.82f,-5.8f,-.16f,.28f,-.27f));
+        hood.addOrReplaceChild("sprouts",tuft(),PartPose.offsetAndRotation(2.8f,-3.7f,-4.3f,-.55f,-.6f,.29f));
+        hood.addOrReplaceChild("shelf",CubeListBuilder.create()
+                .texOffs(118,62).addBox(-4.2f,0,-2.5f,5,0,5,CAP)
+                .texOffs(118,62).addBox(-3.25f,2.2f,-.3f,5,0,5,CAP),
+                PartPose.offsetAndRotation(-4.37f,-2.4f,-5,-.08f,.02f,-.17f));
+        body.addOrReplaceChild("bloom",tuft(),PartPose.offsetAndRotation(6,-4.7f,2.3f,-.18f,.58f,.48f));
+        train.addOrReplaceChild("colony",tuft(),PartPose.offsetAndRotation(-3,-2.8f,3,-.29f,.52f,-.15f));
+        back.addOrReplaceChild("roll",CubeListBuilder.create().texOffs(60,44)
+                .addBox(-6.5f,-3,-1.5f,13,3,3),PartPose.offsetAndRotation(0,-4.8f,5,.14f,.06f,0));
+        for (int s:new int[]{-1,1}) {
+            pack(body,"belt"+s,s*7.42f,2.6f,-5.4f,s*-.22f);
+            pack(body,"hip"+s,s*9.1f,.25f,5.7f,s*-.94f);
+            pack(back,"pack"+s,s*7.8f,.7f,5.5f,s*-1.28f);
+            body.addOrReplaceChild("charm"+s,CubeListBuilder.create()
+                    .texOffs(20,18).addBox(-.5f,-.5f,0,1,1,4)
+                    .texOffs(54,98).addBox(-2.5f,0,0,5,8,0,FRONT),
+                    PartPose.offsetAndRotation(5.8f*s,2.6f,-6.7f,0,-.22f*s,0));
+        }
+    }
+
+    CollectorKit(ModelPart body,ModelPart hood,ModelPart back,ModelPart train) {
+        crown=hood.getChild("crown");
+        shelf=hood.getChild("shelf");
+        sprouts=hood.getChild("sprouts");
+        bloom=body.getChild("bloom");
+        colony=train.getChild("colony");
+        bedroll=back.getChild("roll");
+        goods=new ModelPart[]{body.getChild("belt1"),body.getChild("belt-1"),
+                body.getChild("hip1"),body.getChild("hip-1"),back.getChild("pack1"),back.getChild("pack-1")};
+        trinkets=new ModelPart[]{body.getChild("charm1"),body.getChild("charm-1")};
+    }
+
+    void animate(WastesRenderer.State state,ModelPart body,ModelPart hood,ModelPart back) {
+        boolean merchant=state.robe==Regalia.Robe.TRAVELLER;
+        boolean laden=merchant || state.robe==Regalia.Robe.TATTERED;
+        crown.visible=sprouts.visible=bloom.visible=shelf.visible=colony.visible=state.wild;
+        bedroll.visible=merchant;
+        bedroll.xScale=1.35f;
+        bedroll.yScale=bedroll.zScale=1.6f;
+        if (state.wild) {
+            RipperModel.feral(state,hood,body,back,crown,sprouts,bloom,colony,
+                    body.getChild("left"),body.getChild("right"));
+        }
+        for (int i=0;i<goods.length;i++) {
+            var part=goods[i];
+            part.visible=laden;
+            if (!laden) continue;
+            float swing=(float)Math.sin(state.stroke*2+i*1.7f);
+            float side=(i%2==0 ? 1 : -1);
+            // Keep the cords near vertical when hovering, stream behind on dives.
+            part.xRot=-state.pitch*.6f + state.speed*.34f - .38f*state.hover + .08f*swing;
+            part.zRot=-state.bank*.7f + side*(-.21f+.065f*swing);
+            if (i>=4) part.xRot+=.87f*state.hover;
+            if (merchant) {
+                part.y-=i<2 ? .38f : 1;
+                part.xScale=1.14f;
+                part.zScale=1.55f;
+            }
+            if (i==1 || i==2) part.y-=1.5f;
+        }
+        for (int i=0;i<2;i++) {
+            trinkets[i].visible=laden;
+            trinkets[i].xRot=goods[i].xRot-.15f;
+            trinkets[i].zRot=goods[i].zRot*.6f;
+        }
+    }
+}

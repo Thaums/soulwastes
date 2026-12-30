@@ -25,6 +25,8 @@ final class WastesMobs {
     static final EntityType<LostSoul> SOUL = type("lost_soul", LostSoul::new, MobCategory.AMBIENT, 0.55f, 0.72f);
     static final EntityType<Ripper> RIPPER = type("ripper", Ripper::new, MobCategory.MONSTER, 1.9f, 2.5f);
     static final EntityType<Regent> REGENT = type("regent", Regent::new, MobCategory.MONSTER, 1.94f, 2.5f);
+    static final EntityType<Collector> COLLECTOR = type("collector", Collector::new, MobCategory.CREATURE, 1.94f, 2.5f);
+    static final EntityType<Collector> INFESTED_COLLECTOR = type("infested_collector", Collector::new, MobCategory.CREATURE, 1.94f, 2.5f);
     static final Item CLAW = item("ripper_claw", new Item.Properties(), Item::new);
 
     private static <T extends Mob> EntityType<T> type(String name, EntityType.EntityFactory<T> factory,
@@ -40,6 +42,10 @@ final class WastesMobs {
 
     static void register() {
         RipperSounds.register();
+        for (var type : java.util.List.of(COLLECTOR, INFESTED_COLLECTOR))
+            FabricDefaultAttributeRegistry.register(type, Monster.createMonsterAttributes()
+                    .add(Attributes.MAX_HEALTH, 80).add(Attributes.ARMOR, 6).add(Attributes.ATTACK_DAMAGE, 5)
+                    .add(Attributes.MOVEMENT_SPEED, .28).add(Attributes.KNOCKBACK_RESISTANCE, .65));
         FabricDefaultAttributeRegistry.register(REGENT, Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH,120).add(Attributes.ARMOR,10).add(Attributes.ATTACK_DAMAGE,8)
                 .add(Attributes.MOVEMENT_SPEED,0.3).add(Attributes.KNOCKBACK_RESISTANCE,0.8));

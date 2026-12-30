@@ -20,7 +20,7 @@ import net.minecraft.world.phys.AABB;
 import java.util.Locale;
 
 public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State, EntityModel<WastesRenderer.State>> {
-    enum Kind { GHOUL, SOUL, RIPPER, REGENT }
+    enum Kind { GHOUL, SOUL, RIPPER, REGENT, COLLECTOR, INFESTED_COLLECTOR }
     private final Kind kind;
     private final ItemModelResolver items;
 
@@ -31,6 +31,8 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
                 case GHOUL -> "spoul_ghoul";
                 case RIPPER -> "ripper";
                 case REGENT -> "regent";
+                case COLLECTOR -> "collector";
+                case INFESTED_COLLECTOR -> "infested_collector";
             };
             EntityRendererProvider<Mob> factory = ctx -> new WastesRenderer(ctx, kind);
             Registry.register(registry, SoulWastes.id(name), factory);
@@ -41,7 +43,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         super(context, switch (kind) {
             case GHOUL -> new SpoulGhoulModel();
             case SOUL -> new LostSoulModel();
-            case RIPPER, REGENT -> new RipperModel();
+            case RIPPER, REGENT, COLLECTOR, INFESTED_COLLECTOR -> new RipperModel();
         }, kind == Kind.SOUL ? 0 : kind == Kind.GHOUL ? 0.45f : 0.9f);
         this.kind = kind;
         items = context.getItemModelResolver();
@@ -61,6 +63,11 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     static final class State extends ArmedEntityRenderState {
         int pose;
         boolean wild, elite, mantled;
+        Regalia.Robe robe = Regalia.Robe.NONE;
+        void dress(net.minecraft.world.entity.LivingEntity wearer) {
+            robe = Regalia.Robe.worn(wearer);
+            mantled = robe != Regalia.Robe.NONE;
+        }
         Regent.Move move=Regent.Move.REST;
         float elapsed;
         int motionSeed;
@@ -83,15 +90,15 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         if (mob instanceof Ripper ripper) {
             if (!mob.getMainHandItem().isEmpty() || !mob.getOffhandItem().isEmpty())
                 ArmedEntityRenderState.extractArmedEntityRenderState(mob,state,items,delta);
-            state.elite = mob instanceof Regent;
+            state.elite = mob instanceof Regent || mob instanceof Collector;
             if (state.elite) {
-                state.mantled = Regalia.mantled(mob);
+                state.dress(mob);
                 int action=mob.getAttachedOrElse(WastesMobs.ACTION,0);
                 state.move=Regent.Move.ALL[action&15];
                 state.elapsed=elapsed(mob,action,delta);
                 if (state.move==Regent.Move.CARRY) state.bodyRot=bearing(ripper,delta);
             }
-            state.wild = !state.elite && !ripper.isGuard();
+            state.wild = mob instanceof Collector c ? c.infested() : !state.elite && !ripper.isGuard();
             state.motionSeed = ripper.getUUID().hashCode();
             FlightMotion flight = ripper.flight;
             if (flight.initialized() && !(state.elite && state.move!=Regent.Move.REST && state.move!=Regent.Move.DIVE))
@@ -137,7 +144,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     }
 
     static void pilot(Player player, State state, float delta) {
-        state.mantled = state.elite && Regalia.mantled(player);
+        if (state.elite) state.dress(player);
         // Aim relative to the banked torso. Keep a little of the natural
         // head lead and avoid applying the flight incline a second time.
         float yaw = Mth.wrapDegrees(player.getViewYRot(delta) - state.bodyRot) * Mth.DEG_TO_RAD;
@@ -162,7 +169,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     @Override protected AABB getBoundingBoxForCulling(Mob mob, float delta) {
         var bounds = super.getBoundingBoxForCulling(mob, delta);
         // The trailing mantle and swept claws extend beyond the combat hitbox on steep banks.
-        return kind == Kind.RIPPER || kind == Kind.REGENT ? bounds.inflate(1.65) : bounds.inflate(0.6);
+        return model instanceof RipperModel ? bounds.inflate(1.65) : bounds.inflate(0.6);
     }
 
     @Override protected int getModelTint(State state) {
@@ -177,9 +184,13 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             case SOUL -> "lost_soul_" + (state.pose == LostSoul.PASSING ? "kind" : state.pose == LostSoul.SCARE ? "scare" : state.pose == LostSoul.FADE
                     ? "angry" : LostSouls.Nature.values()[state.pose].name().toLowerCase(Locale.ROOT));
             case GHOUL -> "spoul_ghoul";
-            case RIPPER, REGENT -> state.pose == Ripper.RAGE ? "ripper_rage" : (state.pose == Ripper.IDLE || state.pose == Ripper.INSPECT || state.pose == Ripper.STUNNED) ? "ripper" : "ripper_alert";
+            case RIPPER, REGENT, COLLECTOR, INFESTED_COLLECTOR -> state.pose == Ripper.RAGE ? "ripper_rage" : (state.pose == Ripper.IDLE || state.pose == Ripper.INSPECT || state.pose == Ripper.STUNNED) ? "ripper" : "ripper_alert";
         };
-        if (kind == Kind.REGENT) texture = "elite_" + texture;
+        if (state.elite) texture = switch (state.robe) {
+            case TRAVELLER -> "traveller_" + texture;
+            case TATTERED -> "tattered_" + texture;
+            default -> "elite_" + texture;
+        };
         else if (kind == Kind.RIPPER && state.wild) texture = "wild_" + texture;
         return SoulWastes.id("textures/entity/" + texture + ".png");
     }

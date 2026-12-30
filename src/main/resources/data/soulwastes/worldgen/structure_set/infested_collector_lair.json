@@ -1,0 +1,11 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 98801362,
+    "locate_offset": [8, 0, 8],
+    "exclusion_zone": {"other_set": "soulwastes:ruins", "chunk_count": 4},
+    "separation": 8,
+    "spacing": 24
+  },
+  "structures": [{"structure": "soulwastes:infested_collector_lair", "weight": 1}]
+}

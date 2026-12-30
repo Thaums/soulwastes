@@ -1,0 +1,6 @@
+{
+  "type": "soulwastes:collector_lair",
+  "biomes": "#minecraft:is_overworld",
+  "spawn_overrides": {},
+  "step": "underground_structures"
+}

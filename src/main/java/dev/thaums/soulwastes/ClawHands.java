@@ -22,6 +22,8 @@ public final class ClawHands {
     private static final ClawHands WILD = new ClawHands("wild_ripper",false,true);
     private static final ClawHands GUARD = new ClawHands("ripper",false,false);
     private static final ClawHands REGENT = new ClawHands("elite_ripper",true,false);
+    private static final ClawHands TRAVELLER = new ClawHands("traveller_ripper",true,false);
+    private static final ClawHands TATTERED = new ClawHands("tattered_ripper",true,false);
     private static final ClawHands UNROBED = new ClawHands("elite_ripper",true,false).withoutCuffs();
 
     private final Identifier texture;
@@ -55,8 +57,14 @@ public final class ClawHands {
         state.setData(FRAME,NONE);
         if (!(camera instanceof Player p) || !SoulWastes.claws(p) || p.isInvisible() || p.isSpectator()) return;
         var look = p.getAttached(SoulWastes.LOOK);
-        var model = p.getAttached(SoulWastes.HOST)==WastesMobs.REGENT ? (Regalia.mantled(p) ? REGENT : UNROBED) :
-                look!=null && look.getBooleanOr(Ripper.GUARD_LOOK,false) ? GUARD : WILD;
+        var model = p.getAttached(SoulWastes.HOST)==WastesMobs.RIPPER ?
+                (look!=null && look.getBooleanOr(Ripper.GUARD_LOOK,false) ? GUARD : WILD) :
+                switch (Regalia.Robe.worn(p)) {
+                    case MANTLE -> REGENT;
+                    case TRAVELLER -> TRAVELLER;
+                    case TATTERED -> TATTERED;
+                    case NONE -> UNROBED;
+                };
         int action = p.getAttachedOrElse(WastesMobs.ACTION,0);
         float t = (((int)p.level().getGameTime() - (action >>> 4)) & 0xffffff) + delta;
         boolean grasp = (action & 15)==Regent.Move.GRASP.ordinal();

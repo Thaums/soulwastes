@@ -1,0 +1,10 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 98801361,
+    "locate_offset": [8, 0, 8],
+    "separation": 8,
+    "spacing": 24
+  },
+  "structures": [{"structure": "soulwastes:collector_lair", "weight": 1}]
+}

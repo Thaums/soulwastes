@@ -18,9 +18,27 @@ import static dev.thaums.soulwastes.SoulWastes.*;
 
 final class Regalia {
     static final Item CLAW=item("regent_claw",new Item.Properties().fireResistant(),Item::new);
-    static final Item MANTLE=item("regent_mantle",new Item.Properties().fireResistant().stacksTo(1)
-            .component(DataComponents.EQUIPPABLE,Equippable.builder(EquipmentSlot.CHEST)
-                    .setAsset(ResourceKey.create(EquipmentAssets.ROOT_ID,id("regent"))).build()),Item::new);
+    static final Item MANTLE = robe("regent_mantle", "regent");
+    static final Item TRAVELLER = robe("travellers_robe", "travellers_robe");
+    static final Item TATTERED = robe("tattered_robe", "tattered_robe");
+
+    private static Item robe(String name, String texture) {
+        return item(name, new Item.Properties().fireResistant().stacksTo(1)
+                .component(DataComponents.EQUIPPABLE, Equippable.builder(EquipmentSlot.CHEST)
+                        .setAsset(ResourceKey.create(EquipmentAssets.ROOT_ID,id(texture))).build()),Item::new);
+    }
+
+    enum Robe {
+        NONE, MANTLE, TRAVELLER, TATTERED;
+        static Robe worn(LivingEntity wearer) {
+            var stack = wearer.getItemBySlot(EquipmentSlot.CHEST);
+            if (stack.is(Regalia.MANTLE)) return MANTLE;
+            if (stack.is(Regalia.TRAVELLER)) return TRAVELLER;
+            if (stack.is(Regalia.TATTERED)) return TATTERED;
+            return NONE;
+        }
+    }
+
     static final Item SEAL=item("regent_seal",new Item.Properties().fireResistant().stacksTo(1),Item::new);
     static final Item SCYTHE=item("regent_scythe",new Item.Properties().fireResistant()
             .sword(ToolMaterial.IRON,3,-2.4f).durability(768),SoulScythe::new);

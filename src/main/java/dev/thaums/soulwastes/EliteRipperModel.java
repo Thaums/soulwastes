@@ -15,6 +15,7 @@ final class EliteRipperModel {
     private final ModelPart body, hood, back, train, fringe, stole;
     private final Arm[] arms;
     private final ModelPart[] robes;
+    private final CollectorKit kit;
 
     // The face, limbs and body are the same in both outfits. The Mantle
     // only adds fabric to the animated joints, never a replacement skin.
@@ -48,6 +49,7 @@ final class EliteRipperModel {
                 .texOffs(104,104).addBox(-2.5f,-2,-1.6f,5,4,7)
                 .texOffs(104,116).addBox(-2.5f,-2,5.4f,5,4,7,WRAP),PartPose.offset(0,0,RipperSpine.TRAIN));
         robe(fringe, CubeListBuilder.create().texOffs(0,73).addBox(-8,-6,-2.25f,16,12,13,WRAP));
+        CollectorKit.define(body,hood,back,train);
         for (int side : new int[]{-1,1}) {
             String name = side>0 ? "left" : "right";
             var high = body.addOrReplaceChild(name,CubeListBuilder.create()
@@ -85,6 +87,7 @@ final class EliteRipperModel {
         back = body.getChild("back");
         train = back.getChild("train");
         fringe = train.getChild("fringe");
+        kit = new CollectorKit(body,hood,back,train);
         arms = new Arm[]{new Arm("left",1,false), new Arm("right",-1,false),
                 new Arm("leftInner",1,true), new Arm("rightInner",-1,true)};
         robes = new ModelPart[]{stole,body.getChild("robe"),hood.getChild("robe"),back.getChild("robe"),
@@ -142,6 +145,8 @@ final class EliteRipperModel {
             if (arm.inner && cradle!=null) arm.carry(cradle);
             else arm.animate(state,weight);
         }
+        kit.animate(state,body,hood,back);
+        if (state.move!=Regent.Move.STUN) hood.xRot+=state.stun*.78f;
     }
 
     private static float amount(WastesRenderer.State s) {

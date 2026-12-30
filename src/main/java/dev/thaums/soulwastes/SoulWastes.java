@@ -91,7 +91,8 @@ public final class SoulWastes implements ModInitializer {
 
     public static boolean claws(Player p) {
         var host = p.getAttached(HOST);
-        return host == WastesMobs.RIPPER || host == WastesMobs.REGENT;
+        return host == WastesMobs.RIPPER || host == WastesMobs.REGENT
+                || host == WastesMobs.COLLECTOR || host == WastesMobs.INFESTED_COLLECTOR;
     }
 
     public static boolean useAbility(Player p) {
@@ -145,6 +146,8 @@ public final class SoulWastes implements ModInitializer {
             output.accept(SCYTHE);
             output.accept(Regalia.CLAW);
             output.accept(Regalia.MANTLE);
+            output.accept(Regalia.TRAVELLER);
+            output.accept(Regalia.TATTERED);
             output.accept(Regalia.SEAL);
             output.accept(Regalia.SCYTHE);
             output.accept(AMULET);
@@ -203,6 +206,9 @@ public final class SoulWastes implements ModInitializer {
                 if (p instanceof ServerPlayer sp) Regalia.pacify(sp,r,hand);
                 return InteractionResult.SUCCESS;
             }
+            // Filled bottles are payment here. Leave them for the trade screen.
+            if (target instanceof Collector trader && !HostControl.available(trader) && hands(p)
+                    && form(target) == NORMAL) return InteractionResult.PASS;
             if (hands(p) && LostSouls.interact(p, hand, target)) return InteractionResult.SUCCESS;
             if (form(target) == BODY || form(target) == LOOSE) return InteractionResult.FAIL;
             return hands(p) ? InteractionResult.PASS : use(p);

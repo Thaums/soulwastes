@@ -172,7 +172,7 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
         left.animate(state);
         right.animate(state);
         for (var part : growths) part.visible = state.wild;
-        if (state.wild) feral(state);
+        if (state.wild) feral(state,head,body,back,crown,sprouts,bloom,spine,left.upper,right.upper);
         // Let the head and claws droop while the mantle rocks back to rest.
         flight.y += state.stun*1.3f;
         head.xRot += state.stun*.78f;
@@ -191,7 +191,9 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
                 - 0.72f*ease((tick-6.2f)/6.8f);
     }
 
-    private void feral(WastesRenderer.State state) {
+    static void feral(WastesRenderer.State state, ModelPart head, ModelPart body, ModelPart back,
+                      ModelPart crown, ModelPart sprouts, ModelPart bloom, ModelPart spine,
+                      ModelPart left, ModelPart right) {
         float age = state.ageInTicks + (state.motionSeed & 255);
         int beat = (int)(age/48);
         int mix = (beat * 0x9e3779b9) ^ state.motionSeed;
@@ -217,11 +219,11 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
         bloom.xRot += 0.05f*sin(state.stroke-0.65f);
         spine.xRot += 0.08f*sin(state.stroke-1.3f);
         // The colonised arm curls in. The opposite blade hangs a little low.
-        left.upper.xRot -= 0.15f*weight + 0.14f*recoil;
-        left.forearm.xRot -= 0.14f*weight;
-        left.wrist.xRot += 0.18f*weight + 0.24f*twitch;
-        right.upper.xRot += 0.09f*weight;
-        right.wrist.xRot += 0.14f*drift*weight - 0.14f*recoil;
+        left.xRot -= 0.15f*weight + 0.14f*recoil;
+        left.getChild("forearm").xRot -= 0.14f*weight;
+        left.getChild("forearm").getChild("wrist").xRot += 0.18f*weight + 0.24f*twitch;
+        right.xRot += 0.09f*weight;
+        right.getChild("forearm").getChild("wrist").xRot += 0.14f*drift*weight - 0.14f*recoil;
     }
 
     private static final class Arm {

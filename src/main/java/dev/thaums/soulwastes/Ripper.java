@@ -250,7 +250,7 @@ class Ripper extends Monster {
 
     @Override public void tick() {
         super.tick();
-        if (flight != null) flight.tick(position(), getYRot(), getAttachedOrElse(WastesMobs.POSE, IDLE), this instanceof Regent);
+        if (flight != null) flight.tick(position(), getYRot(), getAttachedOrElse(WastesMobs.POSE, IDLE), this instanceof Regent || this instanceof Collector);
         else if (stunTicks==0 && level() instanceof ServerLevel server) sounds.tick(server, this, prey != null);
     }
 
@@ -290,7 +290,9 @@ class Ripper extends Monster {
         return e instanceof Mob mob && !(mob instanceof Ripper) && LooseSouls.hasSoul(mob);
     }
 
-    private boolean sees(LivingEntity e) {
+    boolean hunts() { return true; }
+
+    boolean sees(LivingEntity e) {
         if (e==null || e==this || !e.isAlive() || e.level()!=level() || !hasSoul(e)) return false;
         // Check the actual soul in sight. Changing pose never creates sound
         // or erases an existing chase. Cover still breaks visual contact.
@@ -333,7 +335,7 @@ class Ripper extends Monster {
             prey = null;
             if (alarm==null) alarmPost = null;
             windup = 0;
-            if (tickCount % 5 == 0) {
+            if (tickCount % 5 == 0 && hunts()) {
                 prey = level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(24),this::sees).stream()
                         .min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
             }
@@ -348,11 +350,7 @@ class Ripper extends Monster {
                 endInvestigation();
                 alarmPost = null;
             }
-            pose(IDLE);
-            if (patrol != null) { patrol.tick(level, this); return; }
-            if (roam == null || tickCount % 65 == 0 || horizontalCollision || verticalCollision)
-                roam = RipperSteering.wander(this);
-            glide(roam, 0.095);
+            idle(level);
             return;
         }
         if (alarm!=null && !alarm.defer(this)) endInvestigation();
@@ -395,6 +393,14 @@ class Ripper extends Monster {
         }
         // An immediate hit takes precedence over a simultaneous recognition call.
         if (searching && prey != null) sounds.notice(level, this);
+    }
+
+    void idle(ServerLevel level) {
+        pose(IDLE);
+        if (patrol != null) { patrol.tick(level, this); return; }
+        if (roam == null || tickCount % 65 == 0 || horizontalCollision || verticalCollision)
+            roam = RipperSteering.wander(this);
+        glide(roam, 0.095);
     }
 
     // Both the AI and a pilot consume the soul immediately. A Soul Scythe

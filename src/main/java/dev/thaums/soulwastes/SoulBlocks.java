@@ -103,6 +103,7 @@ public final class SoulBlocks {
         tab("functional_blocks", List.of(CHEST));
         SoulTerrain.register();
         Ruins.register();
+        CollectorLair.register();
     }
 
     private static void tab(String name, List<Block> blocks) {

@@ -85,6 +85,15 @@ final class RuinBuilder {
         put(x+face.getStepX(),y,z+face.getStepZ(),stone.part(face,Sarcophagus.Section.FOOT));
     }
 
+    void collector(Direction face, boolean infested) {
+        if (!inside(0,2,1)) return;
+        var type = infested ? WastesMobs.INFESTED_COLLECTOR : WastesMobs.COLLECTOR;
+        var trader = type.create(level.getLevel(), EntitySpawnReason.STRUCTURE);
+        if (trader == null) return;
+        trader.snapTo(world(0,2,1), face.toYRot(), 0);
+        level.addFreshEntity(trader);
+    }
+
     void regent() {
         if (!inside(0,10,0)) return;
         var royal=WastesMobs.REGENT.create(level.getLevel(),EntitySpawnReason.STRUCTURE);
