@@ -15,6 +15,7 @@ final class FuneralProcession {
     private final Spirits owner;
     private final BlockPos berth;
     private final Vec3 original;
+    private final boolean noGravity;
     private Vec3 safe;
     private int ticks;
     private boolean arrived;
@@ -24,6 +25,9 @@ final class FuneralProcession {
         this.owner=owner;
         this.berth=berth;
         safe=original=owner.body.position();
+        noGravity=owner.body.isNoGravity();
+        owner.body.setNoGravity(true);
+        owner.body.setAttached(WastesMobs.BEARER,regent.getId());
         owner.procession=this;
         owner.player.sendOverlayMessage(Component.translatable("soulwastes.procession"));
     }
@@ -44,7 +48,7 @@ final class FuneralProcession {
                 level.getBlockState(pos.south())!=SoulBlocks.OPEN.part(net.minecraft.core.Direction.SOUTH,Sarcophagus.Section.FOOT)) return false;
         var box=new AABB(pos).expandTowards(0,2,1);
         return level.getEntitiesOfClass(LivingEntity.class,box,e->e!=body && Spirits.owner(e)!=null).isEmpty()
-                && level.noCollision(body,body.getBoundingBox().move(rest(pos).subtract(body.position())));
+                && level.noCollision(body,body.getDimensions(body.getPose()).makeBoundingBox(rest(pos)));
     }
 
     private static Vec3 rest(BlockPos pos) { return Vec3.atBottomCenterOf(pos).add(0,3/16.0,0.5); }
@@ -57,12 +61,28 @@ final class FuneralProcession {
     private boolean place(Vec3 p) {
         var body=owner.body;
         var level=body.level();
-        var box=body.getBoundingBox().move(p.subtract(body.position()));
+        var box=body.getDimensions(body.getPose()).makeBoundingBox(p);
         if (!level.hasChunkAt(BlockPos.containing(p)) || !level.noCollision(body,box) || level.containsAnyLiquid(box)) return false;
         body.setPos(p);
         body.setDeltaMovement(Vec3.ZERO);
         body.resetFallDistance();
         return true;
+    }
+
+    void follow() {
+        if (!valid()) { release(); return; }
+        var body=owner.body;
+        var level=body.level();
+        var box=RegentCradle.at(ticks).bounds(regent.position(),regent.getYRot());
+        if (!level.hasChunksAt(BlockPos.containing(box.minX,box.minY,box.minZ),BlockPos.containing(box.maxX,box.maxY,box.maxZ))
+                || !level.noCollision(body,box) || level.containsAnyLiquid(box)) {
+            release();
+            return;
+        }
+        body.setPos(box.getCenter().x,box.minY,box.getCenter().z);
+        body.setBoundingBox(box);
+        body.setDeltaMovement(Vec3.ZERO);
+        body.resetFallDistance();
     }
 
     void tick(ServerLevel level) {
@@ -77,8 +97,6 @@ final class FuneralProcession {
         Vec3 goal=raised ? approach : new Vec3(center.x,inColumn ? landing.y+0.3 : Math.max(p.y,center.y+1),center.z);
         regent.glide(goal,0.13);
         var forward=regent.getForward().horizontal().normalize();
-        Vec3 grip=p.add(forward.scale(0.63)).add(0,-.37,0);
-        if (!place(grip) && !place(p.add(0,.08,0))) { release(); return; }
         if (ticks%5==0) {
             Vec3 mark=p.subtract(forward.scale(1.02)).add(0,1.55,0);
             level.sendParticles(ParticleTypes.END_ROD,mark.x,mark.y,mark.z,3,.1,.15,.1,.008);
@@ -88,7 +106,7 @@ final class FuneralProcession {
                 var below=BlockPos.containing(p).below(i);
                 if (!level.getBlockState(below).isSolid()) continue;
                 var next=Vec3.atBottomCenterOf(below.above());
-                if (level.noCollision(owner.body,owner.body.getBoundingBox().move(next.subtract(owner.body.position()))))
+                if (level.noCollision(owner.body,owner.body.getDimensions(owner.body.getPose()).makeBoundingBox(next)))
                     safe=next;
                 break;
             }
@@ -102,7 +120,13 @@ final class FuneralProcession {
 
     void release() {
         if (owner.procession!=this) return;
-        if (!arrived && owner.body!=null && owner.body.isAlive() && !place(safe)) place(original);
+        if (owner.body!=null) {
+            owner.body.removeAttached(WastesMobs.BEARER);
+            owner.body.setNoGravity(noGravity);
+            // Restore the standing box even if both fallback sites are blocked.
+            owner.body.setPos(owner.body.position());
+            if (!arrived && owner.body.isAlive() && !place(safe)) place(original);
+        }
         owner.procession=null;
         regent.procession=null;
         regent.brake();

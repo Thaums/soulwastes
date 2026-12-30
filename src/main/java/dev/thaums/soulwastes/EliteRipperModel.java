@@ -50,11 +50,11 @@ final class EliteRipperModel {
 
             var low = body.addOrReplaceChild(name+"Inner",CubeListBuilder.create()
                     .texOffs(98,90).addBox(-1,-1,-1,2,11,2)
-                    .texOffs(98,63).addBox(-2.5f,-1.6f,-2.5f,5,6,5),PartPose.offset(6.75f*side,3.2f,-2.65f));
+                    .texOffs(98,63).addBox(-2.5f,-1.6f,-2.5f,5,6,5),PartPose.offset(RegentCradle.SHOULDER_X*side,RegentCradle.SHOULDER_Y,RegentCradle.SHOULDER_Z));
             var inner = low.addOrReplaceChild("forearm",CubeListBuilder.create()
                     .texOffs(108,90).addBox(-1.5f,-1.5f,-1.5f,3,11,3)
-                    .texOffs(86,108).addBox(-2,4.7f,-2,4,3,4),PartPose.offset(0,9.5f,0));
-            var sickle = inner.addOrReplaceChild("wrist",CubeListBuilder.create(),PartPose.offset(0,9.15f,0));
+                    .texOffs(86,108).addBox(-2,4.7f,-2,4,3,4),PartPose.offset(0,RegentCradle.UPPER,0));
+            var sickle = inner.addOrReplaceChild("wrist",CubeListBuilder.create(),PartPose.offset(0,RegentCradle.LOWER,0));
             sickle.addOrReplaceChild("blade",CubeListBuilder.create()
                     .texOffs(24,100).addBox(0,-.6f,-5,0,16,9,SIDE),PartPose.ZERO);
         }
@@ -76,10 +76,17 @@ final class EliteRipperModel {
 
     void animate(WastesRenderer.State state) {
         float t=state.stroke, rest=state.hover;
+        var cradle=state.move==Regent.Move.CARRY ? RegentCradle.at(state.elapsed) : null;
         flight.y += sin(t)*(.43f+.65f*rest)-rest;
         flight.xRot=state.pitch;
         body.zRot=state.bank;
         body.xRot=.32f*rest+sin(t+1.2f)*(.024f+.04f*state.speed);
+        if (cradle!=null) {
+            flight.y=cradle.rootY();
+            flight.xRot=body.xRot=0;
+            body.zRot=cradle.roll();
+            rest=0;
+        }
         hood.y+=1.04f*rest;
         hood.z-=.72f*rest;
         hood.xRot=state.hoodPitch-.72f*body.xRot+.08f*rest-.12f*state.windup;
@@ -102,16 +109,15 @@ final class EliteRipperModel {
             body.xRot+=.25f*weight;
         } else if (state.move==Regent.Move.DIVE) {
             hood.xRot+=.35f*weight;
-        } else if (state.move==Regent.Move.CARRY) {
-            // Keep the forearms level while the bearer floats up the well.
-            flight.xRot*=1-weight;
-            body.xRot+=.12f*weight;
         }
         if (state.rage>0) {
             hood.zRot=state.rage*.15f*sin(7.2f*t);
             fringe.yRot+=state.rage*.14f*sin(4*t);
         }
-        for (Arm arm:arms) arm.animate(state,weight);
+        for (Arm arm:arms) {
+            if (arm.inner && cradle!=null) arm.carry(cradle);
+            else arm.animate(state,weight);
+        }
     }
 
     private static float amount(WastesRenderer.State s) {
@@ -136,6 +142,14 @@ final class EliteRipperModel {
             forearm=upper.getChild("forearm");
             wrist=forearm.getChild("wrist");
             blade=wrist.getChild("blade");
+        }
+
+        void carry(RegentCradle pose) {
+            upper.xRot=pose.shoulder();
+            forearm.xRot=pose.elbow();
+            wrist.xRot=pose.wrist();
+            // Turn the cutting edges back over the captive, palms up.
+            blade.yRot=(float)Math.PI;
         }
 
         void animate(WastesRenderer.State state,float weight) {
@@ -189,13 +203,7 @@ final class EliteRipperModel {
                         strike=pulse(age,24,10);
                     }
                 }
-                case CARRY -> {
-                    if (inner) {
-                        upper.zRot+=side*.38f*weight;
-                        wrist.xRot+=.52f*weight;
-                        blade.zRot+=side*.63f*weight;
-                    } else strike=pulse(age%36,26,8);
-                }
+                case CARRY -> strike=pulse(age%36,26,8);
                 case DIVE -> {
                     upper.zRot-=side*weight*.36f;
                     strike=weight*Math.clamp((age-16)/5,0,1);

@@ -64,28 +64,20 @@ public final class ClawHands {
     }
 
     public static void draw(PlayerRenderState player, HumanoidArm arm, PoseStack stack, SubmitNodeCollector nodes,
-                            int light, float swing, float equip, boolean held) {
+                            int light, float swing, float equip) {
         var frame = player.getDataOrDefault(FRAME,NONE);
         if (frame.model==null) return;
         var model = frame.model;
         boolean right = arm==HumanoidArm.RIGHT;
         int side = right ? 1 : -1;
         float strike = (float)Math.sin(Math.sqrt(swing)*Math.PI);
-        // The held-item hook runs inside vanilla's push/pop, just before
-        // submitting the item. Apply the lunge to the grip and item together.
-        if (!held) stack.pushPose();
+        stack.pushPose();
         stack.translate(side*(.08f*frame.pull-.12f*frame.reach),.07f*frame.pull,-.18f*frame.reach);
-        if (held) {
-            stack.pushPose();
-            stack.translate(side*.15f,.115f,-.035f);
-        } else {
-            stack.translate(side*(.60f-.19f*strike),-.36f+.012f*frame.sway-.52f*equip+.1f*strike,-.81f-.2f*strike);
-        }
-        float hit = frame.reach + (held ? 0 : strike);
+        stack.translate(side*(.60f-.19f*strike),-.36f+.012f*frame.sway-.52f*equip+.1f*strike,-.81f-.2f*strike);
+        float hit = frame.reach + strike;
         stack.rotateDegrees(Axis.ZP,side*(15+26*hit-12*frame.pull));
         stack.rotateDegrees(Axis.XP,-68-32*hit+13*frame.pull);
-        float size = held ? .43f : .51f;
-        stack.scale(size,size,size);
+        stack.scale(.51f,.51f,.51f);
         model.submit(right ? model.right : model.left,stack,nodes,light);
         stack.popPose();
     }

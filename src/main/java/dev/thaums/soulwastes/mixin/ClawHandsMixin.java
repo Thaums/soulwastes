@@ -6,7 +6,6 @@ import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
 import net.minecraft.client.renderer.state.level.PlayerRenderState;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
@@ -23,32 +22,21 @@ abstract class ClawHandsMixin {
         ClawHands.inner(player,stack,nodes);
     }
 
-    // Empty hands and maps do not follow the normal held item path.
+    // Check the stack being rendered so swaps follow the vanilla equip animation.
     @Inject(method="submitArmWithItem", at=@At("HEAD"))
     private void soulwastes$bare(PlayerRenderState player, FirstPersonHandsAndItemsRenderState hands,
             float delta, float pitch, InteractionHand hand, float swing, ItemStack item, float equip,
             PoseStack stack, SubmitNodeCollector nodes, int light, CallbackInfo ci) {
         if (hands.isScoping || player.avatarRenderState==null || !ClawHands.active(player)
-                || (!item.isEmpty() && !item.has(DataComponents.MAP_ID))) return;
+                || !item.isEmpty()) return;
         var arm = player.avatarRenderState.mainArm;
         if (hand==InteractionHand.OFF_HAND) arm=arm.getOpposite();
-        ClawHands.draw(player,arm,stack,nodes,light,swing,equip,false);
+        ClawHands.draw(player,arm,stack,nodes,light,swing,equip);
     }
 
     @Inject(method="submitPlayerHand", at=@At("HEAD"), cancellable=true)
     private void soulwastes$skin(PoseStack stack, SubmitNodeCollector nodes, int light, HumanoidArm arm,
                                   PlayerRenderState player, CallbackInfo ci) {
         if (ClawHands.active(player)) ci.cancel();
-    }
-
-    @Inject(method="submitArmWithItem", at=@At(value="INVOKE",
-            target="Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"))
-    private void soulwastes$grip(PlayerRenderState player, FirstPersonHandsAndItemsRenderState hands,
-            float delta, float pitch, InteractionHand hand, float swing, ItemStack item, float equip,
-            PoseStack stack, SubmitNodeCollector nodes, int light, CallbackInfo ci) {
-        if (!ClawHands.active(player)) return;
-        var arm = player.avatarRenderState.mainArm;
-        if (hand==InteractionHand.OFF_HAND) arm=arm.getOpposite();
-        ClawHands.draw(player,arm,stack,nodes,light,swing,equip,true);
     }
 }

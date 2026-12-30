@@ -68,11 +68,18 @@ public class ClawClientTest implements FabricClientGameTest {
         server.runOnServer(game -> {
             var p = game.getPlayerList().getPlayers().getFirst();
             p.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.DIAMOND_PICKAXE));
+            p.inventoryMenu.broadcastFullState();
+        });
+        ctx.waitFor(mc -> mc.player.getMainHandItem().is(Items.DIAMOND_PICKAXE),80);
+        ctx.waitTicks(42);
+        ctx.takeScreenshot(name+"-one-hand");
+        server.runOnServer(game -> {
+            var p = game.getPlayerList().getPlayers().getFirst();
             p.setItemSlot(EquipmentSlot.OFFHAND,new ItemStack(Items.TORCH,16));
             p.inventoryMenu.broadcastFullState();
         });
         ctx.waitFor(mc -> mc.player.getOffhandItem().is(Items.TORCH) && mc.player.getMainHandItem().is(Items.DIAMOND_PICKAXE),100);
-        ctx.waitTicks(45);
+        ctx.waitTicks(20);
         ctx.takeScreenshot(name+"-held");
         ctx.runOnClient(mc -> {
             var p = mc.player;
@@ -80,12 +87,16 @@ public class ClawClientTest implements FabricClientGameTest {
             if (state.elite!=elite || state.wild!=(!guard && !elite)
                     || !state.getMainHandItemStack().is(Items.DIAMOND_PICKAXE) || state.leftHandItemState.isEmpty())
                 throw new AssertionError("Wrong equipment or appearance for "+name);
+            mc.options.fov().set(36);
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         });
-        input.lookAt(0,4);
+        input.lookAt(0,-5);
         ctx.waitTicks(10);
         ctx.takeScreenshot(name+"-front");
-        ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+        ctx.runOnClient(mc -> {
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            mc.options.fov().set(70);
+        });
         var id = server.computeOnServer(game -> {
             var p = game.getPlayerList().getPlayers().getFirst();
             var e = EntityTypes.COW.create(p.level(),EntitySpawnReason.TRIGGERED);

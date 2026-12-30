@@ -9,6 +9,9 @@ import net.minecraft.client.model.geom.*;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.core.Direction;
 
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
 import java.util.Set;
 
 final class RipperModel extends EntityModel<WastesRenderer.State> implements ArmedModel<WastesRenderer.State> {
@@ -117,13 +120,18 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
         mantle.translateAndRotate(stack);
         upper.translateAndRotate(stack);
         lower.translateAndRotate(stack);
-        lower.getChild("wrist").translateAndRotate(stack);
-        // Pivot around the root of the blade. Counter the splayed shoulders
-        // and turn each tool outwards so the handle clears the curved edge.
+        var wrist = lower.getChild("wrist");
+        wrist.translateAndRotate(stack);
+        // Follow the painted hook, including its animated twist. The
+        // Regent's broader, splayed claw needs the grip one pixel lower
+        // to center the handle after the item's third-person transform.
+        var blade = wrist.getChild("blade");
+        var grip = new Quaternionf().rotationZYX(blade.zRot,blade.yRot,blade.xRot)
+                .transform(new Vector3f(0,state.elite ? 10.2f : 8.5f,state.elite ? -3.5f : -2.5f));
+        stack.translate(grip.x/16,grip.y/16,grip.z/16);
         int side = arm == HumanoidArm.RIGHT ? 1 : -1;
-        stack.translate(0,2/16f,-2/16f);
         stack.rotateDegrees(Axis.ZP,side*(state.elite ? -52 : -24));
-        stack.rotateDegrees(Axis.YP,side*(state.elite ? 20 : 44));
+        stack.rotateDegrees(Axis.YP,side*44);
         stack.rotateDegrees(Axis.XP,-26);
         // Undo the humanoid elbow-to-palm offset applied by ItemInHandLayer.
         stack.translate(side/16f,-10/16f,2/16f);

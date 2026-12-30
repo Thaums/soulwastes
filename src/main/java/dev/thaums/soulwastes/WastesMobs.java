@@ -18,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import static dev.thaums.soulwastes.SoulWastes.*;
 
 final class WastesMobs {
+    static final AttachmentType<Integer> BEARER = synced("regent_bearer");
     static final AttachmentType<Integer> ACTION = synced("regent_action");
     static final AttachmentType<Integer> POSE = synced("mob_pose");
     static final EntityType<SpoulGhoul> GHOUL = type("spoul_ghoul", SpoulGhoul::new, MobCategory.MONSTER, 0.85f, 0.93f);

@@ -56,11 +56,16 @@ public class RegentTests {
         h.assertTrue(s!=null && s.procession!=null && r.action()==Regent.Move.CARRY,
                 "Grasp did not start procession, move was "+r.action());
         h.assertTrue(a.player.getInventory().isEmpty() && Spirits.carried(s.body),"Missing custody of inventory");
+        s.procession.follow();
+        h.assertTrue(s.procession!=null && s.body.getAttachedOrElse(WastesMobs.BEARER,-1)==r.getId()
+                && s.body.isNoGravity() && s.body.getBoundingBox().getYsize()<.75,"Body was not cradled");
         return s;
     }
 
     private static void reclaim(GameTestHelper h,Scene a,Spirits s) {
         var body=s.body;
+        h.assertTrue(!body.hasAttached(WastesMobs.BEARER) && !body.isNoGravity()
+                && body.getBoundingBox().getYsize()>1.7,"Body kept its carry pose after release");
         a.player.snapTo(body.position().add(0,0,-1.4));
         Spirits.enter(a.player,body);
         var stack=a.player.getMainHandItem();
@@ -93,10 +98,36 @@ public class RegentTests {
         for (int i=0;i<360 && s.procession!=null;i++) {
             r.customServerAiStep(h.getLevel());
             r.move(MoverType.SELF,r.getDeltaMovement());
+            if (s.procession!=null) s.procession.follow();
         }
         h.assertTrue(s.procession==null && s.body.blockPosition().equals(a.base.offset(GrandShaft.BERTHS[0]).south()),
                 "Unfinished burial at "+s.body.position().subtract(Vec3.atBottomCenterOf(a.base))+
                 ", Regent at "+r.position().subtract(Vec3.atBottomCenterOf(a.base)));
+        reclaim(h,a,s);
+        h.succeed();
+    }
+
+    @GameTest public void cradleFollowsClaws(GameTestHelper h) {
+        var a=arena(h,35);
+        var r=a.boss;
+        var s=grasp(h,a);
+        var initial=s.body.position();
+        double travel=0;
+        // Measure a complete lift and sway. Two individual samples can
+        // coincide on the way back through the same part of the arc.
+        for (int i=0;i<44;i++) {
+            r.customServerAiStep(h.getLevel());
+            s.procession.follow();
+            travel=Math.max(travel,initial.distanceToSqr(s.body.position()));
+        }
+        h.assertTrue(travel>.04,"Stationary Regent used a fixed offset");
+        var offset=s.body.getBoundingBox().getCenter().subtract(r.position());
+        r.setYRot(r.getYRot()+90);
+        s.procession.follow();
+        var expected=r.position().add(offset.yRot((float)-Math.PI/2));
+        h.assertTrue(expected.distanceToSqr(s.body.getBoundingBox().getCenter())<1e-6,"Captive lagged behind turn");
+        RipperAlarm.ring(h.getLevel(),r.blockPosition());
+        h.assertTrue(s.procession==null && r.action()==Regent.Move.STUN,"Stun kept the captive");
         reclaim(h,a,s);
         h.succeed();
     }

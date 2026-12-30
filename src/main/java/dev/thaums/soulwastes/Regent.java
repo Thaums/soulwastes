@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
@@ -135,7 +136,21 @@ final class Regent extends Ripper {
 
     @Override void glide(Vec3 goal,double speed) {
         boolean patrolling=move==Move.REST && prey==null && alarm==null;
+        float previous=getYRot();
         super.glide(goal,patrolling && !furious ? speed*.73 : speed);
+        if (move==Move.CARRY) {
+            // Turn the burden gradually, including at the top of the shaft.
+            float yaw=previous+Math.clamp(Mth.wrapDegrees(getYRot()-previous),-6,6);
+            setYRot(yaw);
+            setYHeadRot(yaw);
+            setYBodyRot(yaw);
+        }
+    }
+
+    @Override public void tick() {
+        super.tick();
+        // AI chooses velocity before travel. Seat the mannequin after travel.
+        if (procession!=null) procession.follow();
     }
 
     @Override boolean listening() { return move==Move.REST && super.listening(); }

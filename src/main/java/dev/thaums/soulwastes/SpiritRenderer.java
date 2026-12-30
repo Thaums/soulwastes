@@ -1,6 +1,10 @@
 package dev.thaums.soulwastes;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import dev.thaums.soulwastes.mixin.AvatarPoseAccessor;
+import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
@@ -22,8 +26,44 @@ import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Items;
 
 public final class SpiritRenderer {
+    private static final RenderStateDataKey<RegentCradle> CARRIED=RenderStateDataKey.create();
+
+    private static void captive(Entity body,AvatarRenderState state,float delta) {
+        var id=body.getAttached(WastesMobs.BEARER);
+        if (id==null || !(body.level().getEntity(id) instanceof Regent bearer)) return;
+        int action=bearer.getAttachedOrElse(WastesMobs.ACTION,0);
+        if ((action&15)!=Regent.Move.CARRY.ordinal()) return;
+        var cradle=RegentCradle.at(WastesRenderer.elapsed(bearer,action,delta));
+        // Evaluate from the same interpolated root as the arms. The two
+        // entities' movement packets can arrive on different frames.
+        state.bodyRot=WastesRenderer.bearing(bearer,delta);
+        var center=cradle.center(bearer.getPosition(delta),state.bodyRot);
+        state.x=center.x;
+        state.y=center.y;
+        state.z=center.z;
+        state.xRot=9;
+        state.yRot=12;
+        state.walkAnimationSpeed=state.walkAnimationPos=0;
+        state.shadowPieces.clear();
+        state.shadowRadius=0;
+        state.setData(CARRIED,cradle);
+    }
+
+    public static void rotateCaptive(AvatarRenderState state,PoseStack stack) {
+        var pose=state.getData(CARRIED);
+        if (pose==null) return;
+        // Lie face up across both hooks. Rotate all the avatar layers about
+        // mid-height (16 pixels above the feet, at vanilla's 15/16 scale).
+        stack.rotateDegrees(Axis.ZP,(float)Math.toDegrees(pose.roll()));
+        stack.rotateDegrees(Axis.XP,90);
+        stack.rotateDegrees(Axis.ZP,-90);
+        stack.translate(0,-.9375f,0);
+    }
+
     public static EntityRenderState appearance(Entity entity, float delta, EntityRenderState vanilla) {
         if (!(vanilla instanceof LivingEntityRenderState original)) return vanilla;
+        if (original instanceof AvatarRenderState avatar && SoulWastes.form(entity)==SoulWastes.BODY)
+            captive(entity,avatar,delta);
         if (SoulWastes.ghost(entity) || PhaseEffect.tier(entity) > 0 && !entity.isInvisible()) {
             original.isInvisible = true;
             original.isInvisibleToPlayer = false;

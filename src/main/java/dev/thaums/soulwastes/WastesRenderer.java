@@ -12,6 +12,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.core.Registry;
 import net.minecraft.core.WritableRegistry;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.AABB;
 
@@ -85,7 +87,8 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             if (state.elite) {
                 int action=mob.getAttachedOrElse(WastesMobs.ACTION,0);
                 state.move=Regent.Move.ALL[action&15];
-                state.elapsed=(((int)mob.level().getGameTime()-(action>>>4)) & 0xffffff)+delta;
+                state.elapsed=elapsed(mob,action,delta);
+                if (state.move==Regent.Move.CARRY) state.bodyRot=bearing(ripper,delta);
             }
             state.wild = !state.elite && !ripper.isGuard();
             state.motionSeed = ripper.getUUID().hashCode();
@@ -124,13 +127,21 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         }
     }
 
+    static float bearing(Ripper regent,float delta) {
+        return Mth.rotLerp(delta,regent.yRotO,regent.getYRot());
+    }
+
+    static float elapsed(Entity entity,int action,float delta) {
+        return (((int)entity.level().getGameTime()-(action>>>4)) & 0xffffff)+delta;
+    }
+
     static void pilot(Player player, State state, float delta) {
         state.bodyRot = player.getViewYRot(delta);
         state.hoodYaw = 0;
         state.hoodPitch = (float)Math.toRadians(Math.clamp(state.xRot,-55,55));
         int action = player.getAttachedOrElse(WastesMobs.ACTION,0);
         state.move = Regent.Move.ALL[action & 15];
-        state.elapsed = (((int)player.level().getGameTime() - (action >>> 4)) & 0xffffff) + delta;
+        state.elapsed = elapsed(player,action,delta);
         if (state.elapsed >= state.move.duration) state.move = Regent.Move.REST;
         if (state.move == Regent.Move.GRASP) {
             state.pose = Ripper.WINDUP;

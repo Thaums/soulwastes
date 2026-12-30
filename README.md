@@ -87,7 +87,7 @@ The Regent has 120 health and 10 armour. It circles the graves and listens withi
 | Reaping Flurry | Four alternating cuts. Break sight or back away from the first cut. |
 | Execution Dive | It rises and commits to a landing spot. Move sideways once it starts down. |
 
-**Funeral Procession.** After tearing you out of your own body, the Regent can carry it up the central shaft while swiping at pursuers. As a free spirit, fly behind it and right-click the glowing mark on its back. A stun or killing the Regent also frees the body. If it reaches the top, look for your body in an open sarcophagus on the highest balcony. Right-click the released body to recover your inventory. The usual preservation timer still applies. If you were possessing another host, the Regent ejects you without moving your original body.
+**Funeral Procession.** After tearing you out of your own body, the Regent cradles it face up across its lower arms and carries it up the central shaft. Watch for swipes from the free upper claws. As a free spirit, fly behind it and right-click the glowing mark on its back. A stun or killing the Regent also frees the body. If it reaches the top, look for your body in an open sarcophagus on the highest balcony. Right-click the released body to recover your inventory. The usual preservation timer still applies. If you were possessing another host, the Regent ejects you without moving your original body.
 
 At **48 health or less**, the Regent shrieks, spreads its lower arms and chains attacks. To take its body, stun it in this phase and land a charged Soul Scythe hit. Slay its loose soul with the scythe before it returns, then enter the vacant body as a free spirit. A possessed Regent can fly and use a close-range claw sweep every two seconds.
 
@@ -287,7 +287,9 @@ If the displaced owner dies, the invader keeps playing. When the invader eventua
 
 ## Hosts and bottled souls
 
-In **Alpha.46**, wild Rippers, Ripper Guards and the Regent can use tools, build, mine and carry an inventory. Both claws appear in first person and hold the selected and offhand items in third person. The Regent holds equipment in its upper pair. The lower pair performs Soul Grasp.
+In **Alpha.46**, wild Rippers, Ripper Guards and the Regent can use tools, build, mine and carry an inventory. The Regent holds equipment in its upper pair. The lower pair performs Soul Grasp.
+
+In **Alpha.47**, items sit in the middle of the curved claws in third person. In first person, equipping an item hides just that claw, so the item stays in clear view. You can still see the Regent’s free lower pair.
 
 Aim at a creature within **3¼ blocks** and press **R** once to rip its soul, even with both hands full. Rebind “Rip Soul” under Miscellaneous. Keep the target in front of you and in sight through the **1.2-second windup**. The attack has a further **0.9 seconds of recovery**.
 
