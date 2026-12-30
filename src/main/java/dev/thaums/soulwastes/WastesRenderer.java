@@ -90,36 +90,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         if (mob instanceof Ripper ripper) {
             if (!mob.getMainHandItem().isEmpty() || !mob.getOffhandItem().isEmpty())
                 ArmedEntityRenderState.extractArmedEntityRenderState(mob,state,items,delta);
-            state.elite = mob instanceof Regent || mob instanceof Collector;
-            if (state.elite) {
-                state.dress(mob);
-                int action=mob.getAttachedOrElse(WastesMobs.ACTION,0);
-                state.move=Regent.Move.ALL[action&15];
-                state.elapsed=elapsed(mob,action,delta);
-                if (state.move==Regent.Move.CARRY) state.bodyRot=bearing(ripper,delta);
-            }
-            state.wild = mob instanceof Collector c ? c.infested() : !state.elite && !ripper.isGuard();
-            state.motionSeed = ripper.getUUID().hashCode();
-            FlightMotion flight = ripper.flight;
-            if (flight.initialized() && !(state.elite && state.move!=Regent.Move.REST && state.move!=Regent.Move.DIVE))
-                state.bodyRot = flight.heading(delta);
-            state.pitch = flight.pitch(delta);
-            state.bank = flight.bank(delta);
-            state.speed = flight.speed(delta);
-            state.hover = flight.hover(delta);
-            state.stroke = flight.initialized() ? flight.stroke(delta) : state.ageInTicks * 0.105f;
-            state.windup = flight.windup(delta);
-            state.rage = flight.rage(delta);
-            state.stun = flight.stun(delta);
-            var spine = flight.spine;
-            state.hoodYaw = spine.head.yaw(delta);
-            state.hoodPitch = spine.head.pitch(delta);
-            state.backYaw = spine.back.yaw(delta);
-            state.backPitch = spine.back.pitch(delta);
-            state.trainYaw = spine.train.yaw(delta);
-            state.trainPitch = spine.train.pitch(delta);
-            state.fringeYaw = spine.fringe.yaw(delta);
-            state.fringePitch = spine.fringe.pitch(delta);
+            flightPose(ripper,state,delta);
         } else if (mob instanceof SpoulGhoul ghoul) {
             state.depth = ghoul.depth(delta);
             state.burial = ghoul.burial(delta);
@@ -133,6 +104,39 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             state.swayPhase = (mob.getId() & 255) * 2.4f;
             state.lightCoords = 0x00f000f0;
         }
+    }
+
+    static void flightPose(Ripper ripper, State state, float delta) {
+        state.elite = ripper instanceof Regent || ripper instanceof Collector;
+        if (state.elite) {
+            state.dress(ripper);
+            int action=ripper.getAttachedOrElse(WastesMobs.ACTION,0);
+            state.move=Regent.Move.ALL[action&15];
+            state.elapsed=elapsed(ripper,action,delta);
+            if (state.move==Regent.Move.CARRY) state.bodyRot=bearing(ripper,delta);
+        }
+        state.wild = ripper instanceof Collector c ? c.infested() : !state.elite && !ripper.isGuard();
+        state.motionSeed = ripper.getUUID().hashCode();
+        FlightMotion flight = ripper.flight;
+        if (flight.initialized() && !(state.elite && state.move!=Regent.Move.REST && state.move!=Regent.Move.DIVE))
+            state.bodyRot = flight.heading(delta);
+        state.pitch = flight.pitch(delta);
+        state.bank = flight.bank(delta);
+        state.speed = flight.speed(delta);
+        state.hover = flight.hover(delta);
+        state.stroke = flight.initialized() ? flight.stroke(delta) : state.ageInTicks * 0.105f;
+        state.windup = flight.windup(delta);
+        state.rage = flight.rage(delta);
+        state.stun = flight.stun(delta);
+        var spine = flight.spine;
+        state.hoodYaw = spine.head.yaw(delta);
+        state.hoodPitch = spine.head.pitch(delta);
+        state.backYaw = spine.back.yaw(delta);
+        state.backPitch = spine.back.pitch(delta);
+        state.trainYaw = spine.train.yaw(delta);
+        state.trainPitch = spine.train.pitch(delta);
+        state.fringeYaw = spine.fringe.yaw(delta);
+        state.fringePitch = spine.fringe.pitch(delta);
     }
 
     static float bearing(Ripper regent,float delta) {

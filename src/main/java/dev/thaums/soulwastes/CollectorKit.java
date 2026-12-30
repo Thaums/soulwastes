@@ -1,5 +1,6 @@
 package dev.thaums.soulwastes;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
@@ -26,18 +27,19 @@ final class CollectorKit {
         // Swing in the torso's frame before turning the bundle to face out.
         // Otherwise the rear pair tilts into the coat when the spine curls.
         var pivot=joint.addOrReplaceChild(name,CubeListBuilder.create(),PartPose.offset(x,y,z));
-        var strap = pivot.addOrReplaceChild("bundle",CubeListBuilder.create()
+        var strap = pivot.addOrReplaceChild("strap",CubeListBuilder.create()
                 .texOffs(20,18).addBox(-.49f,-.52f,0,1,1,4)
-                .texOffs(92,90).addBox(-.5f,0,-.5f,1,3,1)
+                .texOffs(92,90).addBox(-.5f,0,-.5f,1,3,1),PartPose.offsetAndRotation(0,0,0,0,yaw,0));
+        // Leave the attachment full length. Scale the body and its fittings together.
+        var bundle = strap.addOrReplaceChild("bundle",CubeListBuilder.create()
                 // The band doubles as the glass lip on the Tattered Robe.
                 .texOffs(106,83).addBox(-2,4,-2,4,2,4)
-                // Shrink the cube uniformly while retaining seven texels per side.
                 .texOffs(46,23).addBox(-3.5f,5.5f,-3.5f,7,7,7,new CubeDeformation(-.5f)),
-                PartPose.offsetAndRotation(0,0,0,0,yaw,0));
-        strap.addOrReplaceChild("cork",CubeListBuilder.create()
+                PartPose.ZERO.scaled(5f/6f).translated(0,1,0));
+        bundle.addOrReplaceChild("cork",CubeListBuilder.create()
                 .texOffs(92,43).addBox(-1,2,-1,2,2,2), PartPose.ZERO);
         // One two-sided quad per fold avoids coplanar faces on the cutouts.
-        strap.addOrReplaceChild("folds",CubeListBuilder.create()
+        bundle.addOrReplaceChild("folds",CubeListBuilder.create()
                 .texOffs(89,118).addBox(-3.5f,1,0,7,3,0,FRONT)
                 .texOffs(89,115).addBox(0,1,-3.5f,0,3,7,SIDE),
                 PartPose.offsetAndRotation(0,0,0,0,.57f,0));
@@ -77,6 +79,15 @@ final class CollectorKit {
         trinkets=new ModelPart[]{body.getChild("charm1"),body.getChild("charm-1")};
     }
 
+    void translateToBottle(PoseStack stack, ModelPart back, int index) {
+        if (index>=4) back.translateAndRotate(stack);
+        var pivot=goods[index];
+        pivot.translateAndRotate(stack);
+        var strap=pivot.getChild("strap");
+        strap.translateAndRotate(stack);
+        strap.getChild("bundle").translateAndRotate(stack);
+    }
+
     void animate(WastesRenderer.State state,ModelPart body,ModelPart hood,ModelPart back) {
         boolean merchant=state.robe==Regalia.Robe.TRAVELLER;
         boolean laden=merchant || state.robe==Regalia.Robe.TATTERED;
@@ -92,7 +103,7 @@ final class CollectorKit {
             var part=goods[i];
             part.visible=laden;
             if (!laden) continue;
-            var bundle=part.getChild("bundle");
+            var bundle=part.getChild("strap").getChild("bundle");
             bundle.getChild("folds").visible=merchant;
             bundle.getChild("cork").visible=!merchant;
             float swing=(float)Math.sin(state.stroke*2+i*1.7f);

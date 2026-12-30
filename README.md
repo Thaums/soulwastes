@@ -27,7 +27,7 @@ The Infested Collector takes bottled souls. Keep them bottled while you shop. It
 | 3 Angry Souls | 1 netherite scrap |
 | 3 Kind Souls | 1 enchanted golden apple |
 
-Stock is shared between players and replenishes when you next open the shop at least 24,000 game ticks after the first purchase. Each trader wears a real chest-slot item. The **Traveller’s Robe** carries satchels and charms. The **Tattered Robe** carries decorative bottles. Like the Regent’s Mantle, each robe drops if still equipped on death. You can also ring a bell up close, use a charged Soul Scythe during the stun, then possess the empty trader and move its robe. The infestation stays with the body. Both robes can be worn by players, Collectors and Regents.
+Stock is shared between players and replenishes when you next open the shop at least 24,000 game ticks after the first purchase. Each trader wears a real chest-slot item. The **Traveller’s Robe** carries satchels and charms. The **Tattered Robe** carries six decorative bottles. On a Collector or Regent, pale sparks and tiny soul wisps drift from their corks. The Minimal particle setting hides this effect. Like the Regent’s Mantle, each robe drops if still equipped on death. You can also ring a bell up close, use a charged Soul Scythe during the stun, then possess the empty trader and move its robe. The infestation stays with the body. Both robes can be worn by players, Collectors and Regents.
 
 ## Finding the [Soul Wastes](https://imgur.com/a/U8oatjJ)
 

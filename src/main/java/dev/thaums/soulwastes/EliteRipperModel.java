@@ -1,5 +1,6 @@
 package dev.thaums.soulwastes;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.*;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.core.Direction;
@@ -95,6 +96,12 @@ final class EliteRipperModel {
     }
 
     private static float sin(float a) { return (float)Math.sin(a); }
+
+    void translateToBottle(PoseStack stack, int index) {
+        flight.translateAndRotate(stack);
+        body.translateAndRotate(stack);
+        kit.translateToBottle(stack,back,index);
+    }
 
     void animate(WastesRenderer.State state) {
         for (var cloth : robes) cloth.visible = state.mantled;

@@ -59,6 +59,7 @@ public final class SoulClient implements ClientModInitializer {
         ClientTickEvents.END_LEVEL_TICK.register(level -> {
             for (var p : level.players())
                 if (claws(p) && model(p) instanceof Ripper r) r.flight.tickPilot(p.position(), p.getYRot());
+            BottleWisps.tick(level);
         });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (LEAVE.consumeClick()) {
