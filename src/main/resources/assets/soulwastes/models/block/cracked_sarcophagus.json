@@ -3,7 +3,7 @@
   "textures": {
     "black": "minecraft:block/blackstone",
     "rock": "soulwastes:block/smooth_soul_sandstone",
-    "sand": "soulwastes:block/soul_sandstone_top",
+    "sand": "soulwastes:block/smooth_soul_sandstone",
     "rune": "soulwastes:block/chiseled_soul_sandstone",
     "brick": "minecraft:block/nether_bricks",
     "cut": "soulwastes:block/cut_soul_sandstone",

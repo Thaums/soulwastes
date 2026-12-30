@@ -1,6 +1,6 @@
 # Soul Wastes
 
-A Fabric mod for Minecraft Java Edition 26.4.1 based on [Endergy’s Soul Wastes](https://www.reddit.com/r/minecraftsuggestions/comments/atnsfs/new_nether_biome_the_soul_wastes_a_fungal_haunted/) and [Spirit Mechanics](https://imgur.com/a/spirit-mechanics-4xxlaDo). Explore a haunted Nether biome, descend into its ruins, collect souls and possess creatures. The code, models, animations and textures are original.
+A Fabric mod for Minecraft Java Edition 26.4.1 based on [Endergy’s Soul Wastes](https://www.reddit.com/r/minecraftsuggestions/comments/atnsfs/new_nether_biome_the_soul_wastes_a_fungal_haunted/) and [Spirit Mechanics](https://imgur.com/a/spirit-mechanics-4xxlaDo). Explore a haunted Nether biome, descend into its ruins, collect souls and possess creatures. The mod includes [Soul Sandstone](https://imgur.com/a/dbEYkEQ) textures reconstructed from Endergy’s screenshots.
 
 Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and the mod on the client and server. Use a test world or back up a save before trying the alpha.
 
@@ -173,6 +173,8 @@ Bone meal turns a small shroom into a pair. On soul sand, possessed soul sand or
 - Giant shrooms yield `spoul_stem` and `spoul_cap` for building.
 
 ### [Soul Sandstone](https://imgur.com/a/dbEYkEQ)
+
+Alpha.27 uses the reconstructed normal, chiseled, cut and smooth faces. Ordinary Soul Sandstone has a smooth top and a fully cobbled underside. These textures also appear in existing worlds. Disable the optional Alpha.26 sandstone pack to see the built-in artwork.
 
 Soul Sandstone forms deep beds under soul sand, exposed paths, cliff faces and overhangs. Four soul sand in a square craft one Soul Sandstone. Smelt it for smooth stone, craft four in a square for cut stone or stack two regular slabs for the chiseled face. Use a crafting table or stonecutter for slabs, stairs and walls. Cut stone has a slab variant. Smooth stone has slabs and stairs.
 

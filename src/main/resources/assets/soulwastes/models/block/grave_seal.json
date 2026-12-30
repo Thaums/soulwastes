@@ -3,6 +3,6 @@
   "textures": {
     "side": "soulwastes:block/chiseled_soul_sandstone",
     "top": "minecraft:block/soul_sand",
-    "bottom": "soulwastes:block/soul_sandstone_top"
+    "bottom": "soulwastes:block/smooth_soul_sandstone"
   }
 }

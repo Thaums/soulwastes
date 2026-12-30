@@ -4,7 +4,7 @@
     "bone": "minecraft:block/bone_block_side",
     "black": "minecraft:block/blackstone",
     "rock": "soulwastes:block/smooth_soul_sandstone",
-    "sand": "soulwastes:block/soul_sandstone_top",
+    "sand": "soulwastes:block/smooth_soul_sandstone",
     "cut": "soulwastes:block/cut_soul_sandstone",
     "gold": "minecraft:block/raw_gold_block",
     "particle": "soulwastes:block/smooth_soul_sandstone"

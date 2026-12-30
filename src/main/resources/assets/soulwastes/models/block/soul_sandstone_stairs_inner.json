@@ -2,7 +2,7 @@
   "parent": "minecraft:block/inner_stairs",
   "textures": {
     "side": "soulwastes:block/soul_sandstone",
-    "top": "soulwastes:block/soul_sandstone_top",
+    "top": "soulwastes:block/smooth_soul_sandstone",
     "bottom": "soulwastes:block/soul_sandstone_bottom"
   }
 }

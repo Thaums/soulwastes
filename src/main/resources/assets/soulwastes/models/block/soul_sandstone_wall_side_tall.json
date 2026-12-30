@@ -1,6 +1,16 @@
 {
-  "parent": "minecraft:block/template_wall_side_tall",
-  "textures": {
-    "wall": "soulwastes:block/soul_sandstone"
-  }
+  "parent": "soulwastes:block/soul_sandstone",
+  "elements": [
+    {
+      "from": [5, 0, 0],
+      "to": [11, 16, 8],
+      "faces": {
+        "up": { "texture": "#top", "cullface": "up" },
+        "down": { "texture": "#bottom", "cullface": "down" },
+        "north": { "texture": "#side", "cullface": "north" },
+        "east": { "texture": "#side" },
+        "west": { "texture": "#side" }
+      }
+    }
+  ]
 }
