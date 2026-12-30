@@ -1,5 +1,6 @@
 package dev.thaums.soulwastes;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.core.BlockPos;
@@ -10,9 +11,37 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 public class MobClientTest implements FabricClientGameTest {
+    private static void checkGhoulCrawl() {
+        var model = new SpoulGhoulModel();
+        var lower = model.root().getChild("body").getChild("lower");
+        var state = new WastesRenderer.State();
+        state.walkAnimationSpeed = 0.26f;
+        for (int tick = 0; tick < 64; tick++) {
+            state.ageInTicks = tick;
+            state.walkAnimationPos = tick * state.walkAnimationSpeed;
+            state.trailingYaw = (float)Math.sin(tick * 0.1) * 0.5f;
+            model.setupAnim(state);
+            if (lower.xRot >= 0) throw new AssertionError("Ghoul's lower torso tilted up");
+            // Check the actual mesh after the waist and shoulder transforms.
+            var stack = new PoseStack();
+            model.root().getChild("body").translateAndRotate(stack);
+            lower.visit(stack, (pose, path, index, cube) -> {
+                if (!path.isEmpty()) return; // Ignore the fungi on the spine.
+                for (float x : new float[]{cube.minX, cube.maxX}) {
+                    var corner = new Vector3f(x, cube.maxY, cube.maxZ).div(16);
+                    float y = pose.pose().transformPosition(corner).y * 16;
+                    if (!(Math.abs(y - 24) < 0.01f))
+                        throw new AssertionError("Ghoul's rear edge left the floor at y=" + y);
+                }
+            });
+        }
+    }
+
     @Override public void runTest(ClientGameTestContext context) {
+        context.runOnClient(mc -> checkGhoulCrawl());
         net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave save;
         java.util.UUID pet;
         try (var world = context.worldBuilder().create()) {

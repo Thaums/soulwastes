@@ -8,11 +8,16 @@ import net.minecraft.util.Mth;
 final class SpoulGhoulModel extends EntityModel<WastesRenderer.State> {
     private static final float ARM_LENGTH = 19; // One pixel of the arm sits behind the shoulder pivot.
     private static final float SAND_SURFACE = 2; // Soul sand renders two pixels above its collision box.
-    private final ModelPart body, head, jaw, left, right;
+    private static final float REAR_LENGTH = 7; // One pixel overlaps the chest at the hinge.
+    private static final float HALF_HEIGHT = 2.5f;
+    private static final float CORNER_RADIUS = (float)Math.hypot(REAR_LENGTH, HALF_HEIGHT);
+    private static final float CORNER_ANGLE = (float)Math.atan2(HALF_HEIGHT, REAR_LENGTH);
+    private final ModelPart body, lower, head, jaw, left, right;
 
     SpoulGhoulModel() {
         super(make());
         body = root.getChild("body");
+        lower = body.getChild("lower");
         head = body.getChild("head");
         jaw = head.getChild("jaw");
         left = body.getChild("left");
@@ -22,12 +27,12 @@ final class SpoulGhoulModel extends EntityModel<WastesRenderer.State> {
     private static ModelPart make() {
         var mesh = new MeshDefinition();
         var body = mesh.getRoot().addOrReplaceChild("body", CubeListBuilder.create()
-                .texOffs(0,24).addBox(-4,-2.5f,-2,8,5,7)
-                .texOffs(30,24).addBox(-2.5f,0,4,6,4,4)
-                .texOffs(51,24).addBox(0,1.7f,7,3,3,3)
-                .texOffs(52,31).addBox(-2.2f,1.5f,6.5f,2,3,3)
-                .texOffs(44,38).addBox(3.2f,1.7f,4.5f,3,0,2),
-                PartPose.offset(0,19.2f,0));
+                .texOffs(0,24).addBox(-4,-2.5f,-3.75f,8,5,8)
+                .texOffs(44,38).addBox(3.6f,0.85f,1.25f,3,0,4),
+                PartPose.offset(0,18.6f,0));
+        var lower = body.addOrReplaceChild("lower", CubeListBuilder.create()
+                .texOffs(32,24).addBox(-3.5f,-HALF_HEIGHT,-1,7,5,REAR_LENGTH+1),
+                PartPose.offsetAndRotation(0,0.25f,3.35f,-0.42f,0,0));
         // The tooth row on each jaw is cut out. Keep the roof and floor of the mouth
         // on the solid parts so the gaps between the teeth stay open from both sides.
         var head = body.addOrReplaceChild("head", CubeListBuilder.create()
@@ -43,11 +48,11 @@ final class SpoulGhoulModel extends EntityModel<WastesRenderer.State> {
 
         // Crossed sprites grow out of the skull and the remains behind the shoulders.
         growth(head, "crown", -1.85f,-5.9f,-2.8f, -0.32f,0.08f);
-        growth(body, "back", 1.35f,-2.35f,2.5f, 0.52f,-0.19f);
-        body.addOrReplaceChild("sprout", CubeListBuilder.create()
+        growth(body, "back", 1.25f,-2.15f,2.3f, 0.52f,-0.14f);
+        lower.addOrReplaceChild("sprout", CubeListBuilder.create()
                 .texOffs(36,43).addBox(-2.5f,-4,0,5,4,0)
                 .texOffs(48,43).addBox(0,-4,-2.5f,0,4,5),
-                PartPose.offsetAndRotation(-1.15f,0.4f,6,-0.62f,0.3f,0.42f));
+                PartPose.offsetAndRotation(0.55f,-2.1f,1.9f,-0.2f,0.3f,0.28f));
         for (int side : new int[]{-1,1}) {
             body.addOrReplaceChild(side == 1 ? "left" : "right", CubeListBuilder.create()
                     .texOffs(0,38).addBox(-1,-1,-1,2,ARM_LENGTH+1,2),
@@ -68,6 +73,7 @@ final class SpoulGhoulModel extends EntityModel<WastesRenderer.State> {
         if (state.pose == SpoulGhoul.DORMANT) {
             body.y += 3;
             body.zRot = 0.20f;
+            lower.xRot = -0.08f;
             head.xRot = 0.52f;
             head.zRot = -0.45f;
             jaw.xRot = 0.09f;
@@ -86,10 +92,17 @@ final class SpoulGhoulModel extends EntityModel<WastesRenderer.State> {
         float lift = Mth.cos(cycle);
         float bite = state.bite * reach;
 
-        // Drag the stump behind the planted arm, then heave forward as the other arm reaches.
-        body.y += state.depth - SAND_SURFACE * sand + 0.16f * sway - 1.5f * reach - 0.45f * stride * lift * lift;
+        // Let the shoulders heave while the rear edge slides along the floor.
+        body.y += 0.16f * sway - 1.5f * reach - 0.45f * stride * lift * lift;
         body.x += 0.72f * stride * pull;
-        body.z += 0.6f * stride * Mth.sin(2 * cycle) - 1.4f * reach - 0.65f * bite;
+        float surge = stride * Mth.sin(2 * cycle);
+        body.z += 0.6f * surge - 1.4f * reach - 0.65f * bite;
+        float drop = 24 - body.y - lower.y;
+        lower.xRot = CORNER_ANGLE - (float)Math.asin(Math.clamp(drop / CORNER_RADIUS, 0, 1));
+        lower.yRot = state.trailingYaw - 0.13f * stride * pull;
+        lower.z -= 0.5f * surge;
+        // Submerge both halves together without straightening the hinge during a dive.
+        body.y += state.depth - SAND_SURFACE * sand;
         head.y -= sand;
         head.yRot = Math.clamp(state.yRot,-48,48) * Mth.DEG_TO_RAD - 0.09f * stride * pull;
         head.zRot = (0.17f + 0.38f * sand) * sway + 0.13f * stride * pull - 0.32f * reach;

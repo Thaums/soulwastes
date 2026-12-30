@@ -30,6 +30,7 @@ final class SpoulGhoul extends Monster {
     private int locked, taps, cooldown, dive;
     private boolean jumping;
     private float depth, oldDepth, reach, oldReach;
+    private float trailingYaw, oldTrailingYaw;
     private int gripTicks;
 
     void sleepInGrave() {
@@ -55,6 +56,10 @@ final class SpoulGhoul extends Monster {
         int pose = getAttachedOrElse(WastesMobs.POSE, CRAWL);
         oldDepth = depth;
         oldReach = reach;
+        // Keep the hips behind a turn, then ease them back in line with the shoulders.
+        oldTrailingYaw = trailingYaw;
+        float turn = tickCount > 1 ? Mth.wrapDegrees(yBodyRot - yBodyRotO) : 0;
+        trailingYaw = Math.clamp(0.74f * (trailingYaw + turn), -32, 32);
         float target = pose == DIVE ? 22 : pose == SAND ? SAND_DEPTH : 0;
         depth = Mth.approach(depth, target, pose == DIVE ? 4 : depth > SAND_DEPTH ? 2.5f : 0.35f);
         gripTicks = pose == GRAB ? gripTicks + 1 : 0;
@@ -63,6 +68,7 @@ final class SpoulGhoul extends Monster {
 
     float depth(float delta) { return Mth.lerp(delta, oldDepth, depth); }
     float reach(float delta) { return Mth.lerp(delta, oldReach, reach); }
+    float trailingYaw(float delta) { return Mth.lerp(delta, oldTrailingYaw, trailingYaw) * Mth.DEG_TO_RAD; }
 
     // Time the snap from the start of this grip, independently of the mob's age.
     float bite(float delta) {
