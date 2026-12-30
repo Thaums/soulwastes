@@ -6,6 +6,8 @@ import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.util.Mth;
 
 final class SpoulGhoulModel extends EntityModel<WastesRenderer.State> {
+    private static final float ARM_LENGTH = 19; // One pixel of the arm sits behind the shoulder pivot.
+    private static final float SAND_SURFACE = 2; // Soul sand renders two pixels above its collision box.
     private final ModelPart body, head, jaw, left, right;
 
     SpoulGhoulModel() {
@@ -20,75 +22,92 @@ final class SpoulGhoulModel extends EntityModel<WastesRenderer.State> {
     private static ModelPart make() {
         var mesh = new MeshDefinition();
         var body = mesh.getRoot().addOrReplaceChild("body", CubeListBuilder.create()
-                .texOffs(0,16).addBox(-4,-2.5f,-2,8,6,7)
-                .texOffs(32,16).addBox(-2.5f,-0.5f,5,5,5,4)
-                .texOffs(32,26).addBox(-1.5f,1,9,3,4,3)
-                .texOffs(46,26).addBox(-2,3,12,2,2,2)
-                .texOffs(46,26).addBox(0.5f,2,12,2,2,2), PartPose.offset(0,18.2f,0));
+                .texOffs(0,24).addBox(-4,-2.5f,-2,8,5,7)
+                .texOffs(30,24).addBox(-2.5f,0,4,6,4,4)
+                .texOffs(51,24).addBox(0,1.7f,7,3,3,3)
+                .texOffs(52,31).addBox(-2.2f,1.5f,6.5f,2,3,3)
+                .texOffs(44,38).addBox(3.2f,1.7f,4.5f,3,0,2),
+                PartPose.offset(0,19.2f,0));
+        // The tooth row on each jaw is cut out. Keep the roof and floor of the mouth
+        // on the solid parts so the gaps between the teeth stay open from both sides.
         var head = body.addOrReplaceChild("head", CubeListBuilder.create()
-                .texOffs(0,0).addBox(-4,-5,-6,8,6,8)
-                .texOffs(32,0).addBox(-3.5f,1,-4.8f,7,3,6)
-                .texOffs(48,11).addBox(-3,1,-5.9f,1,1,1)
-                .texOffs(48,11).addBox(1,1,-5.9f,2,1,1), PartPose.offset(0,-1.5f,-3));
+                .texOffs(0,0).addBox(-4,-6,-6,8,6,8)
+                .texOffs(32,0).addBox(-4,0,-6,8,1,8)
+                .texOffs(32,10).addBox(-3.5f,0,-1.5f,7,3,2)
+                .texOffs(10,38).addBox(1,-4.1f,-7.5f,4,0,3)
+                .texOffs(28,38).addBox(-5.25f,-3.45f,-7.25f,3,0,2),
+                PartPose.offset(0,-2.2f,-3.5f));
         head.addOrReplaceChild("jaw", CubeListBuilder.create()
-                .texOffs(0,31).addBox(-3.5f,1,-7,7,2,7)
-                .texOffs(48,11).addBox(-1,0,-6.9f,2,1,1), PartPose.offset(0,1,1));
+                .texOffs(0,15).addBox(-3.5f,1,-7,7,1,7)
+                .texOffs(30,15).addBox(-3.5f,0,-7,7,1,7), PartPose.offset(0,0.3f,1));
 
-        shroom(head, "crown", -2.2f,-4.8f,-1.4f, 0.34f, 0.26f);
-        shroom(head, "bud", 2.3f,-4.8f,-3, -0.27f, -0.36f);
-        shroom(body, "spine", 1.2f,-2,3.7f, -0.61f, -0.39f);
-        shroom(body, "rib", -3,0,3, -0.53f, 1.09f);
+        // Crossed sprites grow out of the skull and the remains behind the shoulders.
+        growth(head, "crown", -1.85f,-5.9f,-2.8f, -0.32f,0.08f);
+        growth(body, "back", 1.35f,-2.35f,2.5f, 0.52f,-0.19f);
+        body.addOrReplaceChild("sprout", CubeListBuilder.create()
+                .texOffs(36,43).addBox(-2.5f,-4,0,5,4,0)
+                .texOffs(48,43).addBox(0,-4,-2.5f,0,4,5),
+                PartPose.offsetAndRotation(-1.15f,0.4f,6,-0.62f,0.3f,0.42f));
         for (int side : new int[]{-1,1}) {
-            var arm = body.addOrReplaceChild(side == 1 ? "left" : "right", CubeListBuilder.create()
-                    .texOffs(0,42).addBox(-1.5f,-1,-1.5f,3,9,3), PartPose.offset(4.9f*side,0,0));
-            arm.addOrReplaceChild("forearm", CubeListBuilder.create()
-                    .texOffs(14,42).addBox(-1,-1,-1,2,12,2)
-                    .texOffs(24,42).addBox(-1,11,-1,2,2,2), PartPose.offset(0,7,0));
+            body.addOrReplaceChild(side == 1 ? "left" : "right", CubeListBuilder.create()
+                    .texOffs(0,38).addBox(-1,-1,-1,2,ARM_LENGTH+1,2),
+                    PartPose.offset(4.8f*side,0,0));
         }
         return LayerDefinition.create(mesh,64,64).bakeRoot();
     }
 
-    private static void shroom(PartDefinition parent, String name, float x, float y, float z, float pitch, float roll) {
+    private static void growth(PartDefinition parent, String name, float x, float y, float z, float yaw, float tilt) {
         parent.addOrReplaceChild(name, CubeListBuilder.create()
-                .texOffs(34,38).addBox(-0.5f,-3,-0.5f,1,4,1)
-                .texOffs(40,38).addBox(-1.5f,-4,-1.5f,3,1,3)
-                .texOffs(54,38).addBox(-0.5f,-4.5f,-0.5f,1,1,1),
-                PartPose.offsetAndRotation(x,y,z,pitch,0,roll));
+                .texOffs(12,43).addBox(-2.5f,-5,0,5,5,0)
+                .texOffs(24,43).addBox(0,-5,-2.5f,0,5,5),
+                PartPose.offsetAndRotation(x,y,z,0,yaw,tilt));
     }
 
     @Override public void setupAnim(WastesRenderer.State state) {
         super.setupAnim(state);
-        if (state.pose==SpoulGhoul.DORMANT) {
-            body.y+=3;
-            body.zRot=0.25f;
-            head.xRot=0.52f;
-            head.zRot=-0.45f;
-            arm(left,1,0,0,1,0);
-            arm(right,-1,0,0,1,0);
+        if (state.pose == SpoulGhoul.DORMANT) {
+            body.y += 3;
+            body.zRot = 0.20f;
+            head.xRot = 0.52f;
+            head.zRot = -0.45f;
+            jaw.xRot = 0.09f;
+            left.xRot = right.xRot = -1.5f;
+            left.yRot = -0.88f;
+            right.yRot = 0.48f;
             return;
         }
-        float t = state.ageInTicks;
-        float buried = Math.min(1, state.depth / 1.7f);
-        float sway = (float)Math.sin(t * 0.14);
-        float stride = Math.min(1, state.walkAnimationSpeed * 3);
-        float cycle = state.walkAnimationPos * 0.85f;
-        body.y += state.depth - state.reach * 1.8f + 0.22f * sway;
-        body.zRot = 0.07f * sway + stride * 0.08f * (float)Math.sin(cycle);
-        head.yRot = Math.clamp(state.yRot, -48, 48) * Mth.DEG_TO_RAD;
-        head.zRot = 0.25f * sway - state.reach * 0.28f;
-        head.xRot = Math.clamp(state.xRot, -28, 28) * Mth.DEG_TO_RAD - 0.18f * buried - 0.15f * state.reach;
-        jaw.xRot = 0.195f + 0.095f * sway + state.reach * (0.15f + 0.23f * (float)Math.sin(t * 0.9));
-        arm(left, 1, cycle, stride, buried, state.reach);
-        arm(right, -1, cycle, stride, buried, state.reach);
+
+        float sand = Math.min(1, state.depth / SpoulGhoul.SAND_DEPTH);
+        float reach = state.reach * state.reach * (3 - 2 * state.reach);
+        float sway = Mth.sin(state.ageInTicks * 0.135f + state.swayPhase);
+        float cycle = state.walkAnimationPos * 0.72f;
+        float stride = Math.min(1, state.walkAnimationSpeed * 3.7f) * (1 - reach);
+        float pull = Mth.sin(cycle);
+        float lift = Mth.cos(cycle);
+        float bite = state.bite * reach;
+
+        // Drag the stump behind the planted arm, then heave forward as the other arm reaches.
+        body.y += state.depth - SAND_SURFACE * sand + 0.16f * sway - 1.5f * reach - 0.45f * stride * lift * lift;
+        body.x += 0.72f * stride * pull;
+        body.z += 0.6f * stride * Mth.sin(2 * cycle) - 1.4f * reach - 0.65f * bite;
+        head.y -= sand;
+        head.yRot = Math.clamp(state.yRot,-48,48) * Mth.DEG_TO_RAD - 0.09f * stride * pull;
+        head.zRot = (0.17f + 0.38f * sand) * sway + 0.13f * stride * pull - 0.32f * reach;
+        head.xRot = Math.clamp(state.xRot,-22,12) * Mth.DEG_TO_RAD
+                - 0.14f * sand - 0.21f * reach + 0.17f * bite + 0.04f * sway;
+        jaw.xRot = 0.40f + 0.055f * sway + 0.05f * stride * lift + 0.17f * reach - 0.51f * bite;
+        arm(left, 1, stride, pull, lift, sand, reach, bite);
+        arm(right, -1, stride, pull, lift, sand, reach, bite);
     }
 
-    private static void arm(ModelPart arm, int side, float cycle, float stride, float buried, float reach) {
-        float pull = side * stride * (float)Math.sin(cycle);
-        float lift = Math.max(0, side * stride * (float)Math.cos(cycle));
-        arm.xRot = -0.9f - 0.49f * buried - 0.25f * reach + 0.34f * pull;
-        arm.zRot = -side * (0.28f + 0.69f * buried + 0.65f * reach);
-        var forearm = arm.getChild("forearm");
-        forearm.xRot = -1.57f - arm.xRot - 0.23f * lift - 0.48f * reach + 0.12f * pull;
-        forearm.yRot = side * 0.29f * reach;
+    private void arm(ModelPart arm, int side, float stride, float pull, float lift, float sand, float reach, float bite) {
+        // Each arm is straight. Lift only on recovery and solve its pitch for ground
+        // contact during the pull. Keep the tips above the sand until the dive starts.
+        float recovery = Math.max(0, side * lift);
+        float clearance = 3.4f * stride * recovery * recovery;
+        float drop = Math.max(0, 23 - SAND_SURFACE * sand - body.y) - clearance;
+        float spread = 0.15f + 0.42f * sand + stride * (0.24f - 0.24f * side * pull);
+        arm.xRot = -Mth.HALF_PI + Mth.lerp(reach, (float)Math.asin(drop / ARM_LENGTH), -0.26f + 0.09f * bite);
+        arm.yRot = -side * (Mth.lerp(reach, spread, 0.03f) + 1.15f * reach * (1 - reach));
     }
 }

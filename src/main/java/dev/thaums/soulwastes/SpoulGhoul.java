@@ -20,6 +20,8 @@ import java.util.Comparator;
 
 final class SpoulGhoul extends Monster {
     static final int CRAWL = 0, SAND = 1, DIVE = 2, GRAB = 3, DORMANT = 4;
+    static final float SAND_DEPTH = 1.7f;
+    private static final int BITE_PERIOD = 20;
     private boolean dormant;
     private static final AttachmentType<SpoulGhoul> GRIP = AttachmentRegistry.create(SoulWastes.id("grip"));
     private ServerPlayer victim;
@@ -28,6 +30,7 @@ final class SpoulGhoul extends Monster {
     private int locked, taps, cooldown, dive;
     private boolean jumping;
     private float depth, oldDepth, reach, oldReach;
+    private int gripTicks;
 
     void sleepInGrave() {
         dormant=true;
@@ -52,12 +55,22 @@ final class SpoulGhoul extends Monster {
         int pose = getAttachedOrElse(WastesMobs.POSE, CRAWL);
         oldDepth = depth;
         oldReach = reach;
-        depth = Mth.approach(depth, pose == DIVE ? 19 : pose == SAND ? 1.7f : 0, pose == DIVE ? 4 : 2.5f);
+        float target = pose == DIVE ? 22 : pose == SAND ? SAND_DEPTH : 0;
+        depth = Mth.approach(depth, target, pose == DIVE ? 4 : depth > SAND_DEPTH ? 2.5f : 0.35f);
+        gripTicks = pose == GRAB ? gripTicks + 1 : 0;
         reach = Mth.approach(reach, pose == GRAB ? 1 : 0, 0.22f);
     }
 
     float depth(float delta) { return Mth.lerp(delta, oldDepth, depth); }
     float reach(float delta) { return Mth.lerp(delta, oldReach, reach); }
+
+    // Time the snap from the start of this grip, independently of the mob's age.
+    float bite(float delta) {
+        if (gripTicks == 0) return 0;
+        float phase = (gripTicks - 1 + delta) % BITE_PERIOD;
+        float open = Math.min(1, Math.min(phase / 5, (BITE_PERIOD - phase) / 2));
+        return 1 - open * open * (3 - 2 * open);
+    }
 
     SpoulGhoul(EntityType<? extends SpoulGhoul> type, Level level) {
         super(type, level);
@@ -138,7 +151,7 @@ final class SpoulGhoul extends Monster {
         jumping = jump;
         pose(GRAB);
         WastesMobs.face(this, p.position().subtract(position()));
-        if (++locked % 20 == 0) {
+        if (++locked % BITE_PERIOD == 0) {
             p.hurtServer(level, damageSources().mobAttack(this), 2);
             if (!p.isAlive()) { release(p); return; }
         }

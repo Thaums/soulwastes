@@ -40,7 +40,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         int pose;
         float pitch, bank, stroke, speed, hover, windup, rage;
         float hoodYaw, hoodPitch, backYaw, backPitch, trainYaw, trainPitch, fringeYaw, fringePitch;
-        float depth, reach;
+        float depth, reach, bite, swayPhase;
     }
 
     @Override public State createRenderState() { return new State(); }
@@ -76,6 +76,8 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         } else if (mob instanceof SpoulGhoul ghoul) {
             state.depth = ghoul.depth(delta);
             state.reach = ghoul.reach(delta);
+            state.bite = ghoul.bite(delta);
+            state.swayPhase = (ghoul.getId() & 255) * 2.4f;
         } else {
             state.lightCoords = 0x00f000f0;
         }
