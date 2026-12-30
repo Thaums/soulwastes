@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
@@ -26,14 +27,16 @@ import static net.minecraft.world.level.block.Blocks.NETHER_BRICKS;
 /** The nine panes share a mural, but each checks the approaching player
  * independently. No open state for another player to follow through. */
 final class CryptWard extends TransparentBlock {
+    static final BooleanProperty ROYAL=BooleanProperty.create("royal");
     static final IntegerProperty PANEL=IntegerProperty.create("panel",0,8);
 
     CryptWard(Properties props) {
         super(props.dynamicShape().lightLevel(s->s.getValue(PANEL)==4 ? 11 : 6));
+        registerDefaultState(defaultBlockState().setValue(ROYAL,false));
     }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> states) {
-        states.add(BlockStateProperties.HORIZONTAL_FACING,PANEL);
+        states.add(BlockStateProperties.HORIZONTAL_FACING,PANEL,ROYAL);
     }
 
     static boolean protectedBlock(BlockState state) {
@@ -54,6 +57,7 @@ final class CryptWard extends TransparentBlock {
     }
 
     @Override protected VoxelShape getCollisionShape(BlockState state,BlockGetter level,BlockPos pos,CollisionContext ctx) {
+        if (state.getValue(ROYAL)) return Shapes.block();
         if (ctx instanceof EntityCollisionContext collision && collision.getEntity() instanceof Player player
                 && (player.hasAttached(SoulWastes.HOST) || PhaseEffect.tier(player)>0
                     || inside(player,pos,state.getValue(BlockStateProperties.HORIZONTAL_FACING)))) return Shapes.empty();
@@ -62,7 +66,7 @@ final class CryptWard extends TransparentBlock {
 
     private static void hint(BlockState state,Level level,BlockPos pos,Player player) {
         if (!level.isClientSide() && !inside(player,pos,state.getValue(BlockStateProperties.HORIZONTAL_FACING)))
-            player.sendOverlayMessage(Component.translatable("soulwastes.crypt_ward"));
+            player.sendOverlayMessage(Component.translatable(state.getValue(ROYAL) ? "soulwastes.queen_ward" : "soulwastes.crypt_ward"));
     }
 
     @Override protected void attack(BlockState state,Level level,BlockPos pos,Player player) {
@@ -71,7 +75,18 @@ final class CryptWard extends TransparentBlock {
 
     @Override protected InteractionResult useWithoutItem(BlockState state,Level level,BlockPos pos,
                                                           Player player,BlockHitResult hit) {
-        hint(state,level,pos,player);
+        if (state.getValue(ROYAL) && player.isHolding(Regalia.SEAL)) {
+            if (!level.isClientSide()) {
+                int panel=state.getValue(PANEL);
+                var center=pos.offset(0,panel/3-1,1-panel%3);
+                for (int z=-1;z<=1;z++) for (int y=-1;y<=1;y++) {
+                    var p=center.offset(0,y,z);
+                    var pane=level.getBlockState(p);
+                    if (pane.is(WARD) && pane.getValue(ROYAL)) level.removeBlock(p,false);
+                }
+                level.playSound(null,center,Regalia.COMMAND,net.minecraft.sounds.SoundSource.BLOCKS,1,.65f);
+            }
+        } else hint(state,level,pos,player);
         return InteractionResult.SUCCESS;
     }
 

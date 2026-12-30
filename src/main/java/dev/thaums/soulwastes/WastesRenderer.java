@@ -20,7 +20,7 @@ import net.minecraft.world.phys.AABB;
 import java.util.Locale;
 
 public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State, EntityModel<WastesRenderer.State>> {
-    enum Kind { GHOUL, SOUL, RIPPER, REGENT, COLLECTOR, INFESTED_COLLECTOR }
+    enum Kind { GHOUL, SOUL, LARVA, QUEEN, RIPPER, REGENT, COLLECTOR, INFESTED_COLLECTOR }
     private final Kind kind;
     private final ItemModelResolver items;
 
@@ -28,6 +28,8 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         for (Kind kind : Kind.values()) {
             String name = switch (kind) {
                 case SOUL -> "lost_soul";
+                case QUEEN -> "ripper_queen";
+                case LARVA -> "soul_larva";
                 case GHOUL -> "spoul_ghoul";
                 case RIPPER -> "ripper";
                 case REGENT -> "regent";
@@ -43,8 +45,10 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         super(context, switch (kind) {
             case GHOUL -> new SpoulGhoulModel();
             case SOUL -> new LostSoulModel();
+            case QUEEN -> new QueenModel();
+            case LARVA -> new LarvaModel();
             case RIPPER, REGENT, COLLECTOR, INFESTED_COLLECTOR -> new RipperModel();
-        }, kind == Kind.SOUL ? 0 : kind == Kind.GHOUL ? 0.45f : 0.9f);
+        }, kind == Kind.SOUL || kind == Kind.LARVA ? 0 : kind == Kind.GHOUL ? 0.45f : 0.9f);
         this.kind = kind;
         items = context.getItemModelResolver();
         if (model instanceof RipperModel ripper) {
@@ -62,6 +66,8 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
 
     static final class State extends ArmedEntityRenderState {
         int pose;
+        boolean clinging;
+        float roll;
         boolean wild, elite, mantled;
         Regalia.Robe robe = Regalia.Robe.NONE;
         void dress(net.minecraft.world.entity.LivingEntity wearer) {
@@ -91,6 +97,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             if (!mob.getMainHandItem().isEmpty() || !mob.getOffhandItem().isEmpty())
                 ArmedEntityRenderState.extractArmedEntityRenderState(mob,state,items,delta);
             flightPose(ripper,state,delta);
+            if (ripper instanceof RipperQueen) state.bodyRot=bearing(ripper,delta);
         } else if (mob instanceof SpoulGhoul ghoul) {
             state.depth = ghoul.depth(delta);
             state.burial = ghoul.burial(delta);
@@ -103,6 +110,14 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         } else {
             state.swayPhase = (mob.getId() & 255) * 2.4f;
             state.lightCoords = 0x00f000f0;
+            state.clinging=mob.getVehicle() instanceof RipperQueen;
+            state.roll=0;
+            if (mob.getVehicle() instanceof RipperQueen q) {
+                int i=q.getPassengers().indexOf(mob);
+                int side=i%2==0 ? 1 : -1;
+                state.bodyRot=bearing(q,delta)+side*(i/2==1 ? 15 : 17);
+                state.roll=side*(i/2==1 ? .4f : 1.14f);
+            }
         }
     }
 
@@ -177,6 +192,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     }
 
     @Override protected int getModelTint(State state) {
+        if (kind == Kind.LARVA) return 0xc5b7bdd6;
         if (kind != Kind.SOUL) return -1;
         // Keep the same cool tint while an angry or passing soul fades out.
         int alpha = state.pose == LostSoul.FADE || state.pose == LostSoul.PASSING ? 0x56 : 0xdb;
@@ -185,6 +201,8 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
 
     @Override public Identifier getTextureLocation(State state) {
         String texture = switch (kind) {
+            case LARVA -> "soul_larva";
+            case QUEEN -> state.pose==Ripper.WINDUP ? "ripper_queen_rage" : "ripper_queen";
             case SOUL -> "lost_soul_" + (state.pose == LostSoul.PASSING ? "kind" : state.pose == LostSoul.SCARE ? "scare" : state.pose == LostSoul.FADE
                     ? "angry" : LostSouls.Nature.values()[state.pose].name().toLowerCase(Locale.ROOT));
             case GHOUL -> "spoul_ghoul";

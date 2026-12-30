@@ -29,7 +29,7 @@ final class LooseSouls {
     }
 
     static boolean hasSoul(Mob body) {
-        return body.isAlive() && form(body) == NORMAL && !(body instanceof LostSoul)
+        return body.isAlive() && form(body) == NORMAL && !(body instanceof LostSoul || body instanceof SoulLarva)
                 && !body.hasAttached(EMPTY) && !Spirits.occupied(body)
                 && !body.typeHolder().is(EntityTypeTags.UNDEAD) && body.getType() != EntityTypes.ENDER_DRAGON;
     }

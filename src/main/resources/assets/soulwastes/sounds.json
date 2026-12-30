@@ -1,4 +1,13 @@
 {
+  "entity.ripper_queen.screech": {
+    "subtitle": "subtitles.soulwastes.ripper_queen.screech",
+    "sounds": [
+      {
+        "name": "soulwastes:regent/queen_screech",
+        "attenuation_distance": 80
+      }
+    ]
+  },
   "entity.ripper.fracture": {
     "subtitle": "subtitles.soulwastes.ripper.fracture",
     "sounds": [

@@ -27,6 +27,8 @@ final class WastesMobs {
     static final EntityType<Regent> REGENT = type("regent", Regent::new, MobCategory.MONSTER, 1.94f, 2.5f);
     static final EntityType<Collector> COLLECTOR = type("collector", Collector::new, MobCategory.CREATURE, 1.94f, 2.5f);
     static final EntityType<Collector> INFESTED_COLLECTOR = type("infested_collector", Collector::new, MobCategory.CREATURE, 1.94f, 2.5f);
+    static final EntityType<RipperQueen> QUEEN = type("ripper_queen", RipperQueen::new, MobCategory.MONSTER, 3.2f, 3.2f);
+    static final EntityType<SoulLarva> LARVA = type("soul_larva", SoulLarva::new, MobCategory.AMBIENT, .42f, .38f);
     static final Item CLAW = item("ripper_claw", new Item.Properties(), Item::new);
 
     private static <T extends Mob> EntityType<T> type(String name, EntityType.EntityFactory<T> factory,
@@ -46,6 +48,10 @@ final class WastesMobs {
             FabricDefaultAttributeRegistry.register(type, Monster.createMonsterAttributes()
                     .add(Attributes.MAX_HEALTH, 80).add(Attributes.ARMOR, 6).add(Attributes.ATTACK_DAMAGE, 5)
                     .add(Attributes.MOVEMENT_SPEED, .28).add(Attributes.KNOCKBACK_RESISTANCE, .65));
+        FabricDefaultAttributeRegistry.register(QUEEN, Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH,96).add(Attributes.ARMOR,4).add(Attributes.KNOCKBACK_RESISTANCE,1));
+        FabricDefaultAttributeRegistry.register(LARVA, Mob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH,5).add(Attributes.MOVEMENT_SPEED,.2));
         FabricDefaultAttributeRegistry.register(REGENT, Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH,120).add(Attributes.ARMOR,10).add(Attributes.ATTACK_DAMAGE,8)
                 .add(Attributes.MOVEMENT_SPEED,0.3).add(Attributes.KNOCKBACK_RESISTANCE,0.8));

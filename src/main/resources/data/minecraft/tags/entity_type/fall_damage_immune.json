@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "soulwastes:lost_soul",
+    "soulwastes:soul_larva",
+    "soulwastes:ripper_queen",
     "soulwastes:ripper",
     "soulwastes:regent"
   ]

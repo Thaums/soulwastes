@@ -42,6 +42,8 @@ final class Regalia {
     static final Item SEAL=item("regent_seal",new Item.Properties().fireResistant().stacksTo(1),Item::new);
     static final Item SCYTHE=item("regent_scythe",new Item.Properties().fireResistant()
             .sword(ToolMaterial.IRON,3,-2.4f).durability(768),SoulScythe::new);
+    static final SoundEvent SCREECH=Registry.register(BuiltInRegistries.SOUND_EVENT,id("entity.ripper_queen.screech"),
+            SoundEvent.createFixedRangeEvent(id("entity.ripper_queen.screech"),156));
     static final SoundEvent COMMAND=cue("command"), RAGE=cue("rage");
 
     private static SoundEvent cue(String name) {

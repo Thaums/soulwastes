@@ -368,6 +368,7 @@ public class DeepTests {
             }
             h.assertTrue(guard.distanceToSqr(Vec3.atCenterOf(wire))<=12,"Patrol stopped at "+guard.position()
                     +" before reaching "+wire+" on "+n+" decks");
+            BroodTests.rescue(h,base,plan,guard);
         }
         h.succeed();
     }
@@ -492,7 +493,7 @@ public class DeepTests {
             var state=level.getBlockState(pos);
             int s=offset.getX()*right.getStepX()+offset.getZ()*right.getStepZ();
             if (y>0 && y<=3 && Math.abs(s)<=1 && pos.equals(gate.relative(right,s).above(y))) {
-                if (!state.is(SoulBlocks.WARD) || state.getValue(CryptWard.PANEL)!=3*(3-y)+s+1
+                if (!state.is(SoulBlocks.WARD) || state.getValue(CryptWard.ROYAL) || state.getValue(CryptWard.PANEL)!=3*(3-y)+s+1
                         || state.getValue(BlockStateProperties.HORIZONTAL_FACING)!=out)
                     throw new AssertionError("Missing ward panel at "+pos);
             } else if (!state.is(SoulBlocks.WARD_STONE)) throw new AssertionError("Hole in crypt shell at "+pos);
@@ -506,7 +507,8 @@ public class DeepTests {
         var level=p.level();
         var plan=new DeepPlan(7,4);
         var link=plan.links.stream().filter(l->l.to().room()==Room.SEALED).findFirst().orElseThrow();
-        var center=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(260).east(70);
+        // Keep the vessel in a ticking chunk even when the batch starts on its edge.
+        var center=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(260);
         var origin=center.subtract(link.to().at());
         var box=new BoundingBox(center).inflatedBy(11,10,11);
         new DeepCatacomb(new RuinBuilder(level,box,origin,7),7,4).build();

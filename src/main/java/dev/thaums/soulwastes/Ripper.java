@@ -165,6 +165,7 @@ class Ripper extends Monster {
     }
 
     void order(Regent leader,BlockPos post,RipperAlarm.Group group) {
+        if (alarm!=null && alarm.kind==RipperAlarm.Kind.BROOD) return;
         if (!isGuard() || this instanceof Regent || stunTicks>0 || isNoAi() || !isAlive() || soothed>0) return;
         if (commander!=null && !commander.equals(leader.getUUID())) return;
         if (alarm!=null) endInvestigation();
@@ -179,7 +180,8 @@ class Ripper extends Monster {
     }
 
     void hear(BlockPos source, RipperAlarm.Kind kind, RipperAlarm.Group group) {
-        if (!isAlive() || isNoAi() || soothed>0) return;
+        if (!isAlive() || isNoAi() || soothed>0 && kind!=RipperAlarm.Kind.BROOD) return;
+        if (kind==RipperAlarm.Kind.BROOD) soothed=0;
         if (alarm!=null) {
             if (alarm.kind.compareTo(kind)>0 || alarm.kind==kind && alarm.source.equals(source)) return;
             endInvestigation();
@@ -285,6 +287,7 @@ class Ripper extends Monster {
     void brake() { steering.brake(this); }
 
     static boolean hasSoul(LivingEntity e) {
+        if (e instanceof SoulLarva || LostSouls.brood(e)) return false;
         if (e instanceof ServerPlayer p) return WastesMobs.prey(p);
         if (e instanceof LostSoul || SoulWastes.form(e)==SoulWastes.LOOSE || LostSouls.occupied(e)) return true;
         return e instanceof Mob mob && !(mob instanceof Ripper) && LooseSouls.hasSoul(mob);

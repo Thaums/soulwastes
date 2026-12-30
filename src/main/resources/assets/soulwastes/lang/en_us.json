@@ -1,4 +1,10 @@
 {
+  "entity.soulwastes.ripper_queen": "Ripper Queen",
+  "entity.soulwastes.soul_larva": "Soul Larva",
+  "item.soulwastes.ripper_queen_spawn_egg": "Ripper Queen Spawn Egg",
+  "item.soulwastes.soul_larva_spawn_egg": "Soul Larva Spawn Egg",
+  "subtitles.soulwastes.ripper_queen.screech": "Ripper Queen screeches",
+  "soulwastes.queen_ward": "The Regent's Seal opens the Queen's chamber.",
   "soulwastes.free": "Right-click your body to return, or an empty host to possess it",
   "soulwastes.host": "Controlling %s  •  Press %s to leave",
   "key.soulwastes.leave": "Leave possessed body",

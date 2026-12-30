@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": {
+      "sprite": "soulwastes:block/queen_ward",
+      "force_translucent": true
+    }
+  }
+}

@@ -103,6 +103,29 @@ final class RuinBuilder {
         level.addFreshEntity(royal);
     }
 
+    void brood(BlockPos center) {
+        var nest=origin.offset(center);
+        if (clip.isInside(nest)) {
+            var queen=WastesMobs.QUEEN.create(level.getLevel(),EntitySpawnReason.STRUCTURE);
+            if (queen!=null) {
+                queen.snapTo(nest,90,0);
+                queen.bind(origin);
+                level.addFreshEntity(queen);
+            }
+        }
+        for (int sign : new int[]{-1,1}) {
+            var pos=nest.offset(-2,-1,sign*5);
+            if (!clip.isInside(pos)) continue;
+            var husk=EntityTypes.SKELETON.create(level.getLevel(),EntitySpawnReason.STRUCTURE);
+            if (husk==null) continue;
+            husk.snapTo(pos,sign*90+90,0);
+            husk.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.STONE_SWORD));
+            LooseSouls.empty(husk);
+            husk.setPersistenceRequired();
+            level.addFreshEntity(husk);
+        }
+    }
+
     void guide(BlockPos from,BlockPos chest) {
         if (!clip.isInside(origin.offset(from))) return;
         var soul=WastesMobs.SOUL.create(level.getLevel(),EntitySpawnReason.STRUCTURE);
@@ -164,11 +187,15 @@ final class RuinBuilder {
     }
 
     void build(Ruins.Kind kind,int extra,boolean tiered,boolean burials,int levels,boolean spiral,boolean alignVault,boolean grand) {
+        build(kind,extra,tiered,burials,levels,spiral,alignVault,grand,grand);
+    }
+
+    void build(Ruins.Kind kind,int extra,boolean tiered,boolean burials,int levels,boolean spiral,boolean alignVault,boolean grand,boolean nursery) {
         // Rooms, loot and patrols share one translated origin. The gateway stays at the surface.
         var lower = extra == 0 ? this : new RuinBuilder(level, clip, origin.below(extra), seed);
         if (levels>=3 && kind==Ruins.Kind.CATACOMBS) {
             var bottom = lower.origin.above(FLOOR-DeepPlan.top(levels));
-            new DeepCatacomb(new RuinBuilder(level,clip,bottom,seed),seed,levels,spiral).build(alignVault,grand);
+            new DeepCatacomb(new RuinBuilder(level,clip,bottom,seed),seed,levels,spiral).build(alignVault,grand,nursery);
         } else if (kind != Ruins.Kind.SHRINE) lower.underground(kind,tiered,burials);
         if (intersects(0,0,7)) {
             pack(-6,6,extra>0 ? -7 : -6,6,kind == Ruins.Kind.SHRINE ? -6 : FLOOR+9-extra,-3);

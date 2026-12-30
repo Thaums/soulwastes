@@ -18,7 +18,17 @@ import static dev.thaums.soulwastes.RipperSteering.clear;
 /** A sound gives a location, never a target. Plan a flight through loaded air
  * a few nodes per tick, then sweep the area until the investigation expires. */
 public final class RipperAlarm {
-    enum Kind { NOISE, BELL, ALARM }
+    // In increasing priority. A distant summons can cross several shafts,
+    // but spends the same per-tick search budget as an ordinary bell.
+    enum Kind {
+        NOISE(240,900,42), BELL(240,900,42), ALARM(900,6000,150), BROOD(1800,36000,320);
+        final int travel, nodes, steps;
+        Kind(int travel,int nodes,int steps) {
+            this.travel=travel;
+            this.nodes=nodes;
+            this.steps=steps;
+        }
+    }
     final Kind kind;
     final BlockPos source;
     // Shared only by responders to this ring. Reserve destinations, never the
@@ -75,10 +85,11 @@ public final class RipperAlarm {
         this.kind = kind;
         this.group = group;
         search = new Search(mob.blockPosition());
-        travel = kind==Kind.ALARM ? 900 : 240;
+        travel = kind.travel;
         remaining = switch (kind) {
             case NOISE -> 80;
             case BELL -> 160;
+            case BROOD -> 420;
             case ALARM -> 400+mob.getRandom().nextInt(401);
         };
     }
@@ -206,13 +217,13 @@ public final class RipperAlarm {
 
         boolean advance(ServerLevel level, Ripper mob) {
             for (int i=0; i<40; i++) {
-                if (open.isEmpty() || seen.size()>(kind==Kind.ALARM ? 6000 : 900)) return false;
+                if (open.isEmpty() || seen.size()>kind.nodes) return false;
                 var step = open.remove();
                 var p = step.pos();
                 // Keep bell approaches at the bell's height. A higher landing
                 // puts vault guards in the same space above the chest.
-                if (p.distSqr(source)<=(group.stations.isEmpty() ? 6 : 12)
-                        && Math.abs(p.getY()-source.getY())<=(kind==Kind.NOISE ? 2 : 1)
+                if (p.distSqr(source)<=(kind==Kind.BROOD ? 32 : group.stations.isEmpty() ? 6 : 12)
+                        && Math.abs(p.getY()-source.getY())<=(kind==Kind.BROOD ? 4 : kind==Kind.NOISE ? 2 : 1)
                         && canReachSource(level,mob,p) && reserve(level,mob,mob.getBoundingBox()
                                 .move(Vec3.atBottomCenterOf(p).subtract(mob.position())))) {
                     // Keep corners and both lips of a shaft, skip collinear nodes.
@@ -225,14 +236,14 @@ public final class RipperAlarm {
                     }
                     return true;
                 }
-                if (step.steps()>=(kind==Kind.ALARM ? 150 : 42)) continue;
+                if (step.steps()>=kind.steps) continue;
                 for (var dir : Direction.values()) {
                     var next = p.relative(dir);
                     if (Math.abs(next.getY()-start.getY())>24 || !seen.add(next)) continue;
                     var at = Vec3.atBottomCenterOf(next);
                     if (!clear(level,mob,mob.getBoundingBox().move(at.subtract(mob.position())))) continue;
                     int n = step.steps()+1;
-                    open.add(new Step(next,step,n,n+next.distManhattan(source)));
+                    open.add(new Step(next,step,n,n+(kind==Kind.BROOD ? 2 : 1)*next.distManhattan(source)));
                 }
             }
             return true;

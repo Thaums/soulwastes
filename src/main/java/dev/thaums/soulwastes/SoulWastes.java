@@ -202,7 +202,7 @@ public final class SoulWastes implements ModInitializer {
                 if (p instanceof ServerPlayer sp && target instanceof LivingEntity body) Spirits.enter(sp, body);
                 return InteractionResult.SUCCESS;
             }
-            if (hands(p) && p.getItemInHand(hand).is(Regalia.SEAL) && target instanceof Ripper r && !(r instanceof Regent)) {
+            if (hands(p) && p.getItemInHand(hand).is(Regalia.SEAL) && target instanceof Ripper r && !(r instanceof Regent || r instanceof RipperQueen)) {
                 if (p instanceof ServerPlayer sp) Regalia.pacify(sp,r,hand);
                 return InteractionResult.SUCCESS;
             }

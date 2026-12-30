@@ -375,7 +375,7 @@ final class Spirits {
         ServerPlayer attacker = source.getDirectEntity() instanceof ServerPlayer p ? p : null;
         boolean scythe = attacker != null && attacker.getMainHandItem().getItem() instanceof SoulScythe;
         if (target instanceof LostSoul) {
-            if (scythe || source.getEntity() instanceof Ripper) {
+            if (scythe || source.getEntity() instanceof Ripper || source.getEntity() instanceof SoulLarva) {
                 burst(target);
                 target.discard();
             }
@@ -404,7 +404,7 @@ final class Spirits {
                 SoulScythe.spend(attacker);
                 return false;
             }
-            if (s.host == null && !scythe && !(source.getEntity() instanceof Ripper)) return false;
+            if (s.host == null && !scythe && !(source.getEntity() instanceof Ripper || source.getEntity() instanceof SoulLarva)) return false;
             if (s.host != null && s.host.ignore(source)) return false;
             s.flash(false);
             return true;

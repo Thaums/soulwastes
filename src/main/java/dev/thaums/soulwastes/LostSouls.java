@@ -26,6 +26,8 @@ final class LostSouls {
     final LivingEntity host;
     private static final AttachmentType<String> INHABITANT = AttachmentRegistry.createPersistent(id("inhabitant"), Codec.STRING);
     final boolean pet;
+    private final UUID mother;
+    private static final String BROOD="larva:";
     int age;
     float health = 12;
     LivingEntity threat;
@@ -71,12 +73,17 @@ final class LostSouls {
     }
 
     private LostSouls(Nature nature, LivingEntity host, boolean pet) {
+        this(nature,host,pet,null);
+    }
+
+    private LostSouls(Nature nature, LivingEntity host, boolean pet, UUID mother) {
+        this.mother=mother;
         this.nature = nature;
         this.host = host;
         this.pet = pet;
         if (host instanceof SpoulGhoul ghoul) ghoul.onPossessed();
         if (!host.hasAttached(FLAGS)) HostControl.remember(host);
-        if (form(host) != BODY) host.setAttached(INHABITANT, nature.name());
+        if (form(host) != BODY) host.setAttached(INHABITANT, mother==null ? nature.name() : BROOD+mother);
         if (host instanceof Mob m) { m.setNoAi(true); m.setTarget(null); }
         host.setSilent(false);
         souls.put(host, this);
@@ -136,9 +143,28 @@ final class LostSouls {
         soul.discard();
     }
 
+    static boolean brood(LivingEntity e) {
+        var soul=souls.get(e);
+        return soul!=null && soul.mother!=null;
+    }
+
+    static void invade(SoulLarva larva,LivingEntity host,UUID mother) {
+        new LostSouls(Nature.NEUTRAL,host,false,mother);
+        larva.discard();
+    }
+
     static void restore(LivingEntity e) {
         String saved = e.getAttached(INHABITANT);
         if (saved == null || occupied(e)) return;
+        if (saved.startsWith(BROOD)) {
+            try {
+                new LostSouls(Nature.NEUTRAL,e,false,UUID.fromString(saved.substring(BROOD.length())));
+            } catch (IllegalArgumentException invalid) {
+                e.removeAttached(INHABITANT);
+                HostControl.recover(e);
+            }
+            return;
+        }
         for (var n : Nature.values()) {
             if (saved.equals(n.name())) {
                 new LostSouls(n, e, true);
@@ -160,8 +186,9 @@ final class LostSouls {
 
     static void release(LivingEntity e) {
         var s = detach(e);
-        if (s != null && e.isAlive() && e.level() instanceof ServerLevel level)
-            LostSoul.spawn(level, e.getEyePosition(), s.nature, s.pet);
+        if (s==null || !(e.level() instanceof ServerLevel level)) return;
+        if (s.mother!=null) SoulLarva.spawn(level,e.getEyePosition(),s.mother,null);
+        else if (e.isAlive()) LostSoul.spawn(level,e.getEyePosition(),s.nature,s.pet);
     }
 
     static void unload(LivingEntity e) { souls.remove(e); }
@@ -175,10 +202,21 @@ final class LostSouls {
         if (++age % 5 != 0) return;
         var level = (ServerLevel)host.level();
         if (threat != null && (!threat.isAlive() || threat.distanceToSqr(host) > 144)) threat = null;
-        LivingEntity nearest = level.getEntitiesOfClass(LivingEntity.class, host.getBoundingBox().inflate(10), e ->
+        LivingEntity goal;
+        if (mother!=null) {
+            if (!(level.getEntity(mother) instanceof RipperQueen queen) || !queen.threatened()
+                    || queen.distanceToSqr(host)>24*24) {
+                release(host);
+                return;
+            }
+            goal=queen.intruder();
+            if (goal==null || !host.hasLineOfSight(goal)) {
+                host.setDeltaMovement(0,host.getDeltaMovement().y,0);
+                return;
+            }
+        } else goal = nature == Nature.NEUTRAL ? threat : level.getEntitiesOfClass(LivingEntity.class, host.getBoundingBox().inflate(10), e ->
                 e != host && e.isAlive() && !ghost(e) && !e.isSpectator() && !(e instanceof Player p && p.isCreative())
                 && !(e instanceof LostSoul) && host.hasLineOfSight(e)).stream().min(Comparator.comparingDouble(host::distanceToSqr)).orElse(null);
-        var goal = nature == Nature.NEUTRAL ? threat : nearest;
         if (goal == null || nature == Nature.KIND) {
             if (age % 40 == 5) heading = new Vec3(host.getRandom().nextDouble() - 0.5, 0,
                     host.getRandom().nextDouble() - 0.5).normalize().scale(0.14);

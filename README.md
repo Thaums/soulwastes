@@ -6,6 +6,16 @@ Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and th
 
 **Multiplayer warning** — With PvP enabled, another player can possess your vacated body, use your equipment and take items. The invader can keep playing in it indefinitely, even while the owner is offline. The displaced owner can fly to the invader as a free spirit and right-click to reclaim the body. Turning off PvP prevents player-to-player possession and soul extraction by scythes or claws.
 
+## The Queen’s chamber
+
+In **Alpha.55**, newly generated catacombs have a second room beyond the Grand Burial Shaft. The Regent still patrols the shaft. Look for a four-eyed mural on its east wall at the first gallery above the lowest crossing. Defeat the Regent and use its **Regent’s Seal** on any of the nine panels. The doorway stays open and you keep the seal. Phasing or possessing a body still opens ordinary crypts, but the royal ward requires the seal. Existing catacombs keep their layout.
+
+The **Ripper Queen** hovers in the vaulted chamber with six **Soul Larvae** clinging to her abdomen. On spotting an intruder or taking damage she screeches, releases her brood and summons the catacomb’s Rippers, including wild ones. The call travels between floors. Responders use loaded passages and share landing spaces. Collectors ignore the call. Watch the Queen’s eyes and the sweep of her six claws. Back away or break line of sight during her 1.6-second windup to keep your soul.
+
+A loose larva can bite a free spirit, a separated mob soul or a Lost Soul. To fight a physical intruder it must first occupy a vacant body. Two armed skeletons wait in the chamber for just that purpose. An occupied body cannot be taken by another larva, and responding Rippers leave these defenders alone. Driving out a larva restores the host. Survivors return to the Queen once the threat passes.
+
+For testing, use `/summon soulwastes:ripper_queen` or `/summon soulwastes:soul_larva`. Both have spawn eggs. To find the full encounter, run `/locate structure soulwastes:catacombs` in a fresh Nether.
+
 ## Collectors
 
 Listen for a Ripper’s voice in a cave and look for pairs of lamps along a carved passage. Each passage leads to one permanent trader. Both lairs generate in new chunks with structures enabled. Use the command for the dimension you are in.
