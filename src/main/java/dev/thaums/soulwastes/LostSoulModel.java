@@ -3,14 +3,13 @@ package dev.thaums.soulwastes;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.*;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
 
 final class LostSoulModel extends EntityModel<WastesRenderer.State> {
     private final ModelPart soul, head, scream, fringe;
 
     LostSoulModel() {
-        super(make(), RenderTypes::entityTranslucent);
+        super(make(), LostSoulRenderType.TEXTURED);
         soul = root.getChild("soul");
         head = soul.getChild("head");
         scream = soul.getChild("scream");

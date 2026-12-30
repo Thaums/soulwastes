@@ -93,8 +93,9 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
 
     @Override protected int getModelTint(State state) {
         if (kind != Kind.SOUL) return -1;
-        // Keep the far face and the terrain visible through overlapping half-alpha texels.
-        return state.pose == LostSoul.FADE || state.pose == LostSoul.PASSING ? 0x56f4faff : 0xdbf4faff;
+        // Keep the same cool tint while an angry or passing soul fades out.
+        int alpha = state.pose == LostSoul.FADE || state.pose == LostSoul.PASSING ? 0x56 : 0xdb;
+        return (alpha << 24) | 0x94a3c1;
     }
 
     @Override public Identifier getTextureLocation(State state) {

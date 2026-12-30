@@ -1,8 +1,11 @@
 package dev.thaums.soulwastes;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
+import com.mojang.renderpearl.api.pipeline.BlendOp;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -16,6 +19,17 @@ import org.joml.Vector3f;
 public class MobClientTest implements FabricClientGameTest {
     private static void checkLostSoulForms() {
         var model = new LostSoulModel();
+        var texture = SoulWastes.id("textures/entity/lost_soul_neutral.png");
+        if (model.renderType(texture) != LostSoulRenderType.TEXTURED.apply(texture))
+            throw new AssertionError("Lost Soul model bypassed its additive render type");
+        var target = LostSoulRenderType.pipeline(null).getColorTargetStates().getFirst();
+        var color = target.blendFunction().orElseThrow().color();
+        if (color.sourceFactor() != BlendFactor.SRC_ALPHA || color.destFactor() != BlendFactor.ONE
+                || color.op() != BlendOp.ADD)
+            throw new AssertionError("Lost Soul glow must respect the fringe alpha mask");
+        if (!LostSoulRenderType.pipeline(OitStage.TRANSMITTANCE).getShaderDefines().flags().contains("OIT_ADDITIVE"))
+            throw new AssertionError("Lost Soul occludes its surroundings with improved transparency");
+
         var soul = model.root().getChild("soul");
         var head = soul.getChild("head");
         var scream = soul.getChild("scream");
