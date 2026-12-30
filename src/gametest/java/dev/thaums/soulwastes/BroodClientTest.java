@@ -1,5 +1,6 @@
 package dev.thaums.soulwastes;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.core.*;
@@ -11,12 +12,56 @@ import net.minecraft.world.level.*;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
+import org.joml.Vector3f;
 
 import java.util.Set;
 
 /** Find a fresh catacomb, check both rooms and view the brood from the gallery. */
 public class BroodClientTest implements FabricClientGameTest {
+    private static void checkQueenModel() {
+        var model=new QueenModel();
+        var state=new WastesRenderer.State();
+        var body=model.root().getChild("body");
+        var flight=new FlightMotion();
+        for (int tick=0;tick<100;tick++) {
+            double t=tick*.08;
+            flight.tickQueen(new Vec3(Math.cos(t),Math.sin(t),Math.sin(t)),tick*4,
+                    tick>=50 && tick<85 ? Ripper.WINDUP : Ripper.IDLE);
+            state.queenPose=QueenPose.sample(flight,1);
+            state.stroke=flight.stroke(1);
+            state.speed=flight.speed(1);
+            state.windup=flight.windup(1);
+            model.setupAnim(state);
+            var shell=new PoseStack();
+            body.translateAndRotate(shell);
+            body.getChild("abdomen").translateAndRotate(shell);
+            var matrix=shell.last().pose();
+            if (matrix.transformDirection(new Vector3f(0,1,0)).z>=0)
+                throw new AssertionError("Abdomen swung behind the Queen");
+            // Check actual passenger centres in the rendered shell's local frame.
+            var inverse=new org.joml.Matrix4f(matrix).invert();
+            for (int i=0;i<RipperQueen.CLUTCH;i++) {
+                var seat=state.queenPose.seat(i,0);
+                var local=inverse.transformPosition(new Vector3f((float)seat.x,21f/16-(float)seat.y,-(float)seat.z)).mul(16);
+                if (Math.abs(local.x)<12 || Math.abs(local.x)>16 || local.y<0 || local.y>31 || Math.abs(local.z)>10.5)
+                    throw new AssertionError("Larva missed the shell at "+local);
+            }
+            for (int i=0;i<2;i++) {
+                if (body.getChild("arm"+i).xScale<=body.getChild("arm"+(i+2)).xScale ||
+                        body.getChild("arm"+(i+2)).xScale<=body.getChild("arm"+(i+4)).xScale)
+                    throw new AssertionError("Claws must decrease in size from top to bottom");
+                int side=i==0 ? 1 : -1;
+                var pincer=new PoseStack();
+                body.getChild("head").getChild("mandible"+side).translateAndRotate(pincer);
+                var tip=pincer.last().pose().transformPosition(new Vector3f(-side*3.5f,7,0).div(16)).mul(16);
+                if (tip.x*side<=0 || tip.x*side>=4.1f)
+                    throw new AssertionError("Mandibles crossed or turned outward");
+            }
+        }
+    }
+
     @Override public void runTest(ClientGameTestContext ctx) {
+        ctx.runOnClient(mc->checkQueenModel());
         try (var world=ctx.worldBuilder().adjustSettings(s -> s.setGenerateStructures(true)).create()) {
             world.getConnection().waitForChunksDownload();
             var server=world.getServer();
