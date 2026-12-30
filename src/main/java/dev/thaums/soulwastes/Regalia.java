@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.equipment.EquipmentAssets;
@@ -30,6 +31,10 @@ final class Regalia {
         return Registry.register(BuiltInRegistries.SOUND_EVENT,key,SoundEvent.createFixedRangeEvent(key,40));
     }
     static void register() {}
+
+    static boolean mantled(LivingEntity wearer) {
+        return wearer.getItemBySlot(EquipmentSlot.CHEST).is(MANTLE);
+    }
 
     static void pacify(ServerPlayer p,Ripper r,InteractionHand hand) {
         var seal=p.getItemInHand(hand);

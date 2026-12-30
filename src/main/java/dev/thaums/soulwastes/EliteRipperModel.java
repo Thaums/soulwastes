@@ -14,46 +14,68 @@ final class EliteRipperModel {
     final ModelPart flight;
     private final ModelPart body, hood, back, train, fringe, stole;
     private final Arm[] arms;
+    private final ModelPart[] layers;
+
+    // Both appearances use the same joints, right down to the grip and
+    // cradle contact points. Only the surfaces attached to them change.
+    private static void layers(PartDefinition joint, CubeListBuilder robe, CubeListBuilder shell) {
+        joint.addOrReplaceChild("robe",robe,PartPose.ZERO);
+        joint.addOrReplaceChild("shell",shell,PartPose.ZERO);
+    }
 
     static void define(PartDefinition root) {
         var flight = root.addOrReplaceChild("regent", CubeListBuilder.create(), PartPose.offset(0,-10,0));
-        var body = flight.addOrReplaceChild("mantle", CubeListBuilder.create()
+        var body = flight.addOrReplaceChild("mantle", CubeListBuilder.create(), PartPose.ZERO);
+        layers(body, CubeListBuilder.create()
                 .texOffs(0,24).addBox(-8,-5,-4,16,11,14)
-                .texOffs(62,24).addBox(-9,-6.75f,-4.5f,18,6,13), PartPose.ZERO);
-        // Same nine-pixel mask and sockets as the guard inside a deeper embroidered cowl.
-        body.addOrReplaceChild("hood", CubeListBuilder.create()
+                .texOffs(62,24).addBox(-9,-6.75f,-4.5f,18,6,13),
+                CubeListBuilder.create()
+                .texOffs(0,24).addBox(-6.5f,-4.5f,-3.8f,13,10,12)
+                .texOffs(62,24).addBox(-7.5f,-5.5f,-3,15,5,9));
+        var hood = body.addOrReplaceChild("hood", CubeListBuilder.create()
                 .texOffs(0,0).addBox(-4.5f,-4,-8.5f,9,8,9)
-                .texOffs(0,18).addBox(-4.5f,4,-8.5f,9,2,0,FRONT)
-                .texOffs(38,0).addBox(-5.5f,-5.5f,-9,11,13,10),
+                .texOffs(0,18).addBox(-4.5f,4,-8.5f,9,2,0,FRONT),
                 PartPose.offset(0,-0.3f,-4.1f));
+        layers(hood, CubeListBuilder.create().texOffs(38,0).addBox(-5.5f,-5.5f,-9,11,13,10),
+                CubeListBuilder.create().texOffs(38,0).addBox(-3.5f,-4.85f,-7,7,2,8)
+                .texOffs(72,0).addBox(-5,-2.5f,-7.75f,2,6,5)
+                .texOffs(72,0).mirror().addBox(3,-2.5f,-7.75f,2,6,5));
         body.addOrReplaceChild("stole",CubeListBuilder.create()
                 .texOffs(60,74).addBox(-4,0,0,8,15,0,FRONT),
                 PartPose.offset(0,3.6f,-4.45f));
-        var back = body.addOrReplaceChild("back",CubeListBuilder.create()
-                .texOffs(0,50).addBox(-6.5f,-5,-1,13,10,10),PartPose.offset(0,0,RipperSpine.SHOULDERS));
-        var train = back.addOrReplaceChild("train",CubeListBuilder.create()
-                .texOffs(48,50).addBox(-7,-5.7f,-2.5f,14,12,10),PartPose.offset(0,0,RipperSpine.BACK));
-        train.addOrReplaceChild("fringe",CubeListBuilder.create()
-                .texOffs(0,73).addBox(-8,-6,-2.25f,16,12,13,WRAP),PartPose.offset(0,0,RipperSpine.TRAIN));
+        var back = body.addOrReplaceChild("back",CubeListBuilder.create(),PartPose.offset(0,0,RipperSpine.SHOULDERS));
+        layers(back, CubeListBuilder.create().texOffs(0,50).addBox(-6.5f,-5,-1,13,10,10),
+                CubeListBuilder.create().texOffs(0,50).addBox(-5,-4,-1.75f,10,8,10));
+        var train = back.addOrReplaceChild("train",CubeListBuilder.create(),PartPose.offset(0,0,RipperSpine.BACK));
+        layers(train, CubeListBuilder.create().texOffs(48,50).addBox(-7,-5.7f,-2.5f,14,12,10),
+                CubeListBuilder.create().texOffs(48,50).addBox(-4,-3,-2,8,6,9));
+        var fringe = train.addOrReplaceChild("fringe",CubeListBuilder.create(),PartPose.offset(0,0,RipperSpine.TRAIN));
+        layers(fringe, CubeListBuilder.create().texOffs(0,73).addBox(-8,-6,-2.25f,16,12,13,WRAP),
+                CubeListBuilder.create().texOffs(0,73).addBox(-2.5f,-2,-1.6f,5,4,7)
+                .texOffs(28,73).addBox(-3,-2.5f,3,6,5,10,WRAP));
         for (int side : new int[]{-1,1}) {
             String name = side>0 ? "left" : "right";
-            // High shoulder pair with broad sleeves. The second pair folds under the front ribs.
             var high = body.addOrReplaceChild(name,CubeListBuilder.create()
-                    .texOffs(60,90).addBox(-1.5f,-1.5f,-1.5f,3,14,3)
-                    .texOffs(98,48).addBox(-3.5f,-2,-3.5f,7,7,7),PartPose.offset(8*side,-2.6f,1.3f));
+                    .texOffs(60,90).addBox(-1.5f,-1.5f,-1.5f,3,14,3),PartPose.offset(8*side,-2.6f,1.3f));
+            layers(high, CubeListBuilder.create().texOffs(98,48).addBox(-3.5f,-2,-3.5f,7,7,7),
+                    CubeListBuilder.create().texOffs(98,48).addBox(-2.5f,-2.3f,-2.5f,5,5,5));
             var outer = high.addOrReplaceChild("forearm",CubeListBuilder.create()
-                    .texOffs(76,90).addBox(-2,-2,-2,4,13,4)
-                    .texOffs(60,108).addBox(-2.5f,5.8f,-2.5f,5,4,5),PartPose.offset(0,12,0));
+                    .texOffs(76,90).addBox(-2,-2,-2,4,13,4),PartPose.offset(0,12,0));
+            outer.addOrReplaceChild("cuff",CubeListBuilder.create()
+                    .texOffs(60,108).addBox(-2.5f,5.8f,-2.5f,5,4,5),PartPose.ZERO);
             var hook = outer.addOrReplaceChild("wrist",CubeListBuilder.create(),PartPose.offset(0,10.6f,0));
             hook.addOrReplaceChild("blade",CubeListBuilder.create()
                     .texOffs(0,98).addBox(0,-.8f,-5.6f,0,20,10,SIDE),PartPose.ZERO);
 
             var low = body.addOrReplaceChild(name+"Inner",CubeListBuilder.create()
-                    .texOffs(98,90).addBox(-1,-1,-1,2,11,2)
-                    .texOffs(98,63).addBox(-2.5f,-1.6f,-2.5f,5,6,5),PartPose.offset(RegentCradle.SHOULDER_X*side,RegentCradle.SHOULDER_Y,RegentCradle.SHOULDER_Z));
+                    .texOffs(98,90).addBox(-1,-1,-1,2,11,2),
+                    PartPose.offset(RegentCradle.SHOULDER_X*side,RegentCradle.SHOULDER_Y,RegentCradle.SHOULDER_Z));
+            layers(low, CubeListBuilder.create().texOffs(98,63).addBox(-2.5f,-1.6f,-2.5f,5,6,5),
+                    CubeListBuilder.create().texOffs(98,63).addBox(-2,-1.75f,-2,4,4,4));
             var inner = low.addOrReplaceChild("forearm",CubeListBuilder.create()
-                    .texOffs(108,90).addBox(-1.5f,-1.5f,-1.5f,3,11,3)
-                    .texOffs(86,108).addBox(-2,4.7f,-2,4,3,4),PartPose.offset(0,RegentCradle.UPPER,0));
+                    .texOffs(108,90).addBox(-1.5f,-1.5f,-1.5f,3,11,3),PartPose.offset(0,RegentCradle.UPPER,0));
+            inner.addOrReplaceChild("cuff",CubeListBuilder.create()
+                    .texOffs(86,108).addBox(-2,4.7f,-2,4,3,4),PartPose.ZERO);
             var sickle = inner.addOrReplaceChild("wrist",CubeListBuilder.create(),PartPose.offset(0,RegentCradle.LOWER,0));
             sickle.addOrReplaceChild("blade",CubeListBuilder.create()
                     .texOffs(24,100).addBox(0,-.6f,-5,0,16,9,SIDE),PartPose.ZERO);
@@ -70,11 +92,18 @@ final class EliteRipperModel {
         fringe = train.getChild("fringe");
         arms = new Arm[]{new Arm("left",1,false), new Arm("right",-1,false),
                 new Arm("leftInner",1,true), new Arm("rightInner",-1,true)};
+        layers = new ModelPart[]{body,hood,back,train,fringe,arms[0].upper,arms[1].upper,arms[2].upper,arms[3].upper};
     }
 
     private static float sin(float a) { return (float)Math.sin(a); }
 
     void animate(WastesRenderer.State state) {
+        for (var joint : layers) {
+            joint.getChild("robe").visible = state.mantled;
+            joint.getChild("shell").visible = !state.mantled;
+        }
+        stole.visible = state.mantled;
+        for (var arm : arms) arm.forearm.getChild("cuff").visible = state.mantled;
         float t=state.stroke, rest=state.hover;
         var cradle=state.move==Regent.Move.CARRY ? RegentCradle.at(state.elapsed) : null;
         flight.y += sin(t)*(.43f+.65f*rest)-rest;

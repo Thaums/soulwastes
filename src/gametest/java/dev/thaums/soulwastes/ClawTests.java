@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -12,6 +13,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 import static dev.thaums.soulwastes.SoulWastes.*;
@@ -39,6 +42,74 @@ public class ClawTests {
             if (s.abilityDelay>0) s.abilityDelay--;
             s.host.tick(p);
         }
+    }
+
+    @GameTest public void regentKeepsOneMantle(GameTestHelper h) {
+        var p=possess(h,true);
+        var r=(Regent)Spirits.of(p).host.target;
+        var chest=EquipmentSlot.CHEST;
+        h.assertTrue(Regalia.mantled(p) && r.getItemBySlot(chest).isEmpty(),"Did not borrow the mantle");
+        var saved=p.getAttachedOrThrow(STOWED).copy();
+        h.assertTrue(!Regalia.mantled(HostControl.restore(p,saved).target),"Stowed Regent grew a second cloak");
+        p.getInventory().setItem(20,p.getItemBySlot(chest));
+        p.setItemSlot(chest,ItemStack.EMPTY);
+        Spirits.exitHost(p);
+        h.assertTrue(!Regalia.mantled(r) && p.getInventory().isEmpty(),"Unworn cloak re-equipped on release");
+        Spirits.enter(p,r);
+        h.assertTrue(!Regalia.mantled(p) && p.getInventory().getItem(20).is(Regalia.MANTLE),
+                "Lost the unequipped cloak");
+        p.setItemSlot(chest,p.getInventory().removeItemNoUpdate(20));
+        Spirits.exitHost(p);
+        h.assertTrue(Regalia.mantled(r) && p.getInventory().isEmpty(),"Failed to return mantle");
+        h.succeed();
+    }
+
+    @GameTest public void legacyRegentPilot(GameTestHelper h) {
+        var p=possess(h,true);
+        Spirits.disconnect(p);
+        var legacy=p.getAttachedOrThrow(STOWED).copy();
+        legacy.remove("MantleIssued");
+        p.setAttached(STOWED,legacy);
+        p.setItemSlot(EquipmentSlot.CHEST,ItemStack.EMPTY);
+        Spirits.recover(p);
+        h.assertTrue(Regalia.mantled(p) && !Regalia.mantled(Spirits.of(p).host.target),
+                "Legacy pilot did not receive the original cloak");
+        p.getInventory().setItem(20,p.getItemBySlot(EquipmentSlot.CHEST));
+        p.setItemSlot(EquipmentSlot.CHEST,ItemStack.EMPTY);
+        Spirits.disconnect(p);
+        Spirits.recover(p);
+        h.assertTrue(!Regalia.mantled(p) && p.getInventory().getItem(20).is(Regalia.MANTLE),
+                "A second login issued another cloak");
+        p.getAbilities().flying=false;
+        Spirits.tick();
+        h.assertTrue(p.getAbilities().flying,"Server accepted a flight toggle from a Regent");
+        Spirits.exitHost(p);
+        Spirits.enter(p,Spirits.of(p).body);
+        h.assertTrue(!p.getAbilities().mayfly && !p.getAbilities().flying,"Flight leaked into the original body");
+        h.succeed();
+    }
+
+    @GameTest public void unrobedRegentStaysUnrobed(GameTestHelper h) {
+        var level=h.getLevel();
+        var r=WastesMobs.REGENT.create(level,EntitySpawnReason.TRIGGERED);
+        h.assertTrue(Regalia.mantled(r),"Regent spawned without a mantle");
+        r.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2,95,2))));
+        r.setItemSlot(EquipmentSlot.CHEST,ItemStack.EMPTY);
+        var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        r.saveWithoutId(out);
+        var data=out.buildResult();
+        var loaded=WastesMobs.REGENT.create(level,EntitySpawnReason.LOAD);
+        loaded.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
+        h.assertTrue(loaded.getItemBySlot(EquipmentSlot.CHEST).isEmpty(),"Mantle reappeared after loading");
+        level.addFreshEntity(loaded);
+        loaded.hurtServer(level,level.damageSources().genericKill(),1000);
+        var drops=level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,loaded.getBoundingBox().inflate(3));
+        h.assertTrue(drops.stream().noneMatch(e->e.getItem().is(Regalia.MANTLE))
+                && drops.stream().anyMatch(e->e.getItem().is(Regalia.CLAW)),"Unrobed death loot");
+        data.remove("MantleIssued");
+        r.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
+        h.assertTrue(Regalia.mantled(r),"Missing legacy mantle");
+        h.succeed();
     }
 
     @GameTest public void clawsKeepTheirPack(GameTestHelper h) {

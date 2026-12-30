@@ -46,6 +46,99 @@ public class ClawClientTest implements FabricClientGameTest {
         }
     }
 
+    private static WastesRenderer.State pose(net.minecraft.client.Minecraft mc) {
+        var p = mc.player;
+        return (WastesRenderer.State)SpiritRenderer.appearance(p,1,mc.getEntityRenderDispatcher().extractEntity(p,1));
+    }
+
+    private static void flight(ClientGameTestContext ctx, TestSingleplayerContext world, BlockPos pos,
+                               String name, boolean elite) {
+        var input = ctx.getInput();
+        var server = world.getServer();
+        ctx.runOnClient(mc -> {
+            var state = pose(mc);
+            if (!mc.player.getAbilities().flying || state.hover<.85f || state.mantled!=elite)
+                throw new AssertionError("Wrong initial flight or mantle on "+name);
+            mc.options.fov().set(44);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        });
+        input.pressKey(o -> o.keyToggleGui);
+        input.lookAt(0,0);
+        ctx.waitTicks(8);
+        ctx.takeScreenshot(name+"-hover");
+        if (elite) {
+            mantle(ctx,world,false);
+            ctx.takeScreenshot(name+"-unrobed");
+            input.pressKey(o -> o.keyToggleGui);
+            ctx.runOnClient(mc -> {
+                mc.options.fov().set(70);
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+            });
+            ctx.waitTicks(5);
+            ctx.takeScreenshot(name+"-bare-arms");
+            input.pressKey(o -> o.keyToggleGui);
+            ctx.runOnClient(mc -> {
+                mc.options.fov().set(44);
+                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            });
+        }
+
+        // Lift without toggling, double-tap in midair, then bank to the side.
+        input.holdKey(o -> o.keyJump);
+        ctx.waitTicks(7);
+        input.releaseKey(o -> o.keyJump);
+        ctx.runOnClient(mc -> {
+            var state = pose(mc);
+            if (mc.player.getY() < pos.getY()+.5 || state.speed<.15f || state.pitch>-.3f || state.hover>.50f)
+                throw new AssertionError("Missing climb on "+name+" pitch="+state.pitch+", speed="+state.speed+", hover="+state.hover);
+        });
+        ctx.waitTicks(8);
+        input.pressKey(o -> o.keyJump);
+        ctx.waitTicks(2);
+        input.pressKey(o -> o.keyJump);
+        ctx.waitTicks(10);
+        input.holdKey(o -> o.keyRight);
+        ctx.waitTicks(5);
+        ctx.runOnClient(mc -> {
+            var state = pose(mc);
+            if (!mc.player.getAbilities().flying || Math.abs(state.bank)<.02f || Math.abs(state.backYaw)<.01f)
+                throw new AssertionError("Missing bank on "+name+" bank="+state.bank+", back="+state.backYaw);
+        });
+        ctx.takeScreenshot(name+"-bank");
+        input.releaseKey(o -> o.keyRight);
+        input.holdKey(o -> o.keyShift);
+        ctx.waitFor(mc -> mc.player.getY()<=pos.getY()+.01,60);
+        ctx.waitTicks(4);
+        input.releaseKey(o -> o.keyShift);
+        ctx.runOnClient(mc -> {
+            if (!mc.player.getAbilities().flying) throw new AssertionError("Flight lost on touchdown");
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            mc.options.fov().set(70);
+        });
+        input.pressKey(o -> o.keyToggleGui);
+        server.runOnServer(game -> {
+            var p = game.getPlayerList().getPlayers().getFirst();
+            if (!p.getAbilities().flying) throw new AssertionError("Server lost flight");
+            p.setDeltaMovement(Vec3.ZERO);
+            p.teleportTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5);
+        });
+        if (elite) mantle(ctx,world,true);
+        ctx.waitTicks(12);
+    }
+
+    private static void mantle(ClientGameTestContext ctx, TestSingleplayerContext world, boolean wear) {
+        world.getServer().runOnServer(game -> {
+            var p = game.getPlayerList().getPlayers().getFirst();
+            var inv = p.getInventory();
+            var chest = p.getItemBySlot(EquipmentSlot.CHEST);
+            p.setItemSlot(EquipmentSlot.CHEST,inv.removeItemNoUpdate(20));
+            inv.setItem(20,chest);
+            p.inventoryMenu.broadcastFullState();
+        });
+        ctx.waitFor(mc -> Regalia.mantled(mc.player)==wear && pose(mc).mantled==wear,60);
+        ctx.waitTicks(6);
+    }
+
     private void testHost(ClientGameTestContext ctx, TestSingleplayerContext world, BlockPos pos,
                           String name, boolean elite, boolean guard) {
         var server = world.getServer();
@@ -65,6 +158,7 @@ public class ClawClientTest implements FabricClientGameTest {
         input.lookAt(0,10);
         ctx.waitTicks(24);
         ctx.takeScreenshot(name+"-empty");
+        flight(ctx,world,pos,name,elite);
         server.runOnServer(game -> {
             var p = game.getPlayerList().getPlayers().getFirst();
             p.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.DIAMOND_PICKAXE));
@@ -84,7 +178,7 @@ public class ClawClientTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> {
             var p = mc.player;
             var state = (WastesRenderer.State)SpiritRenderer.appearance(p,1,mc.getEntityRenderDispatcher().extractEntity(p,1));
-            if (state.elite!=elite || state.wild!=(!guard && !elite)
+            if (state.elite!=elite || state.mantled!=elite || state.wild!=(!guard && !elite)
                     || !state.getMainHandItemStack().is(Items.DIAMOND_PICKAXE) || state.leftHandItemState.isEmpty())
                 throw new AssertionError("Wrong equipment or appearance for "+name);
             mc.options.fov().set(36);

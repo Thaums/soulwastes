@@ -54,6 +54,12 @@ public final class SoulClient implements ClientModInitializer {
         RuinHardware.register();
         KeyMappingHelper.registerKeyMapping(LEAVE);
         KeyMappingHelper.registerKeyMapping(RIP);
+        // A possessed mob is only a render proxy. Feed it the pilot's real
+        // movement once per world tick, even in first person or off camera.
+        ClientTickEvents.END_LEVEL_TICK.register(level -> {
+            for (var p : level.players())
+                if (claws(p) && model(p) instanceof Ripper r) r.flight.tickPilot(p.position(), p.getYRot());
+        });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (LEAVE.consumeClick()) {
                 if (mc.player != null && mc.player.hasAttached(HOST))

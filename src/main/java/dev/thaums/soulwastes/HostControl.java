@@ -141,6 +141,17 @@ final class HostControl {
     void apply(ServerPlayer p) {
         p.setAttached(FORM, form);
         p.setAttached(HOST, target.getType());
+        // An old save can already have the player inside the Regent. The
+        // pilot owns the inventory until release, including migrated gear.
+        if (target instanceof Regent && Regalia.mantled(target)) {
+            if (p.getItemBySlot(EquipmentSlot.CHEST).isEmpty())
+                p.setItemSlot(EquipmentSlot.CHEST, target.getItemBySlot(EquipmentSlot.CHEST));
+            target.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+            var migrated = p.getAttachedOrThrow(STOWED).copy();
+            migrated.putBoolean("MantleIssued", true);
+            p.setAttached(STOWED, migrated);
+            p.inventoryMenu.broadcastFullState();
+        }
         if (target instanceof Mannequin body) p.setAttached(PROFILE, body.getProfile());
         else {
             // Never send inventories, trades, UUIDs or arbitrary server NBT to observers.

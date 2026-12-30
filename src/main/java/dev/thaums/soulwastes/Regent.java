@@ -11,6 +11,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -44,7 +45,15 @@ final class Regent extends Ripper {
         xpReward=60;
         bar=level.isClientSide() ? null : new ServerBossEvent(getUUID(),Component.translatable("entity.soulwastes.regent"),
                 BossEvent.BossBarColor.PURPLE,BossEvent.BossBarOverlay.NOTCHED_10);
-        if (bar!=null) bar.setVisible(false);
+        if (bar!=null) {
+            bar.setVisible(false);
+            equipMantle();
+        }
+    }
+
+    private void equipMantle() {
+        setItemSlot(EquipmentSlot.CHEST, new ItemStack(Regalia.MANTLE));
+        setGuaranteedDrop(EquipmentSlot.CHEST);
     }
 
     void bind(BlockPos origin) {
@@ -58,10 +67,15 @@ final class Regent extends Ripper {
         super.addAdditionalSaveData(out);
         if (throne!=null) out.store("Throne",BlockPos.CODEC,throne);
         out.putBoolean("Desecrated",furious);
+        out.putBoolean("MantleIssued",true);
     }
 
     @Override protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
+        // Pre-equipment Regents had a guaranteed loot-table cloak. Once
+        // issued, an empty slot (including a stowed host) must stay empty.
+        if (!level().isClientSide() && !in.getBooleanOr("MantleIssued",false)
+                && getItemBySlot(EquipmentSlot.CHEST).isEmpty()) equipMantle();
         throne=in.read("Throne",BlockPos.CODEC).orElse(null);
         furious=in.getBooleanOr("Desecrated",false);
         if (furious) pose(RAGE);

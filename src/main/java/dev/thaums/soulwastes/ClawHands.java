@@ -23,6 +23,8 @@ public final class ClawHands {
     private static final ClawHands GUARD = new ClawHands("ripper",false,false);
     private static final ClawHands REGENT = new ClawHands("elite_ripper",true,false);
 
+    private static final ClawHands UNROBED = new ClawHands("unrobed_ripper",true,false);
+
     private final Identifier texture;
     private final ModelPart right, left, innerRight, innerLeft;
 
@@ -33,6 +35,8 @@ public final class ClawHands {
         left = arm(body,"left",-1,wild);
         innerRight = elite ? arm(body,"rightInner",1,false) : null;
         innerLeft = elite ? arm(body,"leftInner",-1,false) : null;
+        if (elite && name.equals("unrobed_ripper"))
+            for (var arm : new ModelPart[]{right,left,innerRight,innerLeft}) arm.getChild("cuff").visible = false;
     }
 
     private static ModelPart arm(ModelPart body,String name,int sign,boolean wild) {
@@ -49,7 +53,7 @@ public final class ClawHands {
         state.setData(FRAME,NONE);
         if (!(camera instanceof Player p) || !SoulWastes.claws(p) || p.isInvisible() || p.isSpectator()) return;
         var look = p.getAttached(SoulWastes.LOOK);
-        var model = p.getAttached(SoulWastes.HOST)==WastesMobs.REGENT ? REGENT :
+        var model = p.getAttached(SoulWastes.HOST)==WastesMobs.REGENT ? (Regalia.mantled(p) ? REGENT : UNROBED) :
                 look!=null && look.getBooleanOr(Ripper.GUARD_LOOK,false) ? GUARD : WILD;
         int action = p.getAttachedOrElse(WastesMobs.ACTION,0);
         float t = (((int)p.level().getGameTime() - (action >>> 4)) & 0xffffff) + delta;
@@ -84,14 +88,14 @@ public final class ClawHands {
 
     public static void inner(PlayerRenderState player, PoseStack stack, SubmitNodeCollector nodes) {
         var f = player.getDataOrDefault(FRAME,NONE);
-        if (f.model != REGENT || player.avatarRenderState==null || player.firstPersonHandsAndItems.isScoping) return;
+        if (f.model == null || f.model.innerRight == null || player.avatarRenderState==null || player.firstPersonHandsAndItems.isScoping) return;
         for (int side=-1;side<=1;side+=2) {
             stack.pushPose();
             stack.translate(side*(.36f+.05f*f.pull-.18f*f.innerReach),-.53f-.012f*f.sway+.1f*f.pull+.16f*f.innerReach,-.84f-.3f*f.innerReach);
             stack.rotateDegrees(Axis.ZP,side*(24+22*f.innerReach));
             stack.rotateDegrees(Axis.XP,-80-23*f.innerReach);
             stack.scale(.38f,.38f,.38f);
-            REGENT.submit(side>0 ? REGENT.innerRight : REGENT.innerLeft,stack,nodes,player.avatarRenderState.lightCoords);
+            f.model.submit(side>0 ? f.model.innerRight : f.model.innerLeft,stack,nodes,player.avatarRenderState.lightCoords);
             stack.popPose();
         }
     }

@@ -17,6 +17,14 @@ final class FlightMotion {
     }
 
     void tick(Vec3 position,float yaw,int pose,boolean followYaw) {
+        tick(position,yaw,pose,followYaw,false);
+    }
+
+    void tickPilot(Vec3 position, float yaw) {
+        tick(position,yaw,Ripper.IDLE,true,true);
+    }
+
+    private void tick(Vec3 position, float yaw, int pose, boolean followYaw, boolean piloted) {
         Vec3 step = previous == null ? Vec3.ZERO : position.subtract(previous);
         boolean reset = previous == null || step.lengthSqr() > 4;
         if (reset) {
@@ -51,11 +59,17 @@ final class FlightMotion {
         // Hold the last heading near the vertical and at rest. Only wrap the difference,
         // so the two render samples always interpolate across the short arc.
         float turn = 0;
-        if (horizontal > Math.max(0.012, magnitude * 0.09)) {
+        if (piloted) {
+            // Let the shoulders follow a strafe without turning the claws
+            // away from the crosshair when flying backwards or straight up.
+            double angle = yaw * Mth.DEG_TO_RAD;
+            double lateral = -velocity.x * Math.cos(angle) - velocity.z * Math.sin(angle);
+            float target = yaw + 32 * (float)(lateral / Math.max(0.09, magnitude));
+            turn = Math.clamp(0.36f * Mth.wrapDegrees(target - heading), -16, 16);
+        } else if (horizontal > Math.max(0.012, magnitude * 0.09)) {
             float target = (float)Math.toDegrees(Math.atan2(-velocity.x, velocity.z));
             turn = Math.clamp(0.28f * Mth.wrapDegrees(target - heading), -12, 12);
-        }
-        if ((pose==Ripper.INSPECT || followYaw) && magnitude<0.012)
+        } else if ((pose==Ripper.INSPECT || followYaw) && magnitude<0.012)
             turn=Math.clamp(0.15f*Mth.wrapDegrees(yaw-heading),-5,5);
         heading += turn;
         float incline = magnitude < 0.012 ? 0 : (float)-Math.atan2(velocity.y, horizontal);

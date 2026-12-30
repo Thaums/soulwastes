@@ -60,7 +60,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
 
     static final class State extends ArmedEntityRenderState {
         int pose;
-        boolean wild, elite;
+        boolean wild, elite, mantled;
         Regent.Move move=Regent.Move.REST;
         float elapsed;
         int motionSeed;
@@ -85,6 +85,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
                 ArmedEntityRenderState.extractArmedEntityRenderState(mob,state,items,delta);
             state.elite = mob instanceof Regent;
             if (state.elite) {
+                state.mantled = Regalia.mantled(mob);
                 int action=mob.getAttachedOrElse(WastesMobs.ACTION,0);
                 state.move=Regent.Move.ALL[action&15];
                 state.elapsed=elapsed(mob,action,delta);
@@ -136,9 +137,14 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     }
 
     static void pilot(Player player, State state, float delta) {
-        state.bodyRot = player.getViewYRot(delta);
-        state.hoodYaw = 0;
-        state.hoodPitch = (float)Math.toRadians(Math.clamp(state.xRot,-55,55));
+        state.mantled = state.elite && Regalia.mantled(player);
+        // Aim relative to the banked torso. Keep a little of the natural
+        // head lead and avoid applying the flight incline a second time.
+        float yaw = Mth.wrapDegrees(player.getViewYRot(delta) - state.bodyRot) * Mth.DEG_TO_RAD;
+        float pitch = state.xRot * Mth.DEG_TO_RAD - state.pitch;
+        float c = Mth.cos(state.bank), s = Mth.sin(state.bank);
+        state.hoodYaw = Math.clamp(c*yaw - s*pitch + .25f*state.hoodYaw, -.95f, .95f);
+        state.hoodPitch = Math.clamp(s*yaw + c*pitch + .25f*state.hoodPitch, -.95f, .95f);
         int action = player.getAttachedOrElse(WastesMobs.ACTION,0);
         state.move = Regent.Move.ALL[action & 15];
         state.elapsed = elapsed(player,action,delta);
@@ -173,7 +179,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             case GHOUL -> "spoul_ghoul";
             case RIPPER, REGENT -> state.pose == Ripper.RAGE ? "ripper_rage" : (state.pose == Ripper.IDLE || state.pose == Ripper.INSPECT || state.pose == Ripper.STUNNED) ? "ripper" : "ripper_alert";
         };
-        if (kind == Kind.REGENT) texture = "elite_" + texture;
+        if (kind == Kind.REGENT) texture = (state.mantled ? "elite_" : "unrobed_") + texture;
         else if (kind == Kind.RIPPER && state.wild) texture = "wild_" + texture;
         return SoulWastes.id("textures/entity/" + texture + ".png");
     }

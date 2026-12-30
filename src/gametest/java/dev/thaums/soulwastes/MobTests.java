@@ -6,6 +6,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
@@ -15,6 +16,7 @@ import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.alchemy.*;
 import net.minecraft.world.item.crafting.*;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -773,14 +775,26 @@ public class MobTests {
 
     @GameTest public void ripperHearsStepsAndSearchesBehindCover(GameTestHelper h) {
         var p = SpiritTests.player(h,1.5);
+        // Always cross a chunk boundary. A step can reach the listener
+        // before a freshly teleported player is in the spatial query.
+        var origin = arena(h).above(113);
+        var post = ChunkPos.containing(origin).getBlockAt(8,origin.getY(),6);
+        p.snapTo(Vec3.atBottomCenterOf(post.south(11)));
+        h.startSequence().thenWaitUntil(() ->
+                h.assertTrue(p.level().getEntitiesOfClass(LivingEntity.class,p.getBoundingBox()).contains(p),
+                        "Test player missing from the destination chunk's entity query"))
+                .thenExecute(() -> checkPatrolHearing(h,p,post))
+                .thenSucceed();
+    }
+
+    private static void checkPatrolHearing(GameTestHelper h, ServerPlayer p, BlockPos post) {
         var level = p.level();
-        var post = arena(h).above(113);
         var r = h.spawn(WastesMobs.RIPPER,1,2,1);
         r.setNoAi(false);
         r.snapTo(Vec3.atBottomCenterOf(post));
         r.tickCount = 5;
         r.guard(post.west(35),java.util.List.of(post.west(35),post.east(35)));
-        p.snapTo(r.position().add(0,0,11));
+        h.assertTrue(r.hasLineOfSight(p),"Patrol sight line obstructed before adding cover");
         p.setShiftKeyDown(true);
         for (int i=0; i<3; i++) p.gameEvent(GameEvent.STEP);
         h.assertTrue(!r.investigating(),"Quiet footsteps were too loud");
@@ -790,14 +804,14 @@ public class MobTests {
         p.gameEvent(GameEvent.STEP);
         h.assertTrue(r.investigating(),"Repeated footsteps were ignored");
         r.customServerAiStep(level);
-        h.assertTrue(!r.investigating() && r.getAttached(WastesMobs.POSE)==Ripper.DETECTED,
+        h.assertTrue(r.prey==p && !r.investigating() && r.getAttachedOrElse(WastesMobs.POSE,Ripper.IDLE)==Ripper.DETECTED,
                 "Patrol failed to spot the noisy player midway along its route");
         p.setShiftKeyDown(true);
         r.customServerAiStep(level);
-        h.assertTrue(r.getAttached(WastesMobs.POSE)==Ripper.DETECTED,"Sneaking cancelled the chase");
+        h.assertTrue(r.prey==p && r.getAttached(WastesMobs.POSE)==Ripper.DETECTED,"Sneaking cancelled the chase");
         for (int y=0;y<=3;y++) level.setBlockAndUpdate(post.south(5).above(y),Blocks.STONE.defaultBlockState());
         for (int i=0;i<12;i++) r.customServerAiStep(level);
-        h.assertTrue(r.getAttached(WastesMobs.POSE)==Ripper.IDLE,"Guard tracked prey through stone");
+        h.assertTrue(r.prey==null && r.getAttached(WastesMobs.POSE)==Ripper.IDLE,"Guard tracked prey through stone");
         p.gameEvent(GameEvent.CONTAINER_OPEN);
         h.assertTrue(r.investigating(),"Sneaking silenced a chest");
         p.snapTo(r.position().add(0,0,-12));
@@ -809,7 +823,6 @@ public class MobTests {
         }
         h.assertTrue(arrived,"Guard failed to investigate the sound's original location");
         r.discard();
-        h.succeed();
     }
 
     @GameTest public void ripperLeavesPossessableMob(GameTestHelper h) {

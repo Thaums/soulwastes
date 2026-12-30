@@ -289,6 +289,10 @@ If the displaced owner dies, the invader keeps playing. When the invader eventua
 
 In **Alpha.46**, wild Rippers, Ripper Guards and the Regent can use tools, build, mine and carry an inventory. The Regent holds equipment in its upper pair. The lower pair performs Soul Grasp.
 
+In **Alpha.48**, possessed Rippers and Regents stay in flight even when you touch the floor or double-tap Jump. Hold **Jump** (Space) to climb or **Sneak** (Left Shift) to descend. Release both to hover. The body banks when you turn, stretches out in flight and hunches when you stop.
+
+The Regent starts with the **Regent’s Mantle** in its chest slot. While possessing it, move the Mantle to your inventory to reveal its shell, or equip it again to restore the robes and gold cuffs. The item stays with the body when you leave. Its death rewards include only the Mantle it actually carries.
+
 In **Alpha.47**, items sit in the middle of the curved claws in third person. In first person, equipping an item hides just that claw, so the item stays in clear view. You can still see the Regent’s free lower pair.
 
 Aim at a creature within **3¼ blocks** and press **R** once to rip its soul, even with both hands full. Rebind “Rip Soul” under Miscellaneous. Keep the target in front of you and in sight through the **1.2-second windup**. The attack has a further **0.9 seconds of recovery**.

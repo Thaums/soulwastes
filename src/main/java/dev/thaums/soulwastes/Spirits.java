@@ -470,6 +470,8 @@ final class Spirits {
                 if (!player.isCreative()) attractMonsters();
             }
         }
+        var abilities = player.getAbilities();
+        if ((host == null || host.claws != null) && (!abilities.mayfly || !abilities.flying)) flight(true);
         if (host != null) {
             host.tick(player);
             return;
@@ -477,7 +479,6 @@ final class Spirits {
         player.clearFire();
         player.setAirSupply(player.getMaxAirSupply());
         player.resetFallDistance();
-        if (!player.getAbilities().flying) flight(true);
         Phasing.tick(this);
         if (origin == null) preservation -= 6;
         else if (body == null) preservation--;

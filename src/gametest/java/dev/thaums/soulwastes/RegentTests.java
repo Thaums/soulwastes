@@ -40,6 +40,7 @@ public class RegentTests {
         var bosses=level.getEntitiesOfClass(Regent.class,new AABB(base).inflate(14));
         h.assertTrue(bosses.size()==1,"Expected one Regent from split shaft");
         var r=bosses.getFirst();
+        h.assertTrue(Regalia.mantled(r),"The shaft Regent must wear its mantle");
         h.assertTrue(r.throne.equals(base) && r.getMaxHealth()==120 && r.isPersistenceRequired(),"Unbound Regent");
         var p=SpiritTests.player(h,1.5);
         var start=Vec3.atBottomCenterOf(base.above(2));
