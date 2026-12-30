@@ -57,7 +57,7 @@
             {
               "type": "soulwastes:ripper",
               "count": 1,
-              "weight": 6
+              "weight": 3
             },
             {
               "type": "minecraft:skeleton",
