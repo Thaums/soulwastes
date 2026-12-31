@@ -135,7 +135,15 @@ public final class SoulWastes implements ModInitializer {
         SoulBlocks.register();
         LostSouls.register();
         WastesMobs.register();
+        Draugr.register();
         Regalia.register();
+        CreativeModeTabEvents.modifyOutputEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB,
+                Identifier.withDefaultNamespace("combat"))).register(output -> {
+            output.accept(Draugr.HELMET);
+            output.accept(Draugr.CHEST);
+            output.accept(Draugr.LEGS);
+            output.accept(Draugr.BOOTS);
+        });
         PhaseEffect.register();
         HostAction.register();
         CreativeModeTabEvents.modifyOutputEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB,
@@ -181,7 +189,10 @@ public final class SoulWastes implements ModInitializer {
         ServerPlayerEvents.LEAVE.register(Spirits::disconnect);
         ServerPlayerEvents.JOIN.register(Spirits::recover);
         ServerPlayerEvents.AFTER_RESPAWN.register(Spirits::respawn);
-        ServerLivingEntityEvents.AFTER_DEATH.register((e, source) -> Possessions.dropCargo(e));
+        ServerLivingEntityEvents.AFTER_DEATH.register((e, source) -> {
+            if (LostSouls.brood(e)) LostSouls.release(e);
+            Possessions.dropCargo(e);
+        });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register(Spirits::damage);
         ServerLivingEntityEvents.ALLOW_DEATH.register(Spirits::allowDeath);
         AttackBlockCallback.EVENT.register((p, level, hand, pos, side) ->
@@ -190,9 +201,9 @@ public final class SoulWastes implements ModInitializer {
         PlayerBlockBreakEvents.BEFORE.register((level, p, pos, state, blockEntity) -> hands(p));
         AttackEntityCallback.EVENT.register((p, level, hand, target, hit) -> {
             if (!ghost(p)) return InteractionResult.PASS;
-            if (form(p) == FREE && form(target) == BODY && target instanceof LivingEntity body) {
-                if (p instanceof ServerPlayer sp && Spirits.owner(body) == sp && p.distanceToSqr(body) <= 25
-                        && p.hasLineOfSight(body)) LostSouls.release(body);
+            if (target instanceof LivingEntity body) {
+                // Occupancy is server-only. Forward the swing even for an ordinary-looking mob.
+                if (p instanceof ServerPlayer sp) LostSouls.punch(sp,body);
                 return InteractionResult.SUCCESS;
             }
             return InteractionResult.FAIL;

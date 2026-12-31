@@ -6,6 +6,18 @@ Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and th
 
 **Multiplayer warning** — With PvP enabled, another player can possess your vacated body, use your equipment and take items. The invader can keep playing in it indefinitely, even while the owner is offline. The displaced owner can fly to the invader as a free spirit and right-click to reclaim the body. Turning off PvP prevents player-to-player possession and soul extraction by scythes or claws.
 
+## Draugr and hall sentries
+
+**Alpha.70** adds Draugr to newly generated catacombs and mausoleums. Look in open sarcophagi and along the walls. A vacant Draugr stays where it fell. A free player can right-click it to take control and use its inventory. A Lost Soul brings its own temperament. Rippers ignore empty Draugr and their own brood, but can detect a player or Lost Soul inside.
+
+Soul Larvae patrol the main processional halls. A larva that spots a physical intruder seeks the nearest visible vacant body within 12 blocks, including other undead and abandoned player bodies. It tries to reach a nearby bell before fighting. Breaking the bell or blocking the route buys time. A larva without a body can still bite exposed spirits.
+
+Most Draugr carry a sword or axe. Maggots can switch between melee weapons, bows and crossbows, spend ammunition, eat golden apples and drink restorative potions. A Potion of Harming heals an undead host. Items spent from an abandoned player's pack stay spent after the player returns.
+
+**Punch a possessed body once as a free spirit** to drive out a maggot or Lost Soul. The same PvP protections apply to another player's body. Ordinary fighters can drive out the inhabitant by dealing enough damage. The maggot flees and cannot immediately take another host.
+
+The Draugr helmet, chestplate, leggings and boots are four separate pieces with iron armor values. Possess a Draugr to take or replace its gear. Other humanoids can wear the pieces too. For a quick test, use a Draugr spawn egg or summon an unequipped body with `/summon soulwastes:draugr`.
+
 ## The Queen’s chambers
 
 **Alpha.61** expands the Queen’s chamber into four interconnected vaults beyond the Grand Burial Shaft in newly generated catacombs. The Regent still patrols the shaft. Look for a four-eyed mural on its east wall at the first gallery above the lowest crossing. Defeat the Regent and use its **Regent’s Seal** on any of the nine panels. The doorway stays open and you keep the seal. Phasing or possessing a body still opens ordinary crypts, but the royal ward requires the seal. Existing catacombs keep their layout.
@@ -253,7 +265,7 @@ Rippers ignore noises from empty bodies and unoccupied undead, including Spoul G
 
 Rippers consume stray Lost Souls, loose mob spirits and Lost Souls occupying bodies. They also wind up a claw strike against mobs with souls, sparing other Rippers and the Ender Dragon. The strike separates riders from mounts and leaves the original body alive, silent and available for possession with its equipment intact. Empty bodies and ordinary undead are safe until a soul moves in.
 
-A strike against you sends your spirit flying, leaving the inventory with the body. A Ripper chasing an exposed spirit swings continuously and can damage it on contact. Fly back and use your body to reclaim it. If a Lost Soul gets there first, **punch your body once**, then use it. Player invaders follow the PvP rules above.
+A strike against you sends your spirit flying, leaving the inventory with the body. A Ripper chasing an exposed spirit swings continuously and can damage it on contact. Fly back and use your body to reclaim it. If a Lost Soul or a Soul Larva gets there first, **punch your body once**, then use it. Player invaders follow the PvP rules above.
 
 The Ripper has a 35% chance to drop one claw. For the recipes below, each slash separates rows and a dot marks an empty slot. Use individual nether bricks.
 

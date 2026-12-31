@@ -74,6 +74,7 @@ final class DeepCatacomb {
             GrandShaft.build(b.at(new BlockPos(plan.east,0,plan.south)),plan);
         for (var l : plan.links) passage(l);
         for (var l : plan.links) RuinDecay.passage(b,l,seed);
+        for (var l : plan.links) if (l.type()==Passage.PROCESSION) sentries(l);
         if (spiral) for (var l : plan.links) {
             if (l.to().room()==Room.SEALED) CryptWard.build(b,l);
         }
@@ -210,6 +211,24 @@ final class DeepCatacomb {
         int x=corner.getX(), z=corner.getZ();
         for (int y=bottom+1; y<=top; y++)
             b.put(x,y,z,y<=bottom+first ? SMOOTH : CAVE_AIR);
+    }
+
+    // Dress the side bays after collapse and reclamation. The centre three
+    // blocks of both processional halls remain open for flying patrols.
+    private void sentries(Link l) {
+        var d=l.dir();
+        var side=d.getClockWise();
+        var origin=l.from().at();
+        var head=origin.relative(d,14).relative(side,3).above();
+        b.sentry(head,d.getOpposite(),true);
+        for (int t : new int[]{11,21})
+            b.sentry(origin.relative(d,t).relative(side,-3).above(),side,false);
+        var alarm=origin.relative(d,17).relative(side,3);
+        b.put(alarm.getX(),alarm.getY()+1,alarm.getZ(),CHISELED);
+        b.put(alarm.getX(),alarm.getY()+2,alarm.getZ(),BELL);
+        b.put(alarm.getX(),alarm.getY()+3,alarm.getZ(),CAVE_AIR);
+        b.hallLarva(origin.relative(d,10).relative(side,1).above(3));
+        b.hallLarva(origin.relative(d,22).relative(side,-1).above(4));
     }
 
     private void passage(Link l) {

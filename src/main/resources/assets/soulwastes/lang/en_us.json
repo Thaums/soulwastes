@@ -1,4 +1,10 @@
 {
+  "entity.soulwastes.draugr": "Draugr",
+  "item.soulwastes.draugr_helmet": "Draugr Helmet",
+  "item.soulwastes.draugr_chestplate": "Draugr Chestplate",
+  "item.soulwastes.draugr_leggings": "Draugr Leggings",
+  "item.soulwastes.draugr_boots": "Draugr Boots",
+  "item.soulwastes.draugr_spawn_egg": "Draugr Spawn Egg",
   "entity.soulwastes.ripper_queen": "Ripper Queen",
   "entity.soulwastes.soul_larva": "Soul Larva",
   "entity.soulwastes.flying_phantasmal_egg": "Phantasmal Egg",

@@ -99,7 +99,7 @@ final class LostSoul extends PathfinderMob {
         body = null;
         if (grace == 0 && danger == null) {
             body = level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(8),
-                    e -> (form(e) == BODY || e.hasAttached(EMPTY)) && HostControl.available(e)
+                    e -> (form(e) == BODY || e instanceof Draugr || e.hasAttached(EMPTY)) && HostControl.available(e)
                             && !Spirits.occupied(e) && hasLineOfSight(e)).stream()
                     .min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
         }

@@ -27,6 +27,7 @@ final class WastesMobs {
     static final AttachmentType<Integer> BROOD_SLOT = AttachmentRegistry.create(id("brood_slot"),
             b -> b.persistent(Codec.INT).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
     static final AttachmentType<Integer> POSE = synced("mob_pose");
+    static final EntityType<Draugr> DRAUGR = type("draugr", Draugr::new, MobCategory.CREATURE, .7f, 2.1f);
     static final EntityType<SpoulGhoul> GHOUL = type("spoul_ghoul", SpoulGhoul::new, MobCategory.MONSTER, 0.85f, 0.93f);
     static final EntityType<LostSoul> SOUL = type("lost_soul", LostSoul::new, MobCategory.AMBIENT, 0.55f, 0.72f);
     static final EntityType<Ripper> RIPPER = type("ripper", Ripper::new, MobCategory.MONSTER, 1.9f, 2.5f);
@@ -59,6 +60,9 @@ final class WastesMobs {
 
     static void register() {
         RipperSounds.register();
+        FabricDefaultAttributeRegistry.register(DRAUGR, Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 28).add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.MOVEMENT_SPEED, .26)
+                .add(Attributes.KNOCKBACK_RESISTANCE,.3));
         for (var type : java.util.List.of(COLLECTOR, INFESTED_COLLECTOR))
             FabricDefaultAttributeRegistry.register(type, Monster.createMonsterAttributes()
                     .add(Attributes.MAX_HEALTH, 80).add(Attributes.ARMOR, 6).add(Attributes.ATTACK_DAMAGE, 5)

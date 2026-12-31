@@ -26,9 +26,13 @@ final class LostSouls {
     final LivingEntity host;
     private static final AttachmentType<String> INHABITANT = AttachmentRegistry.createPersistent(id("inhabitant"), Codec.STRING);
     final boolean pet;
+    // A zero UUID denotes an independent hall larva in the existing larva save format.
+    private static final UUID HALL=new UUID(0,0);
     private final UUID mother;
+    private final MaggotPilot pilot;
     private static final String BROOD="larva:";
     int age;
+    private int lastTravelTick;
     float health = 12;
     LivingEntity threat;
     Vec3 heading = Vec3.ZERO;
@@ -78,8 +82,11 @@ final class LostSouls {
 
     private LostSouls(Nature nature, LivingEntity host, boolean pet, UUID mother) {
         this.mother=mother;
+        this.pilot=mother==null ? null : new MaggotPilot(host);
+        if (host instanceof Draugr d) d.posture(Draugr.ACTIVE);
         this.nature = nature;
         this.host = host;
+        this.lastTravelTick=host.tickCount;
         this.pet = pet;
         if (host instanceof SpoulGhoul ghoul) ghoul.onPossessed();
         if (!host.hasAttached(FLAGS)) HostControl.remember(host);
@@ -127,12 +134,19 @@ final class LostSouls {
     }
 
     static boolean occupied(LivingEntity e) { return souls.containsKey(e); }
+    static void punch(ServerPlayer spirit, LivingEntity host) {
+        if (!ghost(spirit) || !occupied(host) || !host.isAlive() || spirit.level()!=host.level()
+                || spirit.distanceToSqr(host)>25 || !spirit.hasLineOfSight(host)) return;
+        var owner=Spirits.owner(host);
+        if (owner==null || owner==spirit || spirit.canHarmPlayer(owner)) release(host);
+    }
+
     static boolean absorb(LivingEntity entity, DamageSource source, float amount) {
         var s = souls.get(entity);
         if (s == null) return false;
         ServerPlayer owner = Spirits.owner(entity);
         if (source.getEntity() instanceof ServerPlayer attacker && owner != null && !attacker.canHarmPlayer(owner)) return true;
-        if (source.getEntity() instanceof LivingEntity attacker) s.threat = attacker;
+        if (source.getEntity() instanceof LivingEntity attacker && attacker!=entity) s.threat = attacker;
         s.health -= amount;
         if (s.health <= 0) release(entity);
         return true;
@@ -149,7 +163,8 @@ final class LostSouls {
     }
 
     static void invade(SoulLarva larva,LivingEntity host,UUID mother) {
-        new LostSouls(Nature.NEUTRAL,host,false,mother);
+        var s=new LostSouls(Nature.NEUTRAL,host,false,mother==null ? HALL : mother);
+        s.threat=larva.enemy;
         larva.discard();
     }
 
@@ -177,6 +192,8 @@ final class LostSouls {
         var s = souls.remove(e);
         if (s == null) return null;
         e.removeAttached(INHABITANT);
+        if (s.pilot!=null) s.pilot.stop();
+        if (e instanceof Draugr d) d.rest();
         HostControl.recover(e);
         Spirits.burst(e);
         return s;
@@ -187,7 +204,7 @@ final class LostSouls {
     static void release(LivingEntity e) {
         var s = detach(e);
         if (s==null || !(e.level() instanceof ServerLevel level)) return;
-        if (s.mother!=null) SoulLarva.spawn(level,e.getEyePosition(),s.mother,null);
+        if (s.mother!=null) SoulLarva.escape(level,e,s.mother.equals(HALL) ? null : s.mother,s.threat);
         else if (e.isAlive()) LostSoul.spawn(level,e.getEyePosition(),s.nature,s.pet);
     }
 
@@ -199,22 +216,31 @@ final class LostSouls {
 
     private void step() {
         if (!host.isAlive()) { release(host); return; }
-        if (++age % 5 != 0) return;
+        // NoAI suspends vanilla travel as well as the host's goals. Simulate
+        // the previous steering command only when the host itself ticked.
+        // Mannequins already travel in LivingEntity.aiStep. Frozen mobs and
+        // bodies outside the ticking distance must stay where they were.
+        if (host.tickCount!=lastTravelTick) {
+            lastTravelTick=host.tickCount;
+            if (host instanceof Mob mob && mob.isNoAi() && !mob.isPassenger()) mob.travel(Vec3.ZERO);
+        }
+        age++;
         var level = (ServerLevel)host.level();
+        if (pilot!=null) {
+            if (!HALL.equals(mother)) {
+                if (!(level.getEntity(mother) instanceof RipperQueen queen) || !queen.threatened()
+                        || queen.distanceToSqr(host)>24*24) {
+                    release(host);
+                    return;
+                }
+                threat=queen.intruder();
+            }
+            threat=pilot.tick(level,threat,this,HALL.equals(mother));
+            return;
+        }
+        if (age%5!=0) return;
         if (threat != null && (!threat.isAlive() || threat.distanceToSqr(host) > 144)) threat = null;
-        LivingEntity goal;
-        if (mother!=null) {
-            if (!(level.getEntity(mother) instanceof RipperQueen queen) || !queen.threatened()
-                    || queen.distanceToSqr(host)>24*24) {
-                release(host);
-                return;
-            }
-            goal=queen.intruder();
-            if (goal==null || !host.hasLineOfSight(goal)) {
-                host.setDeltaMovement(0,host.getDeltaMovement().y,0);
-                return;
-            }
-        } else goal = nature == Nature.NEUTRAL ? threat : level.getEntitiesOfClass(LivingEntity.class, host.getBoundingBox().inflate(10), e ->
+        LivingEntity goal = nature == Nature.NEUTRAL ? threat : level.getEntitiesOfClass(LivingEntity.class, host.getBoundingBox().inflate(10), e ->
                 e != host && e.isAlive() && !ghost(e) && !e.isSpectator() && !(e instanceof Player p && p.isCreative())
                 && !(e instanceof LostSoul) && host.hasLineOfSight(e)).stream().min(Comparator.comparingDouble(host::distanceToSqr)).orElse(null);
         if (goal == null || nature == Nature.KIND) {
@@ -228,8 +254,10 @@ final class LostSouls {
             if ((nature == Nature.ANGRY || nature == Nature.NEUTRAL)
                     && diff.lengthSqr() <= 4 && age % 20 == 0) {
                 ServerPlayer owner = Spirits.owner(host);
-                if (!(goal instanceof ServerPlayer victim) || owner == null || owner.canHarmPlayer(victim))
-                    goal.hurtServer(level, host.damageSources().mobAttack(host), host.getMainHandItem().isEmpty() ? 3 : 6);
+                if (!(goal instanceof ServerPlayer victim) || owner == null || owner.canHarmPlayer(victim)) {
+                    if (host instanceof Draugr) MaggotPilot.strike(level,host,goal);
+                    else goal.hurtServer(level,host.damageSources().mobAttack(host),host.getMainHandItem().isEmpty() ? 3 : 6);
+                }
             }
         }
         double dy = host.horizontalCollision && host.onGround() ? 0.42 : host.getDeltaMovement().y;

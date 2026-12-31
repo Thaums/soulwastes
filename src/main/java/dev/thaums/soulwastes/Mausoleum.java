@@ -120,5 +120,8 @@ final class Mausoleum {
             }
         }
         RuinDecay.mausoleum(b,style,broken);
+        // Keep the stair landing, family effigy and its redstone intact.
+        crypt.sentry(new BlockPos(-4,1,2),Direction.NORTH,true);
+        crypt.sentry(new BlockPos(-5,1,4),Direction.EAST,false);
     }
 }

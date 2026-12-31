@@ -193,9 +193,9 @@ public class BroodTests {
     @GameTest public void phantasmalEggs(GameTestHelper h) {
         var level=h.getLevel();
         var player=SpiritTests.player(h,1);
-        // Chunk snapping can place this test's player inside the larval
-        // possession test at Y=242, or its Queen inside our hatch count.
-        var support=stage(h,245).south(32).east(64);
+        // Keep the hatch count inside the test's ticking chunk. Use another
+        // height so the nearby Queen and her passengers cannot enter it.
+        var support=stage(h,67);
         level.setBlockAndUpdate(support,Blocks.STONE.defaultBlockState());
         var egg=SoulBlocks.EGG;
         for (var face : Direction.values()) {
@@ -226,6 +226,7 @@ public class BroodTests {
         player.snapTo(at);
         player.applyEffectsFromBlocks(edge,at);
         h.assertTrue(level.isEmptyBlock(pos),"Walking through an egg did not burst it");
+        h.assertTrue(level.getEntitiesOfClass(SoulLarva.class,area).size()==1,"Contact did not hatch exactly one larva");
         state.attack(level,pos,player);
         h.assertTrue(level.getEntitiesOfClass(SoulLarva.class,area).size()==1,"Stale hit duplicated the larva");
         var wall=support.west();

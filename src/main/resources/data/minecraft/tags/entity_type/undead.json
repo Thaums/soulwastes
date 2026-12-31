@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "soulwastes:draugr",
     "soulwastes:spoul_ghoul"
   ]
 }

@@ -1,0 +1,184 @@
+package dev.thaums.soulwastes;
+
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.*;
+
+public class DraugrTests {
+    private BlockPos stage(GameTestHelper h,int y) {
+        var at=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(y);
+        for (var pos:BlockPos.betweenClosed(at.offset(-7,-1,-3),at.offset(7,-1,3)))
+            h.getLevel().setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());
+        return at;
+    }
+
+    private Draugr body(GameTestHelper h,BlockPos at,int roll) {
+        var d=WastesMobs.DRAUGR.create(h.getLevel(),EntitySpawnReason.TRIGGERED);
+        d.arm(roll);
+        d.snapTo(at,0,0);
+        h.getLevel().addFreshEntity(d);
+        return d;
+    }
+
+    private SoulLarva maggot(GameTestHelper h,BlockPos at) {
+        var m=WastesMobs.LARVA.create(h.getLevel(),EntitySpawnReason.TRIGGERED);
+        m.snapTo(at,0,0);
+        h.getLevel().addFreshEntity(m);
+        return m;
+    }
+
+    @GameTest public void alarmAndExpulsion(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=stage(h,148);
+        var d=body(h,at,4);
+        var m=maggot(h,at);
+        body(h,at.west(3),4);
+        h.assertTrue(SoulLarva.vessel(d) && !Ripper.hasSoul(d) && d.isNoAi() && d.posture()==Draugr.SLUMPED,"vacant sentry awake");
+        m.customServerAiStep(level);
+        h.assertTrue(!m.isRemoved(),"unprovoked invasion");
+        var enemy=SpiritTests.player(h,1);
+        enemy.snapTo(Vec3.atBottomCenterOf(at.east(1)));
+        var bell=at.north(2);
+        level.setBlockAndUpdate(bell.below(),SoulBlocks.CHISELED.defaultBlockState());
+        level.setBlockAndUpdate(bell,Blocks.BELL.defaultBlockState());
+        var r=WastesMobs.RIPPER.create(level,EntitySpawnReason.TRIGGERED);
+        r.snapTo(at.west(6).above(2),0,0);
+        level.addFreshEntity(r);
+        m.tickCount=5;
+        m.customServerAiStep(level);
+        h.assertTrue(m.isRemoved() && LostSouls.brood(d) && d.posture()==Draugr.ACTIVE,"did not take closest body");
+        LostSouls.tick();
+        h.assertTrue(r.alarm!=null && r.alarm.kind==RipperAlarm.Kind.ALARM,"alarm never rang");
+        h.assertTrue(enemy.getHealth()<20,"no melee after the bell");
+        LostSouls.punch(enemy,d);
+        h.assertTrue(LostSouls.brood(d),"ordinary punch exorcised sentry");
+        Spirits.separate(enemy,false);
+        AttackEntityCallback.EVENT.invoker().interact(enemy,level,InteractionHand.MAIN_HAND,d,null);
+        h.assertTrue(!LostSouls.occupied(d) && d.posture()==Draugr.SLUMPED && d.getHealth()==d.getMaxHealth(),"spirit failed to expel larva");
+        var fled=level.getEntitiesOfClass(SoulLarva.class,new AABB(at).inflate(3),Entity::isAlive);
+        h.assertTrue(fled.size()==1 && fled.getFirst().getDeltaMovement().length()>.1,"no fleeing maggot");
+        Spirits.enter(enemy,d);
+        h.assertTrue(SoulWastes.hands(enemy) && enemy.getItemBySlot(EquipmentSlot.CHEST).is(Draugr.CHEST),"cannot wear Draugr");
+        Spirits.exitHost(enemy);
+        h.assertTrue(d.posture()==Draugr.SLUMPED && d.getMainHandItem().is(Items.IRON_SWORD),"failed to return gear");
+        h.succeed();
+    }
+
+    @GameTest public void maggotInPlayerBody(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=stage(h,173);
+        var owner=SpiritTests.player(h,1);
+        owner.snapTo(Vec3.atBottomCenterOf(at));
+        owner.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.BOW));
+        owner.getInventory().setItem(2,new ItemStack(Items.ARROW,4));
+        Spirits.separate(owner,false);
+        var body=Spirits.of(owner).body;
+        var enemy=SpiritTests.player(h,2);
+        enemy.snapTo(Vec3.atBottomCenterOf(at.east(6)));
+        var m=maggot(h,at);
+        m.customServerAiStep(level);
+        h.assertTrue(LostSouls.brood(body),"ignored soulless player");
+        LostSouls.tick();
+        h.assertTrue(level.getEntitiesOfClass(AbstractArrow.class,new AABB(at).inflate(3)).size()==1,"did not fire owner's bow");
+        AttackEntityCallback.EVENT.invoker().interact(owner,level,InteractionHand.MAIN_HAND,body,null);
+        h.assertTrue(!LostSouls.occupied(body),"owner could not dislodge maggot");
+        owner.snapTo(Vec3.atBottomCenterOf(at.west(2)));
+        Spirits.enter(owner,body);
+        h.assertTrue(!SoulWastes.ghost(owner) && owner.getInventory().getItem(2).getCount()==3
+                && owner.getMainHandItem().getDamageValue()==1,"lost or duplicated ammunition or durability");
+        h.succeed();
+    }
+
+    @GameTest public void maggotFieldKit(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=stage(h,115);
+        var p=SpiritTests.player(h,1);
+        p.snapTo(Vec3.atBottomCenterOf(at.east(6)));
+        var d=body(h,at,1);
+        d.setHealth(10);
+        maggot(h,at).customServerAiStep(level);
+        LostSouls.unload(d);
+        LostSouls.restore(d);
+        LostSouls.tick();
+        h.assertTrue(d.getHealth()>10 && d.getAttached(SoulWastes.CARGO).nonEmptyItemCopyStream()
+                .anyMatch(s->s.is(Items.GLASS_BOTTLE)),"undead did not drink harming");
+        for (int i=0;i<18;i++) LostSouls.tick();
+        h.assertTrue(level.getEntitiesOfClass(AbstractArrow.class,new AABB(at).inflate(3)).size()==1,"crossbow not fired");
+        p.snapTo(Vec3.atBottomCenterOf(at.east()));
+        for (int i=0;i<12;i++) LostSouls.tick();
+        h.assertTrue(d.getMainHandItem().is(Items.STONE_SWORD),"no close weapon switch");
+        d.hurtServer(level,p.damageSources().playerAttack(p),30);
+        h.assertTrue(!LostSouls.brood(d) && d.isAlive() && d.posture()==Draugr.SLUMPED,"lost body on defeat");
+        h.succeed();
+    }
+
+    @GameTest(maxTicks=105) public void chaseViaBell(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=stage(h,96);
+        var p=SpiritTests.player(h,1);
+        p.snapTo(Vec3.atBottomCenterOf(at.east(4)));
+        var d=body(h,at,4);
+        var bell=at.west(6).above();
+        level.setBlockAndUpdate(bell.below(),SoulBlocks.CHISELED.defaultBlockState());
+        level.setBlockAndUpdate(bell,Blocks.BELL.defaultBlockState());
+        var larva=maggot(h,at.east(2).above(2));
+        // The bell is in the opposite direction to the player. Observe the
+        // actual walking detour and return, without manually moving the host.
+        var detour=new java.util.concurrent.atomic.AtomicBoolean();
+        for (int tick=16;tick<=64;tick+=4) h.runAfterDelay(tick,()->{
+            if (larva.isRemoved() && d.getX()<at.getX()-2) detour.set(true);
+        });
+        h.runAfterDelay(88,()->{
+            h.assertTrue(detour.get(),"failed to fly to the body and walk to the alarm");
+            h.assertTrue(p.getHealth()<20 && d.distanceToSqr(p)<6,"no return to melee: "+d.position()+" vs "+p.position());
+            LostSouls.release(d);
+            h.succeed();
+        });
+    }
+
+    @GameTest public void lostSoulAndEquipment(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=stage(h,127);
+        var d=body(h,at,6);
+        var p=SpiritTests.player(h,1);
+        p.snapTo(Vec3.atBottomCenterOf(at.east()));
+        d.setItemSlot(EquipmentSlot.HEAD,ItemStack.EMPTY);
+        p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Draugr.HELMET));
+        d.mobInteract(p,InteractionHand.MAIN_HAND);
+        h.assertTrue(d.getItemBySlot(EquipmentSlot.HEAD).is(Draugr.HELMET)
+                && p.getMainHandItem().isEmpty(),"helmet exchange lost or duplicated gear");
+        p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(LostSouls.bottles.get(LostSouls.Nature.KIND)));
+        LostSouls.interact(p,InteractionHand.MAIN_HAND,d);
+        LostSouls.tick();
+        h.assertTrue(d.posture()==Draugr.ACTIVE && Ripper.hasSoul(d) && !LostSouls.brood(d)
+                && p.getHealth()==20,"a kind inhabitant became a hostile sentry");
+        Spirits.separate(p,false);
+        AttackEntityCallback.EVENT.invoker().interact(p,level,InteractionHand.MAIN_HAND,d,null);
+        h.assertTrue(d.posture()==Draugr.SLUMPED && !Ripper.hasSoul(d),"did not restore the vacant body");
+        h.succeed();
+    }
+
+    @GameTest public void sentryBays(GameTestHelper h) {
+        var level=h.getLevel();
+        var center=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(135);
+        var origin=center.north(16);
+        var bounds=new BoundingBox(center).inflatedBy(7,0,7).encapsulate(center.above(9));
+        new DeepCatacomb(new RuinBuilder(level,bounds,origin,7),7,4).build();
+        var box=new AABB(center).inflate(7,6,7);
+        var bodies=level.getEntitiesOfClass(Draugr.class,box);
+        h.assertTrue(bodies.size()==3 && level.getEntitiesOfClass(SoulLarva.class,box).size()==2,"missing sentries or scouts");
+        for (var body:bodies) h.assertTrue(level.noCollision(body,body.getBoundingBox()),"buried by debris");
+        var tomb=bodies.stream().filter(b->b.posture()==Draugr.INTERRED).findFirst().orElseThrow();
+        h.assertTrue(level.getBlockState(tomb.blockPosition()).is(SoulBlocks.OPEN),"missing open sarcophagus");
+        h.succeed();
+    }
+}

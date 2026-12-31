@@ -23,6 +23,9 @@ final class SoulLarva extends PathfinderMob {
     private UUID mother;
     private int cooldown;
     private LivingEntity target;
+    ServerPlayer enemy;
+    private Vec3 escape, wander;
+    private int pursuit;
     private Vec3 steering=Vec3.ZERO;
     private int steerTicks;
 
@@ -50,6 +53,19 @@ final class SoulLarva extends PathfinderMob {
         larva.snapTo(at,0,0);
         larva.cooldown=mount==null ? 60 : 0;
         if (level.addFreshEntity(larva) && mount!=null) larva.cling(mount);
+    }
+
+    static void escape(ServerLevel level,LivingEntity host,UUID mother,LivingEntity threat) {
+        var larva=WastesMobs.LARVA.create(level,EntitySpawnReason.TRIGGERED);
+        if (larva==null) return;
+        larva.mother=mother;
+        larva.cooldown=100;
+        var away=threat==null ? Vec3.ZERO : host.position().subtract(threat.position()).horizontal().normalize();
+        if (away.lengthSqr()<.1) away=new Vec3(1,0,0).yRot(larva.random.nextFloat()*Mth.TWO_PI);
+        larva.snapTo(host.getEyePosition(),0,0);
+        larva.escape=larva.position().add(away.scale(9)).add(0,1.5,0);
+        larva.setDeltaMovement(away.scale(.28).add(0,.12,0));
+        level.addFreshEntity(larva);
     }
 
     static void hatch(ServerLevel level,Vec3 center,Vec3 normal,RipperQueen queen) {
@@ -160,7 +176,7 @@ final class SoulLarva extends PathfinderMob {
                 double distance=gap.length();
                 if (distance<1.35) apart=apart.add(gap.normalize().scale(1.35-distance));
                 if ((getId()&3)==0 || (other.getId()&3)!=(getId()&3) || other.target!=null
-                        || !mother.equals(other.mother)) continue;
+                        || !java.util.Objects.equals(mother,other.mother)) continue;
                 alignment=alignment.add(other.getDeltaMovement());
                 center=center.add(other.position());
                 count++;
@@ -184,13 +200,34 @@ final class SoulLarva extends PathfinderMob {
     @Override protected void customServerAiStep(ServerLevel level) {
         if (isPassenger()) return;
         if (cooldown>0) cooldown--;
+        if (escape!=null && cooldown>60) {
+            steer(level,escape,.3);
+            return;
+        }
         var queen=mother!=null && level.getEntity(mother) instanceof RipperQueen q && q.isAlive() ? q : null;
-        boolean defend=queen!=null && queen.threatened();
-        if (!visible(target) || !(exposed(target) || defend && vessel(target))) target=null;
+        if (mother==null) {
+            if (pursuit>0) pursuit--;
+            if (enemy!=null && (!MaggotPilot.enemy(enemy) || enemy.level()!=level || pursuit==0)) enemy=null;
+            if (tickCount%5==0) {
+                var seen=level.getEntitiesOfClass(ServerPlayer.class,getBoundingBox().inflate(12),
+                        p->MaggotPilot.enemy(p) && visible(p)).stream().min(Comparator.comparingDouble(this::distanceToSqr));
+                if (seen.isPresent()) {
+                    enemy=seen.get();
+                    pursuit=80;
+                }
+            }
+        }
+        boolean defend=enemy!=null || queen!=null && queen.threatened();
+        boolean seek=defend && cooldown==0;
+        if (!visible(target) || !(exposed(target) || seek && vessel(target))) target=null;
         if (tickCount%5==0) {
             var nearby=level.getEntitiesOfClass(LivingEntity.class,getBoundingBox().inflate(12),
-                    e->(exposed(e) || defend && cooldown==0 && vessel(e)) && visible(e));
-            target=nearby.stream().min(Comparator.comparingDouble(e->distanceToSqr(e)+(exposed(e) ? 0 : 150))).orElse(null);
+                    e->(exposed(e) || seek && vessel(e)) && visible(e));
+            // Hall sentries take the closest usable body first. The Queen's
+            // nursery keeps its preference for biting an exposed soul.
+            boolean preferSouls=enemy==null;
+            target=nearby.stream().min(Comparator.<LivingEntity,Boolean>comparing(e->exposed(e)!=preferSouls)
+                    .thenComparingDouble(this::distanceToSqr)).orElse(null);
         }
         if (target!=null) {
             var aim=target.getBoundingBox().getCenter();
@@ -210,6 +247,12 @@ final class SoulLarva extends PathfinderMob {
                 approach(waypoint,.34);
                 return;
             }
+        }
+        if (mother==null) {
+            if (wander==null || tickCount%52==0 || distanceToSqr(wander)<1 || horizontalCollision || verticalCollision)
+                wander=position().add(random.nextDouble()*8-4,random.nextDouble()*2-1,random.nextDouble()*8-4);
+            steer(level,wander,.09);
+            return;
         }
         if (queen==null || distanceToSqr(queen)>24*24) {
             setDeltaMovement(getDeltaMovement().scale(.75));

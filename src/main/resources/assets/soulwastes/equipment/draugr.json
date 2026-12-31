@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "soulwastes:draugr"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "soulwastes:draugr"
+      }
+    ]
+  }
+}

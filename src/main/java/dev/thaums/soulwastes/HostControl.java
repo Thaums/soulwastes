@@ -80,7 +80,7 @@ final class HostControl {
         if (claim != null) return BORROWED;
         if (target instanceof Zombie) return ZOMBIE;
         if (target instanceof Villager) return VILLAGER;
-        if (target instanceof ArmorStand || target instanceof AbstractPiglin || target.getType() == EntityTypes.ENDERMAN
+        if (target instanceof Draugr || target instanceof ArmorStand || target instanceof AbstractPiglin || target.getType() == EntityTypes.ENDERMAN
                 || target.getType() == EntityTypes.ALLAY || target.getType() == EntityTypes.VEX
                 || target.getType() == EntityTypes.WITCH || target.getType() == EntityTypes.WANDERING_TRADER
                 || target.typeHolder().is(EntityTypeTags.SKELETONS) || target.typeHolder().is(EntityTypeTags.ILLAGER))
@@ -110,6 +110,7 @@ final class HostControl {
 
     void start(ServerPlayer p) {
         if (target instanceof SpoulGhoul ghoul) ghoul.onPossessed();
+        if (target instanceof Draugr d) d.posture(Draugr.ACTIVE);
         target.stopUsingItem();
         if (target instanceof Mob mob) mob.setTarget(null);
         if (claim == null) Possessions.borrow(p, target);
@@ -218,6 +219,7 @@ final class HostControl {
             target.setDeltaMovement(Vec3.ZERO);
             target.setRemainingFireTicks(p.getRemainingFireTicks());
             target.resetFallDistance();
+            if (target instanceof Draugr d) d.rest();
             if (!p.level().addFreshEntity(target)) {
                 Possessions.dropCargo(target);
                 for (var slot : Possessions.GEAR) Possessions.spill(p, target.getItemBySlot(slot), p.position());

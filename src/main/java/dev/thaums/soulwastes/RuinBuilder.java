@@ -82,6 +82,33 @@ final class RuinBuilder {
         level.addFreshEntity(ghoul);
     }
 
+    void sentry(BlockPos pos,Direction face,boolean buried) {
+        int x=pos.getX(),y=pos.getY(),z=pos.getZ();
+        if (buried) tomb(x,y,z,OPEN,face);
+        else put(x,y,z,CAVE_AIR);
+        put(x,y+1,z,CAVE_AIR);
+        put(x,y+2,z,CAVE_AIR);
+        if (!inside(x,y,z)) return;
+        var body=WastesMobs.DRAUGR.create(level.getLevel(),EntitySpawnReason.STRUCTURE);
+        if (body==null) return;
+        body.arm(RandomSource.create(seed ^ pos.asLong()).nextInt(10));
+        if (buried) body.posture(Draugr.INTERRED);
+        float yaw=rotation.rotate(face).toYRot();
+        body.snapTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(world(x,y,z)).add(0,buried ? 3/16.0 : 0,0),yaw,0);
+        body.setYHeadRot(yaw);
+        body.setYBodyRot(yaw);
+        level.addFreshEntity(body);
+    }
+
+    void hallLarva(BlockPos pos) {
+        int x=pos.getX(),y=pos.getY(),z=pos.getZ();
+        if (!inside(x,y,z)) return;
+        var larva=WastesMobs.LARVA.create(level.getLevel(),EntitySpawnReason.STRUCTURE);
+        if (larva==null) return;
+        larva.snapTo(world(x,y,z),0,0);
+        level.addFreshEntity(larva);
+    }
+
     void tomb(int x,int y,int z,Sarcophagus stone,Direction face) {
         put(x,y,z,stone.part(face,Sarcophagus.Section.HEAD));
         put(x+face.getStepX(),y,z+face.getStepZ(),stone.part(face,Sarcophagus.Section.FOOT));
