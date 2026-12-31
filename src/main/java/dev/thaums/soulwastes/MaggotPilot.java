@@ -6,6 +6,7 @@ import net.minecraft.server.level.*;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.monster.CrossbowAttackMob;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.*;
@@ -28,7 +29,10 @@ final class MaggotPilot {
     private BlockPos bell;
     private Path route;
 
-    MaggotPilot(LivingEntity host) { this.host=host; }
+    MaggotPilot(LivingEntity host) {
+        this.host=host;
+        cancelAttack();
+    }
 
     static boolean enemy(ServerPlayer p) { return WastesMobs.prey(p) && !ghost(p); }
 
@@ -42,7 +46,7 @@ final class MaggotPilot {
         return !(target instanceof Ripper || target instanceof SoulLarva || LostSouls.brood(target));
     }
 
-    LivingEntity tick(ServerLevel level, LivingEntity goal, LostSouls soul, boolean independent) {
+    LivingEntity tick(ServerLevel level, LivingEntity goal, boolean independent) {
         age++;
         if (attack>0) attack--;
         if (remedy>0) remedy--;
@@ -67,31 +71,36 @@ final class MaggotPilot {
             stop();
             return null;
         }
-        if (remedy==0 && (soul.health<=6 || host.getHealth()<host.getMaxHealth()*.6f)) {
+        if (remedy==0 && host.getHealth()<host.getMaxHealth()*.6f) {
             remedy=20;
             if (new HostKit(host).recover()) {
                 host.playSound(SoundEvents.GENERIC_DRINK,1,.9f);
-                soul.health=Math.min(12,soul.health+4);
+                cancelAttack();
                 remedy=100;
                 attack=15;
             }
         }
         double distance=host.distanceToSqr(goal);
         boolean visible=host.hasLineOfSight(goal);
-        if ((age-1)%10==0) ranged=new HostKit(host).equip(distance>16);
+        if ((age-1)%10==0) {
+            boolean next=new HostKit(host).equip(distance>16);
+            if (ranged!=next) cancelAttack();
+            ranged=next;
+        }
         if (visible && distance<=(ranged ? 196 : 4.5)) {
-            stop();
+            halt();
             face(goal.getEyePosition());
-            if (attack==0) {
-                if (ranged) {
-                    ranged=shoot(level,goal);
-                    attack=ranged ? 32 : 5;
-                } else {
+            if (ranged) {
+                if (attack==0) aim(level,goal);
+            } else {
+                attacking(true);
+                if (attack==0) {
                     strike(level,host,goal);
                     attack=20;
                 }
             }
         } else {
+            cancelAttack();
             if (host instanceof Mob mob && (age%12==1 || route==null && age%6==0))
                 route=mob.getNavigation().createPath(goal,1);
             walk(goal.position());
@@ -141,7 +150,51 @@ final class MaggotPilot {
         return false;
     }
 
+    // The usual attack goals are suspended. Their synchronized flags still
+    // drive the skeleton, zombie and pillager renderers on tracking clients.
+    private void attacking(boolean active) {
+        if (host instanceof Mob mob) mob.setAggressive(active);
+        if (host instanceof SpoulGhoul ghoul) ghoul.pilotAttack(active);
+    }
+
+    void cancelAttack() {
+        if (host.isUsingItem()) host.stopUsingItem();
+        if (host instanceof CrossbowAttackMob archer) archer.setChargingCrossbow(false);
+        attacking(false);
+    }
+
+    private void aim(ServerLevel level, LivingEntity goal) {
+        var weapon=host.getMainHandItem();
+        boolean crossbow=weapon.getItem() instanceof CrossbowItem;
+        if (!crossbow && !(weapon.getItem() instanceof BowItem)) {
+            cancelAttack();
+            ranged=false;
+            return;
+        }
+        int draw=crossbow ? CrossbowItem.getChargeDuration(weapon,host) : 20;
+        if (crossbow && CrossbowItem.isCharged(weapon)) draw=0;
+        if (draw>0) {
+            if (!host.isUsingItem()) {
+                attacking(true);
+                host.startUsingItem(InteractionHand.MAIN_HAND);
+                if (host instanceof CrossbowAttackMob archer) archer.setChargingCrossbow(crossbow);
+                return;
+            }
+            if (host.getTicksUsingItem()<draw) return;
+        }
+        // Stop before vanilla's next use tick can auto-load. HostKit owns
+        // the ammunition, including items in a vacated player's saved pack.
+        cancelAttack();
+        ranged=shoot(level,goal);
+        attack=ranged ? Math.max(7,32-draw) : 5;
+    }
+
     void stop() {
+        cancelAttack();
+        halt();
+    }
+
+    private void halt() {
         host.setDeltaMovement(0,host.getDeltaMovement().y,0);
         route=null;
     }
@@ -152,7 +205,7 @@ final class MaggotPilot {
                 route.advance();
             if (!route.isDone()) to=route.getNextEntityPos(host);
         }
-        var step=to.subtract(host.position()).horizontal().normalize().scale(.24);
+        var step=to.subtract(host.position()).horizontal().normalize().scale(host instanceof Draugr ? Draugr.PACE : .24);
         double dy=host.horizontalCollision && host.onGround() ? .42 : host.getDeltaMovement().y;
         host.setDeltaMovement(step.x,dy,step.z);
         face(to.add(0,host.getEyeHeight(),0));

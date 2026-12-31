@@ -33,7 +33,7 @@ final class LostSouls {
     private static final String BROOD="larva:";
     int age;
     private int lastTravelTick;
-    float health = 12;
+    private float health = 12;
     LivingEntity threat;
     Vec3 heading = Vec3.ZERO;
 
@@ -147,6 +147,10 @@ final class LostSouls {
         ServerPlayer owner = Spirits.owner(entity);
         if (source.getEntity() instanceof ServerPlayer attacker && owner != null && !attacker.canHarmPlayer(owner)) return true;
         if (source.getEntity() instanceof LivingEntity attacker && attacker!=entity) s.threat = attacker;
+        // A larva drives the physical host. Let vanilla apply armor, damage
+        // immunity and death (or forward hits on a mannequin to its owner).
+        // Only Lost Souls absorb blows with their own health.
+        if (s.pilot != null) return false;
         s.health -= amount;
         if (s.health <= 0) release(entity);
         return true;
@@ -193,7 +197,7 @@ final class LostSouls {
         if (s == null) return null;
         e.removeAttached(INHABITANT);
         if (s.pilot!=null) s.pilot.stop();
-        if (e instanceof Draugr d) d.rest();
+        if (e instanceof Draugr d && d.isAlive()) d.rest();
         HostControl.recover(e);
         Spirits.burst(e);
         return s;
@@ -208,7 +212,10 @@ final class LostSouls {
         else if (e.isAlive()) LostSoul.spawn(level,e.getEyePosition(),s.nature,s.pet);
     }
 
-    static void unload(LivingEntity e) { souls.remove(e); }
+    static void unload(LivingEntity e) {
+        var s = souls.remove(e);
+        if (s != null && s.pilot != null) s.pilot.cancelAttack();
+    }
     static void stop() { souls.clear(); }
     static void tick() {
         for (var soul : List.copyOf(souls.values())) soul.step();
@@ -235,7 +242,7 @@ final class LostSouls {
                 }
                 threat=queen.intruder();
             }
-            threat=pilot.tick(level,threat,this,HALL.equals(mother));
+            threat=pilot.tick(level,threat,HALL.equals(mother));
             return;
         }
         if (age%5!=0) return;
@@ -248,7 +255,8 @@ final class LostSouls {
                     host.getRandom().nextDouble() - 0.5).normalize().scale(0.14);
         } else {
             var diff = goal.position().subtract(host.position());
-            heading = diff.horizontal().normalize().scale(nature == Nature.TIMID ? -0.35 : 0.28);
+            double pace = host instanceof Draugr ? Draugr.PACE : nature == Nature.TIMID ? .35 : .28;
+            heading = diff.horizontal().normalize().scale(nature == Nature.TIMID ? -pace : pace);
             if (nature == Nature.TEASING && age % 40 == 0)
                 host.playSound(net.minecraft.sounds.SoundEvents.ALLAY_AMBIENT_WITH_ITEM, 1, 1.3f);
             if ((nature == Nature.ANGRY || nature == Nature.NEUTRAL)

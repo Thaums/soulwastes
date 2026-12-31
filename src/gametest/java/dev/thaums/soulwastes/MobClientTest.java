@@ -11,6 +11,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.client.model.HumanoidModel.ArmPose;
+import net.minecraft.client.renderer.entity.state.SkeletonRenderState;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -343,6 +347,49 @@ public class MobClientTest implements FabricClientGameTest {
             });
             context.waitTicks(Ripper.STUN_TICKS+20);
             context.runOnClient(mc->checkShells(mc,shells));
+
+            // Exercise the actual server-to-client item use and aggression flags.
+            var archers=world.getServer().computeOnServer(game -> {
+                var p=game.getPlayerList().getPlayers().getFirst();
+                var level=p.level();
+                var base=p.blockPosition().above(16);
+                for (var pos:BlockPos.betweenClosed(base.offset(-2,-1,-1),base.offset(2,-1,7)))
+                    level.setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());
+                p.teleportTo(base.getX()+.5,base.getY(),base.getZ()+.5);
+                var skeleton=EntityTypes.SKELETON.create(level,EntitySpawnReason.TRIGGERED);
+                skeleton.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.BOW));
+                skeleton.setItemSlot(EquipmentSlot.HEAD,new ItemStack(Items.IRON_HELMET));
+                var draugr=WastesMobs.DRAUGR.create(level,EntitySpawnReason.TRIGGERED);
+                draugr.arm(1);
+                for (var archer:java.util.List.of(skeleton,draugr)) {
+                    archer.snapTo(base.offset(archer==skeleton ? -1 : 1,0,6),180,0);
+                    LooseSouls.empty(archer);
+                    level.addFreshEntity(archer);
+                    var larva=WastesMobs.LARVA.create(level,EntitySpawnReason.TRIGGERED);
+                    larva.enemy=p;
+                    LostSouls.invade(larva,archer,null);
+                }
+                return java.util.List.of(skeleton.getUUID(),draugr.getUUID());
+            });
+            context.waitFor(mc -> {
+                var skeleton=mc.level.getEntity(archers.getFirst());
+                var draugr=mc.level.getEntity(archers.getLast());
+                if (skeleton==null || draugr==null) return false;
+                var dispatcher=mc.getEntityRenderDispatcher();
+                var bow=(SkeletonRenderState)dispatcher.extractEntity(skeleton,1);
+                var crossbow=(WastesRenderer.State)dispatcher.extractEntity(draugr,1);
+                return bow.getArmPose(bow.mainArm)==ArmPose.BOW_AND_ARROW && crossbow.aim && crossbow.draw>.2f;
+            },80);
+            world.getServer().runOnServer(game -> {
+                var level=game.getPlayerList().getPlayers().getFirst().level();
+                for (var id:archers) LostSouls.release((net.minecraft.world.entity.LivingEntity)level.getEntity(id));
+            });
+            context.waitFor(mc -> {
+                var dispatcher=mc.getEntityRenderDispatcher();
+                var bow=(SkeletonRenderState)dispatcher.extractEntity(mc.level.getEntity(archers.getFirst()),1);
+                var crossbow=(WastesRenderer.State)dispatcher.extractEntity(mc.level.getEntity(archers.getLast()),1);
+                return bow.getArmPose(bow.mainArm)!=ArmPose.BOW_AND_ARROW && !crossbow.aim && crossbow.pose==Draugr.SLUMPED;
+            },40);
         }
     }
 

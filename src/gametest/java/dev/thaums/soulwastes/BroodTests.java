@@ -249,7 +249,7 @@ public class BroodTests {
 
     @GameTest public void tendClutch(GameTestHelper h) {
         var level=h.getLevel();
-        var home=stage(h,194).south(32);
+        var home=stage(h,194).west(2);
         var pos=home.east(7).above(2);
         level.setBlockAndUpdate(pos.east(),Blocks.STONE.defaultBlockState());
         level.setBlockAndUpdate(pos,SoulBlocks.EGG.facing(Direction.WEST));

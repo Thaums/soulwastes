@@ -14,7 +14,9 @@ Soul Larvae patrol the main processional halls. A larva that spots a physical in
 
 Most Draugr carry a sword or axe. Maggots can switch between melee weapons, bows and crossbows, spend ammunition, eat golden apples and drink restorative potions. A Potion of Harming heals an undead host. Items spent from an abandoned player's pack stay spent after the player returns.
 
-**Punch a possessed body once as a free spirit** to drive out a maggot or Lost Soul. The same PvP protections apply to another player's body. Ordinary fighters can drive out the inhabitant by dealing enough damage. The maggot flees and cannot immediately take another host.
+**Punch a possessed body once as a free spirit** to drive out a maggot or Lost Soul. The same PvP protections apply to another player's body. As of **Alpha.72**, physical attacks against a maggot's host damage the body through its usual armor and health. The maggot flees when its host dies and cannot immediately take another host. A Lost Soul still absorbs hits until it is forced out.
+
+Maggots draw bows and load crossbows before firing. Breaking line of sight interrupts the shot without spending ammunition. Draugr controlled by a maggot or Lost Soul move at up to 2.8 blocks per second on level ground. Player possession keeps the usual walking speed.
 
 The Draugr helmet, chestplate, leggings and boots are four separate pieces with iron armor values. Possess a Draugr to take or replace its gear. Other humanoids can wear the pieces too. For a quick test, use a Draugr spawn egg or summon an unequipped body with `/summon soulwastes:draugr`.
 
@@ -223,7 +225,7 @@ Each personality has its own expression. Lost Souls have a cool, translucent glo
 
 Use an empty glass bottle on a Lost Soul. Use the filled bottle in the air to release it. Wild souls last about ten minutes of loaded time. Released souls persist across saves. They usually respect walls unless frightened by a Ripper or a player carrying a scythe. Either scythe destroys a Lost Soul in one hit.
 
-**Lost Souls and Soul Larvae** are immune to ordinary physical attacks, including punches, unenchanted weapons, arrows from ordinary bows and explosions. Both scythes, enchanted weapons, magic potions, Wither damage, dragon breath, lightning, sonic booms and Thorns can hurt them. For arrows, the enchantment on the bow or crossbow at launch counts. A thrown trident uses its own enchantments. Rippers and larvae can still consume Lost Souls. You can strike an occupied body with an ordinary weapon to drive out the spirit.
+**Lost Souls and Soul Larvae** are immune to ordinary physical attacks, including punches, unenchanted weapons, arrows from ordinary bows and explosions. Both scythes, enchanted weapons, magic potions, Wither damage, dragon breath, lightning, sonic booms and Thorns can hurt them. For arrows, the enchantment on the bow or crossbow at launch counts. A thrown trident uses its own enchantments. Rippers and larvae can still consume Lost Souls. You can drive a Lost Soul out with an ordinary weapon. A maggot stays in a wounded host.
 
 Data packs can add other magical damage types to the `#soulwastes:affects_souls` damage type tag.
 
@@ -247,7 +249,7 @@ In **Alpha.45**, ring a bell within **six blocks** of a wild Ripper, patrolling 
 
 A charged Soul Scythe can extract an ordinary Ripper’s soul at any health during the stun. Outside that window a strike deals ordinary damage and keeps the charge. The Regent still needs to enter its enraged phase first. Strike the loose soul with the scythe before it returns, eat a Spoul Fruit and right-click the vacant body to fly as the Ripper. A Ripper pacified by the Regent’s Seal ignores the alarm but still needs a bell stun for extraction.
 
-In **Alpha.71**, listen for a deeper voice from the Regent and a higher one from the Queen. A Ripper in steady flight waits 8–12 seconds between calls. Hovering breaths are 10–14 seconds apart. Brief stops and takeoffs no longer bring the next call forward. Nearby guards leave one another at least four seconds between ambient calls. The Queen's new alarm is a sustained scream that echoes through the shafts. It still summons the brood and can sound at most once every 15 seconds.
+In **Alpha.71**, listen for a deeper voice from the Regent and a higher one from the Queen. A Ripper in steady flight waits 8–12 seconds between calls. Hovering breaths are 10–14 seconds apart. Brief stops and takeoffs no longer bring the next call forward. Nearby guards leave one another at least four seconds between ambient calls. The Queen's alarm builds from a chitter into a high, rattling shriek that echoes through the shafts. It still summons the brood and can sound at most once every 15 seconds.
 
 In **Alpha.43**, wild Rippers and guards share four equally likely hurt sounds. Their death cry, Last Word, finishes at the spot where they died even after they disappear.
 

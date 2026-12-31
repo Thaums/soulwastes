@@ -88,7 +88,16 @@ public class DraugrTests {
         m.customServerAiStep(level);
         h.assertTrue(LostSouls.brood(body),"ignored soulless player");
         LostSouls.tick();
-        h.assertTrue(level.getEntitiesOfClass(AbstractArrow.class,new AABB(at).inflate(3)).size()==1,"did not fire owner's bow");
+        h.assertTrue(body.isUsingItem(),"did not draw owner's bow");
+        for (int i=0;i<20;i++) {
+            body.tick();
+            LostSouls.tick();
+        }
+        h.assertTrue(!body.isUsingItem() && level.getEntitiesOfClass(AbstractArrow.class,new AABB(at).inflate(3)).size()==1,
+                "did not fire owner's bow");
+        float hp=owner.getHealth();
+        body.hurtServer(level,enemy.damageSources().playerAttack(enemy),3);
+        h.assertTrue(owner.getHealth()<hp && LostSouls.brood(body),"damage failed to reach the body owner");
         AttackEntityCallback.EVENT.invoker().interact(owner,level,InteractionHand.MAIN_HAND,body,null);
         h.assertTrue(!LostSouls.occupied(body),"owner could not dislodge maggot");
         owner.snapTo(Vec3.atBottomCenterOf(at.west(2)));
@@ -112,16 +121,100 @@ public class DraugrTests {
         h.assertTrue(d.getHealth()>10 && d.getAttached(SoulWastes.CARGO).nonEmptyItemCopyStream()
                 .anyMatch(s->s.is(Items.GLASS_BOTTLE)),"undead did not drink harming");
         for (int i=0;i<18;i++) LostSouls.tick();
-        h.assertTrue(level.getEntitiesOfClass(AbstractArrow.class,new AABB(at).inflate(3)).size()==1,"crossbow not fired");
+        h.assertTrue(d.isUsingItem() && d.isAggressive(),"crossbow not raised");
+        for (int i=0;i<CrossbowItem.getChargeDuration(d.getMainHandItem(),d);i++) {
+            d.tick();
+            LostSouls.tick();
+        }
+        h.assertTrue(!d.isUsingItem() && level.getEntitiesOfClass(AbstractArrow.class,new AABB(at).inflate(3)).size()==1,
+                "crossbow not fired");
+        h.assertTrue(d.getAttached(SoulWastes.CARGO).nonEmptyItemCopyStream()
+                .anyMatch(s->s.is(Items.ARROW) && s.getCount()==7),"crossbow spent the wrong ammunition");
         p.snapTo(Vec3.atBottomCenterOf(at.east()));
         for (int i=0;i<12;i++) LostSouls.tick();
         h.assertTrue(d.getMainHandItem().is(Items.STONE_SWORD),"no close weapon switch");
-        d.hurtServer(level,p.damageSources().playerAttack(p),30);
-        h.assertTrue(!LostSouls.brood(d) && d.isAlive() && d.posture()==Draugr.SLUMPED,"lost body on defeat");
+        float hp=d.getHealth();
+        var hit=p.damageSources().playerAttack(p);
+        h.assertTrue(d.hurtServer(level,hit,13) && LostSouls.brood(d) && d.getHealth()<hp && d.getHealth()>hp-13,
+                "ordinary blow bypassed Draugr armor, health or possession");
+        h.assertTrue(!d.hurtServer(level,hit,13),"repeated hit ignored damage cooldown");
+        d.hurtServer(level,hit,100);
+        h.assertTrue(!LostSouls.occupied(d) && !d.isAlive(),"lethal hit spared the host");
+        h.assertTrue(level.getEntitiesOfClass(SoulLarva.class,new AABB(at).inflate(3),Entity::isAlive).size()==1,
+                "host death did not free exactly one maggot");
         h.succeed();
     }
 
-    @GameTest(maxTicks=105) public void chaseViaBell(GameTestHelper h) {
+    @GameTest public void possessedSkeletonDraw(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=stage(h,216);
+        var p=SpiritTests.player(h,1);
+        p.snapTo(Vec3.atBottomCenterOf(at.east(6)));
+        var archer=EntityTypes.SKELETON.create(level,EntitySpawnReason.TRIGGERED);
+        archer.snapTo(at,0,0);
+        archer.setItemSlot(EquipmentSlot.HEAD,new ItemStack(Items.IRON_HELMET));
+        archer.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.BOW));
+        level.addFreshEntity(archer);
+        var larva=maggot(h,at);
+        larva.enemy=p;
+        LostSouls.invade(larva,archer,null);
+        LostSouls.tick();
+        h.assertTrue(archer.isAggressive() && archer.getUseItem().is(Items.BOW),"skeleton missing bow pose");
+        for (int i=0;i<19;i++) {
+            archer.tick();
+            LostSouls.tick();
+        }
+        var nearby=new AABB(at).inflate(3);
+        h.assertTrue(archer.isUsingItem() && level.getEntitiesOfClass(AbstractArrow.class,nearby).isEmpty(),
+                "arrow fired before completing the draw");
+        archer.tick();
+        LostSouls.tick();
+        h.assertTrue(!archer.isUsingItem() && !archer.isAggressive()
+                && level.getEntitiesOfClass(AbstractArrow.class,nearby).size()==1,"missing bow release");
+        for (int i=0;i<13;i++) LostSouls.tick();
+        h.assertTrue(archer.isUsingItem(),"skeleton never drew again");
+        var wall=at.east(3).above();
+        level.setBlockAndUpdate(wall,Blocks.STONE.defaultBlockState());
+        LostSouls.tick();
+        h.assertTrue(!archer.isAggressive() && !archer.isUsingItem(),"drawing through a wall");
+        level.removeBlock(wall,false);
+        LostSouls.tick();
+        h.assertTrue(archer.isUsingItem(),"failed to resume aim");
+        LostSouls.release(archer);
+        h.assertTrue(!archer.isUsingItem() && !archer.isAggressive() && !archer.isNoAi()
+                && archer.getMainHandItem().getDamageValue()==1,"ejection left drawn bow or spent an extra shot");
+        h.succeed();
+    }
+
+    @GameTest public void draugrPaceAndInterrupt(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=stage(h,194);
+        var p=SpiritTests.player(h,1);
+        p.snapTo(Vec3.atBottomCenterOf(at.east(6)));
+        var d=body(h,at,0);
+        var larva=maggot(h,at);
+        larva.enemy=p;
+        LostSouls.invade(larva,d,null);
+        LostSouls.tick();
+        h.assertTrue(d.isUsingItem(),"Draugr did not aim");
+        LostSouls.release(d);
+        h.assertTrue(!d.isUsingItem() && !d.isAggressive() && d.getAttached(SoulWastes.CARGO)
+                .nonEmptyItemCopyStream().anyMatch(s->s.is(Items.ARROW) && s.getCount()==8),"interrupted shot spent ammunition");
+        d.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.IRON_SWORD));
+        larva=maggot(h,at);
+        larva.enemy=p;
+        LostSouls.invade(larva,d,null);
+        LostSouls.tick();
+        double speed=d.getDeltaMovement().horizontalDistance();
+        h.assertTrue(speed>.1 && speed<=.141,"Draugr pace "+speed);
+        p.snapTo(Vec3.atBottomCenterOf(at.east()));
+        LostSouls.tick();
+        h.assertTrue(d.isAggressive() && d.getCurrentSwing()!=null,"missing Draugr melee swing");
+        LostSouls.release(d);
+        h.succeed();
+    }
+
+    @GameTest(maxTicks=145) public void chaseViaBell(GameTestHelper h) {
         var level=h.getLevel();
         var at=stage(h,96);
         var p=SpiritTests.player(h,1);
@@ -134,10 +227,10 @@ public class DraugrTests {
         // The bell is in the opposite direction to the player. Observe the
         // actual walking detour and return, without manually moving the host.
         var detour=new java.util.concurrent.atomic.AtomicBoolean();
-        for (int tick=16;tick<=64;tick+=4) h.runAfterDelay(tick,()->{
+        for (int tick=16;tick<=84;tick+=4) h.runAfterDelay(tick,()->{
             if (larva.isRemoved() && d.getX()<at.getX()-2) detour.set(true);
         });
-        h.runAfterDelay(88,()->{
+        h.runAfterDelay(125,()->{
             h.assertTrue(detour.get(),"failed to fly to the body and walk to the alarm");
             h.assertTrue(p.getHealth()<20 && d.distanceToSqr(p)<6,"no return to melee: "+d.position()+" vs "+p.position());
             LostSouls.release(d);

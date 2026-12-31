@@ -197,7 +197,7 @@ final class SpoulGhoul extends Monster {
             idle = 0;
             getNavigation().stop();
             if (grave || dug() > 0) wake();
-            else if (victim == null && inSand() && cooldown == 0) dive = 14;
+            else if (!isNoAi() && victim == null && inSand() && cooldown == 0) dive = 14;
         }
         return hit;
     }
@@ -222,6 +222,9 @@ final class SpoulGhoul extends Monster {
         ghoul.surface = null;
         ghoul.locked = ghoul.taps = 0;
     }
+
+    // Animate a pilot's melee attacks without applying the autonomous grab.
+    void pilotAttack(boolean biting) { pose(biting ? GRAB : CRAWL); }
 
     private void pose(int pose) {
         if (getAttachedOrElse(WastesMobs.POSE, CRAWL) != pose) setAttached(WastesMobs.POSE, pose);

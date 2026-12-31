@@ -77,7 +77,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         int pose;
         boolean clinging;
         boolean helmet, cuirass, belt, boots, aim;
-        float crawl;
+        float draw, crawl;
         org.joml.Quaternionf grip;
         QueenPose queenPose;
         boolean wild, elite, mantled, looseRipper;
@@ -115,7 +115,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
                 state.lightCoords=LightCoordsUtil.lightCoordsWithEmission(state.lightCoords,ripper.isVehicle() ? 11 : 9);
             }
         } else if (mob instanceof Draugr d) {
-            DraugrModel.extract(d,state,d.posture());
+            DraugrModel.extract(d,state,d.posture(),delta);
             if (state.pose==Draugr.ACTIVE) ArmedEntityRenderState.extractArmedEntityRenderState(mob,state,items,delta);
             else state.bodyRot=d.getYRot();
         } else if (mob instanceof SpoulGhoul ghoul) {

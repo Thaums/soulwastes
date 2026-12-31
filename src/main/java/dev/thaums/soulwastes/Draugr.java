@@ -18,6 +18,8 @@ import static dev.thaums.soulwastes.SoulWastes.*;
 
 /** The body has no autonomous goals. The inhabitant is the sole controller. */
 final class Draugr extends PathfinderMob {
+    // Pilots steer NoAI hosts in blocks per tick, bypassing vanilla navigation.
+    static final double PACE = .14;
     static final int SLUMPED=0, INTERRED=1, ACTIVE=2;
     private static final EntityDataAccessor<Integer> POSTURE = SynchedEntityData.defineId(Draugr.class,EntityDataSerializers.INT);
     private static final ArmorMaterial IRON = ArmorMaterials.IRON;

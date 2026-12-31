@@ -27,7 +27,9 @@ public class RegentTests {
     // Build the arena one strip at a time, clipping through the paired stones
     // and the Regent's spawn point. Each scene has its own vertical slice.
     private static Scene arena(GameTestHelper h,int height) {
-        return arena(h,ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(height).west(48));
+        // Outside the assigned chunk the blocks can be present before the
+        // entity manager exposes the boss and its drops to the test.
+        return arena(h,ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(height));
     }
 
     private static Scene arena(GameTestHelper h,BlockPos base) {
@@ -178,10 +180,10 @@ public class RegentTests {
 
     @GameTest public void pairedTombs(GameTestHelper h) {
         var level=h.getLevel();
-        var p=h.absolutePos(BlockPos.ZERO).west(24).above(160);
+        var p=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(225);
         int i=0;
         for (var stone:List.of(TOMB,CRACKED,OPEN,OVERGROWN)) {
-            var head=p.east(i*6);
+            var head=p.offset(i%2==0 ? -3 : 3,0,i<2 ? -3 : 3);
             var dir=Direction.Plane.HORIZONTAL.stream().toList().get(i);
             var foot=head.relative(dir);
             var b=new RuinBuilder(level,new BoundingBox(head).inflatedBy(2),head,17);
@@ -214,7 +216,7 @@ public class RegentTests {
     @GameTest public void plateStunsRegent(GameTestHelper h) {
         // The repeater needs scheduled block ticks. Keep the entire circuit
         // in the test's ticking chunk, regardless of batch order.
-        var a=arena(h,ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(250));
+        var a=arena(h,250);
         var p=a.player;
         var level=h.getLevel();
         var plate=a.base.offset(-3,1,-7);

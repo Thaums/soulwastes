@@ -61,7 +61,7 @@ final class WastesMobs {
     static void register() {
         RipperSounds.register();
         FabricDefaultAttributeRegistry.register(DRAUGR, Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 28).add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.MOVEMENT_SPEED, .26)
+                .add(Attributes.MAX_HEALTH, 28).add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.MOVEMENT_SPEED, Draugr.PACE)
                 .add(Attributes.KNOCKBACK_RESISTANCE,.3));
         for (var type : java.util.List.of(COLLECTOR, INFESTED_COLLECTOR))
             FabricDefaultAttributeRegistry.register(type, Monster.createMonsterAttributes()

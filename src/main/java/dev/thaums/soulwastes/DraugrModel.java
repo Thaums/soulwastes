@@ -6,6 +6,9 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.*;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.util.Mth;
 import net.minecraft.core.Direction;
 import java.util.Set;
 
@@ -25,13 +28,18 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
         rightLeg=base.getChild("right_leg");
     }
 
-    static void extract(LivingEntity entity,WastesRenderer.State state,int posture) {
+    static void extract(LivingEntity entity,WastesRenderer.State state,int posture,float delta) {
         state.pose=posture;
         state.helmet=entity.getItemBySlot(EquipmentSlot.HEAD).is(Draugr.HELMET);
         state.cuirass=entity.getItemBySlot(EquipmentSlot.CHEST).is(Draugr.CHEST);
         state.belt=entity.getItemBySlot(EquipmentSlot.LEGS).is(Draugr.LEGS);
         state.boots=entity.getItemBySlot(EquipmentSlot.FEET).is(Draugr.BOOTS);
-        state.aim=entity.getMainHandItem().getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem;
+        var weapon=entity.getMainHandItem();
+        boolean loading=entity.getUseItem()==weapon && weapon.getItem() instanceof CrossbowItem;
+        state.aim=loading || entity.getUseItem()==weapon && weapon.getItem() instanceof BowItem
+                || CrossbowItem.isCharged(weapon);
+        int duration=loading ? CrossbowItem.getChargeDuration(weapon,entity) : 20;
+        state.draw=CrossbowItem.isCharged(weapon) ? 1 : Math.clamp(entity.getTicksUsingItem(delta)/Math.max(1,duration),0,1);
     }
 
     @Override public void translateToHand(WastesRenderer.State state,HumanoidArm arm,PoseStack stack) {
@@ -95,9 +103,16 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
             right.xRot-=.52f*stride;
             hips.getChild("tabard").xRot-=Math.abs(stride)*.76f;
             if (s.aim) {
-                right.xRot=left.xRot=-1.75f+head.xRot;
-                right.yRot=head.yRot-.2f;
-                left.yRot=head.yRot+.42f;
+                boolean rightHanded=s.mainArm==HumanoidArm.RIGHT;
+                var bow=rightHanded ? right : left;
+                var string=rightHanded ? left : right;
+                float side=rightHanded ? 1 : -1;
+                float raise=Math.min(1,s.draw*3);
+                bow.xRot=Mth.lerp(raise,bow.xRot,-1.75f+head.xRot);
+                string.xRot=Mth.lerp(raise,string.xRot,-1.75f+head.xRot-.22f*s.draw);
+                bow.yRot=head.yRot-.2f*side;
+                string.yRot=head.yRot+(.28f+.48f*s.draw)*side;
+                chest.yRot-=.17f*side*s.draw;
             } else if (s.currentSwing!=null) {
                 var arm=s.currentSwing.hand().asArm(s.mainArm)==HumanoidArm.RIGHT ? right : left;
                 arm.xRot-=1.75f*(float)Math.sin(Math.sqrt(s.swingAnimation)*Math.PI);

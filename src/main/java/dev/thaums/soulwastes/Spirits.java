@@ -375,8 +375,8 @@ final class Spirits {
         return false;
     }
 
-    // A free soul has no physical body. Occupied vessels still take hits via
-    // LostSouls.absorb. Never send a larva through charged scythe extraction.
+    // Only free souls use these damage rules. A larva in a vessel is
+    // protected by the host's health and armor until the host dies.
     private static boolean soulDamage(LivingEntity target, DamageSource source) {
         if (source.is(AFFECTS_SOULS) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 || source.is(DamageTypes.OUTSIDE_BORDER)) return true;
