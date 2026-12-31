@@ -106,12 +106,12 @@ To visit the alpha.10 terrain screenshots on seed `1`, enter the Nether in spect
 ### [Shrines, Mausoleums and Catacombs](https://imgur.com/a/JA4YshC)
 
 - **Shrines** have two overgrown pillars and a scatter of fallen masonry. Look for a stash buried in the sand beside the ruins.
-- **Mausoleums** come in five forms. Family tombs have rows of carved sarcophagi. Noble tombs have a carved pediment, grand tombs have side colonnades, ruined tombs have lost part of the roof and sunken tombs begin two blocks below the surrounding ground. Pass the hooded mourners and descend to the offering chest. Look behind the screen for the canopied tomb. Fly down through the two-by-two opening in the west aisle to reach the lower ossuary.
+- **Mausoleums** come in five forms. Family tombs have rows of carved sarcophagi. Noble tombs have a carved pediment, grand tombs have side colonnades, ruined tombs have lost part of the roof and sunken tombs begin two blocks below the surrounding ground. Pass the carved Draugr and descend to the offering chest. Look behind the screen for the canopied tomb. Fly down through the two-by-two opening in the west aisle to reach the lower ossuary.
 - **Catacombs** have a tall gateway and a broad staircase with switchbacks. The stairs enter the highest of three to five floors. Follow the narrow upper passages to one of thirteen burial shafts. Twelve have a 13-block-wide interior, 20 blocks of open height and a continuous Soul Sandstone staircase spiralling around the walls. The Grand Burial Shaft houses the Regent. Every half-turn reaches a balcony on the opposite side. The broken bridges stop short of the central flight path.
 
 ### Sealed crypts in Alpha.26
 
-Follow a Kind Soul down a narrow passage on the top floor. Look for a glowing face in a bronze circle, flanked by two hooded mourners. Interact with the seal for a hint. There are two ways through.
+Follow a Kind Soul down a narrow passage on the top floor. Look for a glowing face in a bronze circle, flanked by two stone Rippers. Interact with the seal for a hint. There are two ways through.
 
 - Drink a Potion of Phasing I or II and walk through the seal.
 - Cross while possessing a host. If you arrive in your own body, eat a Spoul Fruit and right-click the skull-headed armor stand beside the doorway. Hold forward and jump to hop through. The stand has hands and can open the Cursed Chest.
@@ -132,7 +132,7 @@ You can collect Fractured Soul Sandstone, Rooted Soul Sandstone, Soul Sandstone 
 
 The lowest floor has four vaulted processional halls, seven blocks wide and eight high. Burial galleries lead to three to five guarded treasure vaults, family crypts and two Ghoul nests. The spawner and chest lie under the sand between the mushrooms. Upstairs, each floor has its own crossings, side aisles and dead ends. Squeeze through the two-block excavations to find passages that bypass the main halls. Look for cave-ins hiding intact chambers. You can dig through the rubble in these passages.
 
-Watch for skeletal remains in the niches, skulls stacked in ossuary blocks and four kinds of Soul Sandstone sarcophagus. Cracked or open tombs sometimes have Possessed Soul Sand beneath them. Spoul Ghouls sleep among the bones until you approach, attack them or disturb their resting place. Idle Lost Souls hover over nearby graves. Timid Souls hide in niches and Kind Souls can lead you to a sealed crypt, waiting outside its ward.
+Watch for skeletal remains in the niches, skulls stacked in ossuary blocks and rows of carved Soul Sandstone sarcophagi. Open tombs sometimes have Possessed Soul Sand beneath them. Spoul Ghouls sleep among the bones until you approach, attack them or disturb their resting place. Idle Lost Souls hover over nearby graves. Timid Souls hide in niches and Kind Souls can lead you to a sealed crypt, waiting outside its ward.
 
 Six Ripper Guards follow separate circuits. Each crosses the bottom floor, flies up a shaft, returns through an elevated passage and dives down the other shaft. Watch for guards coming round blind corners. They sometimes pause to inspect a grave. Wild Rippers can still spawn inside wherever the usual spawn conditions are met.
 
@@ -168,7 +168,11 @@ At **48 health or less**, the Regent shrieks, spreads its lower arms and chains 
 - Wear the **Regent’s Mantle** in the chest slot to muffle steps, swimming, flapping and landings. Combat and opening chests can still give you away.
 - Right-click an ordinary Ripper with the **Regent’s Seal** to pacify it for 12 seconds. The seal takes 30 seconds to recharge.
 
-Closed, cracked, open and overgrown sarcophagi now occupy two blocks. Place one with a clear block ahead. Breaking either end drops one item. Single stones already in a save keep their original footprint.
+**Alpha.77** adds full-width, two-block sarcophagi. Place one with a clear block ahead. Use either end of a **closed sarcophagus** to reach the 54 slots beneath its carved effigy. Breaking either end drops the contents and one sarcophagus. **Open sarcophagi** hold bodies, including the Regent’s captives.
+
+Two-block statues stand guard in the tombs. Look for an armored Draugr with a grounded sword, a hooded Ripper with two hooked claws and a Regent with four claws and a gilded mantle. The bone shelves, weathered skulls and skeletal remains use the colors of the surrounding stone.
+
+Older saves map cracked sarcophagi to open ones and overgrown sarcophagi to closed ones. Legacy one-block stones retain their footprint and have 27 slots when closed. Existing hooded mourners become Draugr busts. Newly placed statues need two blocks of height.
 
 ### Tomb traps and Ripper alarms
 

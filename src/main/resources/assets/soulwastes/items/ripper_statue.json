@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "soulwastes:block/hooded_mourner"
+    "model": "soulwastes:item/ripper_statue"
   }
 }

@@ -28,12 +28,7 @@ final class Mausoleum {
     void build() {
         var crypt=b.at(new BlockPos(0,FLOOR,0));
         boolean decayed=style==Style.RUINED || style==Style.SUNKEN;
-        crypt.tomb(0,1,2,switch (style) {
-            case RUINED -> OPEN;
-            case SUNKEN -> CRACKED;
-            case FAMILY -> OVERGROWN;
-            default -> TOMB;
-        },Direction.NORTH);
+        crypt.tomb(0,1,2,decayed ? OPEN : TOMB,Direction.NORTH);
         crypt.put(0,2,2,CAVE_AIR);
         crypt.put(0,2,1,CAVE_AIR);
         if (decayed) {
@@ -42,11 +37,11 @@ final class Mausoleum {
             crypt.sleeper(1,1,0);
         }
         for (int s : new int[]{-1,1}) {
-            crypt.put(s*2,4,0,STATUE);
+            crypt.statue(s*2,3,0,REGENT_STATUE,Direction.NORTH);
             crypt.put(s*3,1,2,BONES);
             crypt.put(s*3,2,5,OSSUARY);
             b.put(s*3,1,-4,CHISELED);
-            b.put(s*3,2,-4,STATUE);
+            b.statue(s*3,2,-4,DRAUGR_STATUE,Direction.NORTH);
             b.put(s*2,1,-4,CANDLE.defaultBlockState().setValue(CandleBlock.CANDLES,3).setValue(CandleBlock.LIT,true));
         }
         switch (style) {
@@ -54,7 +49,7 @@ final class Mausoleum {
                 for (int x : new int[]{-3,3}) {
                     for (int z=-2; z<=2; z++) b.put(x,0,z,SMOOTH);
                     b.tomb(x,1,-2,TOMB,Direction.SOUTH);
-                    b.tomb(x,1,1,OVERGROWN,Direction.NORTH);
+                    b.tomb(x,1,1,TOMB,Direction.NORTH);
                     b.put(x,2,3,OSSUARY);
                 }
             }
@@ -67,7 +62,7 @@ final class Mausoleum {
                 for (int x : new int[]{-3,3}) {
                     b.put(x,0,1,SMOOTH);
                     b.put(x,1,1,CHISELED);
-                    b.put(x,2,1,STATUE.facing(x>0 ? Direction.WEST : Direction.EAST));
+                    b.statue(x,2,1,REGENT_STATUE,x>0 ? Direction.WEST : Direction.EAST);
                 }
             }
             case GRAND -> {
@@ -84,7 +79,7 @@ final class Mausoleum {
                     }
                     b.put(s*5,4,0,fringe(true));
                     b.put(s*5,1,-4,CHISELED);
-                    b.put(s*5,2,-4,STATUE);
+                    b.statue(s*5,2,-4,RIPPER_STATUE,Direction.NORTH);
                 }
                 for (int x=-4; x<=4; x++) for (int z=-4; z<=4; z++) {
                     b.put(x,6,z,Math.abs(x)==4 ? CUT : SMOOTH);
@@ -100,7 +95,7 @@ final class Mausoleum {
                     b.put(broken*x,0,z,SOUL_SAND);
                     b.put(broken*x,1,z,z%2==0 ? SHROOM : SLAB);
                 }
-                b.tomb(-broken*3,1,0,OVERGROWN,Direction.NORTH);
+                b.tomb(-broken*3,1,0,TOMB,Direction.NORTH);
                 b.put(-broken*3,5,1,CAP);
                 b.put(-broken*3,4,1,SpoulVine.link());
                 b.put(-broken*3,3,1,fringe(true));

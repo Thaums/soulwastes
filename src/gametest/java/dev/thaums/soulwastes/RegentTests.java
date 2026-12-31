@@ -183,7 +183,7 @@ public class RegentTests {
         var level=h.getLevel();
         var p=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(225);
         int i=0;
-        for (var stone:List.of(TOMB,CRACKED,OPEN,OVERGROWN)) {
+        for (var stone:List.of(TOMB,TOMB,OPEN,OPEN)) {
             var head=p.offset(i%2==0 ? -3 : 3,0,i<2 ? -3 : 3);
             var dir=Direction.Plane.HORIZONTAL.stream().toList().get(i);
             var foot=head.relative(dir);
@@ -202,6 +202,14 @@ public class RegentTests {
         int seen=0;
         for(var pos:BlockPos.betweenClosed(box.minX(),box.minY(),box.minZ(),box.maxX(),box.maxY(),box.maxZ())) {
             var state=level.getBlockState(pos);
+            if (state.getBlock() instanceof FuneraryStatue) {
+                var part=state.getValue(FuneraryStatue.PART);
+                boolean upper=part==FuneraryStatue.Part.UPPER;
+                var other=level.getBlockState(upper ? pos.below() : pos.above());
+                if (part==FuneraryStatue.Part.BUST || other!=state.setValue(FuneraryStatue.PART,
+                        upper ? FuneraryStatue.Part.LOWER : FuneraryStatue.Part.UPPER))
+                    throw new AssertionError("Broken statue "+state+" at "+pos.subtract(box.getCenter())+" beside "+other);
+            }
             if (!(state.getBlock() instanceof Sarcophagus stone)) continue;
             var facing=state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING);
             var section=state.getValue(Sarcophagus.SECTION);

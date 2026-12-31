@@ -14,13 +14,14 @@
     "soulwastes:smooth_soul_sandstone_slab",
     "soulwastes:skeletal_remains",
     "soulwastes:ossuary",
-    "soulwastes:hooded_mourner",
     "soulwastes:sarcophagus",
-    "soulwastes:cracked_sarcophagus",
     "soulwastes:open_sarcophagus",
-    "soulwastes:overgrown_sarcophagus",
     "soulwastes:fractured_soul_sandstone",
     "soulwastes:rooted_soul_sandstone",
-    "soulwastes:soul_sandstone_rubble"
+    "soulwastes:soul_sandstone_rubble",
+    "soulwastes:draugr_statue",
+    "soulwastes:ripper_statue",
+    "soulwastes:regent_statue",
+    "soulwastes:weathered_skull"
   ]
 }

@@ -75,6 +75,98 @@ public class BlockTests {
         h.succeed();
     }
 
+    @GameTest public void stoneCoffers(GameTestHelper h) {
+        var player=SpiritTests.player(h,1.5);
+        var level=player.level();
+        var head=origin(h);
+        var foot=head.east();
+        player.snapTo(Vec3.atCenterOf(head.north(2)));
+        for (var end:java.util.List.of(head,foot)) {
+            level.setBlockAndUpdate(head,TOMB.part(Direction.EAST,Sarcophagus.Section.HEAD));
+            level.setBlockAndUpdate(foot,TOMB.part(Direction.EAST,Sarcophagus.Section.FOOT));
+            level.getBlockState(foot).useWithoutItem(level,player,hit(foot));
+            var menu=player.containerMenu;
+            h.assertTrue(menu!=player.inventoryMenu && menu.slots.size()==90,"Foot did not open a double inventory");
+            menu.getSlot(0).set(new ItemStack(Items.EMERALD,4));
+            menu.getSlot(53).set(new ItemStack(Items.DIAMOND,3));
+            player.closeContainer();
+            for (var pos:java.util.List.of(head,foot)) {
+                var be=level.getBlockEntity(pos);
+                var copy=net.minecraft.world.level.block.entity.BlockEntity.loadStatic(pos,level.getBlockState(pos),
+                        be.saveWithFullMetadata(level.registryAccess()),level.registryAccess());
+                h.assertTrue(copy instanceof ClosedSarcophagus.Storage store && !store.isEmpty(),"Empty saved half");
+                level.removeBlockEntity(pos);
+                level.setBlockEntity(copy);
+            }
+            level.getBlockState(head).useWithoutItem(level,player,hit(head));
+            menu=player.containerMenu;
+            h.assertTrue(menu.getSlot(0).getItem().is(Items.EMERALD) && menu.getSlot(53).getItem().is(Items.DIAMOND),
+                    "Reopened inventory was reversed or empty");
+            level.destroyBlock(end,true);
+            h.assertTrue(!menu.stillValid(player),"Destroyed sarcophagus left menu open");
+            player.closeContainer();
+            int emeralds=0, diamonds=0, tombs=0;
+            for (var entity:level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new AABB(head).inflate(2))) {
+                var stack=entity.getItem();
+                if (stack.is(Items.EMERALD)) emeralds+=stack.getCount();
+                if (stack.is(Items.DIAMOND)) diamonds+=stack.getCount();
+                if (stack.is(TOMB.asItem())) tombs+=stack.getCount();
+                entity.discard();
+            }
+            h.assertTrue(emeralds==4 && diamonds==3 && tombs==1,"Incorrect drops "+emeralds+"/"+diamonds+"/"+tombs);
+        }
+        level.setBlockAndUpdate(head,OPEN.part(Direction.EAST,Sarcophagus.Section.HEAD));
+        h.assertTrue(level.getBlockEntity(head)==null && level.getBlockState(head).getMenuProvider(level,head)==null,
+                "Open sarcophagus became storage");
+        h.succeed();
+    }
+
+    @GameTest public void placeCarvings(GameTestHelper h) {
+        var player=SpiritTests.player(h,1.5);
+        var level=player.level();
+        var pos=origin(h);
+        player.snapTo(Vec3.atCenterOf(pos.north(2)));
+        level.setBlockAndUpdate(pos.below(),Blocks.STONE.defaultBlockState());
+        for (var block:java.util.List.of(DRAUGR_STATUE,RIPPER_STATUE,REGENT_STATUE,TOMB,OPEN)) {
+            var dir=player.getDirection();
+            var other=block instanceof FuneraryStatue ? pos.above() : pos.relative(dir);
+            level.setBlockAndUpdate(other,Blocks.STONE.defaultBlockState());
+            var stack=new ItemStack(block);
+            player.setItemInHand(InteractionHand.MAIN_HAND,stack);
+            stack.useOn(new UseOnContext(player,InteractionHand.MAIN_HAND,hit(pos.below())));
+            h.assertTrue(level.isEmptyBlock(pos) && level.getBlockState(other).is(Blocks.STONE)
+                    && !stack.isEmpty(),"Carving placed into an obstruction");
+            level.removeBlock(other,false);
+            stack.useOn(new UseOnContext(player,InteractionHand.MAIN_HAND,hit(pos.below())));
+            h.assertTrue(level.getBlockState(pos).is(block) && level.getBlockState(other).is(block),
+                    "Item failed to place both parts of "+block);
+            level.removeBlock(pos,false);
+            h.assertTrue(level.isEmptyBlock(other),"Left second part after removal");
+        }
+        h.succeed();
+    }
+
+    @GameTest public void carvedStatues(GameTestHelper h) {
+        var pos=origin(h);
+        var level=h.getLevel();
+        for (var figure:java.util.List.of(DRAUGR_STATUE,RIPPER_STATUE,REGENT_STATUE)) {
+            for (var end:java.util.List.of(pos,pos.above())) {
+                new RuinBuilder(level,new BoundingBox(pos).inflatedBy(2),pos,0).statue(0,0,0,figure,Direction.SOUTH);
+                h.assertTrue(!Graves.remains(level,pos) && level.getBlockState(pos.above()).is(figure),"Statue mistaken for a grave");
+                level.destroyBlock(end,true);
+                var drops=level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new AABB(pos).inflate(2));
+                h.assertTrue(level.isEmptyBlock(pos) && level.isEmptyBlock(pos.above()) && drops.size()==1 &&
+                        drops.getFirst().getItem().is(figure.asItem()),"Broken statue pair or duplicate drop");
+                drops.getFirst().discard();
+            }
+        }
+        var blocks=net.minecraft.core.registries.BuiltInRegistries.BLOCK;
+        h.assertTrue(blocks.getValue(SoulWastes.id("cracked_sarcophagus"))==OPEN &&
+                blocks.getValue(SoulWastes.id("overgrown_sarcophagus"))==TOMB &&
+                blocks.getValue(SoulWastes.id("hooded_mourner"))==DRAUGR_STATUE,"Old carving failed to migrate");
+        h.succeed();
+    }
+
     @GameTest public void curseBothHalves(GameTestHelper h) {
         var p = SpiritTests.player(h,1.5);
         var level = p.level();

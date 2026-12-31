@@ -11,7 +11,7 @@ final class Graves {
     static boolean remains(ServerLevel level, BlockPos p) {
         if (!level.hasChunkAt(p)) return false;
         var state=level.getBlockState(p);
-        return state.getBlock() instanceof FuneraryStone && !state.is(SoulBlocks.STATUE)
+        return state.getBlock() instanceof FuneraryStone && !(state.getBlock() instanceof FuneraryStatue)
                 || state.is(Blocks.SKELETON_SKULL);
     }
 

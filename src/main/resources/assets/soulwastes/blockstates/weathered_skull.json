@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "soulwastes:block/weathered_skull",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "soulwastes:block/weathered_skull",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "soulwastes:block/weathered_skull",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "soulwastes:block/weathered_skull",
+      "y": 270
+    }
+  }
+}

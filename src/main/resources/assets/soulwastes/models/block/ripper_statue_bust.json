@@ -1,0 +1,48 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "soulwastes:block/smooth_soul_sandstone",
+    "stone0": "soulwastes:block/crypt/stonework",
+    "stone1": "soulwastes:block/cut_soul_sandstone",
+    "stone2": "soulwastes:block/crypt/carvings",
+    "stone3": "soulwastes:block/crypt/drapery"
+  },
+  "elements": [
+    {
+      "from": [1, 0, 2],
+      "to": [15, 2, 14],
+      "faces": {
+        "north": {"texture": "#stone0", "uv": [1, 0, 15, 2]},
+        "south": {"texture": "#stone1", "uv": [0, 14, 14, 16]},
+        "west": {"texture": "#stone1", "uv": [3, 14, 15, 16]},
+        "east": {"texture": "#stone1", "uv": [3, 14, 15, 16]},
+        "up": {"texture": "#stone1", "uv": [0, 4, 14, 16]},
+        "down": {"texture": "#stone1", "uv": [0, 4, 14, 16]}
+      }
+    },
+    {
+      "from": [3.5, 0, 7],
+      "to": [12.5, 11, 15],
+      "faces": {
+        "north": {"texture": "#stone2", "uv": [5.5, 6, 10.5, 11.5]},
+        "south": {"texture": "#stone3", "uv": [2, 5, 11, 16]},
+        "west": {"texture": "#stone3", "uv": [1, 5, 9, 16]},
+        "east": {"texture": "#stone3", "uv": [1, 5, 9, 16]},
+        "up": {"texture": "#stone3", "uv": [2, 5, 11, 13]},
+        "down": {"texture": "#stone3", "uv": [2, 5, 11, 13]}
+      }
+    },
+    {
+      "from": [3, 4, 0],
+      "to": [13, 15, 10],
+      "faces": {
+        "north": {"texture": "#stone2", "uv": [5, 0, 10, 5.5]},
+        "south": {"texture": "#stone3", "uv": [3, 1, 13, 12]},
+        "west": {"texture": "#stone3", "uv": [3, 1, 13, 12]},
+        "east": {"texture": "#stone3", "uv": [3, 1, 13, 12]},
+        "up": {"texture": "#stone3", "uv": [3, 0, 13, 10]},
+        "down": {"texture": "#stone3", "uv": [3, 1, 13, 11]}
+      }
+    }
+  ]
+}

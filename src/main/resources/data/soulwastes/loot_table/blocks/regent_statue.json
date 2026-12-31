@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "soulwastes:hooded_mourner"
+          "name": "soulwastes:regent_statue"
         }
       ],
       "condition": {

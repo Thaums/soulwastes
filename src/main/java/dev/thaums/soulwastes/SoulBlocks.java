@@ -47,13 +47,15 @@ public final class SoulBlocks {
             p -> new GraveSeal(p.pushReaction(PushReaction.IMMOVEABLE)));
 
     static final FuneraryStone BONES = block("skeletal_remains", BUILDING, Blocks.BONE_BLOCK,
-            p -> new FuneraryStone(p.noCollision().strength(0.4f),1,5));
+            p -> new FuneraryStone(p.noCollision().strength(0.4f),1,6));
     static final FuneraryStone OSSUARY = carving("ossuary",0,16);
-    static final FuneraryStone STATUE = carving("hooded_mourner",1,16);
-    static final Sarcophagus TOMB = block("sarcophagus",BUILDING,Blocks.SANDSTONE,p -> new Sarcophagus(p,12));
-    static final Sarcophagus CRACKED = block("cracked_sarcophagus",BUILDING,Blocks.SANDSTONE,p -> new Sarcophagus(p,12));
-    static final Sarcophagus OPEN = block("open_sarcophagus",BUILDING,Blocks.SANDSTONE,p -> new Sarcophagus(p,9));
-    static final Sarcophagus OVERGROWN = block("overgrown_sarcophagus",BUILDING,Blocks.SANDSTONE,p -> new Sarcophagus(p,12));
+    static final FuneraryStatue DRAUGR_STATUE = block("draugr_statue",BUILDING,Blocks.SANDSTONE,FuneraryStatue::new);
+    static final FuneraryStatue RIPPER_STATUE = block("ripper_statue",BUILDING,Blocks.SANDSTONE,FuneraryStatue::new);
+    static final FuneraryStatue REGENT_STATUE = block("regent_statue",BUILDING,Blocks.SANDSTONE,FuneraryStatue::new);
+    static final ClosedSarcophagus TOMB = block("sarcophagus",BUILDING,Blocks.SANDSTONE,ClosedSarcophagus::new);
+    static final Sarcophagus OPEN = block("open_sarcophagus",BUILDING,Blocks.SANDSTONE,Sarcophagus::new);
+    static final FuneraryStone SKULL = block("weathered_skull",BUILDING,Blocks.BONE_BLOCK,
+            p -> new FuneraryStone(p.noCollision().strength(.4f),5,6));
     static final Block FRACTURED = block("fractured_soul_sandstone", BUILDING, Blocks.SANDSTONE, Block::new);
     static final Block ROOTED = block("rooted_soul_sandstone", BUILDING, Blocks.SANDSTONE, Block::new);
     static final Block RUBBLE = block("soul_sandstone_rubble", BUILDING, Blocks.SANDSTONE,
@@ -93,6 +95,8 @@ public final class SoulBlocks {
     public static final CursedChest CHEST = block("cursed_chest", BUILDING, Blocks.TRAPPED_CHEST, CursedChest::new);
 
     static final PhantasmalEgg EGG = block("phantasmal_egg", NATURAL, Blocks.GLASS, PhantasmalEgg::new);
+    static final BlockEntityType<ClosedSarcophagus.Storage> TOMB_TYPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+            id("sarcophagus"), FabricBlockEntityTypeBuilder.create(ClosedSarcophagus.Storage::new, TOMB).build());
     static final BlockEntityType<PhantasmalEgg.Sac> EGG_TYPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
             id("phantasmal_egg"), FabricBlockEntityTypeBuilder.create(PhantasmalEgg.Sac::new, EGG).build());
     static final BlockEntityType<PossessedSand.Store> SAND_TYPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
@@ -100,10 +104,18 @@ public final class SoulBlocks {
     public static final BlockEntityType<CursedChest.Storage> CHEST_TYPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
             id("cursed_chest"), FabricBlockEntityTypeBuilder.create(CursedChest.Storage::new, CHEST).build());
 
+    private static void rename(String old,String replacement) {
+        BuiltInRegistries.BLOCK.addAlias(id(old),id(replacement));
+        BuiltInRegistries.ITEM.addAlias(id(old),id(replacement));
+    }
+
     static void register() {
+        rename("cracked_sarcophagus","open_sarcophagus");
+        rename("overgrown_sarcophagus","sarcophagus");
+        rename("hooded_mourner","draugr_statue");
         tab("building_blocks", BUILDING);
         tab("natural_blocks", NATURAL);
-        tab("functional_blocks", List.of(CHEST));
+        tab("functional_blocks", List.of(CHEST,TOMB));
         SoulTerrain.register();
         Ruins.register();
         CollectorLair.register();

@@ -128,13 +128,12 @@ final class QueenWing {
             }
             if (d==7 && t==5) {
                 room.put(x,floor+1,z,CHISELED);
-                room.put(x,floor+2,z,STATUE.facing(face));
-                room.put(x,floor+3,z,CUT);
+                room.statue(x,floor+2,z,reliquary(v) ? DRAUGR_STATUE : RIPPER_STATUE,face);
                 room.put(x,floor+4,z,CANDLE.defaultBlockState().setValue(CandleBlock.CANDLES,3).setValue(CandleBlock.LIT,true));
-                if (choir(v)) for (int y=floor+6;y<roof-1;y+=5) {
+                if (choir(v)) for (int y=floor+6;y<roof-2;y+=5) {
                     room.put(x,y-1,z,CUT);
                     room.put(x,y,z,CHISELED);
-                    room.put(x,y+1,z,STATUE.facing(face));
+                    room.statue(x,y+1,z,RIPPER_STATUE,face);
                 }
             }
             // A ring of hanging lights frames the open vertical flight lane.
@@ -179,8 +178,8 @@ final class QueenWing {
             if (v==Vault.HEART) for (int i : new int[]{-1,1}) for (int j : new int[]{-1,1}) {
                 for (int h : new int[]{6,11}) {
                     room.put(i*6,h,j*6,CHISELED);
-                    room.put(i*6,h+1,j*6,STATUE.facing(j<0 ? Direction.SOUTH : Direction.NORTH));
-                    room.put(i*6,h+2,j*6,CAP);
+                    room.statue(i*6,h+1,j*6,REGENT_STATUE,j<0 ? Direction.SOUTH : Direction.NORTH);
+                    room.put(i*6,h+3,j*6,CAP);
                 }
             }
         }

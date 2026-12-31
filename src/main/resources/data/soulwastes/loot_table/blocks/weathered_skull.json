@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "soulwastes:overgrown_sarcophagus"
+          "name": "soulwastes:weathered_skull"
         }
       ],
       "condition": {

@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "facing=north,part=lower": {
+      "model": "soulwastes:block/regent_statue_lower",
+      "y": 0
+    },
+    "facing=north,part=upper": {
+      "model": "soulwastes:block/regent_statue_upper",
+      "y": 0
+    },
+    "facing=north,part=bust": {
+      "model": "soulwastes:block/regent_statue_bust",
+      "y": 0
+    },
+    "facing=east,part=lower": {
+      "model": "soulwastes:block/regent_statue_lower",
+      "y": 90
+    },
+    "facing=east,part=upper": {
+      "model": "soulwastes:block/regent_statue_upper",
+      "y": 90
+    },
+    "facing=east,part=bust": {
+      "model": "soulwastes:block/regent_statue_bust",
+      "y": 90
+    },
+    "facing=south,part=lower": {
+      "model": "soulwastes:block/regent_statue_lower",
+      "y": 180
+    },
+    "facing=south,part=upper": {
+      "model": "soulwastes:block/regent_statue_upper",
+      "y": 180
+    },
+    "facing=south,part=bust": {
+      "model": "soulwastes:block/regent_statue_bust",
+      "y": 180
+    },
+    "facing=west,part=lower": {
+      "model": "soulwastes:block/regent_statue_lower",
+      "y": 270
+    },
+    "facing=west,part=upper": {
+      "model": "soulwastes:block/regent_statue_upper",
+      "y": 270
+    },
+    "facing=west,part=bust": {
+      "model": "soulwastes:block/regent_statue_bust",
+      "y": 270
+    }
+  }
+}

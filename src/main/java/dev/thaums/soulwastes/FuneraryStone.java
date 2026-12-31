@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** These small carvings have no block entities or tickers. */
+/** Common horizontal placement and rotation for funeral carvings. */
 class FuneraryStone extends Block {
     private final VoxelShape shape;
 

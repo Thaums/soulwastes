@@ -4,7 +4,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.RotationSegment;
 import net.minecraft.world.level.block.state.properties.SlabType;
 
 import static dev.thaums.soulwastes.CatacombPlan.*;
@@ -34,9 +33,7 @@ final class BurialRooms {
     }
 
     private static BlockState skull(Direction facing) {
-        // Standing skull rotation stores the placer's yaw, looking into the niche.
-        return SKELETON_SKULL.defaultBlockState().setValue(SkullBlock.ROTATION,
-                RotationSegment.convertToSegment(facing.getOpposite().toYRot()));
+        return SKULL.facing(facing);
     }
 
     // A roofed family tomb and an open processional gate have distinct silhouettes.
@@ -164,19 +161,19 @@ final class BurialRooms {
         if (vault) {
             for (int side : new int[]{-1,1}) {
                 b.put(side*4,0,3,CHISELED);
-                b.put(side*4,1,3,STATUE);
+                b.statue(side*4,1,3,REGENT_STATUE,Direction.NORTH);
             }
         } else {
             // The original treasure and observer circuits occupy the central
             // three courses. Keep damaged burials and sleepers off that line.
             int x=seed<0 ? -3 : 3;
             b.put(x,0,-3,SAND);
-            b.tomb(x,1,-3,seed%2==0 ? CRACKED : OPEN,Direction.NORTH);
+            b.tomb(x,1,-3,OPEN,Direction.NORTH);
             b.put(x,0,-2,SOUL_SAND);
             b.put(x,1,-2,BONES);
             b.sleeper(x,1,-2);
             // Keep the west corner clear for the flight opening.
-            b.tomb(3,1,3,OVERGROWN,Direction.SOUTH);
+            b.tomb(3,1,3,TOMB,Direction.SOUTH);
             b.put(3,1,2,SHROOM);
         }
     }
@@ -262,7 +259,7 @@ final class BurialRooms {
         if (trapped) {
             int x=dir.getStepX(),z=dir.getStepZ();
             var side=dir.getClockWise();
-            b.put(x*depth,floor+2,z*depth,BONE_BLOCK);
+            b.put(x*depth,floor+2,z*depth,OSSUARY.facing(dir.getOpposite()));
             b.put(x*depth+side.getStepX(),floor+2,z*depth+side.getStepZ(),OBSERVER.defaultBlockState()
                     .setValue(ObserverBlock.FACING,side.getOpposite()));
             b.put(x*depth+2*side.getStepX(),floor+2,z*depth+2*side.getStepZ(),SEAL);
@@ -276,7 +273,7 @@ final class BurialRooms {
             b.put(x,y,z,LEDGE);
             if (i==-half || i==half && y>2) b.put(x,y+1,z,skull(dir.getOpposite()));
             else if (i==half || i==0 && y>2) b.put(x,y+1,z,candles(2));
-            else if (i==0) b.put(x,y+1,z,BONE_BLOCK.defaultBlockState().setValue(RotatedPillarBlock.AXIS,side.getAxis()));
+            else if (i==0) b.put(x,y+1,z,BONES.facing(dir.getOpposite()));
             else b.put(x,y+1,z,i<0 ? SLAB : CAVE_AIR);
             b.put(x,y+2,z,LEDGE);
         }
@@ -289,7 +286,10 @@ final class BurialRooms {
             b.put(x,-4,z,Math.abs(x+z)%3==0 ? SOUL_SAND : NETHER_BRICKS);
             for (int y=-3; y<=-1; y++) {
                 boolean wall = x==-5 || z==-2 || x==2 || z==5;
-                b.put(x,y,z,!wall ? CAVE_AIR : y==-2 ? BONE_BLOCK : CUT);
+                if (wall && y==-2) {
+                    var face=x==-5 ? Direction.EAST : x==2 ? Direction.WEST : z==-2 ? Direction.SOUTH : Direction.NORTH;
+                    b.put(x,y,z,OSSUARY.facing(face));
+                } else b.put(x,y,z,wall ? CUT : CAVE_AIR);
             }
         }
         for (int x=-4; x<=1; x++) {

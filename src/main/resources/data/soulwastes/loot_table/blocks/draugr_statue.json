@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "soulwastes:cracked_sarcophagus"
+          "name": "soulwastes:draugr_statue"
         }
       ],
       "condition": {

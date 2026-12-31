@@ -143,8 +143,8 @@ final class DeepCatacomb {
         if (s.room()==Room.BEND) return;
         if (s.room()==Room.COURT) {
             for (int x : new int[]{-3,3}) for (int z : new int[]{-3,3}) {
-                local.put(x,1,z,CHISELED);
-                local.put(x,2,z,STATUE.facing(z<0 ? Direction.SOUTH : Direction.NORTH));
+                if (h<4 && x==z) continue; // The hanging lamp needs the second course.
+                local.statue(x,1,z,DRAUGR_STATUE,z<0 ? Direction.SOUTH : Direction.NORTH);
             }
         }
         for (var dir : Direction.Plane.HORIZONTAL) {
@@ -163,12 +163,12 @@ final class DeepCatacomb {
                 // The collapsed passage carves into the back three rows.
                 // A transverse pair stays wholly clear of that excavation.
                 if (s.room()==Room.COLLAPSED && plan.maze!=null) {
-                    local.tomb(-2,1,side*2,side<0 ? OPEN : OVERGROWN,Direction.EAST);
+                    local.tomb(-2,1,side*2,side<0 ? OPEN : TOMB,Direction.EAST);
                     continue;
                 }
                 int z=side*2;
                 local.put(0,0,z,side<0 ? SAND : CHISELED);
-                local.tomb(0,1,z,side<0 ? OPEN : OVERGROWN,side<0 ? Direction.NORTH : Direction.SOUTH);
+                local.tomb(0,1,z,side<0 ? OPEN : TOMB,side<0 ? Direction.NORTH : Direction.SOUTH);
                 local.put(-1,1,z,BONES);
                 local.put(1,1,z,SHROOM);
             }
@@ -197,7 +197,10 @@ final class DeepCatacomb {
                     local.put(x,y,z,a==4 ? CUT : SMOOTH);
                     if (a==4 && s==4) {
                         local.put(x,y+1,z,CHISELED);
-                        local.put(x,y+2,z,(x*z<0 ? STATUE : OSSUARY).facing(z<0 ? Direction.SOUTH : Direction.NORTH));
+                        var face=z<0 ? Direction.SOUTH : Direction.NORTH;
+                        // The helix puts its corner supports above the lower balconies.
+                        if (x*z<0 && i==plan.decks.length-1) local.statue(x,y+2,z,RIPPER_STATUE,face);
+                        else local.put(x,y+2,z,OSSUARY.facing(face));
                     }
                 }
                 if (a==7 && s>=3 && s<=5) {
@@ -235,7 +238,7 @@ final class DeepCatacomb {
             local.put(x,18,z,fringe(true));
             // Keep the pair of graves under the high side of the helix.
             if (spiral && z==SpiralStair.point(turn,0,3).getZ()) continue;
-            local.tomb(x,1,z,x*z>0 ? TOMB : CRACKED,z<0 ? Direction.NORTH : Direction.SOUTH);
+            local.tomb(x,1,z,x*z>0 ? TOMB : OPEN,z<0 ? Direction.NORTH : Direction.SOUTH);
             if (x*z<0) local.put(x,0,z,SAND);
         }
         RuinDecay.shaft(local,turn,plan.decks,seed ^ center.asLong(),spiral);
@@ -317,7 +320,7 @@ final class DeepCatacomb {
                     int x=q.getX(), y=q.getY(), z=q.getZ();
                     boolean damaged=Math.floorMod(seed+x+z,4)==0;
                     b.put(x,y,z,damaged ? SAND : CHISELED);
-                    b.tomb(x,y+1,z,damaged ? CRACKED : t%2==0 ? TOMB : OVERGROWN,d.getOpposite());
+                    b.tomb(x,y+1,z,damaged ? OPEN : TOMB,d.getOpposite());
                 }
             }
             if (l.type()==Passage.PROCESSION && !portal && t%5==0) {

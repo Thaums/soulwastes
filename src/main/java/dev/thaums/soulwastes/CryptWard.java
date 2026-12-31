@@ -130,8 +130,7 @@ final class CryptWard extends TransparentBlock {
             for (int y=1;y<=3;y++) post.put(0,y,0,wall ? y==2 ? CHISELED : CUT : CAVE_AIR);
             if (Math.abs(s)==2 && t==1) {
                 post.put(0,1,0,CHISELED);
-                post.put(0,2,0,STATUE.facing(out));
-                post.put(0,3,0,CUT);
+                post.statue(0,2,0,RIPPER_STATUE,out);
             }
             if (Math.abs(s)==2 && t==2) {
                 post.put(0,4,0,CAP);

@@ -7,25 +7,32 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.Map;
+
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 
 /** Facing runs from the effigy's head to its feet. Old single stones remain
  * independent, even if a player has built something beside them. */
-final class Sarcophagus extends FuneraryStone {
+class Sarcophagus extends FuneraryStone {
     enum Section implements StringRepresentable {
         SINGLE, HEAD, FOOT;
         public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
     static final EnumProperty<Section> SECTION = EnumProperty.create("section",Section.class);
 
-    Sarcophagus(Properties properties,int height) {
-        super(properties.pushReaction(PushReaction.IMMOVEABLE),1,height);
+    Sarcophagus(Properties properties) {
+        super(properties.pushReaction(PushReaction.IMMOVEABLE),0,9);
         registerDefaultState(facing(Direction.NORTH).setValue(SECTION,Section.SINGLE));
     }
 
@@ -34,9 +41,20 @@ final class Sarcophagus extends FuneraryStone {
         builder.add(SECTION);
     }
 
-    @Override protected net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(BlockState s,net.minecraft.world.level.BlockGetter level,BlockPos pos,net.minecraft.world.phys.shapes.CollisionContext ctx) {
-        if (this!=SoulBlocks.OPEN || s.getValue(SECTION)==Section.SINGLE) return getShape(s,level,pos,ctx);
-        return box(1,0,1,15,3,15);
+    // A 12-pixel well fits an interred Draugr. Only the outside end has a lip.
+    private static final VoxelShape WELL = Shapes.or(box(0,0,0,16,3,16),
+            box(0,3,0,2,9,16),box(14,3,0,16,9,16));
+    private static final Map<Direction,VoxelShape> RIMS = Shapes.rotateHorizontal(
+            Shapes.or(WELL,box(2,3,0,14,9,2)));
+    private static final VoxelShape SINGLE_RIM = Shapes.or(WELL,box(2,3,0,14,9,2),box(2,3,14,14,9,16));
+
+    @Override protected VoxelShape getShape(BlockState s,BlockGetter level,BlockPos pos,CollisionContext ctx) {
+        var face=s.getValue(HORIZONTAL_FACING);
+        return switch (s.getValue(SECTION)) {
+            case SINGLE -> SINGLE_RIM;
+            case HEAD -> RIMS.get(face.getOpposite());
+            case FOOT -> RIMS.get(face);
+        };
     }
 
     BlockState part(Direction face, Section which) { return facing(face).setValue(SECTION,which); }
@@ -45,7 +63,7 @@ final class Sarcophagus extends FuneraryStone {
         var pos=ctx.getClickedPos().relative(ctx.getHorizontalDirection());
         var level=ctx.getLevel();
         if (!level.getWorldBorder().isWithinBounds(pos) || !level.getBlockState(pos).canBeReplaced(ctx)
-                || !level.isUnobstructed(defaultBlockState(),pos,net.minecraft.world.phys.shapes.CollisionContext.empty())) return null;
+                || !level.isUnobstructed(part(ctx.getHorizontalDirection().getOpposite(),Section.HEAD),pos,CollisionContext.empty())) return null;
         return part(ctx.getHorizontalDirection().getOpposite(),Section.FOOT);
     }
 

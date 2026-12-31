@@ -468,7 +468,10 @@ public class WastesTests {
 
     @GameTest public void cliffShelfAndStalk(GameTestHelper h) {
         var level = h.getLevel();
-        var wall = h.absolutePos(new BlockPos(0,65,0));
+        // Keep the test cliff clear of the nearby mock ruins. Wild shelves require ordinary air.
+        var wall = h.absolutePos(new BlockPos(0,118,0)).south(112);
+        for (var pos : BlockPos.betweenClosed(wall.offset(1,-5,-4),wall.offset(5,4,6)))
+            level.setBlock(pos,Blocks.AIR.defaultBlockState(),Block.UPDATE_CLIENTS);
         for (var pos : BlockPos.betweenClosed(wall.offset(0,-5,-4),wall.offset(0,4,4)))
             level.setBlockAndUpdate(pos, SoulBlocks.SANDSTONE.defaultBlockState());
         h.assertTrue(SpoulGrowth.shelf(level,wall,Direction.EAST,RandomSource.create(33)),"missing cliff shelf");

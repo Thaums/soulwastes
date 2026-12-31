@@ -109,6 +109,12 @@ final class RuinBuilder {
         level.addFreshEntity(larva);
     }
 
+    void statue(int x,int y,int z,FuneraryStatue statue,Direction face) {
+        var state=statue.facing(face);
+        put(x,y,z,state.setValue(FuneraryStatue.PART,FuneraryStatue.Part.LOWER));
+        put(x,y+1,z,state.setValue(FuneraryStatue.PART,FuneraryStatue.Part.UPPER));
+    }
+
     void tomb(int x,int y,int z,Sarcophagus stone,Direction face) {
         put(x,y,z,stone.part(face,Sarcophagus.Section.HEAD));
         put(x+face.getStepX(),y,z+face.getStepZ(),stone.part(face,Sarcophagus.Section.FOOT));

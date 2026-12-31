@@ -38,9 +38,9 @@ final class GrandShaft {
             for (int y : plan.decks) {
                 if (a>=6 && a<=8) b.put(x,y,z,a==6 ? CUT : SMOOTH);
                 if (Math.abs(z)==5 && Math.abs(x)<2) b.put(x,y,z,CHISELED);
-                if (a==6 && t==5) {
-                    b.put(x,y+1,z,CHISELED);
-                    b.put(x,y+2,z,STATUE.facing(z<0 ? Direction.SOUTH : Direction.NORTH));
+                // Leave the rising east and south flights clear on every deck.
+                if (a==6 && t==5 && x!=6 && z!=6) {
+                    b.statue(x,y+1,z,y==0 ? REGENT_STATUE : RIPPER_STATUE,z<0 ? Direction.SOUTH : Direction.NORTH);
                 }
                 if (a==7 && t==4) b.put(x,y,z,SoulBlocks.GLASS);
                 if (a==6 && t==4) {
@@ -105,7 +105,7 @@ final class GrandShaft {
             for (int d : plan.decks) b.put(4,d,z,SoulBlocks.GLASS);
             for (int x : new int[]{-4,4}) {
                 b.put(x,-2,side*4,CHISELED);
-                b.put(x,-1,side*4,STATUE.facing(side>0 ? Direction.NORTH : Direction.SOUTH));
+                b.statue(x,-1,side*4,DRAUGR_STATUE,side>0 ? Direction.NORTH : Direction.SOUTH);
             }
         }
         for (int x=-1;x<=1;x++) for (int z=-2;z<=1;z++) b.put(x,-2,z,x==0 ? CUT : SMOOTH);
