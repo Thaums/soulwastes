@@ -1,6 +1,11 @@
 package dev.thaums.soulwastes;
 
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
@@ -9,6 +14,39 @@ import static dev.thaums.soulwastes.RuinBuilder.FLOOR;
 
 /** Check the uncarved terrain without loading neighboring chunks during structure starts. */
 final class RuinSite {
+    private static final ResourceKey<StructureSet> CATACOMBS =
+            ResourceKey.create(Registries.STRUCTURE_SET, SoulWastes.id("catacombs"));
+
+    // The entrance is 49 blocks north of the maze centre. A square exclusion
+    // around the entrance would unnecessarily empty the entire north side.
+    // Reserve candidate footprints before terrain checks, without loading
+    // adjacent chunks or depending on which structure is generated first.
+    static boolean overlapsCatacomb(GenerationContext ctx, int radius) {
+        var set = ctx.registryAccess().get(CATACOMBS);
+        return set.isPresent() && set.get().value().placement() instanceof RandomSpreadStructurePlacement grid
+                && overlapsCatacomb(grid, ctx.seed(), ctx.chunkPos(), radius);
+    }
+
+    static boolean overlapsCatacomb(RandomSpreadStructurePlacement grid, long seed, ChunkPos site, int radius) {
+        int reach = CryptMaze.RADIUS + radius;
+        // Each origin uses the middle of its chunk, so subtracting the two
+        // block positions cancels the half-chunk offset, even west of zero.
+        int dx = reach / 16;
+        int north = (reach + CryptMaze.INNER) / 16;
+        int south = (reach - CryptMaze.INNER) / 16;
+        int step = grid.spacing();
+        int minX = site.x() - dx, maxX = site.x() + dx;
+        int minZ = site.z() - north, maxZ = site.z() + south;
+        for (int x = Math.floorDiv(minX, step) * step; x <= maxX; x += step) {
+            for (int z = Math.floorDiv(minZ, step) * step; z <= maxZ; z += step) {
+                var p = grid.getPotentialStructureChunk(seed, x, z);
+                if (p.x() >= minX && p.x() <= maxX && p.z() >= minZ && p.z() <= maxZ
+                        && grid.applyAdditionalChunkRestrictions(p.x(), p.z(), seed)) return true;
+            }
+        }
+        return false;
+    }
+
     @FunctionalInterface
     interface Rock {
         boolean solid(int radius, int bottom, int top);

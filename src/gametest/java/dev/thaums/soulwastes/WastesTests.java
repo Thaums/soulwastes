@@ -2,6 +2,9 @@ package dev.thaums.soulwastes;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.*;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -116,6 +119,43 @@ public class WastesTests {
         for (int y=1; y<=3; y++)
             h.assertTrue(level.getBlockState(p.above(y)).getCollisionShape(level,p.above(y)).isEmpty(),
                     "low ceiling above "+p);
+    }
+
+    @GameTest public void separateRuinGrids(GameTestHelper h) {
+        var sets = h.getLevel().registryAccess().lookupOrThrow(Registries.STRUCTURE_SET);
+        var small = sets.getOrThrow(ResourceKey.create(Registries.STRUCTURE_SET, SoulWastes.id("ruins"))).value();
+        var large = sets.getOrThrow(ResourceKey.create(Registries.STRUCTURE_SET, SoulWastes.id("catacombs"))).value();
+        var ruins = (RandomSpreadStructurePlacement)small.placement();
+        var maze = (RandomSpreadStructurePlacement)large.placement();
+        h.assertTrue(ruins.spacing()==10 && ruins.separation()==6 && small.structures().size()==2,
+                "Small ruins lost their original spacing");
+        h.assertTrue(maze.spacing()==14 && maze.separation()==10 && large.structures().size()==1
+                && large.structures().getFirst().structure().is(SoulWastes.id("catacombs")), "Wrong catacomb placement");
+        int kept=0, blocked=0;
+        for (long seed : new long[]{1, 1337, -27, 981713}) {
+            // Build actual piece bounds independently of the fast region lookup.
+            var footprints = new ArrayList<BoundingBox>();
+            for (int x=-140; x<=140; x+=14) for (int z=-140; z<=140; z+=14) {
+                var cp = maze.getPotentialStructureChunk(seed,x,z);
+                if (!maze.applyAdditionalChunkRestrictions(cp.x(),cp.z(),seed)) continue;
+                footprints.add(new Ruins.Piece(Ruins.Kind.CATACOMBS,cp.getMiddleBlockPosition(70),
+                        seed,30,4,true).getBoundingBox());
+            }
+            for (int x=-120; x<=120; x+=10) for (int z=-120; z<=120; z+=10) {
+                var cp = ruins.getPotentialStructureChunk(seed,x,z);
+                int cx=cp.getMiddleBlockX(), cz=cp.getMiddleBlockZ();
+                for (int r : new int[]{Ruins.Kind.SHRINE.radius, Ruins.Kind.MAUSOLEUM.radius, CollectorLair.MOUTH}) {
+                    boolean expected = footprints.stream().anyMatch(box -> box.intersects(cx-r,cz-r,cx+r,cz+r));
+                    h.assertTrue(RuinSite.overlapsCatacomb(maze,seed,cp,r)==expected,"Wrong exclusion at "+cp);
+                    if (r==Ruins.Kind.MAUSOLEUM.radius) {
+                        if (expected) blocked++;
+                        else kept++;
+                    }
+                }
+            }
+        }
+        h.assertTrue(blocked>0 && kept>3*blocked,"Catacombs crowding out small ruins");
+        h.succeed();
     }
 
     @GameTest public void ruinSitesRejectCliffs(GameTestHelper h) {

@@ -3,14 +3,10 @@
     "type": "minecraft:random_spread",
     "salt": 19722153,
     "locate_offset": [8, 0, 8],
-    "separation": 10,
-    "spacing": 14
+    "separation": 6,
+    "spacing": 10
   },
   "structures": [
-    {
-      "structure": "soulwastes:catacombs",
-      "weight": 3
-    },
     {
       "structure": "soulwastes:mausoleum",
       "weight": 4

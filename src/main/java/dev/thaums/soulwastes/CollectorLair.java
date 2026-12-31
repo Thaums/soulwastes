@@ -49,6 +49,7 @@ final class CollectorLair extends Structure {
         int low = infested ? 35 : -42, high = infested ? 99 : 32;
         var center = ctx.chunkPos().getMiddleBlockPosition(0);
         if (!ctx.couldStructureExistInColumn(center.getX(), center.getZ(), low, high)) return Optional.empty();
+        if (infested && RuinSite.overlapsCatacomb(ctx, MOUTH)) return Optional.empty();
         var rock = column(ctx, center);
         // Adjacent approaches share the same bank samples. Only fetch them
         // once a possible entrance has passed the cheaper checks.

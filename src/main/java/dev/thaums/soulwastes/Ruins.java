@@ -62,6 +62,7 @@ final class Ruins extends Structure {
         var cp = ctx.chunkPos();
         int x = cp.getMiddleBlockX(), z = cp.getMiddleBlockZ();
         if (!ctx.couldStructureExistInColumn(x, z, 36, 114)) return Optional.empty();
+        if (kind != Kind.CATACOMBS && RuinSite.overlapsCatacomb(ctx, kind.radius)) return Optional.empty();
         var generator = ctx.chunkGenerator();
         var center = generator.getBaseColumn(x, z, ctx.heightAccessor(), ctx.randomState());
         record Surface(int y, int score) {}

@@ -1,0 +1,11 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 19722153,
+    "locate_offset": [8, 0, 8],
+    "separation": 10,
+    "spacing": 14,
+    "frequency": 0.23076923
+  },
+  "structures": [{"structure": "soulwastes:catacombs", "weight": 1}]
+}

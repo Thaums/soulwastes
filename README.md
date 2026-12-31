@@ -81,9 +81,11 @@ Stock is shared between players and replenishes when you next open the shop at l
 
 Explore **new Nether chunks** with the standard Nether generator and **Generate Structures** enabled. Since **Alpha.33**, catacombs, mausoleums and shrines protect their masonry and carved spaces from later terrain decoration, including basalt columns from neighbouring chunks. Single-entrance vaults face the doorway. Existing chunks keep their blocks and partially generated vaults keep their original orientation. For a complete new maze, look for a catacomb entrance at least 144 blocks from previously generated chunks.
 
+**Alpha.75** restores the shared 10-chunk spacing and 6-chunk separation settings for mausoleums and shrines. Catacombs keep their own 14/10 grid and a 3-in-13 chance per candidate before terrain checks. The smaller ruins and infested Collector lairs skip sites that would overlap a reserved catacomb footprint. The entrance sits 49 blocks north of the Queen’s roost, and the Regent’s shaft sits 49 blocks west of it.
+
 Follow the exposed strips of Soul Sandstone for firmer footing through the groves. Thin ledges run along the cliffs above patches of deep sand. Look for three kinds of [sandstone formations](https://imgur.com/a/J6fnH3c). Low boulders spread out in steps, narrow pillars carry overhanging slabs of rock, and arches span the gaps between banks. Small Spoul Shrooms grow on their ledges.
 
-With commands enabled, run these in the Nether. The last column gives example entrance coordinates (X, Y, Z) from a fresh Alpha.14 world on seed `1`. Alpha.74 spaces ruins farther apart to make room for the expanded maze. Use the commands to find current locations.
+With commands enabled, run these in the Nether. The last column gives example entrance coordinates (X, Y, Z) from a fresh Alpha.14 world on seed `1`. Use the commands to find current locations.
 
 | Destination | Command | Seed 1 |
 | --- | --- | --- |
