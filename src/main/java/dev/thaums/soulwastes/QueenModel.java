@@ -6,6 +6,7 @@ import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.Set;
 
@@ -23,12 +24,13 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
             new Arm(8.5f,2.126262f,1.941749f,.86f,.95f,.46f,-.16f,-1.1f,-.24f,-.62f,1.4f,.48f),
             new Arm(5.5f,4.959353f,-1.641305f,.69f,1.20f,.17f,.32f,-1.22f,-.06f,-.42f,3.1f,.12f)
     };
-    private final ModelPart body, collar, head, waist, abdomen;
+    private final ModelPart body, collar, head, waist, abdomen, train;
     private final ModelPart[] arms=new ModelPart[6];
 
     QueenModel() {
         super(make());
         body=root.getChild("body");
+        train=body.getChild("train");
         collar=body.getChild("collar");
         head=collar.getChild("head");
         waist=body.getChild("waist");
@@ -40,14 +42,22 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
     private static ModelPart make() {
         var mesh=new MeshDefinition();
         var body=mesh.getRoot().addOrReplaceChild("body",CubeListBuilder.create(),PartPose.offset(0,QueenPose.Y,QueenPose.Z));
-        body.addOrReplaceChild("hump",CubeListBuilder.create().texOffs(64,54).addBox(-8.5f,-8.5f,-6,17,17,12),
+        body.addOrReplaceChild("hump",CubeListBuilder.create()
+                        .texOffs(64,54).addBox(-8.5f,-8.5f,-6,17,17,12)
+                        .texOffs(128,30).addBox(-9.5f,-9.5f,-7,19,19,14),
                 PartPose.offsetAndRotation(0,QueenPose.HUMP_Y,QueenPose.HUMP_Z,QueenPose.HUMP_PITCH,0,0));
+        body.addOrReplaceChild("train",CubeListBuilder.create().texOffs(128,68).addBox(-9.5f,0,-.5f,19,23,1),
+                PartPose.offset(0,-.7f,11.3f));
         var collar=body.addOrReplaceChild("collar",CubeListBuilder.create(),PartPose.offset(0,-2,-5));
         collar.addOrReplaceChild("neck",CubeListBuilder.create().texOffs(64,84).addBox(-5.5f,-3.5f,-5,11,7,10),
                 PartPose.offsetAndRotation(0,-.756119f,-1.779157f,1.515665f,0,0));
         var head=collar.addOrReplaceChild("head",CubeListBuilder.create(),PartPose.offset(0,0,-5));
-        head.addOrReplaceChild("mask",CubeListBuilder.create().texOffs(0,96).addBox(-5.5f,-5.5f,-6,11,11,12),
+        head.addOrReplaceChild("mask",CubeListBuilder.create()
+                        .texOffs(0,96).addBox(-5.5f,-5.5f,-6,11,11,12)
+                        .texOffs(178,0).addBox(-6.5f,-6.5f,-7,13,13,14),
                 PartPose.offsetAndRotation(0,-.657098f,-3.988605f,.33027f,0,0));
+        head.addOrReplaceChild("crown",CubeListBuilder.create().texOffs(128,0).addBox(-5.5f,-5.5f,-6,11,11,12),
+                PartPose.offsetAndRotation(0,-11.0626f,-7.55588f,.33027f,0,0));
         head.addOrReplaceChild("mandible1",CubeListBuilder.create()
                 .texOffs(48,96).addBox(-3.5f,0,0,7,9,0,Set.of(Direction.NORTH)),
                 PartPose.offsetAndRotation(2.914515f,3.577617f,-8.384578f,-.77127f,.258637f,-.35927f));
@@ -64,14 +74,19 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
             int sign=i%2==0 ? 1 : -1;
             var mount=i<2 ? collar : i<4 ? body : waist;
             var upper=mount.addOrReplaceChild("arm"+i,CubeListBuilder.create()
-                    .texOffs(0,64).addBox(-1,-1,-1,2,12,2),
+                    .texOffs(0,64).addBox(-1,-1,-1,2,12,2)
+                    .texOffs(198,30).addBox(-2.5f,-2.5f,-2.5f,5,7,5),
                     PartPose.offset(sign*pair.lateral,pair.height,pair.depth));
             var elbow=upper.addOrReplaceChild("elbow",CubeListBuilder.create()
                     .texOffs(14,64).addBox(-1.5f,-1.5f,-1.5f,3,11,3),PartPose.offset(0,10.5f,0));
+            // One cutout cuboid per chain. Each lower pair wears a shorter loop.
+            int row=i/2;
+            elbow.addOrReplaceChild("pendant",CubeListBuilder.create().texOffs(198+row*19,48)
+                    .addBox(-3.5f,-2.25f,-1,7,14-row*2,2),PartPose.offset(0,4.5f,0));
             elbow.addOrReplaceChild("talon",CubeListBuilder.create()
                     .texOffs(32,64).addBox(0,-.5f,-5,0,18,9),PartPose.offset(0,9.5f,0));
         }
-        return LayerDefinition.create(mesh,128,128).bakeRoot();
+        return LayerDefinition.create(mesh,256,128).bakeRoot();
     }
 
     private static void bend(ModelPart part,QueenPose.Bend bend) {
@@ -91,6 +106,9 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
         bend(head,pose.head());
         bend(waist,pose.waist());
         bend(abdomen,pose.shell());
+        // Lift the split hem clear of the abdomen as it swings back in flight.
+        train.xRot=.26f+Math.max(0,pose.waist().pitch())+.18f*state.speed+.075f*Mth.sin(t);
+        train.zRot=.34f*pose.waist().roll()-.15f*pose.shell().yaw();
         for (int side : new int[]{-1,1}) {
             var fang=head.getChild("mandible"+side);
             float open=.5f*Mth.sin(t+side*.2f)-.5f*Mth.sin(side*.2f);
@@ -122,6 +140,17 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
             var base=new Quaternionf().rotationX(ARM_BASE).rotateZYX(arm.zRot,arm.yRot,arm.xRot);
             arm.xRot=arm.yRot=arm.zRot=0;
             arm.rotateBy(base);
+
+            // Face the loop along the horizontal forearm, cancelling the bank
+            // and elbow pitch so its free end swings about the bracelet.
+            var joint=pose.shoulders().apply(new Quaternionf());
+            if (i<2) pose.collar().apply(joint);
+            if (i>=4) pose.waist().apply(joint);
+            joint.mul(base).rotateX(elbow.xRot);
+            var axis=joint.transform(0,1,0,new Vector3f());
+            float yaw=(float)Math.atan2(-axis.x,-axis.z);
+            joint.conjugate().rotateZYX(-side*(.11f+.09f*wave),yaw,.10f*fold+.20f*state.speed);
+            elbow.getChild("pendant").rotateBy(joint);
         }
     }
 }

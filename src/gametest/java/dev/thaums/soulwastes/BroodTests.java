@@ -288,6 +288,10 @@ public class BroodTests {
         var plan=new DeepPlan(7,3);
         var nest=stage(h,225).north(64);
         var base=nest.subtract(QueenChamber.landing(plan)).offset(-QueenChamber.OFFSET,-2,0);
+        // Other brood tests can leave live Queens within the search volume.
+        // Count only new arrivals across all clips, including the far vaults.
+        var wing=new AABB(nest).inflate(45);
+        var existing=level.getEntitiesOfClass(RipperQueen.class,wing);
         // Generate from disjoint chunk clips, starting at the far end.
         for (int x=3;x>=-1;x--) for (int z=-3;z<=1;z++) {
             var corner=nest.offset(16*x-8,-12,16*z-8);
@@ -323,8 +327,9 @@ public class BroodTests {
             h.assertTrue(count>=65 && faces.contains(Direction.UP) && faces.contains(Direction.DOWN) && faces.size()>=4,
                     "Missing clutches on floor, walls or ceiling of "+v+" ("+count+" eggs)");
         }
-        var queens=level.getEntitiesOfClass(RipperQueen.class,new AABB(nest).inflate(45));
-        h.assertTrue(queens.size()==1,"Split wing lost or duplicated the Queen");
+        var queens=level.getEntitiesOfClass(RipperQueen.class,wing,q->!existing.contains(q));
+        h.assertTrue(queens.size()==1 && queens.getFirst().blockPosition().equals(nest),
+                "Expected one new Queen at "+nest+", found "+queens);
         var queen=queens.getFirst();
         var home=queen.position();
         queen.customServerAiStep(level);

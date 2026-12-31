@@ -96,7 +96,7 @@ public class BroodClientTest implements FabricClientGameTest {
                     var local=inverse.transformPosition(new Vector3f((float)seat.x,21f/16-(float)seat.y,-(float)seat.z)).mul(16);
                     var grip=inverse.transformDirection(frame.rotation().transform(new Vector3f(0,1,0)));
                     if (!patch.thorax()) local.sub(0,15,4);
-                    float w=patch.thorax() ? 8.5f : 12, d=patch.thorax() ? 6 : 10.5f;
+                    float w=patch.thorax() ? 9.5f : 12, d=patch.thorax() ? 7 : 10.5f;
                     boolean side=Math.abs(patch.face())==1;
                     float normal=side ? patch.face()*local.x : (patch.face()==0 ? local.z : -local.z);
                     if (Math.abs(normal-(side ? w : d)-2.75f)>.01f
@@ -106,6 +106,19 @@ public class BroodClientTest implements FabricClientGameTest {
                         throw new AssertionError("Claws missed "+patch+" at "+local);
                 }
                 if (thorax!=3 || patches.length!=18) throw new AssertionError("Wrong brood distribution");
+                for (int i=0;i<6;i++) {
+                    var loop=new PoseStack();
+                    body.translateAndRotate(loop);
+                    var mount=i<2 ? collar : i<4 ? body : waist;
+                    if (mount!=body) mount.translateAndRotate(loop);
+                    var arm=mount.getChild("arm"+i);
+                    var elbow=arm.getChild("elbow");
+                    arm.translateAndRotate(loop);
+                    elbow.translateAndRotate(loop);
+                    elbow.getChild("pendant").translateAndRotate(loop);
+                    var drop=loop.last().pose().transformDirection(new Vector3f(0,1,0)).normalize();
+                    if (!(drop.y>.92f)) throw new AssertionError("Jewellery tilted with arm "+i+": "+drop);
+                }
                 var hump=new PoseStack();
                 body.getChild("hump").translateAndRotate(hump);
                 var toHump=hump.last().pose().invert();

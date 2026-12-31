@@ -74,7 +74,8 @@ record QueenPose(float lift, float shift, Bend shoulders, Bend collar, Bend head
         // Build one rigid frame for both the rider's position and its claws.
         // The thorax skips the waist and abdomen joints entirely.
         boolean side=Math.abs(patch.face())==1;
-        float depth=patch.thorax() ? (side ? 8.5f : 6) : (side ? 12 : 10.5f);
+        // Thorax riders grip the mantle, one pixel outside the carapace.
+        float depth=patch.thorax() ? (side ? 9.5f : 7) : (side ? 12 : 10.5f);
         var facing=new Quaternionf().rotationY(patch.face()*Mth.HALF_PI);
         var point=facing.transform(new Vector3f(u,v,depth+2.75f));
         var rotation=shoulders.apply(new Quaternionf());
