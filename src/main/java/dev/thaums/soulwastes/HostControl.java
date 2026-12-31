@@ -74,6 +74,10 @@ final class HostControl {
                 || e instanceof Mob && (e.hasAttached(EMPTY) || e.typeHolder().is(EntityTypeTags.UNDEAD));
     }
 
+    static boolean vacant(LivingEntity e) {
+        return available(e) && !Spirits.occupied(e);
+    }
+
     int form() { return form; }
 
     private static int classify(LivingEntity target, String claim) {

@@ -87,6 +87,10 @@ public class DraugrTests {
         var m=maggot(h,at);
         m.customServerAiStep(level);
         h.assertTrue(LostSouls.brood(body),"ignored soulless player");
+        var contender=maggot(h,at);
+        LostSouls.invade(contender,body,null);
+        h.assertTrue(contender.isAlive() && !SoulLarva.vessel(body),"second larva replaced player body occupant");
+        contender.discard();
         LostSouls.tick();
         h.assertTrue(body.isUsingItem(),"did not draw owner's bow");
         for (int i=0;i<20;i++) {
@@ -276,6 +280,56 @@ public class DraugrTests {
         for (var body:bodies) h.assertTrue(level.noCollision(body,body.getBoundingBox()),"buried by debris");
         var tomb=bodies.stream().filter(b->b.posture()==Draugr.INTERRED).findFirst().orElseThrow();
         h.assertTrue(level.getBlockState(tomb.blockPosition()).is(SoulBlocks.OPEN),"missing open sarcophagus");
+        h.succeed();
+    }
+
+    @GameTest public void competingSpirits(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=stage(h,287);
+        var d=body(h,at,4);
+        var p=SpiritTests.player(h,1);
+        p.snapTo(Vec3.atBottomCenterOf(at.east(3)));
+        var first=maggot(h,at);
+        var late=maggot(h,at.west(3));
+        first.tickCount=late.tickCount=5;
+        late.customServerAiStep(level);
+        first.customServerAiStep(level);
+        h.assertTrue(first.isRemoved() && LostSouls.brood(d),"first larva did not enter");
+        late.snapTo(d.position());
+        late.tickCount++;
+        late.customServerAiStep(level);
+        h.assertTrue(late.isAlive() && !SoulLarva.vessel(d),"second larva entered on arrival");
+
+        // Force a stale choice past target selection to exercise the transfer itself.
+        LostSouls.invade(late,d,null);
+        h.assertTrue(late.isAlive() && LostSouls.brood(d),"larva replaced another larva");
+        var soul=h.spawn(WastesMobs.SOUL,1,1,1);
+        LostSouls.invade(soul,d);
+        h.assertTrue(soul.isAlive() && LostSouls.brood(d),"Lost Soul displaced larva");
+        LostSouls.release(d);
+        LostSouls.invade(soul,d);
+        h.assertTrue(soul.isRemoved() && LostSouls.occupied(d) && !LostSouls.brood(d),"vacated body remained locked");
+        LostSouls.invade(late,d,null);
+        h.assertTrue(late.isAlive() && !LostSouls.brood(d),"larva displaced Lost Soul");
+        LostSouls.unload(d);
+        h.assertTrue(!SoulLarva.vessel(d),"saved inhabitant ignored before restore");
+        LostSouls.invade(late,d,null);
+        LostSouls.restore(d);
+        h.assertTrue(late.isAlive() && LostSouls.occupied(d) && !LostSouls.brood(d),"lost saved inhabitant");
+        LostSouls.release(d);
+
+        Spirits.separate(p,false);
+        Spirits.enter(p,d);
+        h.assertTrue(Spirits.physical(d)==p && !SoulLarva.vessel(p) && !SoulLarva.vessel(d),"player host exposed");
+        h.assertTrue(SoulLarva.vessel(Spirits.of(p).body),"player control also locked their abandoned body");
+        LostSouls.invade(late,d,null);
+        h.assertTrue(late.isAlive() && !LostSouls.occupied(d) && Spirits.physical(d)==p,"larva displaced player");
+        Spirits.exitHost(p);
+        LostSouls.invade(late,d,null);
+        h.assertTrue(late.isRemoved() && LostSouls.brood(d),"player's former host remained locked");
+        LostSouls.release(d);
+        Spirits.disconnect(p);
+        p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
         h.succeed();
     }
 }

@@ -516,6 +516,12 @@ public class SpiritTests {
         Spirits.separate(b, false);
         var bodyB = Spirits.of(b).body;
         Spirits.enter(a, bodyB);
+        var late = h.spawn(WastesMobs.LARVA, 1, 1, 1);
+        LostSouls.invade(late, bodyB, null);
+        LostSouls.invade(late, a, null);
+        h.assertTrue(late.isAlive() && !LostSouls.occupied(bodyB) && !LostSouls.occupied(a)
+                && Spirits.physical(bodyB) == a, "larva entered a borrowed player body");
+        late.discard();
         a.getMainHandItem().shrink(2);
         Spirits.disconnect(b);
         Spirits.disconnect(a);

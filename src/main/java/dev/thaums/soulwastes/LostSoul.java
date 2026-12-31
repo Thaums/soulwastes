@@ -99,8 +99,8 @@ final class LostSoul extends PathfinderMob {
         body = null;
         if (grace == 0 && danger == null) {
             body = level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(8),
-                    e -> (form(e) == BODY || e instanceof Draugr || e.hasAttached(EMPTY)) && HostControl.available(e)
-                            && !Spirits.occupied(e) && hasLineOfSight(e)).stream()
+                    e -> (form(e) == BODY || e instanceof Draugr || e.hasAttached(EMPTY)) && HostControl.vacant(e)
+                            && hasLineOfSight(e)).stream()
                     .min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
         }
         if (nature == Nature.TEASING && nearby == null) {
@@ -168,7 +168,7 @@ final class LostSoul extends PathfinderMob {
             if (nature == Nature.TIMID && lived % 50 == 1) playSound(SoundEvents.ALLAY_HURT, 0.5f, 0.65f);
             return;
         }
-        if (body != null && body.isAlive() && !Spirits.occupied(body) && HostControl.available(body)) {
+        if (body != null && HostControl.vacant(body)) {
             if (distanceToSqr(body) < 2.25 && hasLineOfSight(body)) {
                 LostSouls.invade(this, body);
                 return;

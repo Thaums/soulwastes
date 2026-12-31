@@ -114,8 +114,7 @@ final class SoulLarva extends PathfinderMob {
     }
 
     static boolean vessel(LivingEntity e) {
-        return !(e instanceof Ripper || e instanceof SoulLarva) && HostControl.available(e)
-                && !Spirits.occupied(e) && !ghost(e);
+        return !(e instanceof Ripper || e instanceof SoulLarva) && !ghost(e) && HostControl.vacant(e);
     }
 
     private boolean visible(LivingEntity e) {
@@ -238,7 +237,7 @@ final class SoulLarva extends PathfinderMob {
                     if (form(target)==LOOSE) LooseSouls.consume(target);
                     else target.hurtServer(level,damageSources().mobAttack(this),2);
                 }
-            } else if (defend && cooldown==0 && vessel(target)) LostSouls.invade(this,target,mother);
+            } else if (seek) LostSouls.invade(this,target,mother);
             return;
         }
         if (queen!=null && distanceToSqr(queen)>36) {

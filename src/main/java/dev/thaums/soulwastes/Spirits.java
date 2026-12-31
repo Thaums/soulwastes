@@ -182,7 +182,7 @@ final class Spirits {
             s.finish(false);
             return;
         }
-        if (!HostControl.available(target) || occupied(target)) return;
+        if (!HostControl.vacant(target)) return;
         Spirits owner = target.getAttached(OWNER);
         if (owner != null) {
             if (!p.canHarmPlayer(owner.player) || owner.player.isCreative() || p.isCreative()) return;

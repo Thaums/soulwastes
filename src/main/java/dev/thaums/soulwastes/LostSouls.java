@@ -113,7 +113,7 @@ final class LostSouls {
         }
         for (var entry : bottles.entrySet()) {
             if (stack.getItem() != entry.getValue()) continue;
-            if (p instanceof ServerPlayer sp && HostControl.available(e) && !Spirits.occupied(e)) {
+            if (p instanceof ServerPlayer sp && HostControl.vacant(e)) {
                 ServerPlayer owner = Spirits.owner(e);
                 if (owner != null && !sp.canHarmPlayer(owner)) return true;
                 new LostSouls(entry.getKey(), e, true);
@@ -133,7 +133,12 @@ final class LostSouls {
         else if (!p.getInventory().add(result)) Possessions.spill(p, result, p.position());
     }
 
-    static boolean occupied(LivingEntity e) { return souls.containsKey(e); }
+    // Unloading removes the live controller. Its saved claim lasts until release.
+    // Player mannequins have only a live controller, never a saved inhabitant.
+    static boolean occupied(LivingEntity e) {
+        return souls.containsKey(e) || e.hasAttached(INHABITANT);
+    }
+
     static void punch(ServerPlayer spirit, LivingEntity host) {
         if (!ghost(spirit) || !occupied(host) || !host.isAlive() || spirit.level()!=host.level()
                 || spirit.distanceToSqr(host)>25 || !spirit.hasLineOfSight(host)) return;
@@ -157,6 +162,7 @@ final class LostSouls {
     }
 
     static void invade(LostSoul soul, LivingEntity host) {
+        if (!soul.isAlive() || soul.level()!=host.level() || !HostControl.vacant(host)) return;
         new LostSouls(soul.nature(), host, soul.isPersistenceRequired());
         soul.discard();
     }
@@ -167,6 +173,8 @@ final class LostSouls {
     }
 
     static void invade(SoulLarva larva,LivingEntity host,UUID mother) {
+        // Revalidate before changing host AI, equipment or the incumbent.
+        if (!larva.isAlive() || larva.level()!=host.level() || !SoulLarva.vessel(host)) return;
         var s=new LostSouls(Nature.NEUTRAL,host,false,mother==null ? HALL : mother);
         s.threat=larva.enemy;
         larva.discard();
@@ -174,7 +182,7 @@ final class LostSouls {
 
     static void restore(LivingEntity e) {
         String saved = e.getAttached(INHABITANT);
-        if (saved == null || occupied(e)) return;
+        if (saved == null || souls.containsKey(e) || Spirits.physical(e)!=e) return;
         if (saved.startsWith(BROOD)) {
             try {
                 new LostSouls(Nature.NEUTRAL,e,false,UUID.fromString(saved.substring(BROOD.length())));
@@ -190,6 +198,9 @@ final class LostSouls {
                 return;
             }
         }
+        // An unrecognized saved nature cannot reserve the host forever.
+        e.removeAttached(INHABITANT);
+        HostControl.recover(e);
     }
 
     private static LostSouls detach(LivingEntity e) {
