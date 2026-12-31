@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 
@@ -22,10 +23,28 @@ import java.util.Set;
 public final class PhantasmalEggRenderer implements BlockEntityRenderer<PhantasmalEgg.Sac,PhantasmalEggRenderer.State> {
     private static final Identifier TEXTURE=SoulWastes.id("textures/block/phantasmal_egg.png");
     private final ModelPart model=bake();
+    private final ModelPart film=bakeFilm();
 
     public static final class State extends BlockEntityRenderState {
         Direction normal;
         EggPose pose;
+        float filmAngle, pulse;
+    }
+
+    private static ModelPart bakeFilm() {
+        var mesh=new MeshDefinition();
+        // One face, slightly proud of the supporting block to avoid z-fighting.
+        mesh.getRoot().addOrReplaceChild("film",CubeListBuilder.create().texOffs(0,0)
+                .addBox(-8,-7.94f,-8,16,0,16,Set.of(Direction.UP)),PartPose.ZERO);
+        return LayerDefinition.create(mesh,64,64).bakeRoot();
+    }
+
+    // Use the world clock so animation pauses with the game and needs no ticker.
+    static float pulse(long seed,long ticks,float delta) {
+        int period=36+(int)(seed>>>16 & 15);
+        float phase=((ticks%period+delta)/period)+(seed>>>24 & 255)/256f;
+        float swell=.5f-.5f*Mth.cos(phase*Mth.TWO_PI);
+        return swell*swell;
     }
 
     private static ModelPart bake() {
@@ -47,20 +66,37 @@ public final class PhantasmalEggRenderer implements BlockEntityRenderer<Phantasm
         BlockEntityRenderer.super.extractRenderState(egg,state,delta,camera,cracks);
         state.normal=egg.getBlockState().getValue(BlockStateProperties.FACING);
         state.pose=EggPose.at(egg.getBlockPos(),state.normal);
+        long seed=Mth.getSeed(egg.getBlockPos());
+        state.filmAngle=(seed>>>8 & 3)*Mth.HALF_PI;
+        var level=egg.getLevel();
+        state.pulse=level==null ? 0 : pulse(seed,level.getGameTime(),delta);
     }
 
     @Override public void submit(State state,PoseStack stack,SubmitNodeCollector nodes,CameraRenderState camera) {
+        var layer=LostSoulRenderType.TEXTURED.apply(TEXTURE);
+        // Tile across the full block face, independently of the offset sac.
+        stack.pushPose();
+        stack.translate(.5,.5,.5);
+        stack.rotate(state.normal.getRotation());
+        stack.rotate(Axis.YP.rotation(state.filmAngle));
+        nodes.submitModelPart(film,stack,layer,LightCoordsUtil.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,null,0x91b7bdd6);
+        stack.popPose();
+
         stack.pushPose();
         var pose=state.pose;
         var base=pose.anchor();
         stack.translate(base.x,base.y,base.z);
         stack.rotate(state.normal.getRotation());
         stack.rotate(Axis.YP.rotation(pose.angle()));
-        stack.scale(pose.scale(),pose.scale(),pose.scale());
+        // Stretch from the foot, keeping both crossed webs seated on the film.
+        float width=pose.scale()*(.95f+.07f*state.pulse);
+        float height=pose.scale()*(.94f+.15f*state.pulse);
+        stack.scale(width,height,width);
         stack.translate(0,.5,0);
         stack.rotateDegrees(Axis.XP,180);
-        nodes.submitModelPart(model,stack,LostSoulRenderType.TEXTURED.apply(TEXTURE),
-                LightCoordsUtil.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,null,0x91b7bdd6);
+        int alpha=136+Math.round(24*state.pulse);
+        nodes.submitModelPart(model,stack,layer,LightCoordsUtil.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,
+                null,(alpha<<24)|0xb7bdd6);
         stack.popPose();
     }
 }

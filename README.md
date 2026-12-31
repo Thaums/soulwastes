@@ -16,6 +16,8 @@ When threatened, the Queen favours the opening farther from her attacker. She cl
 
 In **Alpha.63**, **Phantasmal Eggs** grow in irregular clutches across the floors, walls and ceilings of all four vaults. Each patch spreads outward from a random spot until it runs out of space or reaches its target of 8–16 eggs. The larger clutches appear in newly generated catacombs. Existing eggs also vary in size, angle and placement on the stone, keeping the same appearance when you return.
 
+As of **Alpha.64**, a thin film of ectoplasm spreads over the stone beneath each egg. The two crossed strands flex as the shell swells and brightens. Each egg pulses on its own rhythm, once every 1.8 to 2.55 seconds. The film stays fixed against the floor, wall or ceiling.
+
 Brush against a shell, strike it or shoot it and it bursts, releasing one Soul Larva. Rippers can pass through a clutch safely. Removing the supporting block dislodges the egg without hatching it.
 
 In battle, the Queen can fly up to a reachable egg and tend it for 0.8 seconds. Watch for sparks around the shell. Once she hatches a larva she must wait nine seconds before tending another. Each egg is consumed once, even if you reach it at the same time as the Queen.

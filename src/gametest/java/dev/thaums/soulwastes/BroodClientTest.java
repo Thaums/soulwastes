@@ -18,6 +18,26 @@ import java.util.Set;
 
 /** Find a fresh catacomb, check both rooms and view the brood from the gallery. */
 public class BroodClientTest implements FabricClientGameTest {
+    private static void checkEggPulse() {
+        var phases=new java.util.HashSet<Float>();
+        for (int y=0;y<24;y++) {
+            long seed=net.minecraft.util.Mth.getSeed(-19,y,31);
+            long start=1000000000L;
+            phases.add(PhantasmalEggRenderer.pulse(seed,start,0));
+            float low=1,high=0,previous=PhantasmalEggRenderer.pulse(seed,start,0);
+            for (int i=0;i<240;i++) {
+                float pulse=PhantasmalEggRenderer.pulse(seed,start+i/4,(i%4)*.25f);
+                if (!(pulse>=0 && pulse<=1) || Math.abs(pulse-previous)>.04f)
+                    throw new AssertionError("Egg pulse snapped at "+i);
+                low=Math.min(low,pulse);
+                high=Math.max(high,pulse);
+                previous=pulse;
+            }
+            if (low>.01f || high<.99f) throw new AssertionError("Egg never completed a pulse");
+        }
+        if (phases.size()<12) throw new AssertionError("Eggs pulse in unison");
+    }
+
     private static void checkQueenModel() {
         var model=new QueenModel();
         var state=new WastesRenderer.State();
@@ -124,7 +144,7 @@ public class BroodClientTest implements FabricClientGameTest {
     }
 
     @Override public void runTest(ClientGameTestContext ctx) {
-        ctx.runOnClient(mc->checkQueenModel());
+        ctx.runOnClient(mc->{ checkQueenModel(); checkEggPulse(); });
         try (var world=ctx.worldBuilder().adjustSettings(s -> s.setGenerateStructures(true)).create()) {
             world.getConnection().waitForChunksDownload();
             var server=world.getServer();
