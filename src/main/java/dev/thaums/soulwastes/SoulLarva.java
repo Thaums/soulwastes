@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -18,6 +19,7 @@ import static dev.thaums.soulwastes.SoulWastes.*;
 
 /** A juvenile has no physical attack. Only an inhabited body can fight flesh. */
 final class SoulLarva extends PathfinderMob {
+    FlightMotion flight;
     private UUID mother;
     private int cooldown;
     private LivingEntity target;
@@ -29,6 +31,16 @@ final class SoulLarva extends PathfinderMob {
         setNoGravity(true);
         steerTicks=1+random.nextInt(5);
         setPersistenceRequired();
+    }
+
+    @Override public void tick() {
+        super.tick();
+        if (!level().isClientSide()) return;
+        if (isPassenger()) flight=null;
+        else {
+            if (flight==null) flight=new FlightMotion();
+            flight.tick(position(),getYRot(),Ripper.IDLE);
+        }
     }
 
     static void spawn(ServerLevel level,Vec3 at,UUID mother,RipperQueen mount) {
@@ -94,6 +106,45 @@ final class SoulLarva extends PathfinderMob {
         return e!=null && e!=this && e.isAlive() && e.level()==level() && distanceToSqr(e)<=144 && hasLineOfSight(e);
     }
 
+    // Rotate the velocity itself. A linear blend through a U-turn would
+    // simply stop, flip the body 180 degrees, and accelerate backwards.
+    static Vec3 bend(Vec3 velocity,Vec3 wish,double limit) {
+        double speed=velocity.length(), desired=wish.length();
+        if (desired<.001) return velocity.scale(.72);
+        if (speed<.012) return velocity.lerp(wish,.3);
+        var forward=velocity.scale(1/speed);
+        var direction=wish.scale(1/desired);
+        double dot=Math.clamp(forward.dot(direction),-1,1);
+        if (dot<Math.cos(limit)) {
+            var tangent=direction.subtract(forward.scale(dot));
+            if (tangent.lengthSqr()<1e-8)
+                tangent=forward.cross(Math.abs(forward.y)<.9 ? new Vec3(0,1,0) : new Vec3(1,0,0));
+            direction=forward.scale(Math.cos(limit)).add(tangent.normalize().scale(Math.sin(limit)));
+        }
+        // Bleed speed on tight bends to stay inside the passage.
+        desired*=.68+.32*dot;
+        return direction.scale(speed+.27*(desired-speed));
+    }
+
+    private void swim(Vec3 wish,double turn) {
+        var motion=bend(getDeltaMovement(),wish,turn);
+        setDeltaMovement(motion);
+        if (motion.horizontalDistanceSqr()>.0001) {
+            var yaw=Mth.approachDegrees(getYRot(),(float)Math.toDegrees(Math.atan2(-motion.x,motion.z)),16);
+            setYRot(yaw);
+            setYBodyRot(yaw);
+            setYHeadRot(yaw);
+        }
+    }
+
+    private void approach(Vec3 goal,double speed) {
+        var path=goal.subtract(position());
+        // Brake on the last body length, particularly for a moving perch.
+        var wish=path.scale(Math.min(.43,speed/Math.max(.001,path.length())));
+        if (horizontalCollision) wish=wish.add(0,.12,0);
+        swim(wish,.25);
+    }
+
     void steer(ServerLevel level,Vec3 goal,double speed) {
         // Stagger local flock queries, and retain the last steering influence
         // between samples. Never include passengers in the school.
@@ -118,15 +169,16 @@ final class SoulLarva extends PathfinderMob {
             if (count>0) steering=steering.add(alignment.scale(.38/count))
                     .add(center.scale(1.0/count).subtract(position()).scale(.046));
         }
-        var wish=goal.subtract(position()).normalize().scale(speed).add(steering);
+        var course=goal.subtract(position()).normalize();
+        double t=tickCount*.105+(getUUID().hashCode()&255);
+        var weave=course.cross(new Vec3(0,1,0)).scale(.31*Math.sin(t));
+        var wish=course.add(weave).add(0,.19*Math.sin(t*.73),0).scale(speed).add(steering);
         if (horizontalCollision || verticalCollision) {
             var out=wish.horizontal().normalize().yRot((getId()&1)==0 ? 1.2f : -1.2f);
             wish=out.scale(speed).add(0,verticalCollision ? -Math.copySign(.12,wish.y) : .12,0);
         }
         if (wish.lengthSqr()>.3*.3) wish=wish.normalize().scale(.3);
-        var motion=getDeltaMovement().lerp(wish,.22);
-        setDeltaMovement(motion);
-        WastesMobs.face(this,motion);
+        swim(wish,.14+.05*((getUUID().hashCode()>>>24)&255)/255.0);
     }
 
     @Override protected void customServerAiStep(ServerLevel level) {
@@ -142,7 +194,7 @@ final class SoulLarva extends PathfinderMob {
         }
         if (target!=null) {
             var aim=target.getBoundingBox().getCenter();
-            WastesMobs.fly(this,aim,.29);
+            approach(aim,.29);
             if (!getBoundingBox().inflate(.35).intersects(target.getBoundingBox())) return;
             if (exposed(target)) {
                 if (tickCount%16==0) {
@@ -155,7 +207,7 @@ final class SoulLarva extends PathfinderMob {
         if (queen!=null && distanceToSqr(queen)>36) {
             var waypoint=queen.broodWaypoint(position());
             if (waypoint!=null) {
-                WastesMobs.fly(this,waypoint,.34);
+                approach(waypoint,.34);
                 return;
             }
         }
@@ -165,7 +217,7 @@ final class SoulLarva extends PathfinderMob {
         }
         if (!defend && queen.canAddPassenger(this)) {
             var perch=queen.landingPoint(this);
-            WastesMobs.fly(this,perch,.22);
+            approach(perch,.22);
             if (distanceToSqr(perch)<.36 && hasLineOfSight(queen)) cling(queen);
         } else queen.schools.swim(level,queen,this);
     }

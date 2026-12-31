@@ -122,9 +122,10 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             state.swayPhase = (mob.getId() & 255) * 2.4f;
             state.lightCoords = 0x00f000f0;
             state.clinging=mob.getVehicle() instanceof RipperQueen;
-            if (mob instanceof SoulLarva && !state.clinging) {
-                var motion=mob.getDeltaMovement();
-                state.pitch=(float)Math.atan2(-motion.y,.09+motion.horizontalDistance());
+            if (mob instanceof SoulLarva larva && !state.clinging && larva.flight!=null) {
+                state.motionSeed=larva.getUUID().hashCode();
+                state.bodyRot=larva.flight.heading(delta);
+                sampleFlight(larva.flight,state,delta);
             }
             if (mob.getVehicle() instanceof RipperQueen q) {
                 state.bodyRot=q.flight.initialized() ? q.flight.heading(delta) : bearing(q,delta);
@@ -153,6 +154,10 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         FlightMotion flight = ripper.flight;
         if (flight.initialized() && !(state.elite && state.move!=Regent.Move.REST && state.move!=Regent.Move.DIVE))
             state.bodyRot = flight.heading(delta);
+        sampleFlight(flight,state,delta);
+    }
+
+    private static void sampleFlight(FlightMotion flight,State state,float delta) {
         state.pitch = flight.pitch(delta);
         state.bank = flight.bank(delta);
         state.speed = flight.speed(delta);

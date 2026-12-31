@@ -169,8 +169,39 @@ public class BroodClientTest implements FabricClientGameTest {
             throw new AssertionError("Queen failed to swim through a straight pass");
     }
 
+    private static void checkLarvaMotion() {
+        // A reversal must trace an arc even along the vertical axis.
+        for (var direction : new Vec3[]{new Vec3(.21,0,0),new Vec3(0,.21,0)}) {
+            var motion=direction;
+            for (int i=0;i<32;i++) {
+                var next=SoulLarva.bend(motion,direction.reverse(),.16);
+                if (next.length()<.025 || motion.normalize().dot(next.normalize())<Math.cos(.161))
+                    throw new AssertionError("Larva snapped through a turn at "+i);
+                motion=next;
+            }
+            if (motion.dot(direction)>-.04) throw new AssertionError("Larva failed to complete U-turn");
+        }
+        var state=new WastesRenderer.State();
+        var model=new LarvaModel();
+        var head=model.root().getChild("larva");
+        var mid=head.getChild("middle");
+        var tail=mid.getChild("tail");
+        float swing=0,lag=0;
+        state.speed=.8f;
+        for (int i=0;i<100;i++) {
+            float last=tail.yRot;
+            state.ageInTicks=i*.5f;
+            state.stroke=state.ageInTicks*.23f%net.minecraft.util.Mth.TWO_PI;
+            model.setupAnim(state);
+            if (i>0 && Math.abs(tail.yRot-last)>.14f) throw new AssertionError("Tail snapped at "+i);
+            swing=Math.max(swing,Math.abs(tail.yRot));
+            lag=Math.max(lag,Math.abs(mid.yRot-tail.yRot));
+        }
+        if (swing<.43f || lag<.4f) throw new AssertionError("Body wave too small or in lockstep");
+    }
+
     @Override public void runTest(ClientGameTestContext ctx) {
-        ctx.runOnClient(mc->{ checkQueenModel(); checkEggPulse(); });
+        ctx.runOnClient(mc->{ checkQueenModel(); checkEggPulse(); checkLarvaMotion(); });
         try (var world=ctx.worldBuilder().adjustSettings(s -> s.setGenerateStructures(true)).create()) {
             world.getConnection().waitForChunksDownload();
             var server=world.getServer();

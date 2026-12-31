@@ -4,6 +4,7 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.*;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 
 import java.util.Set;
 
@@ -37,7 +38,14 @@ final class LarvaModel extends EntityModel<WastesRenderer.State> {
     @Override public void setupAnim(WastesRenderer.State state) {
         super.setupAnim(state);
         float t=state.ageInTicks*.26f+state.swayPhase;
-        float wiggle=(float)Math.sin(t);
+        // The stroke integrates travel speed. Offset its rate and phase per
+        // individual so a school doesn't kick and glide in lockstep.
+        if (!state.clinging) {
+            float rate=.105f+.09f*(state.motionSeed&255)/255f;
+            t=state.stroke+state.ageInTicks*rate+state.swayPhase;
+            t+=.48f*Mth.sin(state.ageInTicks*.112f+state.swayPhase);
+        }
+        float wiggle=Mth.sin(t);
         if (state.clinging) {
             larva.rotateBy(state.grip);
             // The middle segment bunches up as the claws pull the tail in.
@@ -45,13 +53,23 @@ final class LarvaModel extends EntityModel<WastesRenderer.State> {
             middle.xRot=.07f+.055f*state.crawl;
             tail.xRot=-.12f-.12f*state.crawl;
             larva.xScale=larva.yScale=larva.zScale=.9f;
+            middle.yRot=.12f*Mth.cos(t);
+            tail.yRot=-.23f*wiggle;
         } else {
-            larva.xRot=state.pitch+.1f*wiggle;
-            middle.xRot=.17f*wiggle;
-            tail.xRot=.28f*(float)Math.sin(t-1.1f);
+            // A sideways kick travels from the head to the tail. The
+            // rear joints also trail the path through actual turns.
+            float power=.57f+.58f*state.speed;
+            larva.xRot=state.pitch+.55f*state.hoodPitch+.08f*power*Mth.cos(t);
+            larva.yRot=.6f*state.hoodYaw+.105f*power*wiggle;
+            larva.zRot=state.bank+.08f*power*Mth.sin(t-.4f);
+            middle.xRot=.42f*state.backPitch+.17f*power*Mth.cos(t-1.25f);
+            middle.yRot=.53f*state.backYaw+.28f*power*Mth.sin(t-1.25f);
+            tail.xRot=.44f*state.trainPitch+.28f*power*Mth.cos(t-2.5f);
+            tail.yRot=.56f*state.trainYaw+.48f*power*Mth.sin(t-2.5f);
+            // Tuck the open ends together on the outside of a bend.
+            middle.z-=.85f*Math.abs(middle.yRot)+.6f*Math.abs(middle.xRot);
+            tail.z-=.8f*Math.abs(tail.yRot)+.6f*Math.abs(tail.xRot);
         }
-        middle.yRot=.12f*(float)Math.cos(t);
-        tail.yRot=-.23f*wiggle;
         for (int s : new int[]{-1,1}) {
             var claw=larva.getChild("claw"+s);
             claw.zRot=-s*(.4f+.22f*wiggle);

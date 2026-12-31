@@ -57,16 +57,21 @@ final class BroodFlight {
             for (var school : schools) school.goal=null;
         }
         int id=larva.getId();
+        // Stable differences between siblings, independent of the school's
+        // current waypoint. A glide and the next kick overlap across the group.
+        int seed=larva.getUUID().hashCode();
+        double phase=(seed&255)*Math.PI/128;
+        double t=phase+larva.tickCount*(.042+((seed>>>8)&255)*.00016);
+        double kick=Math.sin(t*1.72+.75*Math.sin(t*.83));
         Vec3 goal;
         double speed;
         // About a quarter stay close. Let them change direction, altitude,
         // distance and pace independently instead of circling on rails.
         if ((id&3)==0) {
-            double t=larva.tickCount*(.024+.001*(id&15))+id*2.4;
-            double angle=t+1.65*Math.sin(t*1.13);
-            double radius=2.55+1.35*Math.sin(t*.84);
-            goal=queen.position().add(radius*Math.cos(angle),1.7+1.5*Math.sin(t*1.72),radius*Math.sin(angle));
-            speed=.145+.05*Math.cos(t);
+            double angle=t*.54+1.65*Math.sin(t*.69);
+            double radius=2.55+1.35*Math.sin(t*.53);
+            goal=queen.position().add(radius*Math.cos(angle),1.7+1.5*Math.sin(t),radius*Math.sin(angle));
+            speed=.15+.04*Math.cos(t);
         } else {
             var school=schools[(id&3)-1];
             long now=level.getGameTime();
@@ -75,10 +80,9 @@ final class BroodFlight {
                 school.expires=now+75+larva.getRandom().nextInt(36);
                 school.speed=.17+larva.getRandom().nextDouble()*.095;
             }
-            double t=larva.tickCount*.061+id*2.4;
-            goal=school.goal.add(.85*Math.cos(t),.6*Math.sin(t*.76),.85*Math.sin(t));
-            speed=school.speed;
+            goal=school.goal.add(1.24*Math.cos(t),.97*Math.sin(t*.87+phase),1.24*Math.sin(t));
+            speed=school.speed*(.88+((seed>>>16)&255)*.00094);
         }
-        larva.steer(level,goal,speed);
+        larva.steer(level,goal,speed*(1+.24*kick));
     }
 }
