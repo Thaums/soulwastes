@@ -26,6 +26,7 @@ final class RipperQueen extends Ripper {
     private int hitMemory;
     private boolean lowVault;
     private QueenRetreat retreat;
+    private final QueenHatching hatching=new QueenHatching();
     private double phase;
     private int hatched;
     private static final int DISTRESS_TICKS=160;
@@ -42,6 +43,16 @@ final class RipperQueen extends Ripper {
         nest=position();
         lowVault=height<=QueenChamber.LEGACY;
         retreat=height==QueenChamber.HEIGHT ? new QueenRetreat() : null;
+    }
+
+    boolean ownsEgg(Vec3 at) {
+        if (nest==null || retreat==null) return distanceToSqr(at)<=14*14;
+        if (Math.abs(at.y-nest.y)>19) return false;
+        for (var room : QueenWing.Vault.RING) {
+            var d=at.subtract(room.center(nest));
+            if (Math.abs(d.x)<=9 && Math.abs(d.z)<=9) return true;
+        }
+        return false;
     }
 
     Vec3 broodWaypoint(Vec3 from) {
@@ -64,6 +75,7 @@ final class RipperQueen extends Ripper {
         out.putInt("ClutchSize",hatched);
         out.putInt("Distress",danger);
         out.putInt("CallDelay",callDelay);
+        out.putInt("HatchDelay",hatching.delay);
     }
 
     @Override protected void readAdditionalSaveData(ValueInput in) {
@@ -79,6 +91,7 @@ final class RipperQueen extends Ripper {
         hatched=in.getIntOr("ClutchSize",in.getBooleanOr("Hatched",false) ? 6 : 0);
         danger=in.getIntOr("Distress",0);
         callDelay=in.getIntOr("CallDelay",0);
+        hatching.delay=in.getIntOr("HatchDelay",0);
     }
 
     @Override protected boolean canAddPassenger(Entity entity) {
@@ -186,10 +199,18 @@ final class RipperQueen extends Ripper {
             focus=lastHit;
             if (--hitMemory==0) attacker=null;
         }
-        Vec3 escape=retreat==null ? null : retreat.tick(level,this,nest,focus,danger==DISTRESS_TICKS-1);
+        boolean travelling=retreat!=null && retreat.travelling();
+        Vec3 escape=retreat==null || hatching.active() ? null : retreat.tick(level,this,nest,focus,danger==DISTRESS_TICKS-1);
+        // A long crossing can use up the entire original distress timer.
+        // Give her one chance to tend the new room before the brood settles.
+        if (travelling && escape==null) danger=Math.max(danger,110);
         Vec3 home=retreat==null ? nest : retreat.center(nest);
+        Vec3 perch=hatching.tick(level,this,home,escape==null && reach==0);
         Vec3 goal;
-        if (escape!=null) {
+        if (perch!=null) {
+            goal=perch;
+            focus=hatching.focus();
+        } else if (escape!=null) {
             goal=escape;
         } else if (focus==null) {
             if (retreat!=null) {
@@ -207,7 +228,7 @@ final class RipperQueen extends Ripper {
         }
 
         var path=goal.subtract(position());
-        double speed=escape!=null ? .31 : focus==null ? .14 : .19;
+        double speed=escape!=null ? .31 : perch!=null ? .26 : focus==null ? .14 : .19;
         if (reach>0 && hitMemory==0) speed=.035;
         var wish=path.scale(Math.min(.21,speed/Math.max(.001,path.length())));
         var motion=getDeltaMovement().lerp(wish,focus==null ? .19 : .28);

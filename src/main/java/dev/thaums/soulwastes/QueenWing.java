@@ -122,6 +122,41 @@ final class QueenWing {
                 }
             }
         }
+        clutches(room,v,floor,crown);
+    }
+
+    private static void clutches(RuinBuilder room,Vault v,int floor,int crown) {
+        // Draw the same clusters in every clip. Keep the middle, the
+        // sentinels, the lamps and both mouths of each vault clear.
+        var random=room.random(0x5048414e5441534dL);
+        for (int i : new int[]{-1,1}) for (int j : new int[]{-1,1}) {
+            int x=i*(3+random.nextInt(2)), z=j*(2+random.nextInt(2));
+            room.put(x,floor+1,z,EGG.facing(Direction.UP));
+            room.put(x+i,floor+1,z,EGG.facing(Direction.UP));
+            if (random.nextBoolean()) room.put(x,floor+1,z+j,EGG.facing(Direction.UP));
+            if (random.nextBoolean()) room.put(x+i,floor+1,z-j,EGG.facing(Direction.UP));
+
+            int a=random.nextBoolean() ? 2 : 4;
+            room.put(a*i,crown-2,j,EGG.facing(Direction.DOWN));
+            room.put(a*i,crown-2,j*2,EGG.facing(Direction.DOWN));
+            if (random.nextBoolean()) room.put((a+1)*i,crown-2,j*2,EGG.facing(Direction.DOWN));
+        }
+        // Two blind walls per room. The central rib and its flanking
+        // brick courses provide solid backing between the burial niches.
+        for (var neighbour : new Vault[]{v.next(),v.previous()}) {
+            int dx=Integer.signum(neighbour.x-v.x), dz=Integer.signum(neighbour.z-v.z);
+            var face=dx!=0 ? (dx>0 ? Direction.EAST : Direction.WEST)
+                    : (dz>0 ? Direction.SOUTH : Direction.NORTH);
+            for (int band : new int[]{6,11,v==Vault.NURSERY ? 13 : 16}) {
+                int side=random.nextBoolean() ? 1 : -1;
+                int y=floor+band;
+                for (int t=0;t<=2;t++) {
+                    if (t==2 && random.nextBoolean()) continue;
+                    room.put(-8*dx+t*side*dz,y,-8*dz+t*side*dx,EGG.facing(face));
+                }
+                room.put(-8*dx,y+1,-8*dz,EGG.facing(face));
+            }
+        }
     }
 
     private static void tunnel(RuinBuilder wing,Vault from) {

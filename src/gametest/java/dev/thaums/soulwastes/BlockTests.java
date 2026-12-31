@@ -158,7 +158,9 @@ public class BlockTests {
 
     @GameTest(maxTicks = 140) public void glassPreservesBeacon(GameTestHelper h) {
         var level = h.getLevel();
-        var pos = origin(h);
+        // Large structure tests build high above adjacent test cells.
+        // Keep the beam above their roofs regardless of chunk alignment.
+        var pos = origin(h).atY(level.getMaxY()-5);
         for (var at : BlockPos.betweenClosed(pos.offset(-1,-1,-1),pos.offset(1,-1,1)))
             level.setBlockAndUpdate(at,Blocks.IRON_BLOCK.defaultBlockState());
         level.setBlockAndUpdate(pos,Blocks.BEACON.defaultBlockState());

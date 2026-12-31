@@ -53,6 +53,8 @@ final class RuinBuilder {
         this.rotation = rotation;
     }
 
+    RandomSource random(long salt) { return RandomSource.create(seed ^ salt); }
+
     RuinBuilder at(BlockPos offset) {
         return new RuinBuilder(level,clip,origin.offset(offset.rotate(rotation)),seed ^ offset.asLong(),rotation);
     }

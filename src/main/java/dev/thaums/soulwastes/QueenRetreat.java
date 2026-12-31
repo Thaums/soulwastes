@@ -36,6 +36,7 @@ final class QueenRetreat {
 
     Vec3 center(Vec3 nest) { return room.center(nest); }
     boolean sunken() { return room!=Vault.NURSERY; }
+    boolean travelling() { return destination!=null; }
 
     private boolean open(ServerLevel level,RipperQueen queen,Vec3 nest,Vault exit) {
         var start=room.lane(nest,exit);

@@ -1,0 +1,181 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "sac": {
+      "sprite": "soulwastes:block/phantasmal_egg",
+      "force_translucent": true
+    },
+    "particle": "#sac"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        1,
+        4
+      ],
+      "to": [
+        12,
+        11,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#sac",
+          "uv": [
+            2,
+            2,
+            4,
+            4.5
+          ]
+        },
+        "east": {
+          "texture": "#sac",
+          "uv": [
+            4,
+            2,
+            6,
+            4.5
+          ]
+        },
+        "south": {
+          "texture": "#sac",
+          "uv": [
+            6,
+            2,
+            8,
+            4.5
+          ]
+        },
+        "west": {
+          "texture": "#sac",
+          "uv": [
+            0,
+            2,
+            2,
+            4.5
+          ]
+        },
+        "up": {
+          "texture": "#sac",
+          "uv": [
+            4,
+            0,
+            6,
+            2
+          ]
+        },
+        "down": {
+          "texture": "#sac",
+          "uv": [
+            2,
+            0,
+            4,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        -2,
+        0,
+        8
+      ],
+      "to": [
+        18,
+        10,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "faces": {
+        "north": {
+          "texture": "#sac",
+          "uv": [
+            0,
+            5,
+            5,
+            7.5
+          ]
+        },
+        "south": {
+          "texture": "#sac",
+          "uv": [
+            5,
+            5,
+            0,
+            7.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        -2,
+        0,
+        8
+      ],
+      "to": [
+        18,
+        10,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": -45
+      },
+      "faces": {
+        "north": {
+          "texture": "#sac",
+          "uv": [
+            0,
+            7.75,
+            5,
+            10.25
+          ]
+        },
+        "south": {
+          "texture": "#sac",
+          "uv": [
+            5,
+            7.75,
+            0,
+            10.25
+          ]
+        }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.98,
+        0.98,
+        0.98
+      ]
+    }
+  }
+}

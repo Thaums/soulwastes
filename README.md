@@ -14,13 +14,17 @@ Two routes lead out of the nursery. Follow the lower arch east into the reliquar
 
 When threatened, the Queen favours the opening farther from her attacker. She climbs or dives to line up with the tunnel and keeps flying until she clears the far arch. A blocked passage can drive her through the other exit. She circles the new vault for a few seconds before she can flee again. Loose larvae can follow her through the tunnels and rejoin her after the fight.
 
+**Alpha.62** adds clusters of **Phantasmal Eggs** to the floors, walls and ceilings of all four vaults in newly generated catacombs. Brush against a shell, strike it or shoot it and it bursts, releasing one Soul Larva. Rippers can pass through a clutch safely. Removing the supporting block dislodges the egg without hatching it.
+
+In battle, the Queen can fly up to a reachable egg and tend it for 0.8 seconds. Watch for sparks around the shell. Once she hatches a larva she must wait nine seconds before tending another. Each egg is consumed once, even if you reach it at the same time as the Queen.
+
 The **Ripper Queen** circles between the lower statues and the upper ossuaries with **18 Soul Larvae** clinging to her. Fifteen crawl around her abdomen and three cling to the raised plates of her thorax. She backs away facing her attacker, climbing or dipping to give herself space. In older, low chambers she flies a tighter circuit beneath the hanging fruit. On spotting an intruder or taking damage she screeches, releases her brood and summons the catacomb’s Rippers, including wild ones. The call travels between floors. Responders use loaded passages and share landing spaces. Collectors ignore the call. Her eyes turn red, her hooked mandibles spread and the long upper claws reach forward before she tears out a soul. Back away or break line of sight during her 1.6-second windup to keep your soul.
 
 The Queen leads turns with her head. Her collar, shoulders and waist flex in sequence, each carrying a pair of claws. The abdomen trails behind in forward flight and settles under her as she slows or retreats. The middle claws pivot at the painted sockets on her thorax. In **Alpha.60**, each Queen has her own pattern of larvae. They inch along their plates and pause at different times. Each larva remembers its spot, so the others stay put when one detaches. Queens from saves older than Alpha.59 hatch 12 additional larvae once. Reloading the area won’t replace casualties.
 
 A loose larva can bite a free spirit, a separated mob soul or a Lost Soul. To fight a physical intruder it must first occupy a vacant body. Two armed skeletons wait in the chamber for just that purpose. An occupied body cannot be taken by another larva, and responding Rippers leave these defenders alone. Driving out a larva restores the host. Survivors return to the Queen once the threat passes.
 
-For testing, use `/summon soulwastes:ripper_queen` or `/summon soulwastes:soul_larva`. Both have spawn eggs. To find the full encounter, run `/locate structure soulwastes:catacombs` in a fresh Nether.
+For testing, use `/summon soulwastes:ripper_queen` or `/summon soulwastes:soul_larva`. Both have spawn eggs. Use `/give @s soulwastes:phantasmal_egg` to place a clutch of your own. To find the full encounter, run `/locate structure soulwastes:catacombs` in a fresh Nether.
 
 ## Collectors
 

@@ -15,6 +15,8 @@ import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -162,6 +164,97 @@ public class BroodTests {
         h.succeed();
     }
 
+    @GameTest public void phantasmalEggs(GameTestHelper h) {
+        var level=h.getLevel();
+        var player=SpiritTests.player(h,1);
+        var support=stage(h,245).south(32);
+        level.setBlockAndUpdate(support,Blocks.STONE.defaultBlockState());
+        var egg=SoulBlocks.EGG;
+        for (var face : Direction.values()) {
+            var pos=support.relative(face);
+            var item=new ItemStack(egg);
+            player.setItemInHand(InteractionHand.MAIN_HAND,item);
+            var hit=new BlockHitResult(Vec3.atCenterOf(support).relative(face,.5),face,support,false);
+            item.useOn(new UseOnContext(player,InteractionHand.MAIN_HAND,hit));
+            var state=level.getBlockState(pos);
+            h.assertTrue(state==egg.facing(face) && state.canSurvive(level,pos),"Wrong attachment "+face);
+            var shape=state.getShape(level,pos).bounds();
+            var middle=Vec3.atCenterOf(pos).relative(face,-.125);
+            h.assertTrue(shape.move(pos).getCenter().distanceToSqr(middle)<1e-6,"Wrong shell orientation "+face);
+        }
+        var pos=support.above();
+        var state=level.getBlockState(pos);
+        var area=new AABB(support).inflate(3);
+        var at=Vec3.atBottomCenterOf(pos);
+        var guard=h.spawn(WastesMobs.RIPPER,1,2,1);
+        guard.snapTo(at);
+        guard.applyEffectsFromBlocks(at.add(0,0,.1),at);
+        var edge=at.add(.65,0,0);
+        player.snapTo(edge);
+        player.applyEffectsFromBlocks(edge.add(0,0,.1),edge);
+        h.assertTrue(level.getBlockState(pos)==state,"Patrol or empty corner hatched the egg");
+        player.snapTo(at);
+        player.applyEffectsFromBlocks(edge,at);
+        h.assertTrue(level.isEmptyBlock(pos),"Walking through an egg did not burst it");
+        state.attack(level,pos,player);
+        h.assertTrue(level.getEntitiesOfClass(SoulLarva.class,area).size()==1,"Stale hit duplicated the larva");
+        var wall=support.west();
+        level.getBlockState(wall).attack(level,wall,player);
+        h.assertTrue(level.isEmptyBlock(wall) && level.getEntitiesOfClass(SoulLarva.class,area).size()==2,
+                "First hit did not burst a wall egg");
+        var ceiling=support.below();
+        var arrow=new Arrow(level,player,new ItemStack(Items.ARROW),new ItemStack(Items.BOW));
+        arrow.snapTo(Vec3.atCenterOf(ceiling).add(0,-1,0));
+        arrow.setDeltaMovement(0,1.4,0);
+        level.addFreshEntity(arrow);
+        arrow.tick();
+        h.assertTrue(level.isEmptyBlock(ceiling) && level.getEntitiesOfClass(SoulLarva.class,area).size()==3,
+                "Player arrow missed ceiling egg");
+        level.removeBlock(support,false);
+        h.assertTrue(level.isEmptyBlock(support.north()) && level.getEntitiesOfClass(SoulLarva.class,area).size()==3,
+                "Lost attachment hatched or left a floating egg");
+        h.succeed();
+    }
+
+    @GameTest public void tendClutch(GameTestHelper h) {
+        var level=h.getLevel();
+        var home=stage(h,194).south(32);
+        var pos=home.east(7).above(2);
+        level.setBlockAndUpdate(pos.east(),Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(pos,SoulBlocks.EGG.facing(Direction.WEST));
+        var q=mother(level,home);
+        for (int i=0;i<90;i++) q.customServerAiStep(level);
+        h.assertTrue(level.getBlockState(pos).is(SoulBlocks.EGG),"Idle Queen consumed a clutch");
+        q.hurtServer(level,q.damageSources().generic(),1);
+        int ticks=0;
+        while (ticks<95 && !level.isEmptyBlock(pos)) {
+            q.customServerAiStep(level);
+            q.move(MoverType.SELF,q.getDeltaMovement());
+            ticks++;
+        }
+        h.assertTrue(ticks>=16 && ticks<95 && q.getBoundingBox().getCenter().distanceTo(Vec3.atCenterOf(pos))<3,
+                "Queen failed to reach and tend the egg, position "+q.position());
+        var eggs=level.getEntitiesOfClass(SoulLarva.class,new AABB(pos).inflate(1));
+        h.assertTrue(eggs.size()==1 && !eggs.getFirst().isPassenger(),"Missing loose hatchling");
+        var larva=eggs.getFirst();
+        var data=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        larva.saveWithoutId(data);
+        h.assertTrue(data.buildResult().contains("Mother"),"Hatchling did not inherit the Queen");
+
+        // A fresh egg in the same spot must survive the cooldown, even
+        // if the chunk reloads immediately after the first one bursts.
+        level.setBlockAndUpdate(pos,SoulBlocks.EGG.facing(Direction.WEST));
+        var saved=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        q.saveWithoutId(saved);
+        q.discard();
+        q=WastesMobs.QUEEN.create(level,EntitySpawnReason.LOAD);
+        q.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),saved.buildResult()));
+        level.addFreshEntity(q);
+        for (int i=0;i<90;i++) q.customServerAiStep(level);
+        h.assertTrue(level.getBlockState(pos).is(SoulBlocks.EGG),"Reload bypassed hatching cooldown");
+        h.succeed();
+    }
+
     @GameTest public void broodCircuit(GameTestHelper h) {
         var level=h.getLevel();
         var plan=new DeepPlan(7,3);
@@ -187,6 +280,20 @@ public class BroodTests {
                 if (inside.add(neighbour) && !CryptWard.protectedBlock(level.getBlockState(neighbour)))
                     queue.add(neighbour);
             }
+        }
+        for (var v : QueenWing.Vault.RING) {
+            var center=nest.offset(v.x,0,v.z);
+            var faces=java.util.EnumSet.noneOf(Direction.class);
+            int count=0;
+            for (var pos : BlockPos.betweenClosed(center.offset(-9,-10,-9),center.offset(9,17,9))) {
+                var state=level.getBlockState(pos);
+                if (!state.is(SoulBlocks.EGG)) continue;
+                h.assertTrue(state.canSurvive(level,pos),"Unsupported egg in "+v+" at "+pos.subtract(center));
+                faces.add(state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING));
+                count++;
+            }
+            h.assertTrue(count>=25 && faces.contains(Direction.UP) && faces.contains(Direction.DOWN) && faces.size()>=4,
+                    "Missing clutches on floor, walls or ceiling of "+v);
         }
         var queens=level.getEntitiesOfClass(RipperQueen.class,new AABB(nest).inflate(45));
         h.assertTrue(queens.size()==1,"Split wing lost or duplicated the Queen");

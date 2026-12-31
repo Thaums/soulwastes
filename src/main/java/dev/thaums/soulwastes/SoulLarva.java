@@ -37,6 +37,15 @@ final class SoulLarva extends PathfinderMob {
         if (level.addFreshEntity(larva) && mount!=null) larva.cling(mount);
     }
 
+    static void hatch(ServerLevel level,Vec3 center,Vec3 normal,RipperQueen queen) {
+        var larva=WastesMobs.LARVA.create(level,EntitySpawnReason.TRIGGERED);
+        if (larva==null) return;
+        larva.mother=queen==null ? null : queen.getUUID();
+        larva.snapTo(center.add(0,-larva.getBbHeight()/2,0),level.getRandom().nextFloat()*360,0);
+        larva.setDeltaMovement(normal.scale(.16));
+        level.addFreshEntity(larva);
+    }
+
     private void cling(RipperQueen queen) {
         if (queen.canAddPassenger(this) && startRiding(queen,true,false)) {
             target=null;
@@ -116,7 +125,7 @@ final class SoulLarva extends PathfinderMob {
             setDeltaMovement(getDeltaMovement().scale(.75));
             return;
         }
-        if (!defend) {
+        if (!defend && queen.canAddPassenger(this)) {
             var perch=queen.landingPoint(this);
             WastesMobs.fly(this,perch,.22);
             if (distanceToSqr(perch)<.36 && hasLineOfSight(queen)) cling(queen);

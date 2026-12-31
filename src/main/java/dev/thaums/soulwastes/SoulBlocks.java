@@ -92,6 +92,9 @@ public final class SoulBlocks {
             p -> new PossessedSand(p.speedFactor(0.22f).pushReaction(PushReaction.IMMOVEABLE)));
     public static final CursedChest CHEST = block("cursed_chest", BUILDING, Blocks.TRAPPED_CHEST, CursedChest::new);
 
+    static final PhantasmalEgg EGG = block("phantasmal_egg", NATURAL, Blocks.GLASS, PhantasmalEgg::new);
+    static final BlockEntityType<PhantasmalEgg.Sac> EGG_TYPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+            id("phantasmal_egg"), FabricBlockEntityTypeBuilder.create(PhantasmalEgg.Sac::new, EGG).build());
     static final BlockEntityType<PossessedSand.Store> SAND_TYPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
             id("possessed_soul_sand"), FabricBlockEntityTypeBuilder.create(PossessedSand.Store::new, SAND).build());
     public static final BlockEntityType<CursedChest.Storage> CHEST_TYPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
