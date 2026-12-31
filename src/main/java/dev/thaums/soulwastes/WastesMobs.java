@@ -1,11 +1,15 @@
 package dev.thaums.soulwastes;
 
+import com.mojang.serialization.Codec;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.*;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.*;
@@ -20,6 +24,8 @@ import static dev.thaums.soulwastes.SoulWastes.*;
 final class WastesMobs {
     static final AttachmentType<Integer> BEARER = synced("regent_bearer");
     static final AttachmentType<Integer> ACTION = synced("regent_action");
+    static final AttachmentType<Integer> BROOD_SLOT = AttachmentRegistry.create(id("brood_slot"),
+            b -> b.persistent(Codec.INT).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
     static final AttachmentType<Integer> POSE = synced("mob_pose");
     static final EntityType<SpoulGhoul> GHOUL = type("spoul_ghoul", SpoulGhoul::new, MobCategory.MONSTER, 0.85f, 0.93f);
     static final EntityType<LostSoul> SOUL = type("lost_soul", LostSoul::new, MobCategory.AMBIENT, 0.55f, 0.72f);

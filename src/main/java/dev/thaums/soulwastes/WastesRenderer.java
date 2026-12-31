@@ -68,6 +68,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     static final class State extends ArmedEntityRenderState {
         int pose;
         boolean clinging;
+        float crawl;
         org.joml.Quaternionf grip;
         QueenPose queenPose;
         boolean wild, elite, mantled;
@@ -118,13 +119,13 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             state.lightCoords = 0x00f000f0;
             state.clinging=mob.getVehicle() instanceof RipperQueen;
             if (mob.getVehicle() instanceof RipperQueen q) {
-                int i=q.getPassengers().indexOf(mob);
                 state.bodyRot=q.flight.initialized() ? q.flight.heading(delta) : bearing(q,delta);
-                var pose=QueenPose.sample(q.flight,delta);
-                state.grip=pose.grip(i);
+                var grip=q.grip(mob,state.bodyRot,delta);
+                state.grip=grip.rotation();
+                state.crawl=grip.stride();
                 // Interpolate the hinge angles before placing each larva, just
                 // as for the shell. Linear rider interpolation cuts corners.
-                state.passengerOffset=q.getPosition(delta).add(pose.seat(i,state.bodyRot))
+                state.passengerOffset=q.getPosition(delta).add(grip.offset())
                         .subtract(state.x,state.y,state.z);
             }
         }
@@ -201,7 +202,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     }
 
     @Override protected int getModelTint(State state) {
-        // Three clinging larvae can line up edge-on and their glow adds together.
+        // Clinging larvae overlap edge-on and their glow adds together.
         if (kind == Kind.LARVA) return state.clinging ? 0x72b7bdd6 : 0xc5b7bdd6;
         if (kind != Kind.SOUL) return -1;
         // Keep the same cool tint while an angry or passing soul fades out.

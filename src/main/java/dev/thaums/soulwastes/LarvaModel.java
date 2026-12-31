@@ -40,16 +40,23 @@ final class LarvaModel extends EntityModel<WastesRenderer.State> {
         float wiggle=(float)Math.sin(t);
         if (state.clinging) {
             larva.rotateBy(state.grip);
+            // The middle segment bunches up as the claws pull the tail in.
+            middle.zScale=.95f+.10f*state.crawl;
+            middle.xRot=.07f+.055f*state.crawl;
+            tail.xRot=-.12f-.12f*state.crawl;
             larva.xScale=larva.yScale=larva.zScale=.9f;
-        } else larva.xRot=.1f*wiggle;
-        middle.xRot=.17f*wiggle;
+        } else {
+            larva.xRot=.1f*wiggle;
+            middle.xRot=.17f*wiggle;
+            tail.xRot=.28f*(float)Math.sin(t-1.1f);
+        }
         middle.yRot=.12f*(float)Math.cos(t);
-        tail.xRot=.28f*(float)Math.sin(t-1.1f);
         tail.yRot=-.23f*wiggle;
         for (int s : new int[]{-1,1}) {
             var claw=larva.getChild("claw"+s);
             claw.zRot=-s*(.4f+.22f*wiggle);
             claw.xRot=-.96f+.22f*wiggle;
+            if (state.clinging) claw.xRot+=s*.32f*state.crawl;
         }
     }
 }

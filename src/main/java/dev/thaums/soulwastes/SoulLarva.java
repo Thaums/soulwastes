@@ -110,8 +110,9 @@ final class SoulLarva extends PathfinderMob {
             return;
         }
         if (!defend) {
-            WastesMobs.fly(this,queen.getBoundingBox().getCenter(),.22);
-            if (distanceToSqr(queen)<7 && hasLineOfSight(queen)) cling(queen);
+            var perch=queen.landingPoint(this);
+            WastesMobs.fly(this,perch,.22);
+            if (distanceToSqr(perch)<.36 && hasLineOfSight(queen)) cling(queen);
         } else {
             double t=tickCount*.065+getId()*2.4;
             WastesMobs.fly(this,queen.position().add(3*Math.cos(t),1+.8*Math.sin(t*2),3*Math.sin(t)),.20);

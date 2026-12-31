@@ -15,10 +15,11 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Comparator;
 import java.util.List;
 
-/** The occupants of her abdomen are live passengers,
+/** The larvae on her carapace are live passengers,
  * saved once by vanilla, never replenished by a chunk reload. */
 final class RipperQueen extends Ripper {
-    static final int CLUTCH=18, REACH_TICKS=32;
+    static final int CLUTCH=BroodPatch.COUNT, REACH_TICKS=32;
+    private BroodPatch[] brood;
     private BlockPos catacomb;
     private Vec3 nest, lastHit;
     private Entity attacker;
@@ -59,6 +60,7 @@ final class RipperQueen extends Ripper {
 
     @Override protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
+        brood=null;
         catacomb=in.read("Catacomb",BlockPos.CODEC).orElse(null);
         nest=in.read("Nest",Vec3.CODEC).orElse(null);
         lowVault=in.getBooleanOr("LowVault",catacomb!=null);
@@ -74,11 +76,45 @@ final class RipperQueen extends Ripper {
         return entity instanceof SoulLarva && getPassengers().size()<CLUTCH;
     }
 
-    @Override protected void positionRider(Entity rider, Entity.MoveFunction move) {
-        int i=getPassengers().indexOf(rider);
-        if (i<0 || !(rider instanceof SoulLarva)) { super.positionRider(rider,move); return; }
+    @Override protected void addPassenger(Entity rider) {
+        super.addPassenger(rider);
+        if (!level().isClientSide() && rider instanceof SoulLarva) assignPatch(rider);
+    }
+
+    private void assignPatch(Entity rider) {
+        // Indices change when a neighbour detaches. Keep each survivor's saved
+        // patch and find a vacancy for new or returning possessors.
+        boolean[] used=new boolean[CLUTCH];
+        for (var other : getPassengers()) if (other!=rider) {
+            int slot=other.getAttachedOrElse(WastesMobs.BROOD_SLOT,-1);
+            if (slot>=0 && slot<CLUTCH) used[slot]=true;
+        }
+        int saved=rider.getAttachedOrElse(WastesMobs.BROOD_SLOT,-1);
+        if (saved>=0 && saved<CLUTCH && !used[saved]) return;
+        for (int slot=0;slot<CLUTCH;slot++) if (!used[slot]) {
+            rider.setAttached(WastesMobs.BROOD_SLOT,slot);
+            return;
+        }
+    }
+
+    QueenPose.Grip grip(Entity rider,float heading,float delta) {
+        if (brood==null) brood=BroodPatch.scatter(getUUID());
+        int slot=rider.getAttachedOrElse(WastesMobs.BROOD_SLOT,-1);
+        // The ride packet can arrive just before the attachment.
+        if (slot<0 || slot>=CLUTCH) slot=Math.clamp(getPassengers().indexOf(rider),0,CLUTCH-1);
+        return QueenPose.sample(flight,delta).grip(brood[slot],heading,level().getGameTime(),delta);
+    }
+
+    Vec3 landingPoint(SoulLarva larva) {
+        assignPatch(larva);
         float heading=flight.initialized() ? flight.heading(1) : getYRot();
-        var offset=QueenPose.sample(flight,1).seat(i,heading);
+        return position().add(grip(larva,heading,1).offset());
+    }
+
+    @Override protected void positionRider(Entity rider, Entity.MoveFunction move) {
+        if (!(rider instanceof SoulLarva)) { super.positionRider(rider,move); return; }
+        float heading=flight.initialized() ? flight.heading(1) : getYRot();
+        var offset=grip(rider,heading,1).offset();
         move.accept(rider,getX()+offset.x,getY()+offset.y,getZ()+offset.z);
         rider.setYRot(heading);
         rider.setYBodyRot(rider.getYRot());

@@ -11,6 +11,7 @@ record QueenPose(float lift, float shift, Bend shoulders, Bend collar, Bend head
     static final float Y=-29, Z=4;
     static final float WAIST_Y=5, WAIST_Z=-2;
     static final float HIP_Y=12.601394f, HIP_Z=.395163f;
+    static final float HUMP_Y=-.90672f, HUMP_Z=.509612f, HUMP_PITCH=.904799f;
     static final float REST=-.499875f;
 
     record Bend(float pitch,float yaw,float roll) {
@@ -56,30 +57,42 @@ record QueenPose(float lift, float shift, Bend shoulders, Bend collar, Bend head
                 shoulders,collar,head,waist,shell);
     }
 
-    // Fill a left, right and rear seat in turn, alternating between the
-    // two rows. Returning survivors spread out even with a depleted brood.
-    private static int side(int slot) {
-        return switch (slot%3) { case 0 -> 1; case 1 -> -1; default -> 0; };
-    }
+    record Grip(Vec3 offset, Quaternionf rotation, float stride) {}
 
-    Quaternionf grip(int slot) {
-        var frame=shell.apply(waist.apply(shoulders.apply(new Quaternionf())));
-        // +Y points the claws into the shell, +Z trails down its length.
-        return frame.rotateX(-Mth.HALF_PI).rotateZ(side(slot)*Mth.HALF_PI)
-                .rotateY(.075f*Mth.sin(slot*2.4f));
-    }
+    Grip grip(BroodPatch patch,float heading,long time,float delta) {
+        // Use the world clock so tracking a Queen mid-crawl does not restart
+        // the animation. Ease to a pause, reach forward and draw the tail up.
+        float t=Mth.TWO_PI*((Math.floorMod(time,patch.period())+patch.phase()+delta-1)/patch.period());
+        float step=Mth.sin(t);
+        float reach=step*(1.5f-.5f*step*step);
+        float stride=Mth.sin(4*t)*Mth.cos(t);
+        float along=(patch.thorax() ? .85f : 1.55f)*reach+.22f*stride;
+        float angle=patch.angle()+.18f*Mth.cos(t)+.09f*Mth.sin(3*t);
+        float u=patch.u()-along*Mth.sin(patch.angle());
+        float v=patch.v()-along*Mth.cos(patch.angle());
 
-    Vec3 seat(int slot,float heading) {
-        int side=side(slot), row=slot/3%2, column=slot/6-1;
-        // Stagger the heads slightly. The shell spans x ±12 and z -6.5 to 14.5.
-        float y=6+row*15.5f+1.05f*Mth.sin(.8f+slot*1.7f);
-        var v=side==0 ? new Vector3f(column*8,y,17.25f)
-                : new Vector3f(side*14.75f,y,4+column*7.15f);
-        var q=shell.apply(new Quaternionf());
-        q.transform(v).add(0,HIP_Y,HIP_Z);
-        waist.apply(q.identity()).transform(v).add(0,WAIST_Y,WAIST_Z);
-        shoulders.apply(q.identity()).transform(v).add(0,Y+lift,Z+shift);
+        // Build one rigid frame for both the rider's position and its claws.
+        // The thorax skips the waist and abdomen joints entirely.
+        boolean side=Math.abs(patch.face())==1;
+        float depth=patch.thorax() ? (side ? 8.5f : 6) : (side ? 12 : 10.5f);
+        var facing=new Quaternionf().rotationY(patch.face()*Mth.HALF_PI);
+        var point=facing.transform(new Vector3f(u,v,depth+2.75f));
+        var rotation=shoulders.apply(new Quaternionf());
+        var origin=new Vector3f(0,Y+lift,Z+shift);
+        if (patch.thorax()) {
+            origin.add(rotation.transform(new Vector3f(0,HUMP_Y,HUMP_Z)));
+            rotation.rotateX(HUMP_PITCH);
+        } else {
+            origin.add(rotation.transform(new Vector3f(0,WAIST_Y,WAIST_Z)));
+            waist.apply(rotation);
+            origin.add(rotation.transform(new Vector3f(0,HIP_Y,HIP_Z)));
+            shell.apply(rotation);
+            point.add(0,15,4);
+        }
+        rotation.transform(point).add(origin);
+        rotation.mul(facing).rotateX(-Mth.HALF_PI).rotateY(angle);
         // LarvaModel pivots three pixels above its feet.
-        return new Vec3(v.x/16,(21-v.y)/16,-v.z/16).yRot(-heading*Mth.DEG_TO_RAD);
+        var offset=new Vec3(point.x/16,(21-point.y)/16,-point.z/16).yRot(-heading*Mth.DEG_TO_RAD);
+        return new Grip(offset,rotation,stride);
     }
 }

@@ -27,6 +27,10 @@ public class BroodClientTest implements FabricClientGameTest {
         var waist=body.getChild("waist");
         var abdomen=waist.getChild("abdomen");
         var flight=new FlightMotion();
+        var patches=BroodPatch.scatter(new java.util.UUID(246,718));
+        if (!java.util.Arrays.equals(patches,BroodPatch.scatter(new java.util.UUID(246,718)))
+                || java.util.Arrays.equals(patches,BroodPatch.scatter(new java.util.UUID(246,719))))
+            throw new AssertionError("Layout must be stable and specific to the Queen");
         var pos=Vec3.ZERO;
         float heading=155;
         float left=0, right=0, trail=0;
@@ -57,28 +61,31 @@ public class BroodClientTest implements FabricClientGameTest {
                 }
                 // Check rider centres and grip axes against the actual animated
                 // model at fractional ticks, including turns through +/-180.
-                var inverse=new org.joml.Matrix4f(matrix).invert();
+                var toShell=new org.joml.Matrix4f(matrix).invert();
+                var plate=new PoseStack();
+                body.translateAndRotate(plate);
+                body.getChild("hump").translateAndRotate(plate);
+                var toPlate=plate.last().pose().invert();
                 float yaw=flight.heading(delta);
-                var seats=new Vector3f[RipperQueen.CLUTCH];
-                int leftSeats=0, rightSeats=0, backSeats=0;
-                for (int i=0;i<seats.length;i++) {
-                    var seat=state.queenPose.seat(i,yaw).yRot(yaw*net.minecraft.util.Mth.DEG_TO_RAD);
+                int thorax=0;
+                for (var patch : patches) {
+                    if (patch.thorax()) thorax++;
+                    var inverse=patch.thorax() ? toPlate : toShell;
+                    var frame=state.queenPose.grip(patch,yaw,tick,delta);
+                    var seat=frame.offset().yRot(yaw*net.minecraft.util.Mth.DEG_TO_RAD);
                     var local=inverse.transformPosition(new Vector3f((float)seat.x,21f/16-(float)seat.y,-(float)seat.z)).mul(16);
-                    var grip=inverse.transformDirection(state.queenPose.grip(i).transform(new Vector3f(0,1,0)));
-                    if (local.y<4 || local.y>24) throw new AssertionError("Larva off end of shell");
-                    if (Math.abs(local.z-17.25f)<.01f && Math.abs(local.x)<8.5f && grip.z<-.95f) backSeats++;
-                    else if (Math.abs(local.z-4)<7.5f && Math.abs(Math.abs(local.x)-14.75f)<.01f
-                            && Math.signum(local.x)*grip.x<-.95f) {
-                        if (local.x>0) leftSeats++;
-                        else rightSeats++;
-                    } else throw new AssertionError("Larva missed shell or turned outward at "+local);
-                    for (int j=0;j<i;j++) {
-                        if (local.distance(seats[j])<7) throw new AssertionError("Overlapping brood anchors");
-                    }
-                    seats[i]=local;
+                    var grip=inverse.transformDirection(frame.rotation().transform(new Vector3f(0,1,0)));
+                    if (!patch.thorax()) local.sub(0,15,4);
+                    float w=patch.thorax() ? 8.5f : 12, d=patch.thorax() ? 6 : 10.5f;
+                    boolean side=Math.abs(patch.face())==1;
+                    float normal=side ? patch.face()*local.x : (patch.face()==0 ? local.z : -local.z);
+                    if (Math.abs(normal-(side ? w : d)-2.75f)>.01f
+                            || Math.abs(local.y)>(patch.thorax() ? 8.5f : 16)
+                            || (side ? Math.abs(local.z)>d : Math.abs(local.x)>w)
+                            || (side ? patch.face()*grip.x : (patch.face()==0 ? grip.z : -grip.z))>-.99f)
+                        throw new AssertionError("Claws missed "+patch+" at "+local);
                 }
-                if (leftSeats!=6 || rightSeats!=6 || backSeats!=6)
-                    throw new AssertionError("Brood unevenly distributed across the shell");
+                if (thorax!=3 || patches.length!=18) throw new AssertionError("Wrong brood distribution");
                 var hump=new PoseStack();
                 body.getChild("hump").translateAndRotate(hump);
                 var toHump=hump.last().pose().invert();
@@ -99,6 +106,18 @@ public class BroodClientTest implements FabricClientGameTest {
                         throw new AssertionError("Mandibles crossed or turned outward at "+tip);
                 }
             }
+        }
+        var pose=state.queenPose;
+        for (var patch : patches) {
+            var start=pose.grip(patch,0,0,1);
+            double travel=0;
+            for (int t=0;t<patch.period();t++) {
+                var frame=pose.grip(patch,0,t,1);
+                travel=Math.max(travel,frame.offset().distanceTo(start.offset()));
+                if (frame.offset().distanceTo(pose.grip(patch,0,t+1,1).offset())>.025)
+                    throw new AssertionError("Crawl snapped across ticks");
+            }
+            if (travel<.04) throw new AssertionError("Stationary larva");
         }
         if (left>-.15f || right<.15f || trail<.3f)
             throw new AssertionError("Queen failed to swim through a straight pass");

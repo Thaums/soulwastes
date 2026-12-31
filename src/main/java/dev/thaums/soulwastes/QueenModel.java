@@ -41,7 +41,7 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
         var mesh=new MeshDefinition();
         var body=mesh.getRoot().addOrReplaceChild("body",CubeListBuilder.create(),PartPose.offset(0,QueenPose.Y,QueenPose.Z));
         body.addOrReplaceChild("hump",CubeListBuilder.create().texOffs(64,54).addBox(-8.5f,-8.5f,-6,17,17,12),
-                PartPose.offsetAndRotation(0,-.90672f,.509612f,.904799f,0,0));
+                PartPose.offsetAndRotation(0,QueenPose.HUMP_Y,QueenPose.HUMP_Z,QueenPose.HUMP_PITCH,0,0));
         var collar=body.addOrReplaceChild("collar",CubeListBuilder.create(),PartPose.offset(0,-2,-5));
         collar.addOrReplaceChild("neck",CubeListBuilder.create().texOffs(64,84).addBox(-5.5f,-3.5f,-5,11,7,10),
                 PartPose.offsetAndRotation(0,-.756119f,-1.779157f,1.515665f,0,0));

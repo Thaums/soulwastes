@@ -67,6 +67,29 @@ public class BroodTests {
         return q;
     }
 
+    @GameTest public void stableBrood(GameTestHelper h) {
+        var level=h.getLevel();
+        var queen=mother(level,stage(h,262));
+        var slots=new java.util.HashSet<Integer>();
+        for (var rider : queen.getPassengers()) {
+            int slot=rider.getAttachedOrElse(WastesMobs.BROOD_SLOT,-1);
+            h.assertTrue(slot>=0 && slot<RipperQueen.CLUTCH && slots.add(slot),"Missing or shared patch");
+        }
+        var survivor=queen.getPassengers().getLast();
+        var before=queen.grip(survivor,0,1);
+        var first=queen.getPassengers().getFirst();
+        first.stopRiding();
+        h.assertTrue(queen.grip(survivor,0,1).equals(before),"Survivor jumped when a neighbour left");
+        var data=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        survivor.saveWithoutId(data);
+        survivor.discard();
+        var loaded=WastesMobs.LARVA.create(level,EntitySpawnReason.LOAD);
+        loaded.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data.buildResult()));
+        loaded.startRiding(queen,true,false);
+        h.assertTrue(loaded.getVehicle()==queen && queen.grip(loaded,0,1).equals(before),"Reload reassigned a free patch");
+        h.succeed();
+    }
+
     @GameTest public void legacyBrood(GameTestHelper h) {
         var level=h.getLevel();
         var queen=WastesMobs.QUEEN.create(level,EntitySpawnReason.LOAD);
@@ -152,7 +175,9 @@ public class BroodTests {
             span=Math.max(span,q.position().subtract(home).horizontalDistance());
             for (var passenger : q.getPassengers()) {
                 q.positionRider(passenger);
-                h.assertTrue(passenger.distanceToSqr(q)<10,"Larva left the moving shell");
+                var perch=q.position().add(q.grip(passenger,q.flight.heading(1),1).offset());
+                h.assertTrue(q.getBoundingBox().inflate(1.25).contains(passenger.position())
+                        && passenger.distanceToSqr(perch)<1e-8,"Larva left the moving carapace");
             }
             h.assertTrue(q.getPassengers().size()==RipperQueen.CLUTCH && span<4 && height<7,"Queen escaped or shed the brood");
         }
@@ -202,7 +227,19 @@ public class BroodTests {
         var brood=level.getEntitiesOfClass(SoulLarva.class,new AABB(spot).inflate(4));
         h.assertTrue(restored.threatened() && !restored.isVehicle() && brood.size()==RipperQueen.CLUTCH,"Reload replenished the clutch");
         for (int i=0;i<165;i++) q.customServerAiStep(level);
-        for (var larva : brood) larva.customServerAiStep(level);
+        // Bring them back from a ring around the Queen, including those
+        // whose landing points are high up on the shoulder plate.
+        for (int i=0;i<brood.size();i++) {
+            var larva=brood.get(i);
+            larva.snapTo(q.position().add(5*Math.cos(i),1,5*Math.sin(i)));
+            for (int tick=0;tick<60 && !larva.isPassenger();tick++) {
+                var from=larva.position();
+                larva.customServerAiStep(level);
+                if (larva.isPassenger())
+                    h.assertTrue(from.distanceToSqr(larva.position())<.37,"Larva snapped onto a distant perch");
+                else larva.move(MoverType.SELF,larva.getDeltaMovement());
+            }
+        }
         h.assertTrue(q.getPassengers().size()==RipperQueen.CLUTCH,"Survivors did not return");
         h.succeed();
     }
