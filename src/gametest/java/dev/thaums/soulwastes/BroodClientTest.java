@@ -46,6 +46,10 @@ public class BroodClientTest implements FabricClientGameTest {
         var head=collar.getChild("head");
         var waist=body.getChild("waist");
         var abdomen=waist.getChild("abdomen");
+        var layer=abdomen.getChild("egglayer");
+        if (layer.y!=36 || layer.z!=4 || Math.abs(layer.xRot+Math.PI/6)>.001
+                || !collar.getChild("neck").hasChild("neck_hood"))
+            throw new AssertionError("Missing or misplaced Queen additions");
         var flight=new FlightMotion();
         var patches=BroodPatch.scatter(new java.util.UUID(246,718));
         if (!java.util.Arrays.equals(patches,BroodPatch.scatter(new java.util.UUID(246,718)))

@@ -1,5 +1,6 @@
 package dev.thaums.soulwastes;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.*;
 import net.minecraft.client.model.geom.builders.*;
@@ -49,8 +50,9 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
         body.addOrReplaceChild("train",CubeListBuilder.create().texOffs(128,68).addBox(-9.5f,0,-.5f,19,23,1),
                 PartPose.offset(0,-.7f,11.3f));
         var collar=body.addOrReplaceChild("collar",CubeListBuilder.create(),PartPose.offset(0,-2,-5));
-        collar.addOrReplaceChild("neck",CubeListBuilder.create().texOffs(64,84).addBox(-5.5f,-3.5f,-5,11,7,10),
+        var neck=collar.addOrReplaceChild("neck",CubeListBuilder.create().texOffs(64,84).addBox(-5.5f,-3.5f,-5,11,7,10),
                 PartPose.offsetAndRotation(0,-.756119f,-1.779157f,1.515665f,0,0));
+        neck.addOrReplaceChild("neck_hood",CubeListBuilder.create().addBox(-5.8f,-4.5f,-6,11.6f,9,12),PartPose.ZERO);
         var head=collar.addOrReplaceChild("head",CubeListBuilder.create(),PartPose.offset(0,0,-5));
         head.addOrReplaceChild("mask",CubeListBuilder.create()
                         .texOffs(0,96).addBox(-5.5f,-5.5f,-6,11,11,12)
@@ -67,16 +69,18 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
         var waist=body.addOrReplaceChild("waist",CubeListBuilder.create(),PartPose.offset(0,QueenPose.WAIST_Y,QueenPose.WAIST_Z));
         waist.addOrReplaceChild("breast",CubeListBuilder.create().texOffs(64,104).addBox(-5.5f,-6.5f,-5,11,13,10),
                 PartPose.offsetAndRotation(0,5.386616f,-.165338f,-.011499f,0,0));
-        waist.addOrReplaceChild("abdomen",CubeListBuilder.create().texOffs(0,0).addBox(-12,-1,-6.5f,24,32,21),
+        var abdomen=waist.addOrReplaceChild("abdomen",CubeListBuilder.create().texOffs(0,0).addBox(-12,-1,-6.5f,24,32,21),
                 PartPose.offsetAndRotation(0,QueenPose.HIP_Y,QueenPose.HIP_Z,QueenPose.REST,0,0));
+        abdomen.addOrReplaceChild("egglayer",CubeListBuilder.create().addBox(-4,-5,-8,8,9,8),
+                PartPose.offsetAndRotation(0,36,4,-Mth.PI/6,0,0));
         for (int i=0;i<6;i++) {
             var pair=PAIRS[i/2];
             int sign=i%2==0 ? 1 : -1;
             var mount=i<2 ? collar : i<4 ? body : waist;
-            var upper=mount.addOrReplaceChild("arm"+i,CubeListBuilder.create()
-                    .texOffs(0,64).addBox(-1,-1,-1,2,12,2)
-                    .texOffs(198,30).addBox(-2.5f,-2.5f,-2.5f,5,7,5),
-                    PartPose.offset(sign*pair.lateral,pair.height,pair.depth));
+            var arm=CubeListBuilder.create().texOffs(0,64).addBox(-1,-1,-1,2,12,2);
+            // The top sleeves moved five model pixels toward the elbows, after scaling.
+            if (i<2) arm.texOffs(198,30).addBox(-2.5f,-2.5f+5/pair.size,-2.5f,5,7,5);
+            var upper=mount.addOrReplaceChild("arm"+i,arm,PartPose.offset(sign*pair.lateral,pair.height,pair.depth));
             var elbow=upper.addOrReplaceChild("elbow",CubeListBuilder.create()
                     .texOffs(14,64).addBox(-1.5f,-1.5f,-1.5f,3,11,3),PartPose.offset(0,10.5f,0));
             // One cutout cuboid per chain. Each lower pair wears a shorter loop.
@@ -86,7 +90,42 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
             elbow.addOrReplaceChild("talon",CubeListBuilder.create()
                     .texOffs(32,64).addBox(0,-.5f,-5,0,18,9),PartPose.offset(0,9.5f,0));
         }
-        return LayerDefinition.create(mesh,256,128).bakeRoot();
+        var root=LayerDefinition.create(mesh,256,128).bakeRoot();
+        var thorax=root.getChild("body");
+        // Both new pieces reuse individual faces of the original atlas. Keep
+        // these in Blockbench order (north, east, south, west, up, down).
+        mapFaces(thorax.getChild("collar").getChild("neck").getChild("neck_hood"),
+                new UV(123,94,134,101), new UV(232,14,242,21), new UV(179,44,190,51),
+                new UV(232,21,242,28), new UV(123,105,112,95), new UV(123,95,112,105));
+        mapFaces(thorax.getChild("waist").getChild("abdomen").getChild("egglayer"),
+                new UV(74,31,82,40), new UV(8,43,16,52), new UV(74,22,82,31),
+                new UV(50,43,58,52), new UV(71,32,63,24), new UV(82,40,74,48));
+        return root;
+    }
+
+    private record UV(int u,int v,int endU,int endV) {}
+
+    private static void mapFaces(ModelPart part,UV north,UV east,UV south,UV west,UV up,UV down) {
+        // Minecraft's model X and Y axes are reversed relative to Blockbench.
+        part.visit(new PoseStack(),(pose,path,index,cube)->{
+            for (int i=0;i<cube.polygons.length;i++) {
+                var face=cube.polygons[i];
+                var n=face.normal();
+                var dir=Direction.getApproximateNearest(n.x(),n.y(),n.z());
+                UV uv=switch (dir) {
+                    case NORTH -> north;
+                    case WEST -> east;
+                    case SOUTH -> south;
+                    case EAST -> west;
+                    case DOWN -> up;
+                    case UP -> down;
+                };
+                boolean cap=dir.getAxis()==Direction.Axis.Y;
+                cube.polygons[i]=new ModelPart.Polygon(face.vertices(),
+                        cap ? uv.endU : uv.u, cap ? uv.endV : uv.v,
+                        cap ? uv.u : uv.endU, cap ? uv.v : uv.endV,256,128,false,dir);
+            }
+        });
     }
 
     private static void bend(ModelPart part,QueenPose.Bend bend) {

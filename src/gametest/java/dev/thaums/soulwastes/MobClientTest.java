@@ -52,20 +52,58 @@ public class MobClientTest implements FabricClientGameTest {
         if (files.size() != 15) throw new AssertionError("Expected fifteen distinct Ripper sounds");
     }
 
+    static void checkEyes(net.minecraft.client.Minecraft mc) {
+        for (boolean queen : new boolean[]{false, true}) {
+            var rest=RipperEyesLayer.texture(queen,Ripper.IDLE);
+            var alert=RipperEyesLayer.texture(queen,Ripper.DETECTED);
+            var rage=RipperEyesLayer.texture(queen,Ripper.RAGE);
+            if (rest.equals(alert)!=queen || rage.equals(alert) || rage.equals(rest)
+                    || !rest.equals(RipperEyesLayer.texture(queen,Ripper.STUNNED))
+                    || !rest.equals(RipperEyesLayer.texture(queen,Ripper.INSPECT))
+                    || !(queen ? rage : alert).equals(RipperEyesLayer.texture(queen,Ripper.WINDUP)))
+                throw new AssertionError("Wrong eye state for "+rest);
+            for (var mask : java.util.List.of(rest,alert,rage)) {
+                try (var stream=mc.getResourceManager().open(mask);
+                     var image=com.mojang.blaze3d.platform.NativeImage.read(stream)) {
+                    if (image.getWidth()!=(queen ? 256 : 128) || image.getHeight()!=128)
+                        throw new AssertionError("Eye mask does not fit model "+mask);
+                    int lit=0;
+                    for (int y=0;y<128;y++) for (int x=0;x<image.getWidth();x++) {
+                        if (image.getPixel(x,y)==0) continue;
+                        if (queen ? x<12 || x>=23 || y<108 || y>=119 : x<9 || x>=18 || y<9 || y>=17)
+                            throw new AssertionError("Emission outside the face in "+mask);
+                        lit++;
+                    }
+                    if (lit!=(queen ? 14 : mask.equals(rest) ? 1 : mask.equals(alert) ? 11 : 17))
+                        throw new AssertionError("Missing or extra highlights on "+mask);
+                } catch (java.io.IOException ex) {
+                    throw new AssertionError("Could not read "+mask,ex);
+                }
+            }
+        }
+    }
+
+    private static void checkShelves(net.minecraft.client.model.geom.ModelPart part, int expected) {
+        int[] shelves = {0};
+        part.visit(new PoseStack(), (pose, path, index, cube) -> {
+            if (cube.minY != cube.maxY) return;
+            if (cube.polygons.length != 1 || cube.polygons[0].normal().y() != -1)
+                throw new AssertionError("Overlapping or inverted Ripper shelf at " + path);
+            shelves[0]++;
+        });
+        if (shelves[0] != expected) throw new AssertionError("Expected "+expected+" shelves, got "+shelves[0]);
+    }
+
     static void checkRipperModels() {
         var model = new RipperModel();
         var state = new WastesRenderer.State();
         var hood = model.root().getChild("flight").getChild("mantle").getChild("hood");
         // Both sides of a mushroom are visible with the standard cutout renderer.
         // Each shelf must submit only its painted top, even when viewed from below.
-        int[] shelves = {0};
-        model.root().visit(new PoseStack(), (pose, path, index, cube) -> {
-            if (cube.minY != cube.maxY) return;
-            if (cube.polygons.length != 1 || cube.polygons[0].normal().y() != -1)
-                throw new AssertionError("Overlapping or inverted Ripper shelf at " + path);
-            shelves[0]++;
-        });
-        if (shelves[0] != 4) throw new AssertionError("Expected four Ripper shelves");
+        // The wild Ripper and infested Collector live on separate branches
+        // of the same baked model. Count the shelves on each independently.
+        checkShelves(model.root().getChild("flight"),4);
+        checkShelves(model.root().getChild("regent"),2);
         for (boolean wild : new boolean[]{true, false, true, false}) {
             state.wild = wild;
             model.setupAnim(state);
@@ -184,6 +222,7 @@ public class MobClientTest implements FabricClientGameTest {
             checkGhoulCrawl();
             checkGhoulBurial();
             checkRipperModels();
+            checkEyes(mc);
             checkRipperSounds(mc);
         });
         net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave save;

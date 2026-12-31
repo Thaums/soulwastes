@@ -52,6 +52,8 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         }, kind == Kind.SOUL || kind == Kind.LARVA ? 0 : kind == Kind.GHOUL ? 0.45f : 0.9f);
         this.kind = kind;
         items = context.getItemModelResolver();
+        if (model instanceof RipperModel || model instanceof QueenModel)
+            addLayer(new RipperEyesLayer(this, kind == Kind.QUEEN));
         if (model instanceof RipperModel ripper) {
             // Only the clawed models implement ArmedModel. Delegate the item
             // transforms and use animations to Minecraft's normal hand layer.
@@ -213,18 +215,17 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     @Override public Identifier getTextureLocation(State state) {
         String texture = switch (kind) {
             case LARVA -> "soul_larva";
-            case QUEEN -> state.pose==Ripper.WINDUP ? "ripper_queen_rage" : "ripper_queen";
+            case QUEEN -> "ripper_queen";
             case SOUL -> "lost_soul_" + (state.pose == LostSoul.PASSING ? "kind" : state.pose == LostSoul.SCARE ? "scare" : state.pose == LostSoul.FADE
                     ? "angry" : LostSouls.Nature.values()[state.pose].name().toLowerCase(Locale.ROOT));
             case GHOUL -> "spoul_ghoul";
-            case RIPPER, REGENT, COLLECTOR, INFESTED_COLLECTOR -> state.pose == Ripper.RAGE ? "ripper_rage" : (state.pose == Ripper.IDLE || state.pose == Ripper.INSPECT || state.pose == Ripper.STUNNED) ? "ripper" : "ripper_alert";
+            case RIPPER -> state.wild ? "wild_ripper" : "ripper";
+            case REGENT, COLLECTOR, INFESTED_COLLECTOR -> switch (state.robe) {
+                case TRAVELLER -> "traveller_ripper";
+                case TATTERED -> "tattered_ripper";
+                default -> "elite_ripper";
+            };
         };
-        if (state.elite) texture = switch (state.robe) {
-            case TRAVELLER -> "traveller_" + texture;
-            case TATTERED -> "tattered_" + texture;
-            default -> "elite_" + texture;
-        };
-        else if (kind == Kind.RIPPER && state.wild) texture = "wild_" + texture;
         return SoulWastes.id("textures/entity/" + texture + ".png");
     }
 }
