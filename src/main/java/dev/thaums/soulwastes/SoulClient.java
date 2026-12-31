@@ -52,6 +52,7 @@ public final class SoulClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         RuinHardware.register();
+        WastesArmorModel.register();
         KeyMappingHelper.registerKeyMapping(LEAVE);
         KeyMappingHelper.registerKeyMapping(RIP);
         // A possessed mob is only a render proxy. Feed it the pilot's real

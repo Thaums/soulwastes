@@ -3,6 +3,7 @@ package dev.thaums.soulwastes;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.syncher.*;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
@@ -30,6 +31,8 @@ final class Draugr extends PathfinderMob {
     static final Item CHEST=armor("chestplate",ArmorType.CHESTPLATE);
     static final Item LEGS=armor("leggings",ArmorType.LEGGINGS);
     static final Item BOOTS=armor("boots",ArmorType.BOOTS);
+
+    private static final List<Item> ARMOR=List.of(HELMET,CHEST,LEGS,BOOTS);
 
     static void register() { /* Register the equipment before registry freeze. */ }
 
@@ -93,15 +96,26 @@ final class Draugr extends PathfinderMob {
     @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,
                                                  EntitySpawnReason reason,SpawnGroupData data) {
         var result=super.finalizeSpawn(level,difficulty,reason,data);
-        arm(random.nextInt(10));
+        arm(random);
         return result;
     }
 
-    void arm(int roll) {
-        setItemSlot(EquipmentSlot.HEAD,new ItemStack(HELMET));
-        setItemSlot(EquipmentSlot.CHEST,new ItemStack(CHEST));
-        setItemSlot(EquipmentSlot.LEGS,new ItemStack(LEGS));
-        setItemSlot(EquipmentSlot.FEET,new ItemStack(BOOTS));
+    void arm(RandomSource random) {
+        armWeapon(random.nextInt(10));
+        int roll=random.nextInt(10);
+        if (roll<6) return;
+        int first=random.nextInt(ARMOR.size());
+        equip(first);
+        // Pick uniformly from the other three slots, without rerolling.
+        if (roll==9) equip((first+1+random.nextInt(ARMOR.size()-1))%ARMOR.size());
+    }
+
+    private void equip(int index) {
+        var stack=new ItemStack(ARMOR.get(index));
+        setItemSlot(stack.get(DataComponents.EQUIPPABLE).slot(),stack);
+    }
+
+    void armWeapon(int roll) {
         setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(switch (roll) {
             case 0 -> Items.BOW;
             case 1 -> Items.CROSSBOW;
@@ -121,7 +135,7 @@ final class Draugr extends PathfinderMob {
     @Override protected InteractionResult mobInteract(Player player,InteractionHand hand) {
         var stack=player.getItemInHand(hand);
         var gear=stack.get(DataComponents.EQUIPPABLE);
-        if (posture()==ACTIVE || gear==null || !List.of(HELMET,CHEST,LEGS,BOOTS).contains(stack.getItem()))
+        if (posture()==ACTIVE || gear==null || !ARMOR.contains(stack.getItem()))
             return super.mobInteract(player,hand);
         if (!level().isClientSide()) {
             var old=getItemBySlot(gear.slot());

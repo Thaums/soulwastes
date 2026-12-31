@@ -91,7 +91,7 @@ final class RuinBuilder {
         if (!inside(x,y,z)) return;
         var body=WastesMobs.DRAUGR.create(level.getLevel(),EntitySpawnReason.STRUCTURE);
         if (body==null) return;
-        body.arm(RandomSource.create(seed ^ pos.asLong()).nextInt(10));
+        body.arm(RandomSource.create(seed ^ pos.asLong()));
         if (buried) body.posture(Draugr.INTERRED);
         float yaw=rotation.rotate(face).toYRot();
         body.snapTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(world(x,y,z)).add(0,buried ? 3/16.0 : 0,0),yaw,0);

@@ -17,7 +17,7 @@ import java.util.Set;
 final class RipperModel extends EntityModel<WastesRenderer.State> implements ArmedModel<WastesRenderer.State> {
     private final ModelPart flight, body, head, back, train, fringe;
     private final Arm left, right;
-    private final EliteRipperModel regent;
+    final EliteRipperModel regent;
     private final ModelPart crown, bloom, sprouts, brackets, spine, skirt, armGrowth;
     private final ModelPart[] growths;
 

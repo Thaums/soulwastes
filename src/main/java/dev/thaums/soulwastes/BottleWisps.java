@@ -35,7 +35,7 @@ final class BottleWisps {
                     || wearer == camera && mc.options.getCameraType().isFirstPerson()) continue;
             LivingEntity model = wearer instanceof Player p ? SoulClient.model(p) : wearer;
             if (!(model instanceof Collector || model instanceof Regent)) continue;
-            int index = Math.floorMod(level.getGameTime()/period + wearer.getId(), 6);
+            int index = Math.floorMod(level.getGameTime()/period + wearer.getId(), CollectorKit.BOTTLES);
             var origin = Sampler.neck(wearer, (Ripper)model, index);
             var rng = level.getRandom();
             boolean soul = rng.nextInt(5) == 0;

@@ -12,6 +12,7 @@ import java.util.Set;
 
 /** Accessories hang from the coat. The colony stays rooted in the host. */
 final class CollectorKit {
+    static final int BOTTLES=6;
     private static final Set<Direction> FRONT=Set.of(Direction.NORTH);
     private static final Set<Direction> SIDE=Set.of(Direction.WEST);
     private static final Set<Direction> CAP=Set.of(Direction.DOWN);
@@ -23,7 +24,7 @@ final class CollectorKit {
                 .texOffs(120,90).addBox(0,-7,-3.5f,0,7,7,SIDE);
     }
 
-    private static void pack(PartDefinition joint,String name,float x,float y,float z,float yaw) {
+    static void pack(PartDefinition joint,String name,float x,float y,float z,float yaw) {
         // Swing in the torso's frame before turning the bundle to face out.
         // Otherwise the rear pair tilts into the coat when the spine curls.
         var pivot=joint.addOrReplaceChild(name,CubeListBuilder.create(),PartPose.offset(x,y,z));
@@ -33,9 +34,9 @@ final class CollectorKit {
         // Leave the attachment full length. Scale the body and its fittings together.
         var bundle = strap.addOrReplaceChild("bundle",CubeListBuilder.create()
                 // The band doubles as the glass lip on the Tattered Robe.
-                .texOffs(106,83).addBox(-2,4,-2,4,2,4)
-                .texOffs(46,23).addBox(-3.5f,5.5f,-3.5f,7,7,7,new CubeDeformation(-.5f)),
-                PartPose.ZERO.scaled(5f/6f).translated(0,1,0));
+                .texOffs(106,83).addBox(-2,4,-2,4,2,4),PartPose.ZERO.scaled(5f/6f).translated(0,1,0));
+        // Bottles use this same volume in a separate translucent pass.
+        bundle.addOrReplaceChild("pouch",container(),PartPose.ZERO);
         bundle.addOrReplaceChild("cork",CubeListBuilder.create()
                 .texOffs(92,43).addBox(-1,2,-1,2,2,2), PartPose.ZERO);
         // One two-sided quad per fold avoids coplanar faces on the cutouts.
@@ -43,6 +44,16 @@ final class CollectorKit {
                 .texOffs(89,118).addBox(-3.5f,1,0,7,3,0,FRONT)
                 .texOffs(89,115).addBox(0,1,-3.5f,0,3,7,SIDE),
                 PartPose.offsetAndRotation(0,0,0,0,.57f,0));
+    }
+
+    static CubeListBuilder container() {
+        return CubeListBuilder.create().texOffs(46,23).addBox(-3.5f,5.5f,-3.5f,7,7,7,new CubeDeformation(-.5f));
+    }
+
+    static void showPouch(ModelPart pivot,boolean merchant) {
+        var bundle=pivot.getChild("strap").getChild("bundle");
+        bundle.getChild("folds").visible=bundle.getChild("pouch").visible=merchant;
+        bundle.getChild("cork").visible=!merchant;
     }
 
     static void define(PartDefinition body, PartDefinition hood, PartDefinition back, PartDefinition train) {
@@ -81,7 +92,10 @@ final class CollectorKit {
 
     void translateToBottle(PoseStack stack, ModelPart back, int index) {
         if (index>=4) back.translateAndRotate(stack);
-        var pivot=goods[index];
+        translateBundle(stack,goods[index]);
+    }
+
+    static void translateBundle(PoseStack stack,ModelPart pivot) {
         pivot.translateAndRotate(stack);
         var strap=pivot.getChild("strap");
         strap.translateAndRotate(stack);
@@ -103,9 +117,7 @@ final class CollectorKit {
             var part=goods[i];
             part.visible=laden;
             if (!laden) continue;
-            var bundle=part.getChild("strap").getChild("bundle");
-            bundle.getChild("folds").visible=merchant;
-            bundle.getChild("cork").visible=!merchant;
+            showPouch(part,merchant);
             float swing=(float)Math.sin(state.stroke*2+i*1.7f);
             float side=(i%2==0 ? 1 : -1);
             // Keep the cords near vertical when hovering, stream behind on dives.

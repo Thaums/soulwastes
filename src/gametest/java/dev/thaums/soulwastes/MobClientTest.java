@@ -137,6 +137,22 @@ public class MobClientTest implements FabricClientGameTest {
             if (model.renderType(texture) != RenderTypes.entityCutout(texture))
                 throw new AssertionError("Ripper bypassed the standard entity renderer");
         }
+        // Reuse one model across outfit changes, just as the renderer does.
+        state.elite=true;
+        state.mantled=true;
+        var goods=model.root().getChild("regent").getChild("mantle").getChild("belt1");
+        var bundle=goods.getChild("strap").getChild("bundle");
+        for (var robe:new Regalia.Robe[]{Regalia.Robe.TRAVELLER,Regalia.Robe.TATTERED,Regalia.Robe.TRAVELLER}) {
+            state.robe=robe;
+            model.setupAnim(state);
+            boolean pouch=robe==Regalia.Robe.TRAVELLER;
+            if (!goods.visible || bundle.getChild("pouch").visible!=pouch || bundle.getChild("folds").visible!=pouch
+                    || bundle.getChild("cork").visible==pouch)
+                throw new AssertionError("Collector kit leaked between robes");
+        }
+        state.robe=Regalia.Robe.MANTLE;
+        model.setupAnim(state);
+        if (goods.visible) throw new AssertionError("Collector accessories left on the mantle");
     }
 
     private static void checkLostSoulForms() {
@@ -360,7 +376,8 @@ public class MobClientTest implements FabricClientGameTest {
                 skeleton.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.BOW));
                 skeleton.setItemSlot(EquipmentSlot.HEAD,new ItemStack(Items.IRON_HELMET));
                 var draugr=WastesMobs.DRAUGR.create(level,EntitySpawnReason.TRIGGERED);
-                draugr.arm(1);
+                draugr.armWeapon(1);
+                DraugrTests.equipSet(draugr);
                 for (var archer:java.util.List.of(skeleton,draugr)) {
                     archer.snapTo(base.offset(archer==skeleton ? -1 : 1,0,6),180,0);
                     LooseSouls.empty(archer);

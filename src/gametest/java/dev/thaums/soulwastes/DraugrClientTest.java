@@ -33,7 +33,7 @@ public class DraugrClientTest implements FabricClientGameTest {
                 p.teleportTo(base.getX()+.5,base.getY(),base.getZ()+.5);
                 for (int i=0;i<4;i++) {
                     var d=WastesMobs.DRAUGR.create(level,EntitySpawnReason.TRIGGERED);
-                    if (i!=2) d.arm(4);
+                    if (i!=2) { d.armWeapon(4); DraugrTests.equipSet(d); }
                     d.posture(i==0 ? Draugr.INTERRED : i==3 ? Draugr.SLUMPED : Draugr.ACTIVE);
                     var at=base.offset(3-2*i,0,(i==3 || i==0) ? 5 : 4);
                     if (i==0) {
@@ -61,22 +61,28 @@ public class DraugrClientTest implements FabricClientGameTest {
                 var p=game.getPlayerList().getPlayers().getFirst();
                 p.teleportTo(p.getX(),p.getY(),p.getZ()-1.4);
             });
-            world.getServer().runOnServer(game -> {
+            var mannequin=world.getServer().computeOnServer(game -> {
                 var p=game.getPlayerList().getPlayers().getFirst();
                 var wearer=EntityTypes.MANNEQUIN.create(p.level(),EntitySpawnReason.TRIGGERED);
                 wearer.snapTo(p.position().add(0,0,2.6),180,0);
                 wearer.setYBodyRot(180);
                 wearer.setYHeadRot(180);
-                wearer.setItemSlot(EquipmentSlot.HEAD,new ItemStack(Draugr.HELMET));
-                wearer.setItemSlot(EquipmentSlot.CHEST,new ItemStack(Draugr.CHEST));
-                wearer.setItemSlot(EquipmentSlot.LEGS,new ItemStack(Draugr.LEGS));
-                wearer.setItemSlot(EquipmentSlot.FEET,new ItemStack(Draugr.BOOTS));
+                DraugrTests.equipSet(wearer);
                 p.level().addFreshEntity(wearer);
+                return wearer;
             });
             world.getConnection().waitForClientboundEntityUpdates(EntityTypes.MANNEQUIN);
             ctx.getInput().lookAt(0,9);
             ctx.waitTicks(10);
             ctx.takeScreenshot("draugr-armor");
+            for (var robe:java.util.List.of(Regalia.MANTLE,Regalia.TRAVELLER,Regalia.TATTERED)) {
+                world.getServer().runOnServer(game -> {
+                    mannequin.setItemSlot(EquipmentSlot.HEAD,ItemStack.EMPTY);
+                    mannequin.setItemSlot(EquipmentSlot.CHEST,new ItemStack(robe));
+                });
+                ctx.waitTicks(10);
+                ctx.takeScreenshot("robe-"+robe.toString().replace(':','-'));
+            }
         }
     }
 }

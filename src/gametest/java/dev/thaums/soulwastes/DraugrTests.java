@@ -21,9 +21,39 @@ public class DraugrTests {
         return at;
     }
 
+    static void equipSet(LivingEntity wearer) {
+        wearer.setItemSlot(EquipmentSlot.HEAD,new ItemStack(Draugr.HELMET));
+        wearer.setItemSlot(EquipmentSlot.CHEST,new ItemStack(Draugr.CHEST));
+        wearer.setItemSlot(EquipmentSlot.LEGS,new ItemStack(Draugr.LEGS));
+        wearer.setItemSlot(EquipmentSlot.FEET,new ItemStack(Draugr.BOOTS));
+    }
+
+    @GameTest public void burialEquipment(GameTestHelper h) {
+        var random=net.minecraft.util.RandomSource.create(81);
+        var d=WastesMobs.DRAUGR.create(h.getLevel(),EntitySpawnReason.TRIGGERED);
+        var slots=new EquipmentSlot[]{EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET};
+        int[] counts=new int[3];
+        var combinations=new java.util.HashSet<Integer>();
+        for (int n=0;n<2000;n++) {
+            for (var slot:slots) d.setItemSlot(slot,ItemStack.EMPTY);
+            d.arm(random);
+            int mask=0;
+            for (var slot:slots) mask=2*mask+(d.getItemBySlot(slot).isEmpty()?0:1);
+            int pieces=Integer.bitCount(mask);
+            h.assertTrue(pieces<=2 && !d.getMainHandItem().isEmpty(),"invalid burial gear");
+            combinations.add(mask);
+            counts[pieces]++;
+        }
+        h.assertTrue(combinations.size()==11,"missing an armor combination");
+        h.assertTrue(Math.abs(counts[0]-1200)<80 && Math.abs(counts[1]-600)<80
+                && Math.abs(counts[2]-200)<80,"unexpected armor distribution");
+        h.succeed();
+    }
+
     private Draugr body(GameTestHelper h,BlockPos at,int roll) {
         var d=WastesMobs.DRAUGR.create(h.getLevel(),EntitySpawnReason.TRIGGERED);
-        d.arm(roll);
+        d.armWeapon(roll);
+        equipSet(d);
         d.snapTo(at,0,0);
         h.getLevel().addFreshEntity(d);
         return d;
