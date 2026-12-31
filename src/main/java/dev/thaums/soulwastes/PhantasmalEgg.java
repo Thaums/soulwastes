@@ -105,7 +105,7 @@ public final class PhantasmalEgg extends Block implements EntityBlock {
         // reach the same egg in one tick, including stale block callbacks.
         if (!state.is(SoulBlocks.EGG) || !level.removeBlock(pos,false)) return false;
         var center=EggPose.at(pos,state.getValue(FACING)).center(pos);
-        if (mother==null) mother=level.getEntitiesOfClass(RipperQueen.class,new AABB(pos).inflate(56),
+        if (mother==null) mother=level.getEntitiesOfClass(RipperQueen.class,new AABB(pos).inflate(2*QueenWing.SPAN+20,28,2*QueenWing.SPAN+20),
                 q->q.isAlive() && q.ownsEgg(center)).stream()
                 .min(Comparator.comparingDouble(q->q.distanceToSqr(center))).orElse(null);
         var normal=Vec3.atLowerCornerOf(state.getValue(FACING).getStep());

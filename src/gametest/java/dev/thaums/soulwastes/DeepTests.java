@@ -256,7 +256,7 @@ public class DeepTests {
     }
 
     static void checkRoutes(ServerLevel level,BoundingBox box,BlockPos floor,DeepPlan plan) {
-        var start=floor.above(top(plan.decks.length)+1).offset(3,0,-6);
+        var start=floor.offset(plan.find(Room.STAIR).at()).offset(3,1,-6);
         var walk=walk(level,start,box);
         for (var s : plan.sites.values()) {
             var spot=floor.offset(s.at()).above();

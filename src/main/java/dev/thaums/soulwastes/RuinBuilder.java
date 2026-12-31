@@ -132,13 +132,15 @@ final class RuinBuilder {
         level.addFreshEntity(royal);
     }
 
-    void brood(BlockPos center,int height) {
+    void brood(BlockPos center,int height) { brood(center,height,false); }
+
+    void brood(BlockPos center,int height,boolean central) {
         var nest=origin.offset(center);
         if (clip.isInside(nest)) {
             var queen=WastesMobs.QUEEN.create(level.getLevel(),EntitySpawnReason.STRUCTURE);
             if (queen!=null) {
                 queen.snapTo(nest,90,0);
-                queen.bind(origin,height);
+                queen.bind(origin,height,central);
                 level.addFreshEntity(queen);
             }
         }
@@ -220,11 +222,17 @@ final class RuinBuilder {
     }
 
     void build(Ruins.Kind kind,int extra,boolean tiered,boolean burials,int levels,boolean spiral,boolean alignVault,boolean grand,int nurseryHeight) {
+        build(kind,extra,tiered,burials,levels,spiral,alignVault,grand,nurseryHeight,null);
+    }
+
+    void build(Ruins.Kind kind,int extra,boolean tiered,boolean burials,int levels,boolean spiral,boolean alignVault,boolean grand,int nurseryHeight,DeepPlan plan) {
         // Rooms, loot and patrols share one translated origin. The gateway stays at the surface.
         var lower = extra == 0 ? this : new RuinBuilder(level, clip, origin.below(extra), seed);
         if (levels>=3 && kind==Ruins.Kind.CATACOMBS) {
             var bottom = lower.origin.above(FLOOR-DeepPlan.top(levels));
-            new DeepCatacomb(new RuinBuilder(level,clip,bottom,seed),seed,levels,spiral).build(alignVault,grand,nurseryHeight);
+            if (plan==null) plan=new DeepPlan(seed,levels);
+            if (plan.maze!=null) bottom=bottom.south(CryptMaze.INNER);
+            new DeepCatacomb(new RuinBuilder(level,clip,bottom,seed),seed,plan,spiral).build(alignVault,grand,nurseryHeight);
         } else if (kind != Ruins.Kind.SHRINE) lower.underground(kind,tiered,burials);
         if (intersects(0,0,7)) {
             pack(-6,6,extra>0 ? -7 : -6,6,kind == Ruins.Kind.SHRINE ? -6 : FLOOR+9-extra,-3);

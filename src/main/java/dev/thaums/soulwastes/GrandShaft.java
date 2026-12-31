@@ -55,6 +55,11 @@ final class GrandShaft {
                 b.put(x,20,z,fringe(true));
             }
         }
+        if (plan.maze!=null) {
+            // The west approach crosses both the outer wall and the inset niches.
+            for (int y : plan.decks) for (int z=-1;z<=1;z++)
+                for (int j=1;j<=3;j++) b.put(-8,y+j,z,CAVE_AIR);
+        }
         // Each bridge ends short of the opposing balcony. Stagger the
         // breaks, leaving a continuous flight line through the central void.
         for (int i=0;i<plan.decks.length;i++) {

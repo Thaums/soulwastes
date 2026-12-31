@@ -6,11 +6,15 @@ Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and th
 
 **Multiplayer warning** — With PvP enabled, another player can possess your vacated body, use your equipment and take items. The invader can keep playing in it indefinitely, even while the owner is offline. The displaced owner can fly to the invader as a free spirit and right-click to reclaim the body. Turning off PvP prevents player-to-player possession and soul extraction by scythes or claws.
 
+## The royal catacombs in Alpha.74
+
+New catacombs span **173 × 173 blocks**. The entrance descends to the northern gallery. The Queen occupies the middle of nine great chambers, surrounded by three to five floors of crypts. Each floor takes a different route through the burial shafts. The highest and lowest floors carry the long Ripper patrols.
+
 ## Draugr and hall sentries
 
 **Alpha.70** adds Draugr to newly generated catacombs and mausoleums. Look in open sarcophagi and along the walls. A vacant Draugr stays where it fell. A free player can right-click it to take control and use its inventory. A Lost Soul brings its own temperament. Rippers ignore empty Draugr and their own brood, but can detect a player or Lost Soul inside.
 
-Soul Larvae patrol the main processional halls. A larva that spots a physical intruder seeks the nearest visible vacant body within 12 blocks, including other undead and abandoned player bodies. It tries to reach a nearby bell before fighting. Breaking the bell or blocking the route buys time. A larva without a body can still bite exposed spirits.
+Look for Draugr throughout the crypts, even far from a maggot patrol. Some lie in open sarcophagi in family tombs, sealed rooms and blind alleys. Others slump against the walls at crossings, in side galleries and on shaft balconies. Their placement is independent of the roaming Soul Larvae. Each floor has a larva in each of its four wings, with extra scouts in the processional halls. A larva that spots a physical intruder seeks the nearest visible vacant body within 12 blocks, including other undead and abandoned player bodies. It tries to reach a nearby bell before fighting. Breaking the bell or blocking the route buys time. A larva without a body can still bite exposed spirits.
 
 Most Draugr carry a sword or axe. Maggots can switch between melee weapons, bows and crossbows, spend ammunition, eat golden apples and drink restorative potions. A Potion of Harming heals an undead host. Items spent from an abandoned player's pack stay spent after the player returns.
 
@@ -22,13 +26,13 @@ The Draugr helmet, chestplate, leggings and boots are four separate pieces with 
 
 ## The Queen’s chambers
 
-**Alpha.61** expands the Queen’s chamber into four interconnected vaults beyond the Grand Burial Shaft in newly generated catacombs. The Regent still patrols the shaft. Look for a four-eyed mural on its east wall at the first gallery above the lowest crossing. Defeat the Regent and use its **Regent’s Seal** on any of the nine panels. The doorway stays open and you keep the seal. Phasing or possessing a body still opens ordinary crypts, but the royal ward requires the seal. Existing catacombs keep their layout.
+Find the Grand Burial Shaft on the **west side of the sanctum**. Look for the four-eyed mural on its east wall at the first gallery above the lowest crossing. Defeat the Regent and use its **Regent’s Seal** on any of the nine panels. The doorway stays open and you keep the seal. Phasing or possession opens ordinary crypts. Only the seal opens the royal ward.
 
-Two routes lead out of the nursery. Follow the lower arch east into the reliquary or fly up through the north arch into the choir of hooded mourners. Both routes lead to a sunken fungal garden. The four vaulted tunnels form a loop, with ten blocks of elevation between the lowest and highest passages.
+The gate leads into the western choir. Four passages meet at the Queen’s central roost. Eight more connect the surrounding chambers in a loop through the fungal gardens, choirs and reliquaries. The tunnels meet the towers at different heights, so look above and below you for an escape route. Catacombs that started generating before Alpha.74 keep their original layout.
 
 When threatened, the Queen favours the opening farther from her attacker. She climbs or dives to line up with the tunnel and keeps flying until she clears the far arch. A blocked passage can drive her through the other exit. She circles the new vault for a few seconds before she can flee again. Loose larvae can follow her through the tunnels and rejoin her after the fight.
 
-In **Alpha.63**, **Phantasmal Eggs** grow in irregular clutches across the floors, walls and ceilings of all four vaults. Each patch spreads outward from a random spot until it runs out of space or reaches its target of 8–16 eggs. The larger clutches appear in newly generated catacombs. Existing eggs also vary in size, angle and placement on the stone, keeping the same appearance when you return.
+In **Alpha.63**, **Phantasmal Eggs** grow in irregular clutches across the floors, walls and ceilings of the vaults. Each patch spreads outward from a random spot until it runs out of space or reaches its target of 8–16 eggs. The larger clutches appear in newly generated catacombs. Existing eggs also vary in size, angle and placement on the stone, keeping the same appearance when you return.
 
 As of **Alpha.64**, a thin film of ectoplasm spreads over the stone beneath each egg. The two crossed strands flex as the shell swells and brightens. Each egg pulses on its own rhythm, once every 1.8 to 2.55 seconds. The film stays fixed against the floor, wall or ceiling.
 
@@ -75,11 +79,11 @@ Stock is shared between players and replenishes when you next open the shop at l
 
 ## Finding the [Soul Wastes](https://imgur.com/a/U8oatjJ)
 
-Explore **new Nether chunks** with the standard Nether generator and **Generate Structures** enabled. Since **Alpha.33**, catacombs, mausoleums and shrines protect their masonry and carved spaces from later terrain decoration, including basalt columns from neighbouring chunks. Single-entrance vaults face the doorway. Existing chunks keep their blocks and partially generated vaults keep their original orientation. For a complete new maze, look for a catacomb entrance at least 48 blocks from previously generated chunks.
+Explore **new Nether chunks** with the standard Nether generator and **Generate Structures** enabled. Since **Alpha.33**, catacombs, mausoleums and shrines protect their masonry and carved spaces from later terrain decoration, including basalt columns from neighbouring chunks. Single-entrance vaults face the doorway. Existing chunks keep their blocks and partially generated vaults keep their original orientation. For a complete new maze, look for a catacomb entrance at least 144 blocks from previously generated chunks.
 
 Follow the exposed strips of Soul Sandstone for firmer footing through the groves. Thin ledges run along the cliffs above patches of deep sand. Look for three kinds of [sandstone formations](https://imgur.com/a/J6fnH3c). Low boulders spread out in steps, narrow pillars carry overhanging slabs of rock, and arches span the gaps between banks. Small Spoul Shrooms grow on their ledges.
 
-With commands enabled, run these in the Nether. The last column gives example entrance coordinates (X, Y, Z) from a fresh Alpha.14 world on seed `1`.
+With commands enabled, run these in the Nether. The last column gives example entrance coordinates (X, Y, Z) from a fresh Alpha.14 world on seed `1`. Alpha.74 spaces ruins farther apart to make room for the expanded maze. Use the commands to find current locations.
 
 | Destination | Command | Seed 1 |
 | --- | --- | --- |
@@ -101,7 +105,7 @@ To visit the alpha.10 terrain screenshots on seed `1`, enter the Nether in spect
 
 - **Shrines** have two overgrown pillars and a scatter of fallen masonry. Look for a stash buried in the sand beside the ruins.
 - **Mausoleums** come in five forms. Family tombs have rows of carved sarcophagi. Noble tombs have a carved pediment, grand tombs have side colonnades, ruined tombs have lost part of the roof and sunken tombs begin two blocks below the surrounding ground. Pass the hooded mourners and descend to the offering chest. Look behind the screen for the canopied tomb. Fly down through the two-by-two opening in the west aisle to reach the lower ossuary.
-- **Catacombs** have a tall gateway and a broad staircase with switchbacks. The stairs enter the highest of three to five floors. Follow the narrow upper passages to one of six burial shafts. Five have a 13-block-wide interior, 20 blocks of open height and a continuous Soul Sandstone staircase spiralling around the walls. The southeast shaft houses the Regent. Every half-turn reaches a balcony on the opposite side. The broken bridges stop short of the central flight path.
+- **Catacombs** have a tall gateway and a broad staircase with switchbacks. The stairs enter the highest of three to five floors. Follow the narrow upper passages to one of thirteen burial shafts. Twelve have a 13-block-wide interior, 20 blocks of open height and a continuous Soul Sandstone staircase spiralling around the walls. The Grand Burial Shaft houses the Regent. Every half-turn reaches a balcony on the opposite side. The broken bridges stop short of the central flight path.
 
 ### Sealed crypts in Alpha.26
 
@@ -116,7 +120,7 @@ Previously started catacombs retain their older stairs and Soul Glass entrances,
 
 ### Fungal growth and cave-ins in Alpha.25
 
-Look for pale roots in cracks in the Soul Sandstone. Follow the debris past the burial niches on the lowest floor. In one processional hall a giant Spoul Shroom has split a pillar and grown out over the aisle. The other hall has a broken arch and a pile of fallen stone. The more overgrown wing varies between catacombs. In the shafts, sand spills down beside the lowest steps and fungi grow under the balconies.
+Look for pale roots in cracks in the Soul Sandstone. Follow the debris past the burial niches on the lowest floor. In two processional halls giant Spoul Shrooms have split pillars and grown out over the aisle. The other halls have broken arches and piles of fallen stone. The more overgrown wing varies between catacombs. In the shafts, sand spills down beside the lowest steps and fungi grow under the balconies.
 
 On the upper floor, dig through the cave-in at the end of a narrow excavation. Beyond the chest, a broken stair leads into a pocket of rock filled with Spoul growth. The cavity is enclosed, so you can explore it without cutting through the outer rock. Ruined and sunken mausoleums also have large shrooms growing through the roof and beside the ceremonial tomb.
 
@@ -124,11 +128,11 @@ You can collect Fractured Soul Sandstone, Rooted Soul Sandstone, Soul Sandstone 
 
 ### Exploring the catacombs
 
-The lowest floor has two vaulted processional halls, seven blocks wide and eight high. Burial galleries lead to the vault, crypts and a Ghoul nest. The spawner and chest lie under the sand between the mushrooms. Upstairs, each floor has its own crossings, side aisles and dead ends. Squeeze through the two-block excavations to find passages that bypass the main halls. Look for cave-ins hiding intact chambers. You can dig through the rubble in these passages.
+The lowest floor has four vaulted processional halls, seven blocks wide and eight high. Burial galleries lead to three to five guarded treasure vaults, family crypts and two Ghoul nests. The spawner and chest lie under the sand between the mushrooms. Upstairs, each floor has its own crossings, side aisles and dead ends. Squeeze through the two-block excavations to find passages that bypass the main halls. Look for cave-ins hiding intact chambers. You can dig through the rubble in these passages.
 
 Watch for skeletal remains in the niches, skulls stacked in ossuary blocks and four kinds of Soul Sandstone sarcophagus. Cracked or open tombs sometimes have Possessed Soul Sand beneath them. Spoul Ghouls sleep among the bones until you approach, attack them or disturb their resting place. Idle Lost Souls hover over nearby graves. Timid Souls hide in niches and Kind Souls can lead you to a sealed crypt, waiting outside its ward.
 
-Three Ripper Guards follow separate circuits. Each crosses the bottom floor, flies up a shaft, returns through an elevated passage and dives down the other shaft. Watch for guards coming round blind corners. They sometimes pause to inspect a grave. Wild Rippers can still spawn inside wherever the usual spawn conditions are met.
+Six Ripper Guards follow separate circuits. Each crosses the bottom floor, flies up a shaft, returns through an elevated passage and dives down the other shaft. Watch for guards coming round blind corners. They sometimes pause to inspect a grave. Wild Rippers can still spawn inside wherever the usual spawn conditions are met.
 
 As of **Alpha.21**, guards meeting head-on bear right to pass in wide halls. In tight arches they can brush past each other without knocking one another off course. A guard that keeps circling near a turn aims for the waypoint directly before resuming its route. These changes also apply to guards in existing saves.
 
@@ -136,13 +140,13 @@ Previously generated rooms retain their original layout and any ladders already 
 
 To watch a patrol from the upper gallery, enter the Nether in spectator mode on a fresh Alpha.17 world with seed `1` and run `/tp @s 3374.25 15.12 990.75 -135 36`. A guard enters from the lower north passage, climbs the shaft and heads back along the upper passage. Allow a couple of minutes for a full circuit.
 
-Keep your distance from the patrols and the two guards stationed at the vault. The double Cursed Chest sits on a stepped dais under a cluster of glowing fruit. Both redstone blocks beneath it must lose power to unlock it. You have to stand up to open it the first time. Opening the lid can draw guards, so plan your way out.
+Keep your distance from the patrols and the two guards stationed at each vault. The double Cursed Chest sits on a stepped dais under a cluster of glowing fruit. Both redstone blocks beneath it must lose power to unlock it. You have to stand up to open it the first time. Opening the lid can draw guards, so plan your way out.
 
 ### The Regent and the Grand Burial Shaft
 
-Alpha.44 adds one persistent Regent to the **southeast shaft of each new catacomb**. It stays dead once slain. Existing structure starts keep their old shafts, including chunks that generate after the update. Use `/locate structure soulwastes:catacombs` in a fresh stretch of Nether. You can summon the mob alone with `/summon soulwastes:regent`. It needs the shaft’s open burial places to carry a body away.
+One persistent Regent guards the **Grand Burial Shaft** west of the Queen. It stays dead once slain. Existing structure starts keep their old shafts, including chunks that generate after the update. Use `/locate structure soulwastes:catacombs` in a fresh stretch of Nether. You can summon the mob alone with `/summon soulwastes:regent`. It needs the shaft’s open burial places to carry a body away.
 
-The shaft has 25 blocks of open height. Look down past the broken bridges for the ceremonial tomb. The balconies lead to the other floors, with stairs on the east and south walls and Soul Glass panels for shortcuts with Phasing. The other five wells let you bypass the fight.
+The shaft has 25 blocks of open height. Look down past the broken bridges for the ceremonial tomb. The balconies lead to the other floors, with stairs on the east and south walls and Soul Glass panels for shortcuts with Phasing. The other twelve wells let you bypass the fight.
 
 The Regent has 120 health and 10 armour. It circles the graves and listens within 26 blocks. With a clear view it senses a body within 10 blocks or an exposed soul within 17. Phasing shortens these distances. A command cry sends nearby guards to investigate, intercept you or cover the exits. Only existing guards respond. A distant bell can lure the idle Regent. **Ring a bell within six blocks** to stun it for 2.75 seconds and dismiss its orders. It resists another stun from bells for eight seconds. Two balcony pressure plates connect to bells through repeaters. Rippers can fly across the plates safely.
 

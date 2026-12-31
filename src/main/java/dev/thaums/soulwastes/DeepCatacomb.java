@@ -25,10 +25,14 @@ final class DeepCatacomb {
     }
 
     DeepCatacomb(RuinBuilder b,long seed,int levels,boolean spiral) {
+        this(b,seed,new DeepPlan(seed,levels),spiral);
+    }
+
+    DeepCatacomb(RuinBuilder b,long seed,DeepPlan plan,boolean spiral) {
         this.b=b;
         this.seed=seed;
         this.spiral=spiral;
-        plan=new DeepPlan(seed,levels);
+        this.plan=plan;
     }
 
     void build() {
@@ -44,15 +48,17 @@ final class DeepCatacomb {
             var p=s.at();
             int r=s.room().radius+1;
             if (!b.intersects(p.getX(),p.getZ(),r)) continue;
-            if (s.room()==Room.SHAFT && p.getY()!=0) continue;
+            if ((s.room()==Room.SHAFT || s.room()==Room.GRAND) && p.getY()!=0) continue;
             int roof=switch (s.room()) {
                 case SHAFT -> 21;
+                case GRAND -> 23;
                 case STAIR, NEST, CRYPT, VAULT -> 8;
                 default -> s.height()+1;
             };
             b.at(p).pack(-r,r,-r,r,-5,roof+1);
         }
         for (var l : plan.links) {
+            if (!near(l)) continue;
             int r=l.type().width/2+2;
             var a=l.from().at();
             var end=l.to().at();
@@ -65,21 +71,45 @@ final class DeepCatacomb {
             if (!b.intersects(p.getX(),p.getZ(),s.room().radius)) continue;
             var local=b.at(p);
             switch (s.room()) {
-                case SHAFT -> { if (p.getY()==0 && !(grand && p.getX()==plan.east && p.getZ()==plan.south)) shaft(local,p); }
+                case SHAFT -> {
+                    if (p.getY()!=0 || plan.maze==null && grand && p.getX()==plan.east && p.getZ()==plan.south) continue;
+                    if (plan.maze!=null && plan.maze.rotated(p)) local=local.facing(Direction.EAST);
+                    shaft(local,p);
+                }
+                case GRAND -> { if (p.getY()==0) GrandShaft.build(local,plan); }
                 case VAULT, NEST, CRYPT -> tomb(local,s,seed,alignVault);
                 default -> chamber(local,s);
             }
         }
-        if (grand && b.intersects(plan.east,plan.south,GrandShaft.RADIUS))
+        if (grand && plan.maze==null && b.intersects(plan.east,plan.south,GrandShaft.RADIUS))
             GrandShaft.build(b.at(new BlockPos(plan.east,0,plan.south)),plan);
-        for (var l : plan.links) passage(l);
+        for (var l : plan.links) if (near(l)) passage(l);
         for (var l : plan.links) RuinDecay.passage(b,l,seed);
         for (var l : plan.links) if (l.type()==Passage.PROCESSION) sentries(l);
         if (spiral) for (var l : plan.links) {
             if (l.to().room()==Room.SEALED) CryptWard.build(b,l);
         }
-        if (nurseryHeight>0) QueenChamber.build(b,plan,nurseryHeight);
+        if (plan.maze!=null) {
+            for (var post : plan.maze.sentries) {
+                var p=post.at();
+                var flank=post.wall().getClockWise();
+                b.sentry(p,post.wall().getOpposite(),post.buried());
+
+                if (post.bell()) {
+                    var q=p.relative(flank);
+                    b.put(q.getX(),q.getY(),q.getZ(),CHISELED);
+                    b.put(q.getX(),q.getY()+1,q.getZ(),BELL);
+                }
+            }
+            for (var scout : plan.maze.scouts) b.hallLarva(scout);
+            QueenWing.sanctum(b,plan.decks[1]);
+        } else if (nurseryHeight>0) QueenChamber.build(b,plan,nurseryHeight);
         for (var circuit : plan.circuits) b.patrol(circuit);
+    }
+
+    private boolean near(Link l) {
+        var p=l.from().at().relative(l.dir(),l.length()/2);
+        return b.intersects(p.getX(),p.getZ(),l.length()/2+10);
     }
 
     static void tomb(RuinBuilder local, Site s, long seed, boolean alignVault) {
@@ -109,6 +139,12 @@ final class DeepCatacomb {
                 local.put(x,y,z,d==r ? NETHER_BRICKS : post ? y==2 ? CHISELED : CUT : CAVE_AIR);
         }
         if (s.room()==Room.BEND) return;
+        if (s.room()==Room.COURT) {
+            for (int x : new int[]{-3,3}) for (int z : new int[]{-3,3}) {
+                local.put(x,1,z,CHISELED);
+                local.put(x,2,z,STATUE.facing(z<0 ? Direction.SOUTH : Direction.NORTH));
+            }
+        }
         for (var dir : Direction.Plane.HORIZONTAL) {
             if (s.exits().contains(dir)) continue;
             var across=dir.getClockWise();
@@ -122,13 +158,22 @@ final class DeepCatacomb {
         }
         if (s.room()==Room.SEALED || s.room()==Room.COLLAPSED || s.room()==Room.ARCHIVE) {
             for (int side : new int[]{-1,1}) {
+                // The collapsed passage carves into the back three rows.
+                // A transverse pair stays wholly clear of that excavation.
+                if (s.room()==Room.COLLAPSED && plan.maze!=null) {
+                    local.tomb(-2,1,side*2,side<0 ? OPEN : OVERGROWN,Direction.EAST);
+                    continue;
+                }
                 int z=side*2;
                 local.put(0,0,z,side<0 ? SAND : CHISELED);
                 local.tomb(0,1,z,side<0 ? OPEN : OVERGROWN,side<0 ? Direction.NORTH : Direction.SOUTH);
                 local.put(-1,1,z,BONES);
                 local.put(1,1,z,SHROOM);
             }
-            if (s.room()!=Room.ARCHIVE) local.sleeper(-1,1,-2);
+            if (s.room()==Room.COLLAPSED && plan.maze!=null) {
+                local.put(-3,1,0,BONES);
+                local.sleeper(-3,1,0);
+            } else if (s.room()!=Room.ARCHIVE) local.sleeper(-1,1,-2);
         }
         for (int side : new int[]{-1,1}) {
             local.put(side*(r-2),h,side*(r-2),CAP);
@@ -313,6 +358,10 @@ final class DeepCatacomb {
             local.chest(0,1,0,glazed ? Ruins.SEALED : Ruins.CRYPT);
             if (glazed) b.guide(p.above(),l.to().at().above());
         }
-        if (l.wired()) new TombTraps(b.at(l.wire().below().relative(d,-9))).wire(d,p.getZ()==plan.north || ((p.asLong() ^ seed)&1)==0);
+        if (l.wired()) {
+            boolean alarm=p.getZ()==plan.north || ((p.asLong() ^ seed)&1)==0;
+            if (plan.maze!=null && plan.links.stream().filter(Link::wired).findFirst().orElseThrow()==l) alarm=true;
+            new TombTraps(b.at(l.wire().below().relative(d,-9))).wire(d,alarm);
+        }
     }
 }

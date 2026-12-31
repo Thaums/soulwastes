@@ -17,12 +17,16 @@ final class RuinSite {
     static int base(int surface) { return 8 + (surface & 1); }
 
     static int levels(long seed, int surface, Rock rock) {
+        return levels(seed,surface,rock,rock);
+    }
+
+    static int levels(long seed,int surface,Rock rock,Rock footprint) {
         int bottom = base(surface);
         if (!rock.solid(6,surface-6,surface-3)) return 0;
         // Preserve the rock under the entire footprint. Higher up, only the
         // central stairs can reach above the lava sea. The builder seals the
         // submerged galleries individually before hollowing them out.
-        if (!rock.solid(48,bottom-5,bottom+10)) return 0;
+        if (!footprint.solid(CryptMaze.RADIUS,bottom-5,bottom+10)) return 0;
         for (int count=3+Math.floorMod(seed,3); count>=3; count--) {
             int landing = bottom+DeepPlan.top(count);
             int extra = surface+FLOOR-landing;

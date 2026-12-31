@@ -75,7 +75,7 @@ final class QueenChamber {
         }
     }
 
-    private static void gate(RuinBuilder shaft,int radius) {
+    static void gate(RuinBuilder shaft,int radius) {
         for (int z=-1;z<=1;z++) for (int y=1;y<=3;y++) shaft.put(6,y,z,CAVE_AIR);
         // Reinforce the whole connector, including its floor and ceiling.
         for (int x=7;x<=OFFSET-radius+2;x++) for (int z=-2;z<=2;z++) {

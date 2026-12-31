@@ -91,17 +91,13 @@ final class Ruins extends Structure {
             long seed = ctx.random().nextLong();
             int sink=kind==Kind.MAUSOLEUM && Mausoleum.style(seed)==Mausoleum.Style.SUNKEN ? 2 : 0;
             var entrance=cp.getMiddleBlockPosition(y-sink);
-            int levels = kind==Kind.CATACOMBS ? RuinSite.levels(seed,y,rock) : kind==Kind.MAUSOLEUM ? 1 : 0;
+            int levels = kind==Kind.CATACOMBS ? RuinSite.levels(seed,y,rock,RuinSite.terrain(ctx,x,z+CryptMaze.INNER)) : kind==Kind.MAUSOLEUM ? 1 : 0;
             if (kind==Kind.CATACOMBS && levels==0) continue;
             int extra = levels>=3 ? y + RuinBuilder.FLOOR - RuinSite.base(y) - DeepPlan.top(levels)
                     : RuinSite.descent(kind, y-sink, rock);
             if (extra < 0) continue;
-            if (levels>=3) {
-                var plan=new DeepPlan(seed,levels);
-                if (!QueenWing.fits(ctx,entrance.atY(RuinSite.base(y)),plan)) continue;
-            }
             return Optional.of(new GenerationStub(entrance, builder ->
-                    builder.addPiece(new Piece(kind, entrance, seed, extra, levels))));
+                    builder.addPiece(new Piece(kind, entrance, seed, extra, levels, levels>=3))));
         }
         return Optional.empty();
     }
@@ -117,6 +113,8 @@ final class Ruins extends Structure {
         final boolean spiral;
         final boolean alignVault, grand;
         final int nurseryHeight;
+        final boolean central;
+        private DeepPlan cached;
 
         Piece(Kind kind, BlockPos entrance, long seed) {
             this(kind, entrance, seed, 0);
@@ -127,11 +125,19 @@ final class Ruins extends Structure {
         }
 
         Piece(Kind kind, BlockPos entrance, long seed, int extra, int levels) {
-            super(PIECE, 0, new BoundingBox(entrance.getX()-kind.radius, entrance.getY()-21-extra-DeepPlan.top(levels), entrance.getZ()-kind.radius,
+            this(kind,entrance,seed,extra,levels,false);
+        }
+
+        Piece(Kind kind,BlockPos entrance,long seed,int extra,int levels,boolean central) {
+            super(PIECE, 0, central ? new BoundingBox(
+                    entrance.getX()-CryptMaze.RADIUS,entrance.getY()-21-extra-DeepPlan.top(levels),entrance.getZ()+CryptMaze.INNER-CryptMaze.RADIUS,
+                    entrance.getX()+CryptMaze.RADIUS,entrance.getY()+8,entrance.getZ()+CryptMaze.INNER+CryptMaze.RADIUS)
+                    : new BoundingBox(entrance.getX()-kind.radius, entrance.getY()-21-extra-DeepPlan.top(levels), entrance.getZ()-kind.radius,
                     entrance.getX()+kind.radius+(levels>=3 ? QueenWing.EXTENSION : 0), entrance.getY()+8, entrance.getZ()+kind.radius));
             this.kind = kind;
             this.seed = seed;
             this.levels = levels;
+            this.central=central;
             spiral = levels>=3;
             alignVault = levels>=3;
             grand = levels>=3;
@@ -149,6 +155,7 @@ final class Ruins extends Structure {
             // Never put half of a seal or staircase into a partially generated ruin.
             spiral = tag.getBooleanOr("Spiral",false);
             // Don't rotate half a double chest in a partially generated vault.
+            central=levels>=3 && tag.getBooleanOr("CentralSanctum",false);
             nurseryHeight = !tag.getBooleanOr("RoyalNursery",false) ? 0
                     : !tag.getBooleanOr("HighVault",false) ? QueenChamber.LEGACY
                     : tag.getBooleanOr("BroodWing",false) ? QueenChamber.HEIGHT : QueenChamber.SINGLE;
@@ -162,6 +169,7 @@ final class Ruins extends Structure {
             tag.putBoolean("Burials",burials);
             tag.putString("Ruin", kind.name());
             tag.putInt("DepthLevels",levels);
+            tag.putBoolean("CentralSanctum",central);
             tag.putBoolean("Spiral",spiral);
             tag.putBoolean("GrandShaft",grand);
             tag.putBoolean("RoyalNursery",nurseryHeight>0);
@@ -174,7 +182,19 @@ final class Ruins extends Structure {
         @Override public BlockPos getLocatorPosition() {
             // Legacy catacombs had a horizontal radius of 47 instead of 48.
             var center=boundingBox.getCenter().atY(boundingBox.maxY()-8);
+            if (central) return center.north(CryptMaze.INNER);
             return nurseryHeight>0 ? new BlockPos(boundingBox.minX()+kind.radius,center.getY(),center.getZ()) : center;
+        }
+
+        // Chunks may be decorated in parallel. Publish the completed plan once.
+        synchronized DeepPlan layout() {
+            if (cached==null) cached=new DeepPlan(seed,levels,central);
+            return cached;
+        }
+
+        BlockPos paving() {
+            var floor=getLocatorPosition().above(RuinBuilder.FLOOR-extraDescent()-DeepPlan.top(levels));
+            return central ? floor.south(CryptMaze.INNER) : floor;
         }
 
         int extraDescent() {
@@ -189,7 +209,7 @@ final class Ruins extends Structure {
             if (mask!=null) mask.building = true;
             try {
                 new RuinBuilder(level, clip, getLocatorPosition(), seed)
-                        .build(kind, extraDescent(), tiered, burials, levels, spiral, alignVault, grand, nurseryHeight);
+                        .build(kind, extraDescent(), tiered, burials, levels, spiral, alignVault, grand, nurseryHeight, levels>=3 ? layout() : null);
             } finally {
                 if (mask!=null) mask.building = false;
             }

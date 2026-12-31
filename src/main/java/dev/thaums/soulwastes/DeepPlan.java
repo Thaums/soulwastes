@@ -10,7 +10,7 @@ import java.util.*;
  * wells across floors, but the connecting galleries are chosen per storey. */
 final class DeepPlan {
     enum Room {
-        SHAFT(7), BEND(3), STAIR(7), NEST(6), VAULT(7), CRYPT(6), CROSSING(4), ARCHIVE(5), SEALED(5), COLLAPSED(5);
+        SHAFT(7), GRAND(9), COURT(5), BEND(3), STAIR(7), NEST(6), VAULT(7), CRYPT(6), CROSSING(4), ARCHIVE(5), SEALED(5), COLLAPSED(5);
         final int radius;
         Room(int r) { radius = r; }
     }
@@ -37,9 +37,21 @@ final class DeepPlan {
     final int west, east, north, south;
     private final RandomSource random;
 
-    DeepPlan(long seed, int count) {
+    final CryptMaze maze;
+    DeepPlan(long seed,int count) { this(seed,count,false); }
+
+    DeepPlan(long seed, int count,boolean central) {
         decks = DECKS[count-3].clone();
         random = RandomSource.create(seed);
+        if (central) {
+            west=-CryptMaze.WELL;
+            east=CryptMaze.WELL;
+            north=-CryptMaze.INNER;
+            south=CryptMaze.INNER;
+            maze=new CryptMaze(this,seed);
+            return;
+        }
+        maze=null;
         west = -35-random.nextInt(5);
         east = 35+random.nextInt(5);
         north = -35-random.nextInt(3);
@@ -140,7 +152,7 @@ final class DeepPlan {
         }
     }
 
-    private Site site(int x,int y,int z,Room room,int h) {
+    Site site(int x,int y,int z,Room room,int h) {
         var p = new BlockPos(x,y,z);
         var site = new Site(p,room,h,EnumSet.noneOf(Direction.class));
         sites.put(p,site);
@@ -149,7 +161,7 @@ final class DeepPlan {
     private Site at(int x,int y,int z) { return sites.get(new BlockPos(x,y,z)); }
     Site find(Room room) { return sites.values().stream().filter(s -> s.room==room).findFirst().orElseThrow(); }
 
-    private void link(Site a,Site b,Passage type,boolean wired) {
+    void link(Site a,Site b,Passage type,boolean wired) {
         int x=b.at.getX()-a.at.getX(), z=b.at.getZ()-a.at.getZ();
         Direction d = x<0 ? Direction.WEST : x>0 ? Direction.EAST : z<0 ? Direction.NORTH : Direction.SOUTH;
         a.exits.add(d);

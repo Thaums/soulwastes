@@ -3,7 +3,6 @@ package dev.thaums.soulwastes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.CandleBlock;
-import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
@@ -16,33 +15,66 @@ import static net.minecraft.world.level.block.Blocks.CANDLE;
 import static net.minecraft.world.level.block.Blocks.CAVE_AIR;
 import static net.minecraft.world.level.block.Blocks.NETHER_BRICKS;
 
-/** One circuit. The carver, the Queen and her returning brood use the same
+/** The carver, the Queen and her returning brood use the same
  * doorways. Coordinates start at the paving below the Queen's spawn. */
 final class QueenWing {
     static final int RADIUS=11, WIDTH=32, DEPTH=36;
     static final int EXTENSION=39+QueenChamber.OFFSET+WIDTH+RADIUS-48;
 
+    static final int SPAN=28;
     enum Vault {
-        NURSERY(0,0,0), RELIQUARY(WIDTH,0,5), GARDEN(WIDTH,-DEPTH,-4), CHOIR(0,-DEPTH,6);
+        NURSERY(0,0,0), RELIQUARY(WIDTH,0,5), GARDEN(WIDTH,-DEPTH,-4), CHOIR(0,-DEPTH,6),
+        // Keep the four original ordinals for existing Queens. The eight
+        // perimeter rooms run clockwise, with four spokes from the nursery.
+        HEART(0,0,0), WEST(-SPAN,0,7), NW(-SPAN,-SPAN,1), NORTH(0,-SPAN,6),
+        NE(SPAN,-SPAN,0), EAST(SPAN,0,5), SE(SPAN,SPAN,2), SOUTH(0,SPAN,7), SW(-SPAN,SPAN,1);
 
         final int x,z,sill; // floor of the tunnel to the next vault
         Vault(int x,int z,int sill) { this.x=x; this.z=z; this.sill=sill; }
-        static final Vault[] RING=values();
-        Vault next() { return RING[(ordinal()+1)%RING.length]; }
-        Vault previous() { return RING[(ordinal()+RING.length-1)%RING.length]; }
-        int passage(Vault other) { return next()==other ? sill : other.sill; }
+        static final Vault[] RING={NURSERY,RELIQUARY,GARDEN,CHOIR};
+        static final Vault[] SANCTUM={HEART,WEST,NW,NORTH,NE,EAST,SE,SOUTH,SW};
+        static final Vault[] PERIMETER={WEST,NW,NORTH,NE,EAST,SE,SOUTH,SW};
+        boolean central() { return ordinal()>=HEART.ordinal(); }
+        Vault[] rooms() { return central() ? SANCTUM : RING; }
+        private Vault around(int step) {
+            if (!central()) return RING[Math.floorMod(ordinal()+step,RING.length)];
+            return PERIMETER[Math.floorMod(ordinal()-WEST.ordinal()+step,PERIMETER.length)];
+        }
+        Vault next() { return around(1); }
+        Vault previous() { return around(-1); }
+        List<Vault> exits() {
+            if (this==HEART) return List.of(WEST,NORTH,EAST,SOUTH);
+            if (central() && (x==0 || z==0)) return List.of(next(),previous(),HEART);
+            return List.of(next(),previous());
+        }
+        int passage(Vault other) {
+            if (this==HEART || other==HEART) return switch (this==HEART ? other : this) {
+                case WEST -> 4;
+                case NORTH -> 0;
+                case EAST -> 7;
+                case SOUTH -> 3;
+                default -> throw new IllegalArgumentException("No radial shaft");
+            };
+            return next()==other ? sill : other.sill;
+        }
         Vec3 center(Vec3 nest) { return nest.add(x,0,z); }
         Vec3 lane(Vec3 nest,Vault other) { return center(nest).add(0,passage(other)+1,0); }
     }
 
-    static boolean fits(GenerationContext ctx,BlockPos base,DeepPlan plan) {
-        var start=base.offset(QueenChamber.landing(plan)).east(QueenChamber.OFFSET);
-        // The three sunken vaults share a foundation below the deep galleries.
-        // Sample the footprint in one batch, without requesting adjacent chunks.
-        var rock=RuinSite.terrain(ctx,start.getX()+WIDTH/2,start.getZ()-DEPTH/2);
-        if (!rock.solid(DEPTH/2+RADIUS,base.getY()-3,base.getY()+10)) return false;
-        int top=start.getY()+QueenChamber.HEIGHT;
-        return top<31 || RuinSite.terrain(ctx,start.getX(),start.getZ()).solid(RADIUS,31,top+1);
+    static void sanctum(RuinBuilder b,int landing) {
+        for (var v : Vault.SANCTUM) {
+            if (b.intersects(v.x,v.z,RADIUS))
+                vault(b.at(new BlockPos(v.x,0,v.z)),v,0,22);
+        }
+        for (var v : Vault.PERIMETER) tunnel(b,v,v.next());
+        for (var v : Vault.HEART.exits()) tunnel(b,Vault.HEART,v);
+        var gate=b.at(new BlockPos(-SPAN-QueenChamber.OFFSET,landing,landing-6));
+        if (gate.intersects(10,0,6)) {
+            QueenChamber.gate(gate,RADIUS);
+            // The west choir has a projecting ledge at every fifth course.
+            for (int z=-1;z<=1;z++) for (int j=1;j<=3;j++) gate.put(QueenChamber.OFFSET-8,j,z,CAVE_AIR);
+        }
+        b.brood(BlockPos.ZERO.above(2),QueenChamber.HEIGHT,true);
     }
 
     static void build(RuinBuilder shaft,int deck) {
@@ -54,11 +86,15 @@ final class QueenWing {
             boolean entry=v==Vault.NURSERY;
             vault(wing.at(new BlockPos(v.x,0,v.z)),v,entry ? 0 : -deck-2,entry ? QueenChamber.HEIGHT : 22-deck);
         }
-        for (var v : Vault.RING) tunnel(wing,v);
+        for (var v : Vault.RING) tunnel(wing,v,v.next());
     }
 
+    private static boolean garden(Vault v) { return v==Vault.GARDEN || v==Vault.NW || v==Vault.SE; }
+    private static boolean choir(Vault v) { return v==Vault.CHOIR || v==Vault.NE || v==Vault.WEST || v==Vault.HEART; }
+    private static boolean reliquary(Vault v) { return v==Vault.RELIQUARY || v==Vault.SW || v==Vault.EAST; }
+
     private static boolean lamp(Vault v,int a,int t,int d) {
-        return d==5 && t==3 || a==3 && t==3 || v==Vault.GARDEN && d==6 && t>=4;
+        return d==5 && t==3 || a==3 && t==3 || garden(v) && d==6 && t>=4;
     }
 
     private static void vault(RuinBuilder room,Vault v,int floor,int crown) {
@@ -78,10 +114,10 @@ final class QueenWing {
                 else if (y==roof || d==9 && (rib || h%5==0))
                     room.put(x,y,z,rib && h%5==1 ? CHISELED : rib || d==9 ? CUT : SMOOTH);
                 else if (d==9 && (h%5==2 || h%5==4))
-                    room.put(x,y,z,(v==Vault.RELIQUARY || h%5==2 ? OSSUARY : BONES).facing(face));
+                    room.put(x,y,z,(reliquary(v) || h%5==2 ? OSSUARY : BONES).facing(face));
                 else if (d==9) room.put(x,y,z,NETHER_BRICKS);
                 else if (d==8 && t==5) room.put(x,y,z,h%5==1 ? CHISELED : CUT);
-                else if (d==8 && h%5==0 && (v==Vault.CHOIR || t>=3)) room.put(x,y,z,CUT);
+                else if (d==8 && h%5==0 && (choir(v) || t>=3)) room.put(x,y,z,CUT);
                 else room.put(x,y,z,CAVE_AIR);
             }
             if (d==8 && t==3) {
@@ -95,7 +131,7 @@ final class QueenWing {
                 room.put(x,floor+2,z,STATUE.facing(face));
                 room.put(x,floor+3,z,CUT);
                 room.put(x,floor+4,z,CANDLE.defaultBlockState().setValue(CandleBlock.CANDLES,3).setValue(CandleBlock.LIT,true));
-                if (v==Vault.CHOIR) for (int y=floor+6;y<roof-1;y+=5) {
+                if (choir(v)) for (int y=floor+6;y<roof-1;y+=5) {
                     room.put(x,y-1,z,CUT);
                     room.put(x,y,z,CHISELED);
                     room.put(x,y+1,z,STATUE.facing(face));
@@ -103,19 +139,19 @@ final class QueenWing {
             }
             // A ring of hanging lights frames the open vertical flight lane.
             if (lamp(v,a,t,d)) {
-                int drop=v==Vault.GARDEN ? 2+Math.floorMod(x+3*z,5) : a==3 ? 2 : 3;
+                int drop=garden(v) ? 2+Math.floorMod(x+3*z,5) : a==3 ? 2 : 3;
                 room.put(x,roof,z,CAP);
                 for (int k=1;k<drop;k++) room.put(x,roof-k,z,SpoulVine.link());
                 room.put(x,roof-drop,z,fringe(true));
             }
         }
         for (int i : new int[]{-1,1}) for (int j : new int[]{-1,1}) {
-            if (v==Vault.RELIQUARY) {
+            if (reliquary(v)) {
                 for (int k=2;k<=4;k+=2) {
                     var dir=j<0 ? Direction.SOUTH : Direction.NORTH;
                     room.tomb(k*i,floor+1,7*j,TOMB,dir);
                 }
-            } else if (v==Vault.GARDEN) {
+            } else if (garden(v)) {
                 // The caps grow into the corners, clear of both flight lanes.
                 int cap=floor+5+(i+1)+(j+1)/2;
                 for (int y=floor+1;y<cap;y++) room.put(6*i,y,6*j,STEM);
@@ -127,6 +163,24 @@ final class QueenWing {
                     if ((u+w)%2==1) room.put(x,cap+1,z,SHROOM);
                     room.put(x,floor,z,ROOTED);
                     if (u+w==11 || u==4) room.put(x,floor+1,z,SHROOM);
+                }
+            }
+        }
+        if (v.central()) {
+            // Carved dais and four clusters of mourners distinguish the royal
+            // roost from the gardens and glazed outer ossuaries.
+            for (int i=-4;i<=4;i++) for (int j=-4;j<=4;j++) {
+                int r=Math.abs(i)+Math.abs(j);
+                if (v==Vault.HEART && (r==4 || r==2 || r==0))
+                    room.put(i,0,j,r==4 ? CUT : CHISELED);
+                if ((v==Vault.NORTH || v==Vault.SOUTH) && r==5)
+                    room.put(i,0,j,v==Vault.NORTH ? ROOTED : SoulBlocks.GLASS);
+            }
+            if (v==Vault.HEART) for (int i : new int[]{-1,1}) for (int j : new int[]{-1,1}) {
+                for (int h : new int[]{6,11}) {
+                    room.put(i*6,h,j*6,CHISELED);
+                    room.put(i*6,h+1,j*6,STATUE.facing(j<0 ? Direction.SOUTH : Direction.NORTH));
+                    room.put(i*6,h+2,j*6,CAP);
                 }
             }
         }
@@ -145,14 +199,35 @@ final class QueenWing {
             if (d>6) continue;
             if (!lamp(v,a,t,d)) ceiling.add(new BlockPos(x,crown-2,z));
             // Keep a landing, a route in from the seal and room around the sentinels.
-            if (a<3 || v==Vault.NURSERY && (x<0 && Math.abs(z)<=1 || x==-2 && Math.abs(z)==5)) continue;
-            if (v==Vault.RELIQUARY && Math.abs(z)==6 && (Math.abs(x)==2 || Math.abs(x)==4)) continue;
-            if (v==Vault.GARDEN && Math.abs(x)+Math.abs(z)>=10) continue;
+            if (a<3 || v==Vault.HEART && x==-2 && Math.abs(z)==5 || v==Vault.NURSERY && (x<0 && Math.abs(z)<=1 || x==-2 && Math.abs(z)==5)) continue;
+            if (reliquary(v) && Math.abs(z)==6 && (Math.abs(x)==2 || Math.abs(x)==4)) continue;
+            if (garden(v) && Math.abs(x)+Math.abs(z)>=10) continue;
             ground.add(new BlockPos(x,floor+1,z));
         }
         spread(room,random,ground,Direction.UP,3+random.nextInt(2));
         spread(room,random,ceiling,Direction.DOWN,2+random.nextInt(2));
 
+        if (v.central()) {
+            // Grow beside and above the arches. Never place a sac over a
+            // doorway the tunnel carver is about to cut through the rib.
+            for (var face : Direction.Plane.HORIZONTAL) {
+                var wall=new ArrayList<BlockPos>();
+                var outward=face.getOpposite();
+                int sill=v==Vault.WEST && face==Direction.EAST ? 5 : -20;
+                for (var other : v.exits()) {
+                    if (Integer.signum(other.x-v.x)==outward.getStepX() &&
+                            Integer.signum(other.z-v.z)==outward.getStepZ()) sill=v.passage(other);
+                }
+                for (int h=2;h<=crown-floor-5;h++) for (int t=-4;t<=4;t++) {
+                    if (h>=sill-1 && h<=sill+10) continue;
+                    if (h%5==0 && (choir(v) || Math.abs(t)>=3)) continue;
+                    if (h%5==4 && t!=0 && !reliquary(v) || Math.abs(t)==3 && h%5>=3) continue;
+                    wall.add(BlockPos.ZERO.relative(outward,8).relative(face.getClockWise(),t).above(h+floor));
+                }
+                spread(room,random,wall,face,1+random.nextInt(2));
+            }
+            return;
+        }
         // Use the two walls opposite the tunnels. Leave the vines, ledges,
         // gate and recessed skeletal remains intact.
         for (var neighbour : new Vault[]{v.next(),v.previous()}) {
@@ -162,8 +237,8 @@ final class QueenWing {
             var wall=new ArrayList<BlockPos>();
             for (int h=2;h<=crown-floor-5;h++) for (int t=-4;t<=4;t++) {
                 if (v==Vault.NURSERY && dx==1 && h<=4 && Math.abs(t)<=2) continue;
-                if (h%5==0 && (v==Vault.CHOIR || Math.abs(t)>=3)) continue;
-                if (h%5==4 && t!=0 && v!=Vault.RELIQUARY) continue;
+                if (h%5==0 && (choir(v) || Math.abs(t)>=3)) continue;
+                if (h%5==4 && t!=0 && !reliquary(v)) continue;
                 if (Math.abs(t)==3 && h%5>=3) continue;
                 wall.add(new BlockPos(-8*dx+t*dz,floor+h,-8*dz+t*dx));
             }
@@ -190,8 +265,7 @@ final class QueenWing {
         }
     }
 
-    private static void tunnel(RuinBuilder wing,Vault from) {
-        var to=from.next();
+    private static void tunnel(RuinBuilder wing,Vault from,Vault to) {
         int dx=Integer.signum(to.x-from.x), dz=Integer.signum(to.z-from.z);
         int length=Math.abs(to.x-from.x)+Math.abs(to.z-from.z);
         for (int i=8;i<=length-8;i++) {
@@ -203,7 +277,7 @@ final class QueenWing {
                 int x=cx+side*dz, z=cz-side*dx, s=Math.abs(side);
                 int roof=10-Math.max(0,s-3);
                 for (int y=-1;y<=10;y++) {
-                    int h=from.sill+y;
+                    int h=from.passage(to)+y;
                     // Close the shell right up to the shell of each room.
                     if (y==10 || y==-1 || end>=RADIUS && s==6) wing.put(x,h,z,WARD_STONE);
                     else if (y==0) wing.put(x,h,z,s==4 ? CHISELED : arch || s==0 ? CUT : SMOOTH);

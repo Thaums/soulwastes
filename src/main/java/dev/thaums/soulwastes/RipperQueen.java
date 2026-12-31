@@ -40,11 +40,13 @@ final class RipperQueen extends Ripper {
         laying.delay=90+random.nextInt(81);
     }
 
-    void bind(BlockPos origin,int height) {
+    void bind(BlockPos origin,int height) { bind(origin,height,false); }
+
+    void bind(BlockPos origin,int height,boolean central) {
         catacomb=origin.immutable();
         nest=position();
         lowVault=height<=QueenChamber.LEGACY;
-        retreat=height==QueenChamber.HEIGHT ? new QueenRetreat() : null;
+        retreat=height==QueenChamber.HEIGHT ? new QueenRetreat(central) : null;
     }
 
     boolean ownsEgg(Vec3 at) {
@@ -57,7 +59,7 @@ final class RipperQueen extends Ripper {
         if (nest==null) return false;
         if (retreat==null) return Math.abs(at.x-nest.x)<=9 && Math.abs(at.z-nest.z)<=9 && Math.abs(at.y-nest.y)<=18;
         if (Math.abs(at.y-nest.y)>19) return false;
-        for (var room : QueenWing.Vault.RING) {
+        for (var room : retreat.central() ? QueenWing.Vault.SANCTUM : QueenWing.Vault.RING) {
             var d=at.subtract(room.center(nest));
             if (Math.abs(d.x)<=9 && Math.abs(d.z)<=9) return true;
         }
@@ -200,6 +202,7 @@ final class RipperQueen extends Ripper {
         playSound(Regalia.SCREECH,2.2f,callPitch());
         var group=new RipperAlarm.Group();
         var bounds=catacomb==null ? getBoundingBox().inflate(48,24,48)
+                : retreat!=null && retreat.central() ? new AABB(catacomb).inflate(CryptMaze.RADIUS,27,CryptMaze.RADIUS)
                 : AABB.encapsulatingFullBlocks(catacomb.offset(-48,-5,-48),
                         catacomb.offset(retreat==null ? 68 : 48+QueenWing.EXTENSION,retreat==null ? 24 : 28,48));
         for (var r : level.getEntitiesOfClass(Ripper.class,bounds))

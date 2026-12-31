@@ -10,6 +10,9 @@ import net.minecraft.world.phys.Vec3;
  * pursuer drops out of sight halfway through the crossing. */
 final class QueenRetreat {
     private Vault room=Vault.NURSERY, destination;
+    QueenRetreat(boolean central) { room=central ? Vault.HEART : Vault.NURSERY; }
+    boolean central() { return room.central(); }
+
     private boolean crossing;
     private int pause, stalled;
     private double best=Double.POSITIVE_INFINITY;
@@ -23,11 +26,11 @@ final class QueenRetreat {
 
     static QueenRetreat load(ValueInput in) {
         int index=in.getIntOr("BroodVault",-1);
-        if (index<0 || index>=Vault.RING.length) return null;
-        var route=new QueenRetreat();
-        route.room=Vault.RING[index];
+        if (index<0 || index>=Vault.values().length) return null;
+        var route=new QueenRetreat(false);
+        route.room=Vault.values()[index];
         int exit=in.getIntOr("BroodExit",-1);
-        for (var v : Vault.RING) if (v.ordinal()==exit && (v==route.room.next() || v==route.room.previous()))
+        for (var v : route.room.exits()) if (v.ordinal()==exit)
             route.destination=v;
         route.crossing=route.destination!=null && in.getBooleanOr("CrossingArch",false);
         route.pause=in.getIntOr("VaultPause",0);
@@ -35,7 +38,7 @@ final class QueenRetreat {
     }
 
     Vec3 center(Vec3 nest) { return room.center(nest); }
-    boolean sunken() { return room!=Vault.NURSERY; }
+    boolean sunken() { return !central() && room!=Vault.NURSERY; }
     boolean travelling() { return destination!=null; }
 
     private boolean open(ServerLevel level,RipperQueen queen,Vec3 nest,Vault exit) {
@@ -45,17 +48,15 @@ final class QueenRetreat {
     }
 
     private void choose(ServerLevel level,RipperQueen queen,Vec3 nest,Vec3 focus) {
-        var first=room.next();
-        var second=room.previous();
-        // Compare the two mouths, not the distant room centres. An attacker
-        // above the Queen can push her down through the lower opening.
-        if (focus!=null && mouth(nest,first).distanceToSqr(focus)<mouth(nest,second).distanceToSqr(focus)) {
-            first=room.previous();
-            second=room.next();
+        var choices=new java.util.ArrayList<>(room.exits());
+        if (focus!=null) choices.sort(java.util.Comparator.comparingDouble(
+                (Vault v)->mouth(nest,v).distanceToSqr(focus)).reversed());
+        else if (central()) java.util.Collections.rotate(choices,queen.getRandom().nextInt(choices.size()));
+        for (var v : choices) if (open(level,queen,nest,v)) {
+            destination=v;
+            return;
         }
-        if (open(level,queen,nest,first)) destination=first;
-        else if (open(level,queen,nest,second)) destination=second;
-        else pause=20;
+        pause=20;
     }
 
     private Vec3 mouth(Vec3 nest,Vault exit) {
@@ -104,9 +105,9 @@ final class QueenRetreat {
         best=Double.POSITIVE_INFINITY;
     }
 
-    private static Vault nearest(Vec3 nest,Vec3 point) {
-        Vault result=Vault.NURSERY;
-        for (var v : Vault.RING)
+    private Vault nearest(Vec3 nest,Vec3 point) {
+        Vault result=room;
+        for (var v : room.rooms())
             if (v.center(nest).distanceToSqr(point)<result.center(nest).distanceToSqr(point)) result=v;
         return result;
     }
@@ -119,9 +120,12 @@ final class QueenRetreat {
         var offset=from.subtract(here.center(nest));
         if (Math.max(Math.abs(offset.x),Math.abs(offset.z))>7) {
             // Finish the corridor before turning toward the next opening.
-            var other=Math.abs(offset.x)>Math.abs(offset.z)
-                    ? (here.next().x!=here.x ? here.next() : here.previous())
-                    : (here.next().z!=here.z ? here.next() : here.previous());
+            var dx=Math.abs(offset.x)>Math.abs(offset.z) ? (int)Math.signum(offset.x) : 0;
+            var dz=dx==0 ? (int)Math.signum(offset.z) : 0;
+            Vault other=null;
+            for (var v : here.exits())
+                if (Integer.signum(v.x-here.x)==dx && Integer.signum(v.z-here.z)==dz) other=v;
+            if (other==null) return here==goal ? null : here.center(nest);
             if (here==goal || other==goal) {
                 var end=goal.lane(nest,goal==here ? other : here);
                 if (from.distanceToSqr(mother)<from.distanceToSqr(end)) return null;
@@ -130,7 +134,10 @@ final class QueenRetreat {
             return here.lane(nest,other);
         }
         if (here==goal) return null;
-        var next=goal==here.previous() ? goal : here.next();
+        // Every axis-aligned neighbour in the 3x3 grid is connected.
+        // A step toward the goal always decreases the number of crossings.
+        var next=here.exits().stream().min(java.util.Comparator.comparingInt(
+                v->Math.abs(v.x-goal.x)+Math.abs(v.z-goal.z))).orElseThrow();
         var align=here.lane(nest,next);
         var end=next.lane(nest,here);
         double lateral=here.x==next.x ? offset.x : offset.z;
