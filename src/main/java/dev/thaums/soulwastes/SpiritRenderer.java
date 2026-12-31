@@ -65,7 +65,9 @@ public final class SpiritRenderer {
         if (original instanceof AvatarRenderState avatar && SoulWastes.form(entity)==SoulWastes.BODY)
             captive(entity,avatar,delta);
         if (SoulWastes.ghost(entity) || PhaseEffect.tier(entity) > 0 && !entity.isInvisible()) {
-            original.isInvisible = true;
+            // A loose Ripper already has an additive pass. Vanilla spectator
+            // translucency would apply another 15% alpha multiplier to it.
+            original.isInvisible = !(original instanceof WastesRenderer.State mob && mob.looseRipper);
             original.isInvisibleToPlayer = false;
             original.shadowPieces.clear();
             original.shadowRadius = 0;

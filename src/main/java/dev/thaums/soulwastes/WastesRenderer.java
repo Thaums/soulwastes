@@ -4,6 +4,7 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.entity.*;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
@@ -75,7 +76,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         float crawl;
         org.joml.Quaternionf grip;
         QueenPose queenPose;
-        boolean wild, elite, mantled;
+        boolean wild, elite, mantled, looseRipper;
         Regalia.Robe robe = Regalia.Robe.NONE;
         void dress(net.minecraft.world.entity.LivingEntity wearer) {
             robe = Regalia.Robe.worn(wearer);
@@ -141,6 +142,9 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     }
 
     static void flightPose(Ripper ripper, State state, float delta) {
+        state.looseRipper=(ripper.getType()==WastesMobs.RIPPER || ripper instanceof Regent)
+                && SoulWastes.form(ripper)==SoulWastes.LOOSE;
+        if (state.looseRipper) state.lightCoords=LightCoordsUtil.FULL_BRIGHT;
         state.elite = ripper instanceof Regent || ripper instanceof Collector;
         if (state.elite) {
             state.dress(ripper);
@@ -155,6 +159,13 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         if (flight.initialized() && !(state.elite && state.move!=Regent.Move.REST && state.move!=Regent.Move.DIVE))
             state.bodyRot = flight.heading(delta);
         sampleFlight(flight,state,delta);
+        if (ripper instanceof Regent && state.pose==Ripper.STUNNED) {
+            // A living Regent uses a timed STUN action. Hold the fully bowed
+            // part of that action on the vacant body while its sway continues.
+            state.move=Regent.Move.STUN;
+            state.elapsed=state.move.duration*.5f;
+            state.rage=state.windup=0;
+        }
     }
 
     private static void sampleFlight(FlightMotion flight,State state,float delta) {
@@ -204,6 +215,11 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         } else if (state.move==Regent.Move.SWEEP) state.pose = Ripper.DETECTED;
     }
 
+    @Override protected RenderType getRenderType(State state, boolean visible, boolean translucent, boolean glowing) {
+        if (state.looseRipper) return LostSoulRenderType.TEXTURED.apply(getTextureLocation(state));
+        return super.getRenderType(state,visible,translucent,glowing);
+    }
+
     @Override protected float getShadowRadius(State state) {
         return super.getShadowRadius(state) * (1 - state.burial);
     }
@@ -215,6 +231,8 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     }
 
     @Override protected int getModelTint(State state) {
+        // More overlapping surfaces and a warmer base skin than the larvae.
+        if (state.looseRipper) return 0xa67aa5e8;
         // Clinging larvae overlap edge-on and their glow adds together.
         if (kind == Kind.LARVA) return state.clinging ? 0x72b7bdd6 : 0xc5b7bdd6;
         if (kind != Kind.SOUL) return -1;

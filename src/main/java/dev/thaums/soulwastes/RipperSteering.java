@@ -82,6 +82,39 @@ final class RipperSteering {
         return mob.level().noCollision(mob,mob.getBoundingBox().move(at.subtract(mob.position())));
     }
 
+    // Probe short, swept sections in order of preference. Try climbing,
+    // banking past the attacker or diving through a low opening if blocked.
+    static Vec3 escape(ServerLevel level, Ripper mob, Vec3 danger) {
+        var pos=mob.position();
+        var away=pos.subtract(danger).horizontal();
+        if (away.lengthSqr()<.001) away=mob.getLookAngle().horizontal().reverse();
+        if (away.lengthSqr()<.001) away=new Vec3(1,0,0);
+        away=away.normalize();
+        var best=pos;
+        double score=pos.distanceToSqr(danger);
+        double rise=danger.y>pos.y+.5 ? -.36 : .36;
+        for (int turn : new int[]{0,1,-1,2,-2}) {
+            var heading=away.yRot((float)(turn*Math.PI/4));
+            for (double slope : new double[]{rise,0,-rise,4*rise}) {
+                var step=heading.add(0,slope,0).normalize();
+                var box=mob.getBoundingBox();
+                for (int i=1;i<=6;i++) {
+                    var swept=box.expandTowards(step);
+                    if (!clear(level,mob,swept) || level.containsAnyLiquid(swept)) break;
+                    var next=pos.add(step.scale(i));
+                    double distance=next.distanceToSqr(danger);
+                    if (distance>score) {
+                        best=next;
+                        score=distance;
+                        if (turn==0 && i==6) return best;
+                    }
+                    box=box.move(step);
+                }
+            }
+        }
+        return best;
+    }
+
     static Vec3 wander(Ripper mob) {
         var random = mob.getRandom();
         for (int attempt=0; attempt<10; attempt++) {

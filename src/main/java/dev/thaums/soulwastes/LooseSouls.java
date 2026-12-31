@@ -41,6 +41,7 @@ final class LooseSouls {
         Entity copy = body.getType().create(level, EntitySpawnReason.TRIGGERED);
         if (!(copy instanceof Mob soul)) return false;
         soul.setAttached(FORM, LOOSE);
+        if (body instanceof Ripper r && soul instanceof Ripper spirit) r.copySpiritAppearance(spirit);
         soul.snapTo(body.position(), body.getYRot(), body.getXRot());
         soul.setBaby(body.isBaby());
         soul.setNoAi(true);
@@ -59,7 +60,11 @@ final class LooseSouls {
     // A Ripper eats the spirit at extraction. Only a scythe creates a
     // returning copy. Both leave the very same mob and equipment in place.
     static void empty(Mob body) {
-        if (body instanceof Ripper ripper) ripper.standDown();
+        if (body instanceof Ripper ripper) {
+            ripper.standDown();
+            // Only the pose survives extraction, never the bell's vulnerability window.
+            ripper.pose(Ripper.STUNNED);
+        }
         body.stopRiding();
         body.ejectPassengers();
         body.setAttached(EMPTY, true);
@@ -89,6 +94,7 @@ final class LooseSouls {
             body.removeAttached(EMPTY);
             body.setNoAi(noAi);
             body.setSilent(silent);
+            if (body instanceof Ripper ripper) ripper.standDown();
             Spirits.burst(body);
         }
         soul.discard();

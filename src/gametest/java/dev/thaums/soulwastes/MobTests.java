@@ -68,6 +68,96 @@ public class MobTests {
         h.succeed();
     }
 
+    @GameTest public void wildRipperAbandonsStrike(GameTestHelper h) {
+        var level=h.getLevel();
+        var player=SpiritTests.player(h,1.5);
+        var r=h.spawn(WastesMobs.RIPPER,2,2,2);
+        r.setNoAi(false);
+        var start=Vec3.atCenterOf(arena(h).above(170));
+        r.snapTo(start);
+        player.snapTo(start.add(-2,0,0));
+        r.tickCount=5;
+        for (int i=1;i<Ripper.RIP_TICKS;i++) r.customServerAiStep(level);
+        h.assertTrue(r.getAttached(WastesMobs.POSE)==Ripper.WINDUP,"Expected a strike");
+        h.assertTrue(r.hurtServer(level,player.damageSources().playerAttack(player),2),"Player hit rejected");
+        r.setDeltaMovement(Vec3.ZERO); // Require powered escape even without knockback.
+        for (int i=0;i<Ripper.FLEE_TICKS;i++) {
+            if (i==2) RipperAlarm.ring(level,r.blockPosition().west(9));
+            r.customServerAiStep(level);
+            h.assertTrue(r.prey==null && !r.investigating() && form(player)==NORMAL,"Reengaged during retreat");
+            if (i<15) r.move(MoverType.SELF,r.getDeltaMovement());
+            if (i==15) {
+                h.assertTrue(r.getX()>start.x+4,"Wild Ripper failed to open distance");
+                player.snapTo(r.position().add(-2,0,0));
+            }
+        }
+        for (int i=1;i<Ripper.RIP_TICKS;i++) r.customServerAiStep(level);
+        h.assertTrue(r.prey==player && form(player)==NORMAL && r.getAttached(WastesMobs.POSE)==Ripper.WINDUP,
+                "Wild Ripper did not resume hunting with a fresh windup");
+        r.discard();
+        h.succeed();
+    }
+
+    @GameTest public void wildRipperEscapesArcherAtWall(GameTestHelper h) {
+        var level=h.getLevel();
+        var origin=arena(h).above(179);
+        var player=SpiritTests.player(h,1.5);
+        var r=h.spawn(WastesMobs.RIPPER,2,2,2);
+        r.setNoAi(false);
+        var start=Vec3.atBottomCenterOf(origin);
+        r.snapTo(start);
+        player.snapTo(start.add(-7,0,0));
+        for (var pos : BlockPos.betweenClosed(origin.offset(2,-2,-3),origin.offset(2,6,3)))
+            level.setBlockAndUpdate(pos,Blocks.NETHER_BRICKS.defaultBlockState());
+        // Leave the side passages open, but no route above or below the wall.
+        for (int y:new int[]{-1,3})
+            for (var pos:BlockPos.betweenClosed(origin.offset(-1,y,-4),origin.offset(1,y,4)))
+                level.setBlockAndUpdate(pos,Blocks.NETHER_BRICKS.defaultBlockState());
+        r.hear(origin.west(7),RipperAlarm.Kind.BELL,new RipperAlarm.Group());
+        var arrow=EntityTypes.ARROW.create(level,EntitySpawnReason.TRIGGERED);
+        arrow.snapTo(start.add(.4,1,0));
+        h.assertTrue(r.hurtServer(level,player.damageSources().arrow(arrow,player),2),"Arrow failed");
+        h.assertTrue(!r.listening() && !r.investigating(),"Ripper kept searching for bell");
+        r.closeBell();
+        for (int i=0;i<Ripper.STUN_TICKS;i++) {
+            h.assertTrue(r.vulnerable(),"Retreat cancelled the bell stun");
+            r.customServerAiStep(level);
+        }
+        r.setDeltaMovement(Vec3.ZERO);
+        for (int i=0;i<15;i++) {
+            r.customServerAiStep(level);
+            r.move(MoverType.SELF,r.getDeltaMovement());
+        }
+        h.assertTrue(Math.abs(r.getZ()-start.z)>3 && r.getX()>=start.x-.1,"Flew into the wall or towards the archer: "+r.position().subtract(start));
+        r.discard();
+        h.succeed();
+    }
+
+    @GameTest public void guardsAndRagingHuntersStandTheirGround(GameTestHelper h) {
+        var level=h.getLevel();
+        var player=SpiritTests.player(h,1.5);
+        var post=arena(h).above(196);
+        player.snapTo(Vec3.atCenterOf(post.east(2)));
+        for (int kind=0;kind<3;kind++) {
+            var r=h.spawn(WastesMobs.RIPPER,2,2,2);
+            r.setNoAi(false);
+            r.snapTo(Vec3.atCenterOf(post));
+            if (kind==0) r.guard(post,java.util.List.of(post));
+            if (kind==1) r.guard(post,java.util.List.of(post,post.north(10)));
+            if (kind==2) Spirits.separate(player,false);
+            r.tickCount=5;
+            r.customServerAiStep(level);
+            int pose=kind==2 ? Ripper.RAGE : Ripper.WINDUP;
+            h.assertTrue(r.prey==player && r.getAttached(WastesMobs.POSE)==pose,"Missing initial target "+kind);
+            h.assertTrue(r.hurtServer(level,player.damageSources().playerAttack(player),2),"Hit failed");
+            r.tickCount++;
+            r.customServerAiStep(level);
+            h.assertTrue(r.prey==player && r.getAttached(WastesMobs.POSE)==pose,"Fled despite role or rage "+kind);
+            r.discard();
+        }
+        h.succeed();
+    }
+
     @GameTest public void bellInterruptsRipper(GameTestHelper h) {
         var level=h.getLevel();
         var player=SpiritTests.player(h,1.5);
@@ -132,8 +222,10 @@ public class MobTests {
             r.hurtServer(level,hit,2);
             h.assertTrue(!SoulScythe.charged(p) && r.hasAttached(EMPTY) && r.isNoAi()
                     && !r.investigating() && r.getHealth()==r.getMaxHealth(),"Full-health capture failed");
+            h.assertTrue(r.getAttached(WastesMobs.POSE)==Ripper.STUNNED && !r.vulnerable(),"Empty hunter woke up");
             if (guard) {
                 var loose=level.getEntitiesOfClass(Ripper.class,r.getBoundingBox().inflate(1),e->form(e)==LOOSE).getFirst();
+                h.assertTrue(loose.isGuard() && loose.patrol==null,"Detached guard grew wild fungi or inherited its route");
                 loose.hurtServer(level,hit,2);
                 h.assertTrue(loose.isRemoved(),"Failed to destroy guard's loose soul");
             }
@@ -148,6 +240,9 @@ public class MobTests {
             }
             h.assertTrue(form(p)==FREE && r.isGuard()==guard && r.hasAttached(EMPTY)==guard
                     && r.isNoAi()==guard && !r.vulnerable(),"Incorrect soul return or host state");
+            r.tick();
+            h.assertTrue((r.getAttachedOrElse(WastesMobs.POSE,0)==Ripper.STUNNED)==guard,
+                    "Vacancy pose failed after ejection or return");
             r.discard();
             var body=Spirits.of(p).body;
             p.snapTo(body.position().add(0,0,2));

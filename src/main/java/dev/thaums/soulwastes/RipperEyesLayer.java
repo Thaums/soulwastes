@@ -39,7 +39,7 @@ final class RipperEyesLayer extends RenderLayer<WastesRenderer.State, EntityMode
     @Override public void submit(PoseStack stack, SubmitNodeCollector nodes, int light,
                                  WastesRenderer.State state, float yaw, float pitch) {
         // Possession and phasing can hide the host from the local player.
-        if (state.isInvisibleToPlayer) return;
+        if (state.isInvisibleToPlayer || state.looseRipper) return;
         nodes.order(1).submitModel(getParentModel(), state, stack, RenderTypes.eyes(texture(queen, state.pose)),
                 light, OverlayTexture.NO_OVERLAY, state.outlineColor);
     }

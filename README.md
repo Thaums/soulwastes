@@ -227,6 +227,10 @@ All Angry Souls share a five-minute scare cooldown per player.
 
 ### [The Ripper](https://imgur.com/a/tRBHLfp) and [Ripper Claw](https://imgur.com/a/R87hHR4)
 
+In **Alpha.69**, a hit sends a wild Ripper fleeing from its attacker for **five seconds**. A ranged hit sends it away from the shooter. It ignores distractions during the retreat. A close bell can still stun it. Red-eyed Rippers in a rage, catacomb guards and the Regent stand their ground.
+
+When you extract a Ripper or Regent, its body hangs limp with its eyes closed until a soul takes control. The loose spirit glows like a Lost Soul and has no glowing eyes. The Regent's mantle stays on its body.
+
 In **Alpha.45**, ring a bell within **six blocks** of a wild Ripper, patrolling guard or vault sentry to interrupt its attack. Measure from the bell itself, even when a tripwire triggers it. Its head and claws droop and pale sparks appear for **2.75 seconds**. The Ripper can investigate the alarm once it recovers. Ringing again within eight seconds of the first stun cannot extend or restart it.
 
 A charged Soul Scythe can extract an ordinary Ripper’s soul at any health during the stun. Outside that window a strike deals ordinary damage and keeps the charge. The Regent still needs to enter its enraged phase first. Strike the loose soul with the scythe before it returns, eat a Spoul Fruit and right-click the vacant body to fly as the Ripper. A Ripper pacified by the Regent’s Seal ignores the alarm but still needs a bell stun for extraction.

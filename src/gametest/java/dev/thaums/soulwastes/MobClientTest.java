@@ -307,6 +307,56 @@ public class MobClientTest implements FabricClientGameTest {
             });
             input.pressKey(o -> o.keyUse);
             context.waitFor(mc -> !SoulWastes.ghost(mc.player) && mc.player.getMainHandItem().is(Items.GLASS_BOTTLE), 60);
+
+            var shells=world.getServer().computeOnServer(game -> {
+                var p=game.getPlayerList().getPlayers().getFirst();
+                var level=p.level();
+                var ids=new java.util.ArrayList<java.util.UUID>();
+                for (var type:java.util.List.of(WastesMobs.RIPPER,WastesMobs.REGENT)) {
+                    var r=type.create(level,EntitySpawnReason.TRIGGERED);
+                    r.snapTo(p.position().add(ids.isEmpty() ? -2 : 2,.3,-5),0,0);
+                    r.setPersistenceRequired();
+                    level.addFreshEntity(r);
+                    r.pose(Ripper.RAGE);
+                    LooseSouls.empty(r);
+                    ids.add(r.getUUID());
+                    var spirit=type.create(level,EntitySpawnReason.TRIGGERED);
+                    spirit.setAttached(SoulWastes.FORM,SoulWastes.LOOSE);
+                    spirit.snapTo(r.position().add(0,4,0));
+                    spirit.setNoAi(true);
+                    spirit.setPersistenceRequired();
+                    r.copySpiritAppearance(spirit);
+                    level.addFreshEntity(spirit);
+                    ids.add(spirit.getUUID());
+                }
+                return ids;
+            });
+            context.waitTicks(Ripper.STUN_TICKS+20);
+            context.runOnClient(mc->checkShells(mc,shells));
+        }
+    }
+
+    static void checkShells(net.minecraft.client.Minecraft mc,java.util.List<java.util.UUID> shells) {
+        var model=new RipperModel();
+        var dispatcher=mc.getEntityRenderDispatcher();
+        for (int i=0;i<shells.size();i++) {
+            if (!(mc.level.getEntity(shells.get(i)) instanceof Ripper r)) throw new AssertionError("Missing body or spirit");
+            var state=(WastesRenderer.State)SpiritRenderer.appearance(r,1,dispatcher.extractEntity(r,1));
+            var renderer=(WastesRenderer)dispatcher.getRenderer(r);
+            var type=renderer.getRenderType(state,true,false,false);
+            var texture=renderer.getTextureLocation(state);
+            if (i%2==1) {
+                if (!state.looseRipper || state.isInvisible || state.mantled || type!=LostSoulRenderType.TEXTURED.apply(texture)
+                        || state.lightCoords!=net.minecraft.util.LightCoordsUtil.FULL_BRIGHT)
+                    throw new AssertionError("Wrong rendering on ejected spirit");
+            } else {
+                if (state.pose!=Ripper.STUNNED || state.rage!=0 || state.stun<.99f ||
+                        state.mantled!=state.elite || state.looseRipper || type!=RenderTypes.entityCutout(texture))
+                    throw new AssertionError("Incorrect vacant appearance");
+                model.setupAnim(state);
+                var hood=model.root().getChild(state.elite ? "regent" : "flight").getChild("mantle").getChild("hood");
+                if (hood.xRot<.46f) throw new AssertionError("Vacant body lifted its head");
+            }
         }
     }
 }

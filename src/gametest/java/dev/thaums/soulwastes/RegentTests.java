@@ -162,6 +162,13 @@ public class RegentTests {
         h.assertTrue(SoulScythe.charged(p),"Wrong Regent scythe charge threshold");
         h.assertTrue(!Spirits.damage(r,p.damageSources().playerAttack(p),4) && !SoulScythe.charged(p)
                 && r.isNoAi(),"Extraction failed");
+        var spirit=level.getEntitiesOfClass(Regent.class,r.getBoundingBox().inflate(1),
+                e->SoulWastes.form(e)==SoulWastes.LOOSE).getFirst();
+        h.assertTrue(Regalia.mantled(r) && spirit.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty(),
+                "Regent spirit took or copied the original mantle");
+        for (int i=0;i<Ripper.STUN_TICKS*2;i++) r.tick();
+        h.assertTrue(r.getAttached(WastesMobs.POSE)==Ripper.STUNNED && !r.vulnerable(),
+                "Empty Regent reopened its eyes or remained extractable");
         Spirits.separate(p,false);
         Spirits.enter(p,r);
         h.assertTrue(Spirits.of(p).host!=null && p.getAbilities().mayfly,"Lost flight on possession");

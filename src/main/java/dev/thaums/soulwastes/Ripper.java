@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.sounds.SoundEvent;
@@ -31,6 +32,10 @@ class Ripper extends Monster {
     static final int STUN_TICKS = 55, BELL_COOLDOWN = 160, STUN_RADIUS = 6;
     int bellProtection;
     private int stunTicks;
+    static final int FLEE_TICKS = 100;
+    private int fleeing;
+    private Entity threat;
+    private Vec3 danger;
     static final String GUARD_LOOK = "RipperGuard";
     private static final EntityDataAccessor<Boolean> GUARD =
             SynchedEntityData.defineId(Ripper.class, EntityDataSerializers.BOOLEAN);
@@ -56,6 +61,52 @@ class Ripper extends Monster {
 
     boolean isGuard() { return entityData.get(GUARD); }
 
+    void copySpiritAppearance(Ripper soul) {
+        // The spirit keeps the guard's silhouette, never its patrol or equipment.
+        soul.entityData.set(GUARD,isGuard());
+        if (soul instanceof Regent)
+            soul.setItemSlot(EquipmentSlot.CHEST,ItemStack.EMPTY);
+    }
+
+    @Override public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        boolean hit=super.hurtServer(level,source,damage);
+        if (!hit || !isAlive() || getType()!=WastesMobs.RIPPER || isGuard() || isNoAi()
+                || SoulWastes.occupied(this) || getAttachedOrElse(WastesMobs.POSE,IDLE)==RAGE) return hit;
+
+        // Flee the shooter, not the point where the arrow struck. Fire ticks,
+        // suffocation and other sourceless damage aren't attacks.
+        var attacker=source.getEntity();
+        var from=attacker!=null ? attacker.position() : source.getSourcePosition();
+        if (from==null || attacker==this) return hit;
+        if (alarm!=null) endInvestigation();
+        else brake();
+        alarmPost=roam=null;
+        prey=null;
+        windup=0;
+        fleeing=FLEE_TICKS;
+        threat=attacker;
+        danger=from;
+        if (stunTicks==0) pose(DETECTED);
+        return true;
+    }
+
+    private void stopFleeing() {
+        fleeing=0;
+        threat=null;
+        danger=roam=null;
+    }
+
+    private void flee(ServerLevel level) {
+        if (roam==null || fleeing%10==0 || horizontalCollision || verticalCollision) {
+            if (threat!=null && threat.level()==level && threat.isAlive() && hasLineOfSight(threat))
+                danger=threat.position();
+            roam=RipperSteering.escape(level,this,danger);
+        }
+        pose(DETECTED);
+        glide(roam,distanceToSqr(danger)<16*16 ? .43 : .18);
+        if (--fleeing==0) stopFleeing();
+    }
+
     @Override protected SoundEvent getHurtSound(DamageSource source) {
         return RipperSounds.Cue.HURT.sound;
     }
@@ -77,6 +128,7 @@ class Ripper extends Monster {
     }
 
     void guard(BlockPos post, List<BlockPos> route) {
+        stopFleeing();
         patrol = new GuardPatrol(post, route);
         patrol.postYaw = getYRot();
         entityData.set(GUARD, true);
@@ -91,7 +143,7 @@ class Ripper extends Monster {
 
     boolean patrolling() { return patrol!=null && patrol.fixedPost()==null; }
     boolean listening() {
-        return isAlive() && !isNoAi() && soothed==0 && stunTicks==0 && prey==null && quiet==0
+        return isAlive() && !isNoAi() && soothed==0 && stunTicks==0 && fleeing==0 && prey==null && quiet==0
                 && (alarm==null || alarm.kind==RipperAlarm.Kind.NOISE);
     }
 
@@ -119,7 +171,7 @@ class Ripper extends Monster {
         if (alarm!=null) endInvestigation();
         alarmPost=null;
         prey=null;
-        roam=null;
+        stopFleeing();
         stunTicks=windup=0;
         brake();
         pose(IDLE);
@@ -180,7 +232,7 @@ class Ripper extends Monster {
     }
 
     void hear(BlockPos source, RipperAlarm.Kind kind, RipperAlarm.Group group) {
-        if (!isAlive() || isNoAi() || soothed>0 && kind!=RipperAlarm.Kind.BROOD) return;
+        if (!isAlive() || isNoAi() || fleeing>0 || soothed>0 && kind!=RipperAlarm.Kind.BROOD) return;
         if (kind==RipperAlarm.Kind.BROOD) soothed=0;
         if (alarm!=null) {
             if (alarm.kind.compareTo(kind)>0 || alarm.kind==kind && alarm.source.equals(source)) return;
@@ -254,7 +306,12 @@ class Ripper extends Monster {
         super.tick();
         if (this instanceof RipperQueen) flight.tickQueen(position(),getYRot(),getAttachedOrElse(WastesMobs.POSE,IDLE));
         else if (flight != null) flight.tick(position(), getYRot(), getAttachedOrElse(WastesMobs.POSE, IDLE), this instanceof Regent || this instanceof Collector);
-        if (stunTicks==0 && level() instanceof ServerLevel server) sounds.tick(server, this, prey != null);
+        if (level() instanceof ServerLevel server) {
+            // Empty hosts keep NoAI even when a Lost Soul takes over. Check
+            // occupancy separately, including after a save or a pilot exit.
+            if (hasAttached(SoulWastes.EMPTY)) pose(SoulWastes.occupied(this) ? IDLE : STUNNED);
+            if (stunTicks==0) sounds.tick(server, this, prey != null);
+        }
     }
 
     @Override protected void checkFallDamage(boolean grounded, BlockState surface, BlockPos pos) {
@@ -324,6 +381,13 @@ class Ripper extends Monster {
         if (stunTicks>0) {
             if (soothed>0) soothed--;
             stunned(level);
+            return;
+        }
+        // A close bell still stuns the animal. Once free, finish escaping
+        // before a sound or another visible soul can draw it back.
+        if (fleeing>0) {
+            if (soothed>0) soothed--;
+            flee(level);
             return;
         }
         if (soothed>0) {
