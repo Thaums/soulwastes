@@ -18,9 +18,9 @@ Look for Draugr throughout the crypts, even far from a maggot patrol. Some lie i
 
 Most Draugr carry a sword or axe. Maggots can switch between melee weapons, bows and crossbows, spend ammunition, eat golden apples and drink restorative potions. A Potion of Harming heals an undead host. Items spent from an abandoned player's pack stay spent after the player returns.
 
-**Punch a possessed body once as a free spirit** to drive out a maggot or Lost Soul. The same PvP protections apply to another player's body. As of **Alpha.72**, physical attacks against a maggot's host damage the body through its usual armor and health. The maggot flees when its host dies and cannot immediately take another host. A Lost Soul still absorbs hits until it is forced out.
+**Punch a possessed body once as a free spirit** to drive out a maggot or Lost Soul. The same PvP protections apply to another player's body. As of **Alpha.82**, ordinary hits against either inhabitant damage the body through its armor and health. The occupant stays until the body dies or the spirit is removed. When the host dies, its maggot flees or its Lost Soul emerges with the same temperament. Both have a short delay before they can take another host.
 
-Maggots draw bows and load crossbows before firing. Breaking line of sight interrupts the shot without spending ammunition. Draugr controlled by a maggot or Lost Soul move at up to 2.8 blocks per second on level ground. Player possession keeps the usual walking speed.
+Angry and retaliating Neutral Lost Souls can swing the host’s weapon, draw a bow or load a crossbow. They use what the host is holding. Maggots can also search the host’s inventory, switch weapons, heal and raise the alarm. Breaking line of sight interrupts the shot without spending ammunition. Draugr controlled by a maggot or Lost Soul move at up to 2.8 blocks per second on level ground. Player possession keeps the usual walking speed.
 
 The Draugr helmet, chestplate, leggings and boots are four separate pieces with iron armor values. Possess a Draugr to take or replace its gear. New Draugr in ruins and from spawn eggs have a 60% chance of no armor, a 30% chance of one random piece and a 10% chance of two distinct pieces. Existing bodies keep their equipment. Players and other humanoids wear fitted versions of the Draugr pieces, the Regent’s Mantle and both Collector robes. For a quick test, use a Draugr spawn egg or summon an unequipped body with `/summon soulwastes:draugr`.
 
@@ -235,7 +235,7 @@ Each personality has its own expression. Lost Souls have a cool, translucent glo
 
 Use an empty glass bottle on a Lost Soul. Use the filled bottle in the air to release it. Wild souls last about ten minutes of loaded time. Released souls persist across saves. They usually respect walls unless frightened by a Ripper or a player carrying a scythe. Either scythe destroys a Lost Soul in one hit.
 
-**Lost Souls and Soul Larvae** are immune to ordinary physical attacks, including punches, unenchanted weapons, arrows from ordinary bows and explosions. Both scythes, enchanted weapons, magic potions, Wither damage, dragon breath, lightning, sonic booms and Thorns can hurt them. For arrows, the enchantment on the bow or crossbow at launch counts. A thrown trident uses its own enchantments. Rippers and larvae can still consume Lost Souls. You can drive a Lost Soul out with an ordinary weapon. A maggot stays in a wounded host.
+**Lost Souls and Soul Larvae** are immune to ordinary physical attacks, including punches, unenchanted weapons, arrows from ordinary bows and explosions. Both scythes, enchanted weapons, magic potions, Wither damage, dragon breath, lightning, sonic booms and Thorns can hurt them. For arrows, the enchantment on the bow or crossbow at launch counts. A thrown trident uses its own enchantments. Rippers and larvae can still consume Lost Souls. While either spirit is inside a body, physical attacks wound the host. A free spirit can punch the occupant out without hurting the body.
 
 Data packs can add other magical damage types to the `#soulwastes:affects_souls` damage type tag.
 
@@ -411,7 +411,7 @@ Hosts with hands can use all nine hotbar slots, 27 backpack slots, armor, offhan
 
 Hold use to draw a skeleton’s bow. Hold use to load a pillager’s or piglin’s crossbow, then use it again to fire. Real ammunition takes priority. When the host can normally fire that weapon without arrows, you can too. These extra arrows cannot be picked up. Empty both hands for right-click abilities. Rip Soul has its own key and works with items equipped.
 
-Use a bottled soul on a vacant host, or release it into the air. Released souls look for nearby empty hosts, including player bodies. Undead require direct application. A glass bottle catches a released soul. An occupying lost soul absorbs 12 damage before the host becomes vulnerable.
+Use a bottled soul on a vacant host, or release it into the air. Released souls look for nearby empty hosts, including Draugr and player bodies. Other undead require direct application. A glass bottle catches a released soul.
 
 ## Scope and testing
 

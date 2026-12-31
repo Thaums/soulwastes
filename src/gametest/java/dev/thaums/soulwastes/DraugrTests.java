@@ -179,9 +179,44 @@ public class DraugrTests {
         h.succeed();
     }
 
-    @GameTest public void possessedSkeletonDraw(GameTestHelper h) {
+    @GameTest public void lostSoulInPlayerBody(GameTestHelper h) {
         var level=h.getLevel();
-        var at=stage(h,216);
+        var at=stage(h,238);
+        var owner=SpiritTests.player(h,1);
+        owner.snapTo(Vec3.atBottomCenterOf(at));
+        Spirits.separate(owner,false);
+        var body=Spirits.of(owner).body;
+        var soul=h.spawn(WastesMobs.SOUL,1,1,1);
+        soul.setNature(LostSouls.Nature.KIND);
+        LostSouls.invade(soul,body);
+        var player=SpiritTests.player(h,2);
+        player.snapTo(Vec3.atBottomCenterOf(at.east(2)));
+        float hp=owner.getHealth();
+        body.hurtServer(level,player.damageSources().playerAttack(player),3);
+        h.assertTrue(owner.getHealth()<hp && LostSouls.occupied(body),"Lost Soul shielded the player body");
+        var rival=h.spawn(WastesMobs.SOUL,1,1,1);
+        LostSouls.invade(rival,body);
+        h.assertTrue(rival.isAlive(),"a second Lost Soul displaced the first");
+        rival.discard();
+        owner.snapTo(Vec3.atBottomCenterOf(at.west(2)));
+        AttackEntityCallback.EVENT.invoker().interact(owner,level,InteractionHand.MAIN_HAND,body,null);
+        h.assertTrue(!LostSouls.occupied(body),"spirit punch failed to release Lost Soul");
+        Spirits.enter(owner,body);
+        h.assertTrue(!SoulWastes.ghost(owner),"owner could not reclaim body");
+        h.succeed();
+    }
+
+    @GameTest public void lostSoulSkeletonDraw(GameTestHelper h) {
+        skeletonDraw(h,true);
+    }
+
+    @GameTest public void possessedSkeletonDraw(GameTestHelper h) {
+        skeletonDraw(h,false);
+    }
+
+    private void skeletonDraw(GameTestHelper h,boolean lostSoul) {
+        var level=h.getLevel();
+        var at=stage(h,lostSoul ? 256 : 216);
         var p=SpiritTests.player(h,1);
         p.snapTo(Vec3.atBottomCenterOf(at.east(6)));
         var archer=EntityTypes.SKELETON.create(level,EntitySpawnReason.TRIGGERED);
@@ -189,9 +224,17 @@ public class DraugrTests {
         archer.setItemSlot(EquipmentSlot.HEAD,new ItemStack(Items.IRON_HELMET));
         archer.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.BOW));
         level.addFreshEntity(archer);
-        var larva=maggot(h,at);
-        larva.enemy=p;
-        LostSouls.invade(larva,archer,null);
+        if (lostSoul) {
+            var soul=h.spawn(WastesMobs.SOUL,1,1,1);
+            soul.setNature(LostSouls.Nature.ANGRY);
+            LostSouls.invade(soul,archer);
+            LostSouls.unload(archer);
+            LostSouls.restore(archer);
+        } else {
+            var larva=maggot(h,at);
+            larva.enemy=p;
+            LostSouls.invade(larva,archer,null);
+        }
         LostSouls.tick();
         h.assertTrue(archer.isAggressive() && archer.getUseItem().is(Items.BOW),"skeleton missing bow pose");
         for (int i=0;i<19;i++) {
@@ -217,6 +260,38 @@ public class DraugrTests {
         LostSouls.release(archer);
         h.assertTrue(!archer.isUsingItem() && !archer.isAggressive() && !archer.isNoAi()
                 && archer.getMainHandItem().getDamageValue()==1,"ejection left drawn bow or spent an extra shot");
+        h.succeed();
+    }
+
+    @GameTest public void lostSoulArmorAndEviction(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=stage(h,269);
+        var p=SpiritTests.player(h,1);
+        p.snapTo(Vec3.atBottomCenterOf(at.east()));
+        var d=body(h,at,4);
+        var soul=h.spawn(WastesMobs.SOUL,1,1,1);
+        soul.setNature(LostSouls.Nature.KIND);
+        LostSouls.invade(soul,d);
+        // Vanilla applies equipment modifiers on the first entity tick.
+        d.tick();
+        h.assertTrue(d.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR)>0,
+                "test body has no active armor");
+        float hp=d.getHealth();
+        h.assertTrue(d.hurtServer(level,p.damageSources().playerAttack(p),13) && d.getHealth()<hp,
+                "Lost Soul intercepted a physical hit");
+        h.assertTrue(d.getHealth()>hp-13 && LostSouls.occupied(d),"armor bypassed or Lost Soul knocked out");
+        for (int i=0;i<25;i++) LostSouls.tick();
+        h.assertTrue(!d.isAggressive() && !d.isUsingItem() && p.getHealth()==20,"kind inhabitant retaliated");
+        var maggot=maggot(h,at);
+        LostSouls.invade(maggot,d,null);
+        h.assertTrue(maggot.isAlive() && !LostSouls.brood(d),"a wound opened the body to a second pilot");
+        maggot.discard();
+        float wounded=d.getHealth();
+        Spirits.separate(p,false);
+        LostSouls.punch(p,d);
+        h.assertTrue(!LostSouls.occupied(d) && d.getHealth()==wounded && d.posture()==Draugr.SLUMPED,
+                "spirit punch changed the body's health or left the pilot in control");
+        Spirits.disconnect(p);
         h.succeed();
     }
 

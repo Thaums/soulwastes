@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -402,15 +403,26 @@ public class SpiritTests {
     }
 
     @GameTest
-    public void lostSoulShield(GameTestHelper h) {
+    public void lostSoulHostDamage(GameTestHelper h) {
         var p = player(h, 1.5);
         var z = h.spawn(EntityTypes.ZOMBIE, 2, 2, 1);
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(LostSouls.bottles.get(LostSouls.Nature.NEUTRAL)));
         LostSouls.interact(p, InteractionHand.MAIN_HAND, z);
         h.assertTrue(Spirits.occupied(z) && p.getMainHandItem().getItem() == Items.GLASS_BOTTLE, "bottle was not used");
         float hp = z.getHealth();
-        z.hurtServer(h.getLevel(), z.damageSources().generic(), 13);
-        h.assertTrue(!Spirits.occupied(z) && z.getHealth() == hp, "lost soul didn't shield the host");
+        var hit = p.damageSources().playerAttack(p);
+        h.assertTrue(z.hurtServer(h.getLevel(), hit, 13) && z.getHealth() < hp && Spirits.occupied(z),
+                "physical hit went to the Lost Soul instead of the zombie");
+        h.assertTrue(!z.hurtServer(h.getLevel(), hit, 13), "occupied zombie ignored hurt cooldown");
+        LostSouls.tick();
+        h.assertTrue(z.isAggressive() && z.getCurrentSwing() != null && p.getHealth() < p.getMaxHealth(),
+                "neutral soul did not retaliate with its host's melee attack");
+        z.hurtServer(h.getLevel(), hit, 100);
+        LostSouls.tick();
+        var freed=h.getLevel().getEntitiesOfClass(LostSoul.class,z.getBoundingBox().inflate(2),LivingEntity::isAlive);
+        h.assertTrue(!z.isAlive() && !Spirits.occupied(z) && freed.size()==1
+                && freed.getFirst().nature()==LostSouls.Nature.NEUTRAL && freed.getFirst().isPersistenceRequired(),
+                "host death failed to release exactly one matching bottled soul");
         h.succeed();
     }
 

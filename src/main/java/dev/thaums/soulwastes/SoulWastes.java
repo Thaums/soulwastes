@@ -190,7 +190,7 @@ public final class SoulWastes implements ModInitializer {
         ServerPlayerEvents.JOIN.register(Spirits::recover);
         ServerPlayerEvents.AFTER_RESPAWN.register(Spirits::respawn);
         ServerLivingEntityEvents.AFTER_DEATH.register((e, source) -> {
-            if (LostSouls.brood(e)) LostSouls.release(e);
+            LostSouls.release(e);
             Possessions.dropCargo(e);
         });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register(Spirits::damage);

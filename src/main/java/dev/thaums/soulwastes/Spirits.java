@@ -406,7 +406,7 @@ final class Spirits {
             if (scythe) LooseSouls.slay(target, attacker);
             return false;
         }
-        if (LostSouls.absorb(target, source, amount)) return false;
+        if (!LostSouls.allowHit(target, source)) return false;
         Spirits pilot = target.getAttached(PILOT);
         Spirits owner = target.getAttached(OWNER);
         if (pilot != null || owner != null) {
