@@ -15,14 +15,22 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
+import java.util.List;
+import java.util.Locale;
 
-/** A legacy one-block mourner becomes a bust without overwriting the block above it. */
+/** Old busts and two-block figures keep their footprint in existing builds. */
 final class FuneraryStatue extends FuneraryStone {
     enum Part implements StringRepresentable {
-        BUST, LOWER, UPPER;
-        public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); }
+        BUST(0), LOWER(0), UPPER(1), PLINTH(0), BODY(1), CROWN(2);
+
+        final int offset;
+        Part(int offset) { this.offset=offset; }
+
+        @Override public String getSerializedName() { return name().toLowerCase(Locale.ROOT); }
     }
     static final EnumProperty<Part> PART=EnumProperty.create("part",Part.class);
+    static final List<Part> FIGURE=List.of(Part.PLINTH,Part.BODY,Part.CROWN);
+    private static final List<Part> LEGACY=List.of(Part.LOWER,Part.UPPER);
 
     FuneraryStatue(Properties p) {
         super(p.pushReaction(PushReaction.IMMOVEABLE),2,16);
@@ -36,24 +44,32 @@ final class FuneraryStatue extends FuneraryStone {
 
     @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         var level=ctx.getLevel();
-        var above=ctx.getClickedPos().above();
-        var lower=super.getStateForPlacement(ctx).setValue(PART,Part.LOWER);
-        if (level.isOutsideBuildHeight(above) || !level.getBlockState(above).canBeReplaced(ctx)
-                || !level.isUnobstructed(lower.setValue(PART,Part.UPPER),above,CollisionContext.empty())) return null;
+        var lower=super.getStateForPlacement(ctx).setValue(PART,Part.PLINTH);
+        for (var part : FIGURE) {
+            if (part.offset==0) continue;
+            var at=ctx.getClickedPos().above(part.offset);
+            if (level.isOutsideBuildHeight(at) || !level.getBlockState(at).canBeReplaced(ctx)
+                    || !level.isUnobstructed(lower.setValue(PART,part),at,CollisionContext.empty())) return null;
+        }
         return lower;
     }
 
     @Override public void setPlacedBy(Level level,BlockPos pos,BlockState state,LivingEntity placer,ItemStack stack) {
-        if (!level.isClientSide()) level.setBlock(pos.above(),state.setValue(PART,Part.UPPER),Block.UPDATE_ALL);
+        if (level.isClientSide()) return;
+        for (var part : FIGURE) if (part.offset>0)
+            level.setBlock(pos.above(part.offset),state.setValue(PART,part),Block.UPDATE_ALL);
     }
 
     @Override protected void affectNeighborsAfterRemoval(BlockState old,ServerLevel level,BlockPos pos,boolean moved) {
         super.affectNeighborsAfterRemoval(old,level,pos,moved);
         var part=old.getValue(PART);
         if (part==Part.BUST || level.getBlockState(pos).is(this)) return;
-        boolean base=part==Part.LOWER;
-        var other=base ? pos.above() : pos.below();
-        if (level.getBlockState(other)==old.setValue(PART,base ? Part.UPPER : Part.LOWER))
-            level.removeBlock(other,false);
+        var base=pos.below(part.offset);
+        // Match the precise part and orientation so stacked statues stay independent.
+        for (var other : LEGACY.contains(part) ? LEGACY : FIGURE) {
+            if (other==part) continue;
+            var at=base.above(other.offset);
+            if (level.getBlockState(at)==old.setValue(PART,other)) level.removeBlock(at,false);
+        }
     }
 }

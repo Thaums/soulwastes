@@ -170,9 +170,9 @@ At **48 health or less**, the Regent shrieks, spreads its lower arms and chains 
 
 **Alpha.77** adds full-width, two-block sarcophagi. Place one with a clear block ahead. Use either end of a **closed sarcophagus** to reach the 54 slots beneath its carved effigy. Breaking either end drops the contents and one sarcophagus. **Open sarcophagi** hold bodies, including the Regent’s captives.
 
-Two-block statues stand guard in the tombs. Look for an armored Draugr with a grounded sword, a hooded Ripper with two hooked claws and a Regent with four claws and a gilded mantle. The bone shelves, weathered skulls and skeletal remains use the colors of the surrounding stone.
+**Alpha.78** adds three-block statues cast from the mobs’ poses. The armored Draugr stands watch, the Ripper leans forward in a hover and the Regent raises four claws beneath its gilded mantle. Give each statue three blocks of headroom. Leave a block of space around the figure for its claws and cloak. Breaking any section recovers one statue.
 
-Older saves map cracked sarcophagi to open ones and overgrown sarcophagi to closed ones. Legacy one-block stones retain their footprint and have 27 slots when closed. Existing hooded mourners become Draugr busts. Newly placed statues need two blocks of height.
+Older saves map cracked sarcophagi to open ones and overgrown sarcophagi to closed ones. Legacy one-block stones retain their footprint and have 27 slots when closed. Existing hooded mourners become Draugr busts. Existing two-block statues keep their original carvings. Break and place one again to get the larger figure.
 
 ### Tomb traps and Ripper alarms
 

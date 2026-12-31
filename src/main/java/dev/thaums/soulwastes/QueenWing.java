@@ -2,7 +2,6 @@ package dev.thaums.soulwastes;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
@@ -11,7 +10,6 @@ import java.util.List;
 
 import static dev.thaums.soulwastes.RuinBuilder.fringe;
 import static dev.thaums.soulwastes.SoulBlocks.*;
-import static net.minecraft.world.level.block.Blocks.CANDLE;
 import static net.minecraft.world.level.block.Blocks.CAVE_AIR;
 import static net.minecraft.world.level.block.Blocks.NETHER_BRICKS;
 
@@ -129,8 +127,10 @@ final class QueenWing {
             if (d==7 && t==5) {
                 room.put(x,floor+1,z,CHISELED);
                 room.statue(x,floor+2,z,reliquary(v) ? DRAUGR_STATUE : RIPPER_STATUE,face);
-                room.put(x,floor+4,z,CANDLE.defaultBlockState().setValue(CandleBlock.CANDLES,3).setValue(CandleBlock.LIT,true));
-                if (choir(v)) for (int y=floor+6;y<roof-2;y+=5) {
+
+                if (choir(v)) for (int y=floor+6;y<roof-3;y+=5) {
+                    // The central vault has a single four-armed Regent in each corner on these tiers.
+                    if (v==Vault.HEART && (y==6 || y==11)) continue;
                     room.put(x,y-1,z,CUT);
                     room.put(x,y,z,CHISELED);
                     room.statue(x,y+1,z,RIPPER_STATUE,face);
@@ -179,7 +179,7 @@ final class QueenWing {
                 for (int h : new int[]{6,11}) {
                     room.put(i*6,h,j*6,CHISELED);
                     room.statue(i*6,h+1,j*6,REGENT_STATUE,j<0 ? Direction.SOUTH : Direction.NORTH);
-                    room.put(i*6,h+3,j*6,CAP);
+                    room.put(i*6,h+4,j*6,CAP);
                 }
             }
         }

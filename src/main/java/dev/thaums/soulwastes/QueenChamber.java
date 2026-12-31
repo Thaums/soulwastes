@@ -2,12 +2,10 @@ package dev.thaums.soulwastes;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 import static dev.thaums.soulwastes.RuinBuilder.fringe;
 import static dev.thaums.soulwastes.SoulBlocks.*;
-import static net.minecraft.world.level.block.Blocks.CANDLE;
 import static net.minecraft.world.level.block.Blocks.CAVE_AIR;
 import static net.minecraft.world.level.block.Blocks.NETHER_BRICKS;
 
@@ -57,7 +55,6 @@ final class QueenChamber {
             if (d==6 && (t==0 || t==4)) {
                 room.put(x,1,z,CHISELED);
                 room.statue(x,2,z,RIPPER_STATUE,face);
-                room.put(x,4,z,CANDLE.defaultBlockState().setValue(CandleBlock.CANDLES,3).setValue(CandleBlock.LIT,true));
             }
             if (d==5 && (t==2 || a==t) || d==2 && t==2 || a==0) {
                 // Keep the flight volume clear beneath the canopy.

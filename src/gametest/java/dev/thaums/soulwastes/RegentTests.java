@@ -204,11 +204,13 @@ public class RegentTests {
             var state=level.getBlockState(pos);
             if (state.getBlock() instanceof FuneraryStatue) {
                 var part=state.getValue(FuneraryStatue.PART);
-                boolean upper=part==FuneraryStatue.Part.UPPER;
-                var other=level.getBlockState(upper ? pos.below() : pos.above());
-                if (part==FuneraryStatue.Part.BUST || other!=state.setValue(FuneraryStatue.PART,
-                        upper ? FuneraryStatue.Part.LOWER : FuneraryStatue.Part.UPPER))
-                    throw new AssertionError("Broken statue "+state+" at "+pos.subtract(box.getCenter())+" beside "+other);
+                if (!FuneraryStatue.FIGURE.contains(part)) throw new AssertionError("Legacy statue generated at "+pos);
+                for (var other : FuneraryStatue.FIGURE) {
+                    var at=pos.above(other.offset-part.offset);
+                    if (level.getBlockState(at)!=state.setValue(FuneraryStatue.PART,other))
+                        throw new AssertionError("Broken statue "+state+" at "+pos.subtract(box.getCenter())+
+                                " missing "+other+" found "+level.getBlockState(at));
+                }
             }
             if (!(state.getBlock() instanceof Sarcophagus stone)) continue;
             var facing=state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING);

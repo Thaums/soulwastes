@@ -111,8 +111,8 @@ final class RuinBuilder {
 
     void statue(int x,int y,int z,FuneraryStatue statue,Direction face) {
         var state=statue.facing(face);
-        put(x,y,z,state.setValue(FuneraryStatue.PART,FuneraryStatue.Part.LOWER));
-        put(x,y+1,z,state.setValue(FuneraryStatue.PART,FuneraryStatue.Part.UPPER));
+        for (var part : FuneraryStatue.FIGURE)
+            put(x,y+part.offset,z,state.setValue(FuneraryStatue.PART,part));
     }
 
     void tomb(int x,int y,int z,Sarcophagus stone,Direction face) {

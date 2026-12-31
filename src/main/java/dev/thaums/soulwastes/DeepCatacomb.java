@@ -143,7 +143,7 @@ final class DeepCatacomb {
         if (s.room()==Room.BEND) return;
         if (s.room()==Room.COURT) {
             for (int x : new int[]{-3,3}) for (int z : new int[]{-3,3}) {
-                if (h<4 && x==z) continue; // The hanging lamp needs the second course.
+                if (h<3 || h<5 && x==z) continue; // Leave both courses of the hanging lamp clear.
                 local.statue(x,1,z,DRAUGR_STATUE,z<0 ? Direction.SOUTH : Direction.NORTH);
             }
         }

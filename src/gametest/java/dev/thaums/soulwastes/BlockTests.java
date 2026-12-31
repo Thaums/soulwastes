@@ -129,7 +129,7 @@ public class BlockTests {
         level.setBlockAndUpdate(pos.below(),Blocks.STONE.defaultBlockState());
         for (var block:java.util.List.of(DRAUGR_STATUE,RIPPER_STATUE,REGENT_STATUE,TOMB,OPEN)) {
             var dir=player.getDirection();
-            var other=block instanceof FuneraryStatue ? pos.above() : pos.relative(dir);
+            var other=block instanceof FuneraryStatue ? pos.above(2) : pos.relative(dir);
             level.setBlockAndUpdate(other,Blocks.STONE.defaultBlockState());
             var stack=new ItemStack(block);
             player.setItemInHand(InteractionHand.MAIN_HAND,stack);
@@ -139,9 +139,9 @@ public class BlockTests {
             level.removeBlock(other,false);
             stack.useOn(new UseOnContext(player,InteractionHand.MAIN_HAND,hit(pos.below())));
             h.assertTrue(level.getBlockState(pos).is(block) && level.getBlockState(other).is(block),
-                    "Item failed to place both parts of "+block);
+                    "Item failed to place all parts of "+block);
             level.removeBlock(pos,false);
-            h.assertTrue(level.isEmptyBlock(other),"Left second part after removal");
+            h.assertTrue(level.isEmptyBlock(other),"Left part behind after removal");
         }
         h.succeed();
     }
@@ -150,15 +150,23 @@ public class BlockTests {
         var pos=origin(h);
         var level=h.getLevel();
         for (var figure:java.util.List.of(DRAUGR_STATUE,RIPPER_STATUE,REGENT_STATUE)) {
-            for (var end:java.util.List.of(pos,pos.above())) {
+            for (var end:java.util.List.of(pos,pos.above(),pos.above(2))) {
                 new RuinBuilder(level,new BoundingBox(pos).inflatedBy(2),pos,0).statue(0,0,0,figure,Direction.SOUTH);
                 h.assertTrue(!Graves.remains(level,pos) && level.getBlockState(pos.above()).is(figure),"Statue mistaken for a grave");
                 level.destroyBlock(end,true);
-                var drops=level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new AABB(pos).inflate(2));
-                h.assertTrue(level.isEmptyBlock(pos) && level.isEmptyBlock(pos.above()) && drops.size()==1 &&
-                        drops.getFirst().getItem().is(figure.asItem()),"Broken statue pair or duplicate drop");
+                var drops=level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new AABB(pos).expandTowards(0,2,0).inflate(1));
+                h.assertTrue(level.isEmptyBlock(pos) && level.isEmptyBlock(pos.above()) && level.isEmptyBlock(pos.above(2)) && drops.size()==1 &&
+                        drops.getFirst().getItem().is(figure.asItem()),"Orphaned statue section or duplicate drop");
                 drops.getFirst().discard();
             }
+            var legacy=figure.facing(Direction.NORTH);
+            level.setBlockAndUpdate(pos,legacy.setValue(FuneraryStatue.PART,FuneraryStatue.Part.LOWER));
+            level.setBlockAndUpdate(pos.above(),legacy.setValue(FuneraryStatue.PART,FuneraryStatue.Part.UPPER));
+            level.setBlockAndUpdate(pos.above(2),legacy);
+            level.removeBlock(pos.above(),false);
+            h.assertTrue(level.isEmptyBlock(pos) && level.getBlockState(pos.above(2))==legacy,
+                    "Legacy figure took the bust above it");
+            level.removeBlock(pos.above(2),false);
         }
         var blocks=net.minecraft.core.registries.BuiltInRegistries.BLOCK;
         h.assertTrue(blocks.getValue(SoulWastes.id("cracked_sarcophagus"))==OPEN &&

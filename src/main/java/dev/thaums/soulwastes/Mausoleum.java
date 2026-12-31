@@ -37,7 +37,7 @@ final class Mausoleum {
             crypt.sleeper(1,1,0);
         }
         for (int s : new int[]{-1,1}) {
-            crypt.statue(s*2,3,0,REGENT_STATUE,Direction.NORTH);
+            crypt.statue(s*2,2,0,REGENT_STATUE,Direction.NORTH);
             crypt.put(s*3,1,2,BONES);
             crypt.put(s*3,2,5,OSSUARY);
             b.put(s*3,1,-4,CHISELED);

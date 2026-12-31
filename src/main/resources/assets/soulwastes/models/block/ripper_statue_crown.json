@@ -1,0 +1,46 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "soulwastes:block/smooth_soul_sandstone",
+    "figure": "soulwastes:block/crypt/ripper_statue"
+  },
+  "elements": [
+    {
+      "from": [3, -0.63153, 2.39949],
+      "to": [13, 7.36847, 14.39949],
+      "rotation": {
+        "origin": [8, 3.36847, 8.39949],
+        "x": -22.20785,
+        "y": 0,
+        "z": 0
+      },
+      "faces": {
+        "up": {"texture": "#figure", "uv": [12.75, 1.5, 11.5, 0]},
+        "down": {"texture": "#figure", "uv": [14, 0, 12.75, 1.5]},
+        "east": {"texture": "#figure", "uv": [10, 1.5, 11.5, 2.5]},
+        "north": {"texture": "#figure", "uv": [11.5, 1.5, 12.75, 2.5]},
+        "west": {"texture": "#figure", "uv": [12.75, 1.5, 14.25, 2.5]},
+        "south": {"texture": "#figure", "uv": [14.25, 1.5, 15.5, 2.5]}
+      }
+    },
+    {
+      "from": [3.5, -0.06289, 10.60039],
+      "to": [12.5, 6.93711, 20.60039],
+      "rotation": {
+        "origin": [8, 3.43711, 15.60039],
+        "x": 27.85196,
+        "y": 0,
+        "z": 0
+      },
+      "faces": {
+        "up": {"texture": "#figure", "uv": [2.375, 4.125, 1.25, 2.875]},
+        "down": {"texture": "#figure", "uv": [3.5, 2.875, 2.375, 4.125]},
+        "east": {"texture": "#figure", "uv": [0, 4.125, 1.25, 5]},
+        "north": {"texture": "#figure", "uv": [1.25, 4.125, 2.375, 5]},
+        "west": {"texture": "#figure", "uv": [2.375, 4.125, 3.625, 5]},
+        "south": {"texture": "#figure", "uv": [3.625, 4.125, 4.75, 5]}
+      }
+    }
+  ]
+}

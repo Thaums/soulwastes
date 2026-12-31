@@ -38,12 +38,12 @@ final class GrandShaft {
             for (int y : plan.decks) {
                 if (a>=6 && a<=8) b.put(x,y,z,a==6 ? CUT : SMOOTH);
                 if (Math.abs(z)==5 && Math.abs(x)<2) b.put(x,y,z,CHISELED);
-                // Leave the rising east and south flights clear on every deck.
-                if (a==6 && t==5 && x!=6 && z!=6) {
-                    b.statue(x,y+1,z,y==0 ? REGENT_STATUE : RIPPER_STATUE,z<0 ? Direction.SOUTH : Direction.NORTH);
-                }
-                if (a==7 && t==4) b.put(x,y,z,SoulBlocks.GLASS);
-                if (a==6 && t==4) {
+                // Flank the west entrance. The Regent spans three blocks with its claws raised.
+                if (x==-6 && Math.abs(z)==3 && y+3<19)
+                    b.statue(x,y+1,z,y==0 ? REGENT_STATUE : RIPPER_STATUE,Direction.EAST);
+                int lamp=x<0 && -x==a ? 5 : 4;
+                if (a==7 && t==lamp) b.put(x,y,z,SoulBlocks.GLASS);
+                if (a==6 && t==lamp) {
                     b.put(x,y,z,CAP);
                     b.put(x,y-1,z,fringe(true));
                 }

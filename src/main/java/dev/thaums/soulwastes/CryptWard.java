@@ -124,20 +124,20 @@ final class CryptWard extends TransparentBlock {
         for (int t=1;t<=4;t++) for (int s=-3;s<=3;s++) {
             var p=gate.relative(out,t).relative(right,s);
             var post=b.at(p);
-            boolean wall=Math.abs(s)==3 || t==4 && Math.abs(s)==2;
+            // Recess the side wall at shoulder height for the outer claws.
+            boolean wall=Math.abs(s)==3 && t!=2 || t==4 && Math.abs(s)==2;
             post.put(0,0,0,s==0 ? SMOOTH : CUT);
             post.put(0,4,0,Math.abs(s)==2 ? CHISELED : NETHER_BRICKS);
             for (int y=1;y<=3;y++) post.put(0,y,0,wall ? y==2 ? CHISELED : CUT : CAVE_AIR);
-            if (Math.abs(s)==2 && t==1) {
-                post.put(0,1,0,CHISELED);
-                post.statue(0,2,0,RIPPER_STATUE,out);
-            }
             if (Math.abs(s)==2 && t==2) {
+                post.statue(0,1,0,RIPPER_STATUE,out);
+            }
+            if (Math.abs(s)==2 && t==3) {
                 post.put(0,4,0,CAP);
                 post.put(0,3,0,RuinBuilder.fringe(true));
             }
         }
-        b.vessel(gate.relative(out,2).relative(right,-2).above(),right);
+        b.vessel(gate.relative(out,3).relative(right,-2).above(),right);
         // Preserve the burial niches inside the continuous stone lining.
         for (var side : Direction.Plane.HORIZONTAL) {
             for (int s : new int[]{-3,3}) {

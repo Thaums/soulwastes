@@ -1,5 +1,17 @@
 {
   "variants": {
+    "facing=north,part=plinth": {
+      "model": "soulwastes:block/draugr_statue_plinth",
+      "y": 0
+    },
+    "facing=north,part=body": {
+      "model": "soulwastes:block/draugr_statue_body",
+      "y": 0
+    },
+    "facing=north,part=crown": {
+      "model": "soulwastes:block/draugr_statue_crown",
+      "y": 0
+    },
     "facing=north,part=lower": {
       "model": "soulwastes:block/draugr_statue_lower",
       "y": 0
@@ -11,6 +23,18 @@
     "facing=north,part=bust": {
       "model": "soulwastes:block/draugr_statue_bust",
       "y": 0
+    },
+    "facing=east,part=plinth": {
+      "model": "soulwastes:block/draugr_statue_plinth",
+      "y": 90
+    },
+    "facing=east,part=body": {
+      "model": "soulwastes:block/draugr_statue_body",
+      "y": 90
+    },
+    "facing=east,part=crown": {
+      "model": "soulwastes:block/draugr_statue_crown",
+      "y": 90
     },
     "facing=east,part=lower": {
       "model": "soulwastes:block/draugr_statue_lower",
@@ -24,6 +48,18 @@
       "model": "soulwastes:block/draugr_statue_bust",
       "y": 90
     },
+    "facing=south,part=plinth": {
+      "model": "soulwastes:block/draugr_statue_plinth",
+      "y": 180
+    },
+    "facing=south,part=body": {
+      "model": "soulwastes:block/draugr_statue_body",
+      "y": 180
+    },
+    "facing=south,part=crown": {
+      "model": "soulwastes:block/draugr_statue_crown",
+      "y": 180
+    },
     "facing=south,part=lower": {
       "model": "soulwastes:block/draugr_statue_lower",
       "y": 180
@@ -35,6 +71,18 @@
     "facing=south,part=bust": {
       "model": "soulwastes:block/draugr_statue_bust",
       "y": 180
+    },
+    "facing=west,part=plinth": {
+      "model": "soulwastes:block/draugr_statue_plinth",
+      "y": 270
+    },
+    "facing=west,part=body": {
+      "model": "soulwastes:block/draugr_statue_body",
+      "y": 270
+    },
+    "facing=west,part=crown": {
+      "model": "soulwastes:block/draugr_statue_crown",
+      "y": 270
     },
     "facing=west,part=lower": {
       "model": "soulwastes:block/draugr_statue_lower",

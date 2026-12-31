@@ -257,6 +257,10 @@ public class DraugrTests {
         Spirits.separate(p,false);
         AttackEntityCallback.EVENT.invoker().interact(p,level,InteractionHand.MAIN_HAND,d,null);
         h.assertTrue(d.posture()==Draugr.SLUMPED && !Ripper.hasSoul(d),"did not restore the vacant body");
+        // The generated route test can put an upper gallery across this arena.
+        // Retire the free spirit before a responding patrol can target it.
+        Spirits.disconnect(p);
+        p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
         h.succeed();
     }
 
