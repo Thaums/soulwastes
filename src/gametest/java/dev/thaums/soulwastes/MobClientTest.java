@@ -50,6 +50,16 @@ public class MobClientTest implements FabricClientGameTest {
             if (!files.contains(SoulWastes.id("sounds/ripper/hurt_" + i + ".ogg")))
                 throw new AssertionError("Missing Ripper hurt recording " + i);
         if (files.size() != 15) throw new AssertionError("Expected fifteen distinct Ripper sounds");
+        var alarm = mc.getSoundManager().getSoundEvent(Regalia.SCREECH.location());
+        if (alarm == null || alarm.getSubtitle() == null) throw new AssertionError("Missing Queen alarm");
+        var scream = alarm.getSound(random);
+        if (scream.getAttenuationDistance() * 2.2f < 156) throw new AssertionError("Queen alarm fades too soon");
+        try (var stream = new net.minecraft.client.sounds.JOrbisAudioStream(mc.getResourceManager().open(scream.getPath()))) {
+            if (stream.getFormat().getChannels() != 1 || !stream.readAll().hasRemaining())
+                throw new AssertionError("Queen alarm must be positional mono audio");
+        } catch (java.io.IOException e) {
+            throw new AssertionError("Could not decode Queen alarm", e);
+        }
     }
 
     static void checkEyes(net.minecraft.client.Minecraft mc) {

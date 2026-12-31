@@ -107,6 +107,11 @@ class Ripper extends Monster {
         if (--fleeing==0) stopFleeing();
     }
 
+    // Shared calls use a small independent jitter. Vanilla supplies its own variation for hurt sounds.
+    float callPitch() { return 1.0f; }
+
+    @Override public float getVoicePitch() { return super.getVoicePitch() * callPitch(); }
+
     @Override protected SoundEvent getHurtSound(DamageSource source) {
         return RipperSounds.Cue.HURT.sound;
     }
@@ -123,7 +128,7 @@ class Ripper extends Monster {
         if (!wasDead && dead && level() instanceof ServerLevel) {
             // Keep the sound at the death position so it outlasts entity removal.
             var cry = RipperSounds.Cue.DEATH;
-            playSound(cry.sound, cry.volume, 1.0f);
+            playSound(cry.sound, cry.volume, callPitch());
         }
     }
 
@@ -189,7 +194,7 @@ class Ripper extends Monster {
         windup=0;
         brake();
         pose(STUNNED);
-        playSound(RipperSounds.Cue.WHEEZE.sound,1,.8f);
+        playSound(RipperSounds.Cue.WHEEZE.sound,1,.8f * callPitch());
     }
 
     private void stunned(ServerLevel level) {
@@ -302,6 +307,8 @@ class Ripper extends Monster {
         xpReward = 15;
     }
 
+    boolean inCombat() { return prey != null; }
+
     @Override public void tick() {
         super.tick();
         if (this instanceof RipperQueen) flight.tickQueen(position(),getYRot(),getAttachedOrElse(WastesMobs.POSE,IDLE));
@@ -310,7 +317,7 @@ class Ripper extends Monster {
             // Empty hosts keep NoAI even when a Lost Soul takes over. Check
             // occupancy separately, including after a save or a pilot exit.
             if (hasAttached(SoulWastes.EMPTY)) pose(SoulWastes.occupied(this) ? IDLE : STUNNED);
-            if (stunTicks==0) sounds.tick(server, this, prey != null);
+            if (stunTicks==0) sounds.tick(server, this);
         }
     }
 

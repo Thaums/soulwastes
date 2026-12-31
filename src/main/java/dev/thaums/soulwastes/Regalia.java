@@ -62,7 +62,7 @@ final class Regalia {
                 !p.hasLineOfSight(r) || p.getCooldowns().isOnCooldown(seal)) return;
         r.pacify(240);
         p.getCooldowns().addCooldown(seal,600);
-        r.playSound(RipperSounds.Cue.WHEEZE.sound,1,0.65f);
+        r.playSound(RipperSounds.Cue.WHEEZE.sound,1,0.65f * r.callPitch());
         Spirits.burst(r);
     }
 }

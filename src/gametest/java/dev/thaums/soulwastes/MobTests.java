@@ -724,30 +724,36 @@ public class MobTests {
             guard.snapTo(Vec3.atBottomCenterOf(guard == first ? post : post.east(4)));
             guard.guard(guard.blockPosition(), java.util.List.of(guard.blockPosition()));
         }
-        int last = -100, breaths = 0, calls = 0, flutters = 0;
-        for (int tick = 1; tick <= 600; tick++) {
+        int last = -100, lastCall = -200, lastFlutter = -200, breaths = 0, calls = 0, flutters = 0;
+        for (int tick = 1; tick <= 1450; tick++) {
             if (tick == 240) {
                 second.setSilent(true);
                 first.guard(post, java.util.List.of(post, post.north(24)));
                 first.setDeltaMovement(0, 0, -0.11);
             }
-            if (tick == 500) first.setNoAi(true);
+            if (tick == 1400) first.setNoAi(true);
+            // A dozen ticks at rest used to bring forward the next call on every takeoff.
+            if (tick >= 600) first.setDeltaMovement(0, 0, tick % 48 >= 36 ? 0 : -0.11);
             first.tickCount = second.tickCount = tick;
-            first.sounds.tick(level, first, false);
-            second.sounds.tick(level, second, false);
+            first.sounds.tick(level, first);
+            second.sounds.tick(level, second);
             for (Object packet; (packet = listener.channel().readOutbound()) != null;) {
                 if (!(packet instanceof ClientboundSoundEntityPacket sound)) continue;
                 var event = sound.getSound().value();
-                h.assertTrue(sound.getSource() == SoundSource.HOSTILE && tick < 500, "Wrong channel or disabled AI sounded");
+                h.assertTrue(sound.getSource() == SoundSource.HOSTILE && tick < 1400, "Wrong channel or disabled AI sounded");
                 if (tick < 240) {
-                    h.assertTrue(event == RipperSounds.Cue.WHEEZE.sound && tick - last >= 65, "Sentries spoke over each other");
+                    h.assertTrue(event == RipperSounds.Cue.WHEEZE.sound && tick - last >= 80, "Sentries spoke over each other");
                     last = tick;
                     breaths++;
                 } else {
                     h.assertTrue(sound.getId() == first.getId(), "Silent guard made noise");
-                    if (event == RipperSounds.Cue.FLUTTER_LONG.sound || event == RipperSounds.Cue.FLUTTER_SHORT.sound)
+                    if (event == RipperSounds.Cue.FLUTTER_LONG.sound || event == RipperSounds.Cue.FLUTTER_SHORT.sound) {
+                        h.assertTrue(tick - lastFlutter >= 110, "Wing sounds repeated too soon");
+                        lastFlutter = tick;
                         flutters++;
-                    else {
+                    } else {
+                        h.assertTrue(tick - lastCall >= 160, "Takeoff skipped the voice cooldown");
+                        lastCall = tick;
                         h.assertTrue(event == RipperSounds.Cue.FRACTURE.sound || event == RipperSounds.Cue.MANDIBLE.sound,
                                 "Moving patrol used a stationary call");
                         calls++;
@@ -755,9 +761,36 @@ public class MobTests {
                 }
             }
         }
-        h.assertTrue(breaths >= 2 && calls >= 1 && flutters >= 1, "Missing hover, patrol or flight sounds");
+        h.assertTrue(breaths >= 2 && calls >= 4 && flutters >= 1, "Missing hover, patrol or flight sounds");
         first.discard();
         second.discard();
+        h.succeed();
+    }
+
+    @GameTest public void ripperFamilyPitch(GameTestHelper h) {
+        var listener = SpiritTests.connect(h, 1.5);
+        listener.player().setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        var post = arena(h).above(254);
+        listener.player().snapTo(Vec3.atBottomCenterOf(post.south(5)));
+        for (var type : java.util.List.of(WastesMobs.RIPPER, WastesMobs.REGENT, WastesMobs.QUEEN)) {
+            Ripper mob = h.spawn(type, 1, 2, 1);
+            mob.snapTo(Vec3.atBottomCenterOf(post));
+            mob.setSilent(false);
+            mob.setNoAi(true);
+            float expected = mob instanceof Regent ? .84f : mob instanceof RipperQueen ? 1.12f : 1;
+            mob.sounds.notice(h.getLevel(), mob);
+            mob.hurtServer(h.getLevel(), mob.damageSources().generic(), 1000);
+            boolean notice = false, death = false;
+            for (Object packet; (packet = listener.channel().readOutbound()) != null;) {
+                if (packet instanceof ClientboundSoundEntityPacket call && call.getId() == mob.getId()
+                        && call.getSound().value() == RipperSounds.Cue.NOTICE.sound)
+                    notice = Math.abs(call.getPitch() / expected - 1) <= .041f;
+                if (packet instanceof ClientboundSoundPacket cry && cry.getSound().value() == RipperSounds.Cue.DEATH.sound)
+                    death = Math.abs(cry.getPitch() - expected) < .001f;
+            }
+            h.assertTrue(notice && death, "Missing or incorrectly pitched call for " + type);
+            mob.discard();
+        }
         h.succeed();
     }
 

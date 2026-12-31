@@ -48,7 +48,7 @@ final class ClawCombat {
         combat.victim = e;
         combat.animate(p, Regent.Move.GRASP);
         s.abilityDelay = Ripper.RIP_TICKS + Ripper.RIP_RECOVERY;
-        p.playSound(RipperSounds.Cue.NOTICE.sound,1,.85f);
+        p.playSound(RipperSounds.Cue.NOTICE.sound,1,.85f * (s.host.target instanceof Ripper r ? r.callPitch() : 1));
     }
 
     private static boolean canRip(ServerPlayer p, LivingEntity e) {

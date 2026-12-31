@@ -34,13 +34,14 @@ final class RipperSounds {
 
     // Keep sound timing independent of the random draws for patrols and combat.
     private final RandomSource random = RandomSource.create();
-    private int nextVoice = 20 + random.nextInt(45), nextFlutter = 12 + random.nextInt(35);
+    private int nextVoice = 40 + random.nextInt(61), nextFlutter = 32 + random.nextInt(61);
     private int nextNotice, nextStrike, busyUntil, stillTicks, movingTicks;
     private Vec3 heading = Vec3.ZERO;
 
     private void play(ServerLevel level, Ripper mob, Cue cue) {
         if (!mob.isSilent())
-            level.playSound(null, mob, cue.sound, SoundSource.HOSTILE, cue.volume, 0.96f + random.nextFloat() * 0.08f);
+            level.playSound(null, mob, cue.sound, SoundSource.HOSTILE, cue.volume,
+                    mob.callPitch() * (0.96f + random.nextFloat() * 0.08f));
     }
 
     void notice(ServerLevel level, Ripper mob) {
@@ -59,28 +60,27 @@ final class RipperSounds {
         busyUntil = Math.max(busyUntil, nextStrike);
     }
 
-    void tick(ServerLevel level, Ripper mob, boolean hunting) {
+    void tick(ServerLevel level, Ripper mob) {
         if (!mob.isAlive() || mob.isNoAi() || mob.isSilent()) return;
         int now = mob.tickCount;
+        boolean hunting = mob.inCombat();
         var motion = mob.getDeltaMovement();
         if (motion.lengthSqr() < 0.025 * 0.025) {
             movingTicks = 0;
-            // Wait out a turn or a momentary stop before taking a breath.
-            if (++stillTicks == 10 && now > 60 && nextVoice - now < 40)
-                nextVoice = Math.min(nextVoice, now + random.nextInt(10));
+            stillTicks++;
         } else {
             boolean takeoff = stillTicks >= 10;
-            // On a short out-and-back route the next long hover interval can
-            // otherwise land on another rest every time, drowning out Fracture.
-            if (takeoff) nextVoice = Math.min(nextVoice, now + 30 + random.nextInt(30));
+            // Motion selects the next call. Repeated takeoffs must never shorten its cooldown.
             stillTicks = 0;
             movingTicks++;
             boolean turning = heading.dot(motion) < 0;
             if (takeoff || turning || movingTicks % 10 == 1) heading = motion;
-            if (now >= nextFlutter && (takeoff || turning || movingTicks >= 40)) {
-                boolean burst = takeoff || turning;
+            boolean burst = takeoff || turning;
+            // Leave room for the next voice and avoid adding wings over combat cues.
+            if (!hunting && now >= nextFlutter && now >= busyUntil && (burst || movingTicks >= 40)
+                    && (mob.investigating() || nextVoice - now >= (burst ? 45 : 80))) {
                 play(level, mob, burst ? Cue.FLUTTER_SHORT : Cue.FLUTTER_LONG);
-                nextFlutter = now + (burst ? 62 : 104) + random.nextInt(50);
+                nextFlutter = now + (burst ? 110 : 150) + random.nextInt(61);
             }
         }
 
@@ -88,19 +88,19 @@ final class RipperSounds {
             nextVoice = Math.max(nextVoice, now + 40);
             return;
         }
-        if (now < nextVoice || now < busyUntil || (stillTicks < 10 && movingTicks < 8)) return;
+        if (now < nextVoice || now < busyUntil || (stillTicks < 20 && movingTicks < 8)) return;
         // Paired sentries should leave space for one another. Only scan when a call is due.
         if (!level.getEntitiesOfClass(Ripper.class, mob.getBoundingBox().inflate(9),
                 r -> r != mob && r.isAlive() && !r.isSilent() && r.tickCount < r.sounds.busyUntil).isEmpty()) {
             nextVoice = now + 25 + random.nextInt(35);
             return;
         }
-        boolean hovering = stillTicks >= 10;
+        boolean hovering = stillTicks >= 20;
         Cue voice = Cue.FRACTURE;
         if (hovering) voice = Cue.WHEEZE;
         else if (mob.patrolling() && random.nextInt(4) == 0) voice = Cue.MANDIBLE;
         play(level, mob, voice);
-        busyUntil = now + 66;
-        nextVoice = now + (hovering ? 150 : 100) + random.nextInt(61);
+        busyUntil = now + 80;
+        nextVoice = now + (hovering ? 200 : 160) + random.nextInt(81);
     }
 }

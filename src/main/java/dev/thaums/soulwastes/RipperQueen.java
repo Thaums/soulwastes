@@ -167,6 +167,10 @@ final class RipperQueen extends Ripper {
         rider.setYHeadRot(rider.getYRot());
     }
 
+    @Override float callPitch() { return 1.12f; }
+
+    @Override boolean inCombat() { return threatened(); }
+
     boolean threatened() { return danger>0 && isAlive(); }
     LivingEntity intruder() {
         return valid(intruder) && !SoulWastes.ghost(intruder) ? intruder : null;
@@ -193,7 +197,7 @@ final class RipperQueen extends Ripper {
         danger=DISTRESS_TICKS;
         if (callDelay>0) return;
         callDelay=300;
-        playSound(Regalia.SCREECH,2.2f,1);
+        playSound(Regalia.SCREECH,2.2f,callPitch());
         var group=new RipperAlarm.Group();
         var bounds=catacomb==null ? getBoundingBox().inflate(48,24,48)
                 : AABB.encapsulatingFullBlocks(catacomb.offset(-48,-5,-48),

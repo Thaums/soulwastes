@@ -202,6 +202,10 @@ final class Regent extends Ripper {
                 && hasLineOfSight(e);
     }
 
+    @Override float callPitch() { return .84f; }
+
+    @Override boolean inCombat() { return move != Move.REST || super.inCombat(); }
+
     private void call(ServerLevel level) {
         nextCommand=furious ? 155 : 245;
         clearOrders();
@@ -209,7 +213,7 @@ final class Regent extends Ripper {
                 r->r.isAlive() && !(r instanceof Regent) && r.isGuard() && !r.isNoAi());
         guards.sort(Comparator.comparingDouble(this::distanceToSqr));
         if (guards.isEmpty()) return;
-        playSound(Regalia.COMMAND,1.5f,1);
+        playSound(Regalia.COMMAND,1.5f,callPitch());
         var group=new RipperAlarm.Group();
         var intercept=prey.position().add(prey.getDeltaMovement().horizontal().scale(10));
         var exits=List.of(throne.offset(-7,1,0),throne.offset(-7,patrolDeck(level),0));
@@ -285,7 +289,7 @@ final class Regent extends Ripper {
             if (procession==null) { change(Move.REST); delay=60; return; }
             procession.tick(level);
             if (age%36==26) strike(level,3.25,4,.15);
-            if (age%36==12) playSound(RipperSounds.Cue.FLUTTER_SHORT.sound,1,.7f);
+            if (age%72==12) playSound(RipperSounds.Cue.FLUTTER_SHORT.sound,1,.7f);
             return;
         }
         if (prey!=null && prey.isAlive() && (age<9 || move==Move.FLURRY || move==Move.GUARD))
@@ -293,10 +297,8 @@ final class Regent extends Ripper {
         switch(move) {
             case SWEEP -> { if (age==18) strike(level,4.35,8,-.25); }
             case FLURRY -> {
-                if (age>=13 && age<=46 && (age-13)%11==0) {
-                    playSound(RipperSounds.Cue.MANDIBLE.sound,.75f,1.2f);
-                    strike(level,3.7,4,.05);
-                }
+                // The opening mandible rattle already spans all four impacts.
+                if (age>=13 && age<=46 && (age-13)%11==0) strike(level,3.7,4,.05);
             }
             case GRASP -> { if (age==24) grasp(level); }
             case DIVE -> {
@@ -344,7 +346,7 @@ final class Regent extends Ripper {
         if (!furious && getHealth()<=getMaxHealth()*.4f) {
             furious=true;
             pose(RAGE);
-            playSound(Regalia.RAGE,1.6f,1);
+            playSound(Regalia.RAGE,1.6f,callPitch());
             if (move!=Move.CARRY && move!=Move.STUN) change(Move.ROAR);
         }
         bar.setProgress(Math.clamp(getHealth()/getMaxHealth(),0,1));

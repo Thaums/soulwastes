@@ -529,11 +529,24 @@ public class BroodTests {
         var level=h.getLevel();
         var q=WastesMobs.QUEEN.create(level,EntitySpawnReason.TRIGGERED);
         q.snapTo(stage(h,160),0,0);
+        var listener=SpiritTests.connect(h,1.5);
+        listener.player().setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        listener.player().snapTo(q.position().add(0,120,0));
         level.addFreshEntity(q);
         q.hurtServer(level,q.damageSources().generic(),1);
         q.customServerAiStep(level);
         int released=RipperQueen.CLUTCH-q.getPassengers().size();
         h.assertTrue(released>=2 && released<=4,"Hit before first AI step released "+released+" larvae");
+        q.damageCooldownTime=0;
+        q.hurtServer(level,q.damageSources().generic(),1);
+        int screams=0;
+        for (Object packet; (packet=listener.channel().readOutbound())!=null;)
+            if (packet instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket sound
+                    && sound.getSound().value()==Regalia.SCREECH) {
+                h.assertTrue(Math.abs(sound.getPitch()-1.12f)<.001f,"Wrong pitch for the Queen's alarm");
+                screams++;
+            }
+        h.assertTrue(screams==1,"Expected one alarm at 120 blocks on successive hits, heard "+screams);
         h.succeed();
     }
 
