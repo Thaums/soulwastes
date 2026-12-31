@@ -17,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -158,6 +159,95 @@ public class BroodTests {
                         && SoulScythe.charged(p),"Scythe extracted a second soul or failed to hit "+type);
             }
         }
+        h.succeed();
+    }
+
+    @GameTest public void broodCircuit(GameTestHelper h) {
+        var level=h.getLevel();
+        var plan=new DeepPlan(7,3);
+        var nest=stage(h,225).north(64);
+        var base=nest.subtract(QueenChamber.landing(plan)).offset(-QueenChamber.OFFSET,-2,0);
+        // Generate from disjoint chunk clips, starting at the far end.
+        for (int x=3;x>=-1;x--) for (int z=-3;z<=1;z++) {
+            var corner=nest.offset(16*x-8,-12,16*z-8);
+            var box=BoundingBox.fromCorners(corner,corner.offset(15,36,15));
+            QueenChamber.build(new RuinBuilder(level,box,base,7),plan,QueenChamber.HEIGHT);
+        }
+        // Assume every ordinary block has been mined out. The royal ward
+        // and its lining must still form a continuous shell, even at joins.
+        var inside=new java.util.HashSet<BlockPos>();
+        var queue=new java.util.ArrayDeque<BlockPos>();
+        queue.add(nest);
+        var bounds=BoundingBox.fromCorners(nest.offset(-12,-11,-47),nest.offset(43,18,11));
+        while (!queue.isEmpty()) {
+            var pos=queue.removeFirst();
+            if (!bounds.isInside(pos)) h.fail("Gap in royal lining at "+pos);
+            for (var d : Direction.values()) {
+                var neighbour=pos.relative(d);
+                if (inside.add(neighbour) && !CryptWard.protectedBlock(level.getBlockState(neighbour)))
+                    queue.add(neighbour);
+            }
+        }
+        var queens=level.getEntitiesOfClass(RipperQueen.class,new AABB(nest).inflate(45));
+        h.assertTrue(queens.size()==1,"Split wing lost or duplicated the Queen");
+        var queen=queens.getFirst();
+        var home=queen.position();
+        queen.customServerAiStep(level);
+        var larva=(SoulLarva)queen.getPassengers().getFirst();
+        var p=SpiritTests.player(h,1);
+        for (var v : QueenWing.Vault.RING) {
+            var next=v.next();
+            var lane=v.lane(home,next);
+            var end=next.lane(home,v);
+            // Check the usable width, not just the centre line of the tunnel.
+            var axis=v.x==next.x ? new Vec3(1,0,0) : new Vec3(0,0,1);
+            var middle=lane.lerp(end,.5);
+            for (int side=-4;side<=4;side++) for (int y=-2;y<=5;y++)
+                h.assertTrue(level.isEmptyBlock(BlockPos.containing(middle.add(axis.scale(side)).add(0,y,0))),
+                        "Narrow passage at "+v);
+            var behind=v.lane(home,v.previous()).lerp(v.previous().lane(home,v),.18);
+            p.snapTo(behind);
+            queen.setInvulnerableTime(0);
+            h.assertTrue(queen.hurtServer(level,queen.damageSources().playerAttack(p),1),"Hit ignored");
+            boolean crossed=false;
+            for (int tick=0;tick<270;tick++) {
+                queen.customServerAiStep(level);
+                queen.move(MoverType.SELF,queen.getDeltaMovement());
+                h.assertTrue(level.noCollision(queen,queen.getBoundingBox()),"Clipped a rib at "+queen.position());
+                if (!crossed && queen.distanceToSqr(middle)<1) {
+                    crossed=true;
+                    var data=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+                    queen.saveWithoutId(data);
+                    queen.discard();
+                    queen=WastesMobs.QUEEN.create(level,EntitySpawnReason.LOAD);
+                    queen.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data.buildResult()));
+                    level.addFreshEntity(queen);
+                }
+            }
+            h.assertTrue(crossed && queen.position().subtract(end).horizontalDistance()<6,
+                    "Failed to flee from "+v+" to "+next+" at "+queen.position()+" near "+home);
+            if (v==QueenWing.Vault.NURSERY) {
+                // One straggler waits until the Queen is beyond the old follow radius.
+                for (int tick=0;tick<210 && !larva.isPassenger();tick++) {
+                    larva.customServerAiStep(level);
+                    if (!larva.isPassenger()) larva.move(MoverType.SELF,larva.getDeltaMovement());
+                }
+                h.assertTrue(larva.getVehicle()==queen,"Brood left behind at "+larva.position());
+            }
+        }
+        // A block placed across the preferred lane should send her back
+        // round the circuit in the opposite direction.
+        var entry=QueenWing.Vault.NURSERY;
+        level.setBlockAndUpdate(nest.offset(QueenWing.WIDTH/2,2,0),SoulBlocks.CUT.defaultBlockState());
+        p.snapTo(home.add(-6,0,0));
+        queen.setInvulnerableTime(0);
+        queen.hurtServer(level,queen.damageSources().playerAttack(p),1);
+        for (int tick=0;tick<220;tick++) {
+            queen.customServerAiStep(level);
+            queen.move(MoverType.SELF,queen.getDeltaMovement());
+        }
+        h.assertTrue(queen.position().subtract(entry.previous().center(home)).horizontalDistance()<6,
+                "Queen ignored the free exit at "+queen.position());
         h.succeed();
     }
 

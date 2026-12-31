@@ -98,10 +98,7 @@ final class Ruins extends Structure {
             if (extra < 0) continue;
             if (levels>=3) {
                 var plan=new DeepPlan(seed,levels);
-                var wing=RuinSite.terrain(ctx,x+plan.east+QueenChamber.OFFSET-2,z+QueenChamber.landing(plan).getZ());
-                if (!wing.solid(11,RuinSite.base(y),RuinSite.base(y)+10)) continue;
-                int roof=RuinSite.base(y)+plan.decks[1]+QueenChamber.HEIGHT;
-                if (roof>=31 && !wing.solid(10,31,roof+1)) continue;
+                if (!QueenWing.fits(ctx,entrance.atY(RuinSite.base(y)),plan)) continue;
             }
             return Optional.of(new GenerationStub(entrance, builder ->
                     builder.addPiece(new Piece(kind, entrance, seed, extra, levels))));
@@ -131,7 +128,7 @@ final class Ruins extends Structure {
 
         Piece(Kind kind, BlockPos entrance, long seed, int extra, int levels) {
             super(PIECE, 0, new BoundingBox(entrance.getX()-kind.radius, entrance.getY()-21-extra-DeepPlan.top(levels), entrance.getZ()-kind.radius,
-                    entrance.getX()+kind.radius+(levels>=3 ? QueenChamber.EXTENSION : 0), entrance.getY()+8, entrance.getZ()+kind.radius));
+                    entrance.getX()+kind.radius+(levels>=3 ? QueenWing.EXTENSION : 0), entrance.getY()+8, entrance.getZ()+kind.radius));
             this.kind = kind;
             this.seed = seed;
             this.levels = levels;
@@ -153,7 +150,8 @@ final class Ruins extends Structure {
             spiral = tag.getBooleanOr("Spiral",false);
             // Don't rotate half a double chest in a partially generated vault.
             nurseryHeight = !tag.getBooleanOr("RoyalNursery",false) ? 0
-                    : tag.getBooleanOr("HighVault",false) ? QueenChamber.HEIGHT : QueenChamber.LEGACY;
+                    : !tag.getBooleanOr("HighVault",false) ? QueenChamber.LEGACY
+                    : tag.getBooleanOr("BroodWing",false) ? QueenChamber.HEIGHT : QueenChamber.SINGLE;
             grand = tag.getBooleanOr("GrandShaft",false);
             alignVault = tag.getBooleanOr("AlignVault",false);
             seed = tag.getLongOr("LayoutSeed", 0L);
@@ -167,14 +165,16 @@ final class Ruins extends Structure {
             tag.putBoolean("Spiral",spiral);
             tag.putBoolean("GrandShaft",grand);
             tag.putBoolean("RoyalNursery",nurseryHeight>0);
-            tag.putBoolean("HighVault",nurseryHeight==QueenChamber.HEIGHT);
+            tag.putBoolean("HighVault",nurseryHeight>=QueenChamber.SINGLE);
+            tag.putBoolean("BroodWing",nurseryHeight==QueenChamber.HEIGHT);
             tag.putBoolean("AlignVault",alignVault);
             tag.putLong("LayoutSeed", seed);
         }
 
         @Override public BlockPos getLocatorPosition() {
             // Legacy catacombs had a horizontal radius of 47 instead of 48.
-            return boundingBox.getCenter().west(nurseryHeight>0 ? QueenChamber.EXTENSION/2 : 0).atY(boundingBox.maxY()-8);
+            var center=boundingBox.getCenter().atY(boundingBox.maxY()-8);
+            return nurseryHeight>0 ? new BlockPos(boundingBox.minX()+kind.radius,center.getY(),center.getZ()) : center;
         }
 
         int extraDescent() {

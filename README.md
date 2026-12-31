@@ -6,9 +6,13 @@ Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and th
 
 **Multiplayer warning** — With PvP enabled, another player can possess your vacated body, use your equipment and take items. The invader can keep playing in it indefinitely, even while the owner is offline. The displaced owner can fly to the invader as a free spirit and right-click to reclaim the body. Turning off PvP prevents player-to-player possession and soul extraction by scythes or claws.
 
-## The Queen’s chamber
+## The Queen’s chambers
 
-Since **Alpha.56**, newly generated catacombs have had an 18-block-high Queen’s chamber beyond the Grand Burial Shaft. The Regent still patrols the shaft. Look for a four-eyed mural on its east wall at the first gallery above the lowest crossing. Defeat the Regent and use its **Regent’s Seal** on any of the nine panels. The doorway stays open and you keep the seal. Phasing or possessing a body still opens ordinary crypts, but the royal ward requires the seal. Existing catacombs keep their layout.
+**Alpha.61** expands the Queen’s chamber into four interconnected vaults beyond the Grand Burial Shaft in newly generated catacombs. The Regent still patrols the shaft. Look for a four-eyed mural on its east wall at the first gallery above the lowest crossing. Defeat the Regent and use its **Regent’s Seal** on any of the nine panels. The doorway stays open and you keep the seal. Phasing or possessing a body still opens ordinary crypts, but the royal ward requires the seal. Existing catacombs keep their layout.
+
+Two routes lead out of the nursery. Follow the lower arch east into the reliquary or fly up through the north arch into the choir of hooded mourners. Both routes lead to a sunken fungal garden. The four vaulted tunnels form a loop, with ten blocks of elevation between the lowest and highest passages.
+
+When threatened, the Queen favours the opening farther from her attacker. She climbs or dives to line up with the tunnel and keeps flying until she clears the far arch. A blocked passage can drive her through the other exit. She circles the new vault for a few seconds before she can flee again. Loose larvae can follow her through the tunnels and rejoin her after the fight.
 
 The **Ripper Queen** circles between the lower statues and the upper ossuaries with **18 Soul Larvae** clinging to her. Fifteen crawl around her abdomen and three cling to the raised plates of her thorax. She backs away facing her attacker, climbing or dipping to give herself space. In older, low chambers she flies a tighter circuit beneath the hanging fruit. On spotting an intruder or taking damage she screeches, releases her brood and summons the catacomb’s Rippers, including wild ones. The call travels between floors. Responders use loaded passages and share landing spaces. Collectors ignore the call. Her eyes turn red, her hooked mandibles spread and the long upper claws reach forward before she tears out a soul. Back away or break line of sight during her 1.6-second windup to keep your soul.
 

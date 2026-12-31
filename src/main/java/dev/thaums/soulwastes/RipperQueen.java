@@ -25,8 +25,10 @@ final class RipperQueen extends Ripper {
     private Entity attacker;
     private int hitMemory;
     private boolean lowVault;
+    private QueenRetreat retreat;
     private double phase;
     private int hatched;
+    private static final int DISTRESS_TICKS=160;
     private int danger, callDelay, reach, recovery;
     private LivingEntity intruder;
 
@@ -39,6 +41,11 @@ final class RipperQueen extends Ripper {
         catacomb=origin.immutable();
         nest=position();
         lowVault=height<=QueenChamber.LEGACY;
+        retreat=height==QueenChamber.HEIGHT ? new QueenRetreat() : null;
+    }
+
+    Vec3 broodWaypoint(Vec3 from) {
+        return retreat==null ? null : retreat.follow(nest,from,position());
     }
 
     @Override boolean listening() { return false; }
@@ -52,6 +59,7 @@ final class RipperQueen extends Ripper {
         if (catacomb!=null) out.store("Catacomb",BlockPos.CODEC,catacomb);
         if (nest!=null) out.store("Nest",Vec3.CODEC,nest);
         out.putBoolean("LowVault",lowVault);
+        if (retreat!=null) retreat.save(out);
         out.putDouble("FlightPhase",phase);
         out.putInt("ClutchSize",hatched);
         out.putInt("Distress",danger);
@@ -64,6 +72,7 @@ final class RipperQueen extends Ripper {
         catacomb=in.read("Catacomb",BlockPos.CODEC).orElse(null);
         nest=in.read("Nest",Vec3.CODEC).orElse(null);
         lowVault=in.getBooleanOr("LowVault",catacomb!=null);
+        retreat=nest==null ? null : QueenRetreat.load(in);
         phase=in.getDoubleOr("FlightPhase",0);
         // Older queens already hatched six. Only add the new seats once,
         // even when some of the original brood are dead or out defending her.
@@ -137,14 +146,14 @@ final class RipperQueen extends Ripper {
             for (var rider : List.copyOf(getPassengers()))
                 if (rider instanceof SoulLarva larva) larva.launch();
         }
-        danger=160;
+        danger=DISTRESS_TICKS;
         if (callDelay>0) return;
         callDelay=300;
         playSound(Regalia.SCREECH,2.2f,1);
         var group=new RipperAlarm.Group();
         var bounds=catacomb==null ? getBoundingBox().inflate(48,24,48)
                 : AABB.encapsulatingFullBlocks(catacomb.offset(-48,-5,-48),
-                        catacomb.offset(48+QueenChamber.EXTENSION,24,48));
+                        catacomb.offset(retreat==null ? 68 : 48+QueenWing.EXTENSION,retreat==null ? 24 : 28,48));
         for (var r : level.getEntitiesOfClass(Ripper.class,bounds))
             if (r!=this) r.hear(blockPosition(),RipperAlarm.Kind.BROOD,group);
     }
@@ -177,20 +186,29 @@ final class RipperQueen extends Ripper {
             focus=lastHit;
             if (--hitMemory==0) attacker=null;
         }
+        Vec3 escape=retreat==null ? null : retreat.tick(level,this,nest,focus,danger==DISTRESS_TICKS-1);
+        Vec3 home=retreat==null ? nest : retreat.center(nest);
         Vec3 goal;
-        if (focus==null) {
-            goal=nest.add(-radius*Math.sin(phase),rise,radius*.9*Math.cos(phase));
+        if (escape!=null) {
+            goal=escape;
+        } else if (focus==null) {
+            if (retreat!=null) {
+                radius=4.45;
+                rise=retreat.sunken() ? 1.65-6.1*Math.cos(phase*1.2) : 4.6*(1-Math.cos(phase*1.2));
+            }
+            goal=home.add(-radius*Math.sin(phase),rise,radius*.9*Math.cos(phase));
         } else {
             Vec3 away=position().subtract(focus).horizontal();
             if (away.lengthSqr()<.01) away=new Vec3(0,0,-1).yRot(-getYRot()*Mth.DEG_TO_RAD);
             // Back up within the nest, then sidestep along the perimeter.
             away=away.normalize().yRot((float)(.48*Math.sin(phase*1.6)));
             if (!lowVault) rise=focus.y<position().y+1 ? 4.2+rise*.35 : .4+rise*.33;
-            goal=nest.add(away.scale(radius+.25)).add(0,rise,0);
+            goal=home.add(away.scale(radius+.25)).add(0,rise,0);
         }
 
         var path=goal.subtract(position());
-        double speed=focus==null ? .14 : (reach>0 && hitMemory==0 ? .035 : .19);
+        double speed=escape!=null ? .31 : focus==null ? .14 : .19;
+        if (reach>0 && hitMemory==0) speed=.035;
         var wish=path.scale(Math.min(.21,speed/Math.max(.001,path.length())));
         var motion=getDeltaMovement().lerp(wish,focus==null ? .19 : .28);
         // Slide past obstructions without loading chunks beyond the simulation.

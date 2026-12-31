@@ -105,6 +105,13 @@ final class SoulLarva extends PathfinderMob {
             } else if (defend && cooldown==0 && vessel(target)) LostSouls.invade(this,target,mother);
             return;
         }
+        if (queen!=null && distanceToSqr(queen)>36) {
+            var waypoint=queen.broodWaypoint(position());
+            if (waypoint!=null) {
+                WastesMobs.fly(this,waypoint,.34);
+                return;
+            }
+        }
         if (queen==null || distanceToSqr(queen)>24*24) {
             setDeltaMovement(getDeltaMovement().scale(.75));
             return;

@@ -79,6 +79,10 @@ public class DeepTests {
             var old=piece.createTag(ctx);
             old.remove("Spiral");
             old.remove("AlignVault");
+            old.remove("BroodWing");
+            var single=(Ruins.Piece)Ruins.PIECE.load(ctx,old);
+            h.assertTrue(single.nurseryHeight==QueenChamber.SINGLE && single.getLocatorPosition().equals(entrance),
+                    "Expanded an existing single vault");
             old.remove("HighVault");
             var legacy=(Ruins.Piece)Ruins.PIECE.load(ctx,old);
             h.assertTrue(!legacy.spiral && !legacy.alignVault && legacy.nurseryHeight==QueenChamber.LEGACY && legacy.levels==levels,"upgraded a partial ruin");

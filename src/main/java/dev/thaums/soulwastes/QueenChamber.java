@@ -14,7 +14,7 @@ import static net.minecraft.world.level.block.Blocks.NETHER_BRICKS;
 /** An independent, fully lined eastern wing. Only the landing touches the
  * Grand Shaft. All coordinates, including the brood, are clipped per chunk. */
 final class QueenChamber {
-    static final int OFFSET=21, EXTENSION=20, LEGACY=12, HEIGHT=18;
+    static final int OFFSET=21, LEGACY=12, SINGLE=18, HEIGHT=20;
     private static final int R=8;
 
     // Meet the first raised gallery, one square before its top stair.
@@ -23,11 +23,17 @@ final class QueenChamber {
     }
 
     static void build(RuinBuilder b, DeepPlan plan,int height) {
-        boolean tall=height>LEGACY;
-        int east=plan.east, south=plan.south;
-        if (!b.intersects(east+OFFSET-3,south,12)) return;
         var shaft=b.at(landing(plan));
-        for (int z=-1;z<=1;z++) for (int y=1;y<=3;y++) shaft.put(6,y,z,CAVE_AIR);
+        boolean expanded=height==HEIGHT;
+        if (expanded) QueenWing.build(shaft,plan.decks[1]);
+        else single(shaft,height);
+        if (shaft.intersects(10,0,6)) gate(shaft,expanded ? QueenWing.RADIUS : R);
+        b.brood(landing(plan).offset(OFFSET,2,0),height);
+    }
+
+    private static void single(RuinBuilder shaft,int height) {
+        if (!shaft.intersects(OFFSET,0,R)) return;
+        boolean tall=height>LEGACY;
         var room=shaft.at(new BlockPos(OFFSET,0,0));
         // The ribs form a stepped vault over a recessed ring of ossuaries.
         for (int x=-R;x<=R;x++) for (int z=-R;z<=R;z++) {
@@ -67,12 +73,16 @@ final class QueenChamber {
                 room.put(x,7,z,fringe(true));
             }
         }
+    }
+
+    private static void gate(RuinBuilder shaft,int radius) {
+        for (int z=-1;z<=1;z++) for (int y=1;y<=3;y++) shaft.put(6,y,z,CAVE_AIR);
         // Reinforce the whole connector, including its floor and ceiling.
-        for (int x=7;x<=OFFSET-R+2;x++) for (int z=-2;z<=2;z++) {
+        for (int x=7;x<=OFFSET-radius+2;x++) for (int z=-2;z<=2;z++) {
             var p=shaft.at(new BlockPos(x,0,z));
             boolean jamb=Math.abs(z)==2;
             for (int y=0;y<=4;y++) {
-                if (x>=9 && x<=OFFSET-R && (jamb || y==0 || y==4)) p.put(0,y,0,WARD_STONE);
+                if (x>=9 && x<=OFFSET-radius && (jamb || y==0 || y==4)) p.put(0,y,0,WARD_STONE);
                 else if (jamb || y==0 || y==4) p.put(0,y,0,y==2 ? CHISELED : CUT);
                 else if (x==9) p.put(0,y,0,WARD.defaultBlockState()
                         .setValue(BlockStateProperties.HORIZONTAL_FACING,Direction.WEST)
@@ -80,6 +90,5 @@ final class QueenChamber {
                 else p.put(0,y,0,CAVE_AIR);
             }
         }
-        b.brood(landing(plan).offset(OFFSET,2,0),height);
     }
 }
