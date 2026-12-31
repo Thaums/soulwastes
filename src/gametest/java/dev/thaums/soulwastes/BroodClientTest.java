@@ -65,7 +65,8 @@ public class BroodClientTest implements FabricClientGameTest {
                     .yRot(-heading*net.minecraft.util.Mth.DEG_TO_RAD));
             flight.tickQueen(pos,heading,tick>=135 && tick<175 ? Ripper.WINDUP : Ripper.IDLE);
             for (float delta : new float[]{.35f,1}) {
-                state.queenPose=QueenPose.sample(flight,delta);
+                var laying=QueenLaying.Motion.sample(true,tick-77+delta);
+                state.queenPose=QueenPose.sample(flight,delta,laying);
                 state.stroke=flight.stroke(delta);
                 state.speed=flight.speed(delta);
                 state.windup=flight.windup(delta);
@@ -75,6 +76,14 @@ public class BroodClientTest implements FabricClientGameTest {
                 waist.translateAndRotate(shell);
                 abdomen.translateAndRotate(shell);
                 var matrix=shell.last().pose();
+                shell.pushPose();
+                layer.translateAndRotate(shell);
+                var outlet=shell.last().pose().transformPosition(new Vector3f(0,7,-4).div(16));
+                var offset=state.queenPose.eggOffset(flight.heading(delta))
+                        .yRot(flight.heading(delta)*net.minecraft.util.Mth.DEG_TO_RAD);
+                if (outlet.distance((float)offset.x,1.5f-(float)offset.y,-(float)offset.z)>.001f)
+                    throw new AssertionError("Projectile missed animated outlet at "+tick);
+                shell.popPose();
                 var direction=matrix.transformDirection(new Vector3f(0,1,0));
                 if (tick==0 && direction.z>-.45f)
                     throw new AssertionError("Abdomen should hang forward at rest");
@@ -242,6 +251,7 @@ public class BroodClientTest implements FabricClientGameTest {
                 var defenders=p.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class,area,LostSouls::brood);
                 if (defenders.isEmpty()) throw new AssertionError("No larva took a body");
                 var larva=p.level().getEntitiesOfClass(SoulLarva.class,area).getFirst();
+                if (larva.isPassenger()) larva.launch();
                 var at=Vec3.atCenterOf(nest).add(3.75,.7,2.5);
                 larva.setNoAi(true);
                 larva.setDeltaMovement(Vec3.ZERO);

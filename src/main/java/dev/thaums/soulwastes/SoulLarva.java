@@ -21,10 +21,13 @@ final class SoulLarva extends PathfinderMob {
     private UUID mother;
     private int cooldown;
     private LivingEntity target;
+    private Vec3 steering=Vec3.ZERO;
+    private int steerTicks;
 
     SoulLarva(EntityType<? extends SoulLarva> type,Level level) {
         super(type,level);
         setNoGravity(true);
+        steerTicks=1+random.nextInt(5);
         setPersistenceRequired();
     }
 
@@ -59,7 +62,7 @@ final class SoulLarva extends PathfinderMob {
         var away=from.subtract(getVehicle().position()).horizontal().normalize();
         stopRiding();
         setPos(from);
-        setDeltaMovement(away.scale(.22));
+        setDeltaMovement(away.scale(.22).add(0,random.nextDouble()*.22-.08,0));
     }
 
     @Override protected void addAdditionalSaveData(ValueOutput out) {
@@ -89,6 +92,41 @@ final class SoulLarva extends PathfinderMob {
 
     private boolean visible(LivingEntity e) {
         return e!=null && e!=this && e.isAlive() && e.level()==level() && distanceToSqr(e)<=144 && hasLineOfSight(e);
+    }
+
+    void steer(ServerLevel level,Vec3 goal,double speed) {
+        // Stagger local flock queries, and retain the last steering influence
+        // between samples. Never include passengers in the school.
+        if (--steerTicks<=0) {
+            steerTicks=5;
+            var apart=Vec3.ZERO;
+            var alignment=Vec3.ZERO;
+            var center=Vec3.ZERO;
+            int count=0;
+            for (var other : level.getEntitiesOfClass(SoulLarva.class,getBoundingBox().inflate(3),
+                    e->e!=this && !e.isPassenger() && e.isAlive())) {
+                var gap=position().subtract(other.position());
+                double distance=gap.length();
+                if (distance<1.35) apart=apart.add(gap.normalize().scale(1.35-distance));
+                if ((getId()&3)==0 || (other.getId()&3)!=(getId()&3) || other.target!=null
+                        || !mother.equals(other.mother)) continue;
+                alignment=alignment.add(other.getDeltaMovement());
+                center=center.add(other.position());
+                count++;
+            }
+            steering=apart.scale(.27);
+            if (count>0) steering=steering.add(alignment.scale(.38/count))
+                    .add(center.scale(1.0/count).subtract(position()).scale(.046));
+        }
+        var wish=goal.subtract(position()).normalize().scale(speed).add(steering);
+        if (horizontalCollision || verticalCollision) {
+            var out=wish.horizontal().normalize().yRot((getId()&1)==0 ? 1.2f : -1.2f);
+            wish=out.scale(speed).add(0,verticalCollision ? -Math.copySign(.12,wish.y) : .12,0);
+        }
+        if (wish.lengthSqr()>.3*.3) wish=wish.normalize().scale(.3);
+        var motion=getDeltaMovement().lerp(wish,.22);
+        setDeltaMovement(motion);
+        WastesMobs.face(this,motion);
     }
 
     @Override protected void customServerAiStep(ServerLevel level) {
@@ -129,9 +167,6 @@ final class SoulLarva extends PathfinderMob {
             var perch=queen.landingPoint(this);
             WastesMobs.fly(this,perch,.22);
             if (distanceToSqr(perch)<.36 && hasLineOfSight(queen)) cling(queen);
-        } else {
-            double t=tickCount*.065+getId()*2.4;
-            WastesMobs.fly(this,queen.position().add(3*Math.cos(t),1+.8*Math.sin(t*2),3*Math.sin(t)),.20);
-        }
+        } else queen.schools.swim(level,queen,this);
     }
 }

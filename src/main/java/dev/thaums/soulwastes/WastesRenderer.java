@@ -26,6 +26,8 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     private final ItemModelResolver items;
 
     public static void register(WritableRegistry<EntityRendererProvider<?>> registry) {
+        EntityRendererProvider<FlyingEgg> egg=FlyingEggRenderer::new;
+        Registry.register(registry,SoulWastes.id("flying_phantasmal_egg"),egg);
         for (Kind kind : Kind.values()) {
             String name = switch (kind) {
                 case SOUL -> "lost_soul";
@@ -102,8 +104,8 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             if (!mob.getMainHandItem().isEmpty() || !mob.getOffhandItem().isEmpty())
                 ArmedEntityRenderState.extractArmedEntityRenderState(mob,state,items,delta);
             flightPose(ripper,state,delta);
-            if (ripper instanceof RipperQueen) {
-                state.queenPose=QueenPose.sample(ripper.flight,delta);
+            if (ripper instanceof RipperQueen queen) {
+                state.queenPose=queen.poseAt(delta);
                 // A faint residual glow remains after the luminous brood launches.
                 state.lightCoords=LightCoordsUtil.lightCoordsWithEmission(state.lightCoords,ripper.isVehicle() ? 11 : 9);
             }
@@ -120,6 +122,10 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             state.swayPhase = (mob.getId() & 255) * 2.4f;
             state.lightCoords = 0x00f000f0;
             state.clinging=mob.getVehicle() instanceof RipperQueen;
+            if (mob instanceof SoulLarva && !state.clinging) {
+                var motion=mob.getDeltaMovement();
+                state.pitch=(float)Math.atan2(-motion.y,.09+motion.horizontalDistance());
+            }
             if (mob.getVehicle() instanceof RipperQueen q) {
                 state.bodyRot=q.flight.initialized() ? q.flight.heading(delta) : bearing(q,delta);
                 var grip=q.grip(mob,state.bodyRot,delta);

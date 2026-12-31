@@ -35,7 +35,16 @@ final class WastesMobs {
     static final EntityType<Collector> INFESTED_COLLECTOR = type("infested_collector", Collector::new, MobCategory.CREATURE, 1.94f, 2.5f);
     static final EntityType<RipperQueen> QUEEN = type("ripper_queen", RipperQueen::new, MobCategory.MONSTER, 3.2f, 4f);
     static final EntityType<SoulLarva> LARVA = type("soul_larva", SoulLarva::new, MobCategory.AMBIENT, .42f, .38f);
+    static final AttachmentType<Integer> LAYING = synced("queen_laying");
+    static final EntityType<FlyingEgg> FLYING_EGG = flyingEgg();
     static final Item CLAW = item("ripper_claw", new Item.Properties(), Item::new);
+
+    private static EntityType<FlyingEgg> flyingEgg() {
+        var key=ResourceKey.create(Registries.ENTITY_TYPE,id("flying_phantasmal_egg"));
+        return Registry.register(BuiltInRegistries.ENTITY_TYPE,key,
+                EntityType.Builder.<FlyingEgg>of(FlyingEgg::new,MobCategory.MISC)
+                        .sized(.5f,.625f).noSummon().noSave().fireImmune().clientTrackingRange(6).updateInterval(2).build(key));
+    }
 
     private static <T extends Mob> EntityType<T> type(String name, EntityType.EntityFactory<T> factory,
                                                       MobCategory category, float width, float height) {

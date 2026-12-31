@@ -334,6 +334,7 @@ public class BroodTests {
         var home=queen.position();
         queen.customServerAiStep(level);
         var larva=(SoulLarva)queen.getPassengers().getFirst();
+        larva.launch();
         var p=SpiritTests.player(h,1);
         for (var v : QueenWing.Vault.RING) {
             var next=v.next();
@@ -436,6 +437,103 @@ public class BroodTests {
         h.succeed();
     }
 
+    @GameTest public void layEggs(GameTestHelper h) {
+        var level=h.getLevel();
+        var home=stage(h,218);
+        var q=mother(level,home);
+        q.setDeltaMovement(Vec3.ZERO);
+        q.snapTo(home,0,0);
+        q.flight.tickQueen(q.position(),0,Ripper.IDLE);
+        var floor=home.below(4);
+        for (int x=-6;x<=6;x++) for (int z=-6;z<=6;z++)
+            level.setBlockAndUpdate(floor.offset(x,0,z),Blocks.STONE.defaultBlockState());
+        // Drop even with the extraction animation running. The same egg
+        // must not replace another block or be duplicated by a late tick.
+        q.pose(Ripper.WINDUP);
+        q.laying.begin(q,false);
+        for (int t=0;t<QueenLaying.DROP;t++) q.laying.tick(level,q,q.position(),false);
+        var area=new AABB(home).inflate(8);
+        var shot=level.getEntitiesOfClass(FlyingEgg.class,area).getFirst();
+        var start=shot.getBoundingBox().getCenter();
+        h.assertTrue(start.distanceToSqr(q.eggOrigin())<1e-8,"Egg detached away from outlet");
+        var pos=BlockPos.containing(start.x,floor.getY()+1,start.z);
+        for (int i=0;i<40 && !shot.isRemoved();i++) shot.tick();
+        h.assertTrue(shot.isRemoved() && level.getBlockState(pos)==SoulBlocks.EGG.facing(Direction.UP),"Drop missed floor");
+        level.setBlockAndUpdate(pos,Blocks.TORCH.defaultBlockState());
+        FlyingEgg.release(level,q,start,Vec3.ZERO);
+        var blocked=level.getEntitiesOfClass(FlyingEgg.class,area).getFirst();
+        for (int i=0;i<40 && !blocked.isRemoved();i++) blocked.tick();
+        h.assertTrue(blocked.isRemoved() && level.getBlockState(pos).is(Blocks.TORCH),"Overwrote a decoration");
+        // Only a wall is available to the first throw, only a ceiling to
+        // the next. The impact normal, not the launch direction, selects the face.
+        for (var face : new Direction[]{Direction.NORTH,Direction.DOWN}) {
+            var stone=face==Direction.NORTH ? home.south(6) : home.above(10);
+            for (int x=-7;x<=7;x++) for (int i=-2;i<=9;i++)
+                level.setBlockAndUpdate(stone.offset(x,face==Direction.NORTH ? i : 0,face==Direction.DOWN ? i : 0),
+                        Blocks.STONE.defaultBlockState());
+            q.laying.begin(q,true);
+            for (int t=1;t<=QueenLaying.THROW;t++) {
+                q.setAttached(WastesMobs.LAYING,((int)level.getGameTime()-t)<<1|1);
+                q.laying.tick(level,q,q.position(),true);
+            }
+            var eggs=level.getEntitiesOfClass(FlyingEgg.class,area);
+            h.assertTrue(eggs.size()==1,"No projectile for "+face);
+            var fling=eggs.getFirst();
+            for (int i=0;i<45 && !fling.isRemoved();i++) fling.tick();
+            int placed=0;
+            for (int x=-7;x<=7;x++) for (int i=-2;i<=9;i++) {
+                var support=stone.offset(x,face==Direction.NORTH ? i : 0,face==Direction.DOWN ? i : 0);
+                if (level.getBlockState(support.relative(face))==SoulBlocks.EGG.facing(face)) placed++;
+                level.removeBlock(support,false);
+            }
+            h.assertTrue(fling.isRemoved() && placed==1,"Missed "+face+" near "+fling.position());
+        }
+        h.succeed();
+    }
+
+    @GameTest public void looseSchools(GameTestHelper h) {
+        var level=h.getLevel();
+        var home=stage(h,180);
+        var queen=mother(level,home);
+        var center=queen.position();
+        for (int i=0;i<16;i++) SoulLarva.hatch(level,center.add(0,1,0),new Vec3(0,1,0),queen);
+        var free=level.getEntitiesOfClass(SoulLarva.class,new AABB(home).inflate(4),e->!e.isPassenger());
+        var far=new java.util.HashSet<SoulLarva>();
+        double min=100,max=0;
+        for (int t=0;t<200;t++) for (var larva : free) {
+            larva.tickCount++;
+            larva.customServerAiStep(level);
+            larva.move(MoverType.SELF,larva.getDeltaMovement());
+            var d=larva.position().subtract(center);
+            if (d.horizontalDistance()>4) far.add(larva);
+            min=Math.min(min,d.y);
+            max=Math.max(max,d.y);
+        }
+        h.assertTrue(free.size()==16 && far.size()>=8 && max-min>3,
+                "Hatchlings stayed in one ring "+far.size()+" "+min+" to "+max);
+        for (int i=0;i<3;i++) {
+            int before=queen.getPassengers().size();
+            queen.damageCooldownTime=0;
+            h.assertTrue(queen.hurtServer(level,queen.damageSources().generic(),1),"Damage rejected");
+            h.assertTrue(!queen.hurtServer(level,queen.damageSources().generic(),1),"Damage ignored cooldown");
+            int lost=before-queen.getPassengers().size();
+            h.assertTrue(lost>=2 && lost<=4,"Hit released "+lost+" larvae");
+        }
+        h.succeed();
+    }
+
+    @GameTest public void earlyAlarm(GameTestHelper h) {
+        var level=h.getLevel();
+        var q=WastesMobs.QUEEN.create(level,EntitySpawnReason.TRIGGERED);
+        q.snapTo(stage(h,160),0,0);
+        level.addFreshEntity(q);
+        q.hurtServer(level,q.damageSources().generic(),1);
+        q.customServerAiStep(level);
+        int released=RipperQueen.CLUTCH-q.getPassengers().size();
+        h.assertTrue(released>=2 && released<=4,"Hit before first AI step released "+released+" larvae");
+        h.succeed();
+    }
+
     @GameTest public void returnToMother(GameTestHelper h) {
         var level=h.getLevel();
         var spot=stage(h,300);
@@ -461,6 +559,7 @@ public class BroodTests {
         // whose landing points are high up on the shoulder plate.
         for (int i=0;i<brood.size();i++) {
             var larva=brood.get(i);
+            if (larva.isPassenger()) continue;
             larva.snapTo(q.position().add(5*Math.cos(i),1,5*Math.sin(i)));
             for (int tick=0;tick<60 && !larva.isPassenger();tick++) {
                 var from=larva.position();
@@ -487,10 +586,13 @@ public class BroodTests {
         level.addFreshEntity(husk);
         q.tickCount=5;
         q.customServerAiStep(level);
-        h.assertTrue(q.threatened() && !q.isVehicle(),"Brood did not detach");
+        int released=RipperQueen.CLUTCH-q.getPassengers().size();
+        h.assertTrue(q.threatened() && released>=2 && released<=4,"Wrong number of defenders at first sight");
+        for (int tick=0;tick<40;tick++) q.customServerAiStep(level);
+        h.assertTrue(q.getPassengers().size()==RipperQueen.CLUTCH-released,"Sustained sight emptied the shell");
         var brood=level.getEntitiesOfClass(SoulLarva.class,new AABB(spot).inflate(5));
         h.assertTrue(brood.size()==RipperQueen.CLUTCH,"Brood lost on launch");
-        var larva=brood.getFirst();
+        var larva=brood.stream().filter(e->!e.isPassenger()).findFirst().orElseThrow();
         larva.snapTo(husk.position());
         larva.tickCount=80;
         larva.customServerAiStep(level);
@@ -519,7 +621,7 @@ public class BroodTests {
         p.snapTo(Vec3.atBottomCenterOf(spot.east(6)));
         q.customServerAiStep(level);
         p.snapTo(Vec3.atBottomCenterOf(spot.east(2)));
-        var larva=level.getEntitiesOfClass(SoulLarva.class,new AABB(spot).inflate(5)).getFirst();
+        var larva=level.getEntitiesOfClass(SoulLarva.class,new AABB(spot).inflate(5),e->!e.isPassenger()).getFirst();
         larva.snapTo(p.position());
         float before=p.getHealth();
         larva.tickCount=80;

@@ -7,7 +7,9 @@ import org.joml.Vector3f;
 
 /** One spine for the rendered Queen and the actual passengers on both sides.
  * Model pixels, Y down, Z aft. Each pivot is relative to the previous joint. */
-record QueenPose(float lift, float shift, Bend shoulders, Bend collar, Bend head, Bend waist, Bend shell) {
+record QueenPose(float lift, float shift, Bend shoulders, Bend collar, Bend head, Bend waist, Bend shell,
+                 QueenLaying.Motion laying) {
+    static final float TIP_Y=36, TIP_Z=4, TIP_PITCH=-Mth.PI/6;
     static final float Y=-29, Z=4;
     static final float WAIST_Y=5, WAIST_Z=-2;
     static final float HIP_Y=12.601394f, HIP_Z=.395163f;
@@ -18,7 +20,7 @@ record QueenPose(float lift, float shift, Bend shoulders, Bend collar, Bend head
         Quaternionf apply(Quaternionf q) { return q.rotateZYX(roll,yaw,pitch); }
     }
 
-    static QueenPose sample(FlightMotion flight,float delta) {
+    static QueenPose sample(FlightMotion flight,float delta,QueenLaying.Motion laying) {
         var spine=flight.spine;
         float t=flight.stroke(delta), reach=flight.windup(delta);
         float swim=(1-flight.hover(delta))*(1-.65f*reach);
@@ -53,8 +55,41 @@ record QueenPose(float lift, float shift, Bend shoulders, Bend collar, Bend head
         var shell=new Bend(Math.clamp(hang-chest-waist.pitch,-.89f,.32f),
                 .62f*tail+.24f*spine.fringe.yaw(delta)+.16f*swim*Mth.sin(t-2.1f),
                 -.43f*tail-.17f*spine.fringe.yaw(delta)-.32f*swim*Mth.sin(t-2.5f));
-        return new QueenPose(.72f*breath+2.1f*swim,-6.5f*Math.max(0,drive),
-                shoulders,collar,head,waist,shell);
+        float rear=laying.rear(), heave=laying.heave();
+        float load=rear+heave;
+        if (load>0) {
+            // Counterbalance the belly with the chest. Pitch is relative to
+            // the parent, so steer the abdomen toward an absolute angle.
+            shoulders=new Bend(chest*(1-load)-.46f*rear-.19f*heave,turn,shoulders.roll()*(1-load));
+            head=new Bend(head.pitch()+.23f*rear-.1f*heave,head.yaw(),head.roll());
+            waist=new Bend(waist.pitch()*(1-load)+.46f*rear-.2f*heave,
+                    waist.yaw()*(1-load),waist.roll()*(1-load));
+            shell=new Bend(shell.pitch()*(1-load)+.41f*rear-1.13f*heave,
+                    shell.yaw()*(1-load),shell.roll()*(1-load));
+        }
+        return new QueenPose(.72f*breath+2.1f*swim-2*rear,-6.5f*Math.max(0,drive),
+                shoulders,collar,head,waist,shell,laying);
+    }
+
+    float tipPitch() { return TIP_PITCH+.19f*laying.rear()-.20f*laying.heave(); }
+    float tipWidth() { return 1+.19f*laying.squeeze(); }
+
+    private void toShell(Vector3f origin,Quaternionf rotation) {
+        origin.add(rotation.transform(new Vector3f(0,WAIST_Y,WAIST_Z)));
+        waist.apply(rotation);
+        origin.add(rotation.transform(new Vector3f(0,HIP_Y,HIP_Z)));
+        shell.apply(rotation);
+    }
+
+    Vec3 eggOffset(float heading) {
+        var rotation=shoulders.apply(new Quaternionf());
+        var point=new Vector3f(0,Y+lift,Z+shift);
+        toShell(point,rotation);
+        point.add(rotation.transform(new Vector3f(0,TIP_Y,TIP_Z)));
+        // The outlet is centred on the end face, four pixels forward of
+        // the hinge. The egg starts just clear of that face.
+        point.add(rotation.rotateX(tipPitch()).transform(new Vector3f(0,7,-4*tipWidth())));
+        return new Vec3(point.x/16,(24-point.y)/16,-point.z/16).yRot(-heading*Mth.DEG_TO_RAD);
     }
 
     record Grip(Vec3 offset, Quaternionf rotation, float stride) {}
@@ -84,10 +119,7 @@ record QueenPose(float lift, float shift, Bend shoulders, Bend collar, Bend head
             origin.add(rotation.transform(new Vector3f(0,HUMP_Y,HUMP_Z)));
             rotation.rotateX(HUMP_PITCH);
         } else {
-            origin.add(rotation.transform(new Vector3f(0,WAIST_Y,WAIST_Z)));
-            waist.apply(rotation);
-            origin.add(rotation.transform(new Vector3f(0,HIP_Y,HIP_Z)));
-            shell.apply(rotation);
+            toShell(origin,rotation);
             point.add(0,15,4);
         }
         rotation.transform(point).add(origin);

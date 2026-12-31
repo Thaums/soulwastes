@@ -46,7 +46,7 @@ final class LarvaModel extends EntityModel<WastesRenderer.State> {
             tail.xRot=-.12f-.12f*state.crawl;
             larva.xScale=larva.yScale=larva.zScale=.9f;
         } else {
-            larva.xRot=.1f*wiggle;
+            larva.xRot=state.pitch+.1f*wiggle;
             middle.xRot=.17f*wiggle;
             tail.xRot=.28f*(float)Math.sin(t-1.1f);
         }

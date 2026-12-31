@@ -72,7 +72,7 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
         var abdomen=waist.addOrReplaceChild("abdomen",CubeListBuilder.create().texOffs(0,0).addBox(-12,-1,-6.5f,24,32,21),
                 PartPose.offsetAndRotation(0,QueenPose.HIP_Y,QueenPose.HIP_Z,QueenPose.REST,0,0));
         abdomen.addOrReplaceChild("egglayer",CubeListBuilder.create().addBox(-4,-5,-8,8,9,8),
-                PartPose.offsetAndRotation(0,36,4,-Mth.PI/6,0,0));
+                PartPose.offsetAndRotation(0,QueenPose.TIP_Y,QueenPose.TIP_Z,QueenPose.TIP_PITCH,0,0));
         for (int i=0;i<6;i++) {
             var pair=PAIRS[i/2];
             int sign=i%2==0 ? 1 : -1;
@@ -145,8 +145,12 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
         bend(head,pose.head());
         bend(waist,pose.waist());
         bend(abdomen,pose.shell());
+        var tip=abdomen.getChild("egglayer");
+        tip.xRot=pose.tipPitch();
+        tip.xScale=tip.zScale=pose.tipWidth();
+        float brace=pose.laying().rear()+pose.laying().heave();
         // Lift the split hem clear of the abdomen as it swings back in flight.
-        train.xRot=.26f+Math.max(0,pose.waist().pitch())+.18f*state.speed+.075f*Mth.sin(t);
+        train.xRot=.26f+.34f*pose.laying().rear()+Math.max(0,pose.waist().pitch())+.18f*state.speed+.075f*Mth.sin(t);
         train.zRot=.34f*pose.waist().roll()-.15f*pose.shell().yaw();
         for (int side : new int[]{-1,1}) {
             var fang=head.getChild("mandible"+side);
@@ -164,7 +168,7 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
             float wave=Mth.sin(phase), fold=Mth.sin(phase-.9f);
             var arm=arms[i];
             arm.xScale=arm.yScale=arm.zScale=pair.size;
-            arm.zRot=-side*(pair.spread+.065f*fold+.12f*extend);
+            arm.zRot=-side*(pair.spread+.065f*fold+.12f*extend+.29f*brace);
             arm.yRot=-side*(pair.yaw+.09f*wave-.13f*extend);
             arm.xRot=pair.pitch+side*.095f+(.12f+.19f*state.speed)*wave-.45f*extend;
             var elbow=arm.getChild("elbow");

@@ -13,7 +13,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
-import java.util.List;
 
 /** The larvae on her carapace are live passengers,
  * saved once by vanilla, never replenished by a chunk reload. */
@@ -27,6 +26,8 @@ final class RipperQueen extends Ripper {
     private boolean lowVault;
     private QueenRetreat retreat;
     private final QueenHatching hatching=new QueenHatching();
+    final BroodFlight schools=new BroodFlight();
+    final QueenLaying laying=new QueenLaying();
     private double phase;
     private int hatched;
     private static final int DISTRESS_TICKS=160;
@@ -36,6 +37,7 @@ final class RipperQueen extends Ripper {
     RipperQueen(EntityType<? extends RipperQueen> type, Level level) {
         super(type,level);
         setPersistenceRequired();
+        laying.delay=90+random.nextInt(81);
     }
 
     void bind(BlockPos origin,int height) {
@@ -46,13 +48,26 @@ final class RipperQueen extends Ripper {
     }
 
     boolean ownsEgg(Vec3 at) {
-        if (nest==null || retreat==null) return distanceToSqr(at)<=14*14;
+        if (nest==null) return distanceToSqr(at)<=14*14;
+        if (retreat==null && distanceToSqr(at)<=14*14) return true;
+        return insideVault(at);
+    }
+
+    boolean insideVault(Vec3 at) {
+        if (nest==null) return false;
+        if (retreat==null) return Math.abs(at.x-nest.x)<=9 && Math.abs(at.z-nest.z)<=9 && Math.abs(at.y-nest.y)<=18;
         if (Math.abs(at.y-nest.y)>19) return false;
         for (var room : QueenWing.Vault.RING) {
             var d=at.subtract(room.center(nest));
             if (Math.abs(d.x)<=9 && Math.abs(d.z)<=9) return true;
         }
         return false;
+    }
+
+    boolean sunken() { return retreat!=null && retreat.sunken(); }
+
+    Vec3 home() {
+        return nest==null ? position() : retreat==null ? nest : retreat.center(nest);
     }
 
     Vec3 broodWaypoint(Vec3 from) {
@@ -76,6 +91,7 @@ final class RipperQueen extends Ripper {
         out.putInt("Distress",danger);
         out.putInt("CallDelay",callDelay);
         out.putInt("HatchDelay",hatching.delay);
+        out.putInt("LayDelay",laying.delay);
     }
 
     @Override protected void readAdditionalSaveData(ValueInput in) {
@@ -92,6 +108,7 @@ final class RipperQueen extends Ripper {
         danger=in.getIntOr("Distress",0);
         callDelay=in.getIntOr("CallDelay",0);
         hatching.delay=in.getIntOr("HatchDelay",0);
+        laying.delay=in.getIntOr("LayDelay",laying.delay);
     }
 
     @Override protected boolean canAddPassenger(Entity entity) {
@@ -119,23 +136,30 @@ final class RipperQueen extends Ripper {
         }
     }
 
+    QueenPose poseAt(float delta) {
+        return QueenPose.sample(flight,delta,QueenLaying.motion(this,delta));
+    }
+
+    float heading() { return flight.initialized() ? flight.heading(1) : getYRot(); }
+
+    Vec3 eggOrigin() { return position().add(poseAt(1).eggOffset(heading())); }
+
     QueenPose.Grip grip(Entity rider,float heading,float delta) {
         if (brood==null) brood=BroodPatch.scatter(getUUID());
         int slot=rider.getAttachedOrElse(WastesMobs.BROOD_SLOT,-1);
         // The ride packet can arrive just before the attachment.
         if (slot<0 || slot>=CLUTCH) slot=Math.clamp(getPassengers().indexOf(rider),0,CLUTCH-1);
-        return QueenPose.sample(flight,delta).grip(brood[slot],heading,level().getGameTime(),delta);
+        return poseAt(delta).grip(brood[slot],heading,level().getGameTime(),delta);
     }
 
     Vec3 landingPoint(SoulLarva larva) {
         assignPatch(larva);
-        float heading=flight.initialized() ? flight.heading(1) : getYRot();
-        return position().add(grip(larva,heading,1).offset());
+        return position().add(grip(larva,heading(),1).offset());
     }
 
     @Override protected void positionRider(Entity rider, Entity.MoveFunction move) {
         if (!(rider instanceof SoulLarva)) { super.positionRider(rider,move); return; }
-        float heading=flight.initialized() ? flight.heading(1) : getYRot();
+        float heading=heading();
         var offset=grip(rider,heading,1).offset();
         move.accept(rider,getX()+offset.x,getY()+offset.y,getZ()+offset.z);
         rider.setYRot(heading);
@@ -154,10 +178,17 @@ final class RipperQueen extends Ripper {
                 && hasSoul(e) && hasLineOfSight(e);
     }
 
-    private void warn(ServerLevel level) {
-        if (!getPassengers().isEmpty()) {
-            for (var rider : List.copyOf(getPassengers()))
-                if (rider instanceof SoulLarva larva) larva.launch();
+    private void warn(ServerLevel level,boolean hit) {
+        // Sustained sight renews distress every tick, but only the initial
+        // alarm and actual hits shake larvae off their individual patches.
+        if (hit || danger==0) {
+            // A newly spawned Queen can be struck before her first AI tick.
+            if (isAlive()) mountClutch(level);
+            int number=Math.min(getPassengers().size(),2+random.nextInt(3));
+            for (int i=0;i<number;i++) {
+                var riders=getPassengers();
+                if (riders.get(random.nextInt(riders.size())) instanceof SoulLarva larva) larva.launch();
+            }
         }
         danger=DISTRESS_TICKS;
         if (callDelay>0) return;
@@ -182,7 +213,7 @@ final class RipperQueen extends Ripper {
                 intruder=living;
                 reach=0;
             }
-            warn(level);
+            warn(level,true);
         }
         return hit;
     }
@@ -204,8 +235,13 @@ final class RipperQueen extends Ripper {
         // A long crossing can use up the entire original distress timer.
         // Give her one chance to tend the new room before the brood settles.
         if (travelling && escape==null) danger=Math.max(danger,110);
-        Vec3 home=retreat==null ? nest : retreat.center(nest);
+        Vec3 home=home();
         Vec3 perch=hatching.tick(level,this,home,escape==null && reach==0);
+        laying.tick(level,this,home,!threatened() && escape==null && perch==null && reach==0);
+        if (laying.bracing() && !threatened() && escape==null && perch==null) {
+            setDeltaMovement(getDeltaMovement().scale(.73));
+            return;
+        }
         Vec3 goal;
         if (perch!=null) {
             goal=perch;
@@ -252,14 +288,16 @@ final class RipperQueen extends Ripper {
         return RipperSteering.clear(level,this,getBoundingBox().expandTowards(move.scale(3)));
     }
 
+    private void mountClutch(ServerLevel level) {
+        if (hatched>=CLUTCH) return;
+        int first=Math.max(hatched,getPassengers().size());
+        hatched=CLUTCH;
+        for (int i=first;i<CLUTCH;i++) SoulLarva.spawn(level,position(),getUUID(),this);
+    }
+
     @Override protected void customServerAiStep(ServerLevel level) {
         if (nest==null) nest=position();
-        if (hatched<CLUTCH) {
-            int first=Math.max(hatched,getPassengers().size());
-            hatched=CLUTCH;
-            for (int i=first;i<CLUTCH;i++)
-                SoulLarva.spawn(level,position(),getUUID(),danger>0 ? null : this);
-        }
+        mountClutch(level);
         if (danger>0) danger--;
         if (callDelay>0) callDelay--;
         if (recovery>0) recovery--;
@@ -270,7 +308,7 @@ final class RipperQueen extends Ripper {
                     .min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
             if (nearest!=null && nearest!=intruder) { intruder=nearest; reach=0; }
         }
-        if (intruder!=null) warn(level);
+        if (intruder!=null) warn(level,false);
         flyVault(level);
         // A long telegraph and a short reach. Never lunge, chase or follow
         // an extraction with a melee hit against the unprotected spirit.

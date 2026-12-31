@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Set;
 
 public final class PhantasmalEggRenderer implements BlockEntityRenderer<PhantasmalEgg.Sac,PhantasmalEggRenderer.State> {
-    private static final Identifier TEXTURE=SoulWastes.id("textures/block/phantasmal_egg.png");
+    static final Identifier TEXTURE=SoulWastes.id("textures/block/phantasmal_egg.png");
     private final ModelPart model=bake();
     private final ModelPart film=bakeFilm();
 
@@ -47,7 +47,7 @@ public final class PhantasmalEggRenderer implements BlockEntityRenderer<Phantasm
         return swell*swell;
     }
 
-    private static ModelPart bake() {
+    static ModelPart bake() {
         var mesh=new MeshDefinition();
         var root=mesh.getRoot();
         root.addOrReplaceChild("sac",CubeListBuilder.create().texOffs(0,0).addBox(-4,-3,-4,8,10,8),PartPose.ZERO);
