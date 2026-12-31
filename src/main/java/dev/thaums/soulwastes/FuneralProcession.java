@@ -1,6 +1,7 @@
 package dev.thaums.soulwastes;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -35,7 +36,7 @@ final class FuneralProcession {
     static FuneralProcession begin(Regent r,Spirits s) {
         if (s==null || s.body==null || s.body.level()!=r.level() || s.procession!=null || Spirits.occupied(s.body)) return null;
         for (var offset : GrandShaft.BERTHS) {
-            var pos=r.throne.offset(offset);
+            var pos=r.throne.offset(offset.rotate(r.shaftTurn));
             if (empty(r,pos,s.body)) return new FuneralProcession(r,s,pos);
         }
         return null;
@@ -43,15 +44,19 @@ final class FuneralProcession {
 
     private static boolean empty(Regent r,BlockPos pos,LivingEntity body) {
         var level=r.level();
-        if (!level.hasChunkAt(pos) || !level.hasChunkAt(pos.south()) ||
-                level.getBlockState(pos)!=SoulBlocks.OPEN.part(net.minecraft.core.Direction.SOUTH,Sarcophagus.Section.HEAD) ||
-                level.getBlockState(pos.south())!=SoulBlocks.OPEN.part(net.minecraft.core.Direction.SOUTH,Sarcophagus.Section.FOOT)) return false;
-        var box=new AABB(pos).expandTowards(0,2,1);
+        var direction=r.shaftTurn.rotate(Direction.SOUTH);
+        var foot=pos.relative(direction);
+        if (!level.hasChunkAt(pos) || !level.hasChunkAt(foot) ||
+                level.getBlockState(pos)!=SoulBlocks.OPEN.part(direction,Sarcophagus.Section.HEAD) ||
+                level.getBlockState(foot)!=SoulBlocks.OPEN.part(direction,Sarcophagus.Section.FOOT)) return false;
+        var box=new AABB(pos).expandTowards(direction.getStepX(),2,direction.getStepZ());
         return level.getEntitiesOfClass(LivingEntity.class,box,e->e!=body && Spirits.owner(e)!=null).isEmpty()
-                && level.noCollision(body,body.getDimensions(body.getPose()).makeBoundingBox(rest(pos)));
+                && level.noCollision(body,body.getDimensions(body.getPose()).makeBoundingBox(rest(r,pos)));
     }
 
-    private static Vec3 rest(BlockPos pos) { return Vec3.atBottomCenterOf(pos).add(0,3/16.0,0.5); }
+    private static Vec3 rest(Regent r,BlockPos pos) {
+        return Vec3.atBottomCenterOf(pos).relative(r.shaftTurn.rotate(Direction.SOUTH),.5).add(0,3/16.0,0);
+    }
 
     boolean valid() {
         return regent.isAlive() && !regent.isNoAi() && owner.body!=null && owner.body.isAlive()
@@ -90,7 +95,9 @@ final class FuneralProcession {
         // Enter the free vertical lane first, then rise to the receiving niche.
         var center=Vec3.atBottomCenterOf(regent.throne);
         var landing=Vec3.atBottomCenterOf(berth);
-        var approach=landing.add(berth.getX()>regent.throne.getX() ? -1.8 : 1.8,0.15,0.5);
+        var across=regent.shaftTurn.rotate(Direction.EAST);
+        var approach=landing.relative(across,landing.subtract(center).dot(Vec3.atLowerCornerOf(across.getUnitVec3i()))>0 ? -1.8 : 1.8)
+                .relative(regent.shaftTurn.rotate(Direction.SOUTH),.5).add(0,.15,0);
         var p=regent.position();
         boolean raised=p.y>=landing.y-0.2;
         boolean inColumn=p.subtract(center).horizontalDistanceSqr()<1;
@@ -111,7 +118,7 @@ final class FuneralProcession {
                 break;
             }
         }
-        if (ticks>32 && p.distanceToSqr(approach)<0.45 && place(rest(berth))) {
+        if (ticks>32 && p.distanceToSqr(approach)<0.45 && place(rest(regent,berth))) {
             arrived=true;
             Spirits.burst(owner.body);
             release();

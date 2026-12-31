@@ -8,6 +8,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -37,6 +38,11 @@ final class CryptWard extends TransparentBlock {
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> states) {
         states.add(BlockStateProperties.HORIZONTAL_FACING,PANEL,ROYAL);
+    }
+
+    @Override protected BlockState rotate(BlockState state, Rotation rotation) {
+        var facing=BlockStateProperties.HORIZONTAL_FACING;
+        return state.setValue(facing,rotation.rotate(state.getValue(facing)));
     }
 
     static boolean protectedBlock(BlockState state) {
@@ -78,9 +84,10 @@ final class CryptWard extends TransparentBlock {
         if (state.getValue(ROYAL) && player.isHolding(Regalia.SEAL)) {
             if (!level.isClientSide()) {
                 int panel=state.getValue(PANEL);
-                var center=pos.offset(0,panel/3-1,1-panel%3);
+                var across=state.getValue(BlockStateProperties.HORIZONTAL_FACING).getCounterClockWise();
+                var center=pos.relative(across,1-panel%3).above(panel/3-1);
                 for (int z=-1;z<=1;z++) for (int y=-1;y<=1;y++) {
-                    var p=center.offset(0,y,z);
+                    var p=center.relative(across,z).above(y);
                     var pane=level.getBlockState(p);
                     if (pane.is(WARD) && pane.getValue(ROYAL)) level.removeBlock(p,false);
                 }

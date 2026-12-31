@@ -1,5 +1,6 @@
 package dev.thaums.soulwastes;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.ChunkPos;
@@ -17,31 +18,51 @@ final class RuinSite {
     private static final ResourceKey<StructureSet> CATACOMBS =
             ResourceKey.create(Registries.STRUCTURE_SET, SoulWastes.id("catacombs"));
 
-    // The entrance is 49 blocks north of the maze centre. A square exclusion
-    // around the entrance would unnecessarily empty the entire north side.
-    // Reserve candidate footprints before terrain checks, without loading
-    // adjacent chunks or depending on which structure is generated first.
-    static boolean overlapsCatacomb(GenerationContext ctx, int radius) {
+    private static RandomSpreadStructurePlacement grid(GenerationContext ctx) {
         var set = ctx.registryAccess().get(CATACOMBS);
         return set.isPresent() && set.get().value().placement() instanceof RandomSpreadStructurePlacement grid
-                && overlapsCatacomb(grid, ctx.seed(), ctx.chunkPos(), radius);
+                ? grid : null;
+    }
+
+    // A start chunk marks the stair, not the centre of the maze. Opposing
+    // shifts can bring two otherwise well-spaced crypts into the same rock.
+    // Resolve that conflict from the seed alone, before either starts carving.
+    static boolean crowded(GenerationContext ctx, CryptLayout axes) {
+        var grid = grid(ctx);
+        return grid != null && crowded(grid, ctx.seed(), ctx.chunkPos(), axes);
+    }
+
+    static boolean crowded(RandomSpreadStructurePlacement grid, long seed, ChunkPos start, CryptLayout axes) {
+        var center = start.getMiddleBlockPosition(0).subtract(axes.stairs());
+        return overlaps(grid, seed, center, CryptMaze.RADIUS, start);
+    }
+
+    static boolean overlapsCatacomb(GenerationContext ctx, int radius) {
+        var grid = grid(ctx);
+        return grid != null && overlapsCatacomb(grid, ctx.seed(), ctx.chunkPos(), radius);
     }
 
     static boolean overlapsCatacomb(RandomSpreadStructurePlacement grid, long seed, ChunkPos site, int radius) {
+        return overlaps(grid, seed, site.getMiddleBlockPosition(0), radius, null);
+    }
+
+    // Reserve the actual shifted square. Inspect at most a few placement
+    // regions without querying terrain or loading neighbouring chunks.
+    private static boolean overlaps(RandomSpreadStructurePlacement grid, long seed, BlockPos center,
+                                    int radius, ChunkPos ownStart) {
         int reach = CryptMaze.RADIUS + radius;
-        // Each origin uses the middle of its chunk, so subtracting the two
-        // block positions cancels the half-chunk offset, even west of zero.
-        int dx = reach / 16;
-        int north = (reach + CryptMaze.INNER) / 16;
-        int south = (reach - CryptMaze.INNER) / 16;
+        int extent = reach + CryptMaze.INNER;
+        var min = ChunkPos.containing(center.offset(-extent,0,-extent));
+        var max = ChunkPos.containing(center.offset(extent,0,extent));
         int step = grid.spacing();
-        int minX = site.x() - dx, maxX = site.x() + dx;
-        int minZ = site.z() - north, maxZ = site.z() + south;
-        for (int x = Math.floorDiv(minX, step) * step; x <= maxX; x += step) {
-            for (int z = Math.floorDiv(minZ, step) * step; z <= maxZ; z += step) {
+        for (int x = Math.floorDiv(min.x(), step) * step; x <= max.x(); x += step) {
+            for (int z = Math.floorDiv(min.z(), step) * step; z <= max.z(); z += step) {
                 var p = grid.getPotentialStructureChunk(seed, x, z);
-                if (p.x() >= minX && p.x() <= maxX && p.z() >= minZ && p.z() <= maxZ
-                        && grid.applyAdditionalChunkRestrictions(p.x(), p.z(), seed)) return true;
+                if (p.equals(ownStart) || !grid.applyAdditionalChunkRestrictions(p.x(), p.z(), seed)) continue;
+                var other = p.getMiddleBlockPosition(0).subtract(CryptLayout.choose(seed, p).stairs());
+                if (Math.abs(other.getX()-center.getX()) > reach || Math.abs(other.getZ()-center.getZ()) > reach)
+                    continue;
+                if (ownStart == null || CryptLayout.priority(seed, p) < CryptLayout.priority(seed, ownStart)) return true;
             }
         }
         return false;

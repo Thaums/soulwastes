@@ -21,7 +21,7 @@ public final class RipperAlarm {
     // In increasing priority. A distant summons can cross several shafts,
     // but spends the same per-tick search budget as an ordinary bell.
     enum Kind {
-        NOISE(240,900,42), BELL(240,900,42), ALARM(900,6000,150), BROOD(1800,36000,320);
+        NOISE(240,900,42), BELL(240,900,42), ALARM(900,6000,150), BROOD(3600,54000,540);
         final int travel, nodes, steps;
         Kind(int travel,int nodes,int steps) {
             this.travel=travel;
@@ -34,6 +34,26 @@ public final class RipperAlarm {
     // Shared only by responders to this ring. Reserve destinations, never the
     // route through a doorway that both flyers may have to use.
     static final class Group {
+        private final BlockPos heart, gate;
+        Group() { this(null,null); }
+        Group(BlockPos heart, BlockPos gate) { this.heart=heart; this.gate=gate; }
+
+        // The royal ward has one opening. Outside the sanctum, estimate the
+        // detour around its walls instead of searching directly through them.
+        // The normal collision checks still decide which cells can be flown.
+        int distance(BlockPos p, BlockPos source) {
+            if (gate==null || heart==null) return p.distManhattan(source);
+            int x=p.getX()-heart.getX(), z=p.getZ()-heart.getZ();
+            int wall=QueenWing.SPAN+QueenWing.RADIUS;
+            if (Math.max(Math.abs(x),Math.abs(z))<=wall) return p.distManhattan(source);
+            int gx=gate.getX()-heart.getX(), gz=gate.getZ()-heart.getZ();
+            boolean eastWest=Math.abs(gx)>Math.abs(gz);
+            int toward=eastWest ? x*Integer.signum(gx) : z*Integer.signum(gz);
+            int across=Math.abs(eastWest ? z : x);
+            int around=toward<0 ? 2*Math.max(0,CryptMaze.INNER-across) : 0;
+            return p.distManhattan(gate)+around+gate.distManhattan(source);
+        }
+
         final Map<Integer,AABB> stations = new HashMap<>();
         // Responders can finish at different times. Leave each sentry a
         // landing space even while the other is still searching the vault.
@@ -202,6 +222,12 @@ public final class RipperAlarm {
         return true;
     }
 
+    // A Ripper is 2.5 blocks high. Centre the flight in a three-high
+    // passage so a little vertical drift cannot catch the next floor lip.
+    private Vec3 waypoint(BlockPos p) {
+        return Vec3.atBottomCenterOf(p).add(0,kind==Kind.BROOD ? .25 : 0,0);
+    }
+
     private record Step(BlockPos pos, Step parent, int steps, int score) {}
 
     private final class Search {
@@ -225,13 +251,13 @@ public final class RipperAlarm {
                 if (p.distSqr(source)<=(kind==Kind.BROOD ? 32 : group.stations.isEmpty() ? 6 : 12)
                         && Math.abs(p.getY()-source.getY())<=(kind==Kind.BROOD ? 4 : kind==Kind.NOISE ? 2 : 1)
                         && canReachSource(level,mob,p) && reserve(level,mob,mob.getBoundingBox()
-                                .move(Vec3.atBottomCenterOf(p).subtract(mob.position())))) {
+                                .move(waypoint(p).subtract(mob.position())))) {
                     // Keep corners and both lips of a shaft, skip collinear nodes.
                     BlockPos last = null;
                     for (var s=step; s!=null; s=s.parent()) {
                         if (last==null || s.parent()==null ||
                                 !last.subtract(s.pos()).equals(s.pos().subtract(s.parent().pos())))
-                            path.addFirst(Vec3.atBottomCenterOf(s.pos()));
+                            path.addFirst(waypoint(s.pos()));
                         last = s.pos();
                     }
                     return true;
@@ -240,10 +266,12 @@ public final class RipperAlarm {
                 for (var dir : Direction.values()) {
                     var next = p.relative(dir);
                     if (Math.abs(next.getY()-start.getY())>24 || !seen.add(next)) continue;
-                    var at = Vec3.atBottomCenterOf(next);
+                    var at = waypoint(next);
                     if (!clear(level,mob,mob.getBoundingBox().move(at.subtract(mob.position())))) continue;
                     int n = step.steps()+1;
-                    open.add(new Step(next,step,n,n+(kind==Kind.BROOD ? 2 : 1)*next.distManhattan(source)));
+                    int estimate=kind==Kind.BROOD ? (group.gate==null ? 2 : 4)*group.distance(next,source)
+                            : next.distManhattan(source);
+                    open.add(new Step(next,step,n,n+estimate));
                 }
             }
             return true;

@@ -29,15 +29,15 @@ public class RegentTests {
     private static Scene arena(GameTestHelper h,int height) {
         // Outside the assigned chunk the blocks can be present before the
         // entity manager exposes the boss and its drops to the test.
-        return arena(h,ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(height));
+        return arena(h,ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(height),Direction.NORTH);
     }
 
-    private static Scene arena(GameTestHelper h,BlockPos base) {
+    private static Scene arena(GameTestHelper h,BlockPos base,Direction facing) {
         var level=h.getLevel();
         var plan=new DeepPlan(72,5);
         for (int z=9;z>=-9;z--) {
             var clip=new BoundingBox(base.south(z)).inflatedBy(9,0,0).encapsulate(base.south(z).below(3)).encapsulate(base.south(z).above(23));
-            GrandShaft.build(new RuinBuilder(level,clip,base,72),plan);
+            GrandShaft.build(new RuinBuilder(level,clip,base,72).facing(facing),plan);
         }
         var bosses=level.getEntitiesOfClass(Regent.class,new AABB(base).inflate(14));
         h.assertTrue(bosses.size()==1,"Expected one Regent from split shaft");
@@ -94,7 +94,7 @@ public class RegentTests {
     }
 
     @GameTest public void burialAndReclaim(GameTestHelper h) {
-        var a=arena(h,90);
+        var a=arena(h,ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(90),Direction.EAST);
         var s=grasp(h,a);
         var r=a.boss;
         a.player.snapTo(r.position().add(0,0,-4));
@@ -103,7 +103,8 @@ public class RegentTests {
             r.move(MoverType.SELF,r.getDeltaMovement());
             if (s.procession!=null) s.procession.follow();
         }
-        h.assertTrue(s.procession==null && s.body.blockPosition().equals(a.base.offset(GrandShaft.BERTHS[0]).south()),
+        h.assertTrue(s.procession==null && s.body.position().distanceToSqr(Vec3.atBottomCenterOf(
+                a.base.offset(GrandShaft.BERTHS[0].rotate(r.shaftTurn))).add(-.5,3/16.0,0))<1e-5,
                 "Unfinished burial at "+s.body.position().subtract(Vec3.atBottomCenterOf(a.base))+
                 ", Regent at "+r.position().subtract(Vec3.atBottomCenterOf(a.base)));
         reclaim(h,a,s);

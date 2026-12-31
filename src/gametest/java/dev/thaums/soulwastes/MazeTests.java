@@ -2,8 +2,15 @@ package dev.thaums.soulwastes;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MoverType;
@@ -18,9 +25,14 @@ import static dev.thaums.soulwastes.DeepPlan.*;
 public class MazeTests {
     @GameTest public void surroundingCrypts(GameTestHelper h) {
         var layouts=new HashSet<Integer>();
+        var pairs=new HashSet<Integer>();
         for (int seed=0;seed<180;seed++) {
             int n=3+seed%3;
-            var plan=new DeepPlan(seed,n,true);
+            var axes=CryptLayout.choose(seed,new ChunkPos(63-seed,-51+2*seed));
+            pairs.add(4*axes.entrance().get2DDataValue()+axes.shaft().get2DDataValue());
+            var plan=new DeepPlan(seed,n,axes);
+            h.assertTrue(plan.find(Room.STAIR).at().equals(axes.stairs().above(top(n)))
+                    && plan.find(Room.GRAND).at().equals(axes.throne()),"Wrong side for "+axes);
             var vaults=plan.sites.values().stream().filter(s->s.room()==Room.VAULT).toList();
             h.assertTrue(vaults.size()>=3 && vaults.size()<=5 && vaults.stream().allMatch(s->s.exits().size()==1),"Open treasury "+seed);
             h.assertTrue(plan.circuits.size()==6 && plan.maze.scouts.size()==4*n && plan.maze.sentries.size()>=8*n,"Missing guards or hosts "+seed);
@@ -41,7 +53,7 @@ public class MazeTests {
             }
             var reached=new HashSet<BlockPos>();
             var queue=new ArrayDeque<BlockPos>();
-            queue.add(new BlockPos(0,top(n),-CryptMaze.INNER));
+            queue.add(plan.find(Room.STAIR).at());
             while (!queue.isEmpty()) {
                 var p=queue.removeFirst();
                 if (!reached.add(p)) continue;
@@ -63,46 +75,120 @@ public class MazeTests {
             }
             layouts.add(neighbours.hashCode());
         }
+        h.assertTrue(pairs.size()==16,"Entrance and Regent sides are coupled");
         h.assertTrue(layouts.size()==180,"Repeated floor plans");
         h.succeed();
     }
 
-    @GameTest public void royalMaze(GameTestHelper h) {
-        var level=h.getLevel();
-        // Keep the full footprint clear of the other arena tests.
-        var center=ChunkPos.containing(h.absolutePos(BlockPos.ZERO).west(208));
-        checkMaze(h,center.getMiddleBlockPosition(270),23,5);
-        h.succeed();
-    }
-
-    private void checkMaze(GameTestHelper h,BlockPos base,long seed,int n) {
-        var level=h.getLevel();
-        var ctx=StructurePieceSerializationContext.fromLevel(level);
-        var entrance=base.north(CryptMaze.INNER).above(28+top(n));
-        var original=new Ruins.Piece(Ruins.Kind.CATACOMBS,entrance,seed,12,n,true);
-        var piece=(Ruins.Piece)Ruins.PIECE.load(ctx,original.createTag(ctx));
-        var plan=piece.layout();
-        var box=piece.getBoundingBox();
-        h.assertTrue(piece.central && piece.getLocatorPosition().equals(entrance) && piece.paving().equals(base)
-                && box.getCenter().atY(base.getY()).equals(base),"Shifted entrance or sanctum");
+    private WorldGenLevel recording(ServerLevel level,List<Entity> spawns) {
         // Record spawns at the worldgen boundary. The level's entity index
         // only covers tracking chunks, smaller than this structure. Forward
         // block placement and collision queries to the actual server world.
-        var spawns=new ArrayList<Entity>();
-        var region=(WorldGenLevel)Proxy.newProxyInstance(getClass().getClassLoader(),
+        return (WorldGenLevel)Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[]{WorldGenLevel.class},(proxy,method,args)->{
                     if (method.getName().equals("addFreshEntity") && args[0] instanceof Entity e)
                         return spawns.add(e);
                     return method.invoke(level,args);
                 });
+    }
+
+    @GameTest public void royalApproaches(GameTestHelper h) {
+        var level=h.getLevel();
+        var ctx=StructurePieceSerializationContext.fromLevel(level);
+        var base=ChunkPos.containing(h.absolutePos(BlockPos.ZERO).east(208)).getMiddleBlockPosition(250);
+        var legacy=new Ruins.Piece(Ruins.Kind.CATACOMBS,base.offset(CryptLayout.ORIGINAL.stairs()).above(40),
+                13,12,3,CryptLayout.ORIGINAL).createTag(ctx);
+        legacy.remove("EntranceSide");
+        legacy.remove("RegentSide");
+        legacy.remove("EntranceFlank");
+        var old=(Ruins.Piece)Ruins.PIECE.load(ctx,legacy);
+        h.assertTrue(old.axes.equals(CryptLayout.ORIGINAL) && old.paving().equals(base),"Moved an existing catacomb");
+
+        var player=SpiritTests.player(h,1.5);
+        player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Regalia.SEAL));
+        int seed=0;
+        for (var entranceSide : Direction.Plane.HORIZONTAL) for (var shaft : Direction.Plane.HORIZONTAL) {
+            var axes=new CryptLayout(entranceSide,seed%2==0 ? 32 : -32,shaft);
+            int n=3+seed%3;
+            var stair=base.offset(axes.stairs()).above(top(n));
+            var entrance=stair.above(28);
+            var original=new Ruins.Piece(Ruins.Kind.CATACOMBS,entrance,seed++,12,n,axes);
+            var piece=(Ruins.Piece)Ruins.PIECE.load(ctx,original.createTag(ctx));
+            var spawns=new ArrayList<Entity>();
+            var region=recording(level,spawns);
+            var descent=new BoundingBox(stair).inflatedBy(8,1,8).encapsulate(entrance.above(7));
+            var throne=base.offset(axes.throne());
+            var gate=base.offset(axes.gate(piece.layout().decks[1]));
+            // Generate only the stairwell and shaft. Split the shaft across
+            // the mural to exercise clipping in both world axes.
+            var lo=throne.offset(-12,-3,-12);
+            var hi=throne.offset(12,23,12);
+            boolean splitX=shaft.getAxis()==Direction.Axis.Z;
+            var first=BoundingBox.fromCorners(lo,splitX ? new BlockPos(gate.getX(),hi.getY(),hi.getZ())
+                    : new BlockPos(hi.getX(),hi.getY(),gate.getZ()));
+            var second=BoundingBox.fromCorners(splitX ? new BlockPos(gate.getX()+1,lo.getY(),lo.getZ())
+                    : new BlockPos(lo.getX(),lo.getY(),gate.getZ()+1),hi);
+            for (var clip : List.of(descent,second,first))
+                piece.postProcess(region,level.structureManager(),level.getChunkSource().getGenerator(),
+                        net.minecraft.util.RandomSource.create(42),clip,ChunkPos.containing(entrance),entrance);
+            h.assertTrue(piece.axes.equals(axes) && piece.paving().equals(base) && piece.getLocatorPosition().equals(entrance)
+                    && DeepTests.walk(level,entrance.north(4).above(),descent).contains(stair.offset(3,1,-6)),
+                    "Blocked or misplaced stairs "+axes);
+            var bosses=spawns.stream().filter(Regent.class::isInstance).map(Regent.class::cast).toList();
+            h.assertTrue(bosses.size()==1 && bosses.getFirst().throne.equals(throne)
+                    && bosses.getFirst().shaftTurn.rotate(Direction.WEST)==shaft,"Misplaced Regent "+axes);
+            var across=shaft.getCounterClockWise();
+            for (int i=-1;i<=1;i++) for (int y=-1;y<=1;y++) {
+                var state=level.getBlockState(gate.relative(across,i).above(y));
+                h.assertTrue(state.is(SoulBlocks.WARD) && state.getValue(CryptWard.ROYAL)
+                        && state.getValue(BlockStateProperties.HORIZONTAL_FACING)==shaft
+                        && state.getValue(CryptWard.PANEL)==(1-y)*3+i+1,"Misaligned royal seal "+axes);
+            }
+            var corner=gate.relative(across,seed%2==0 ? 1 : -1).above((seed&2)==0 ? 1 : -1);
+            level.getBlockState(corner).useWithoutItem(level,player,
+                    new BlockHitResult(Vec3.atCenterOf(corner),shaft,corner,false));
+            for (int i=-1;i<=1;i++) for (int y=-1;y<=1;y++)
+                h.assertTrue(level.isEmptyBlock(gate.relative(across,i).above(y)),"Partially opened seal "+axes);
+        }
+        h.succeed();
+    }
+
+    @GameTest public void royalMaze(GameTestHelper h) {
+        // Keep the full footprint clear of the other arena tests.
+        var center=ChunkPos.containing(h.absolutePos(BlockPos.ZERO).west(208));
+        checkMaze(h,center.getMiddleBlockPosition(270),23,5,new CryptLayout(Direction.NORTH,32,Direction.NORTH));
+        h.succeed();
+    }
+
+    private void checkMaze(GameTestHelper h,BlockPos base,long seed,int n,CryptLayout axes) {
+        var level=h.getLevel();
+        var ctx=StructurePieceSerializationContext.fromLevel(level);
+        var entrance=base.offset(axes.stairs()).above(28+top(n));
+        var original=new Ruins.Piece(Ruins.Kind.CATACOMBS,entrance,seed,12,n,axes);
+        var piece=(Ruins.Piece)Ruins.PIECE.load(ctx,original.createTag(ctx));
+        var plan=piece.layout();
+        var box=piece.getBoundingBox();
+        h.assertTrue(piece.axes.equals(axes) && piece.getLocatorPosition().equals(entrance) && piece.paving().equals(base)
+                && box.getCenter().atY(base.getY()).equals(base),"Shifted entrance or sanctum");
+        var spawns=new ArrayList<Entity>();
+        var region=recording(level,spawns);
         piece.postProcess(region,level.structureManager(),level.getChunkSource().getGenerator(),
                 net.minecraft.util.RandomSource.create(42),box,ChunkPos.containing(entrance),entrance);
         var queens=spawns.stream().filter(RipperQueen.class::isInstance).toList();
         h.assertTrue(queens.size()==1 && queens.getFirst().blockPosition().equals(base.above(2)),"Queen outside heart");
         var queen=(RipperQueen)queens.getFirst();
-        var gate=base.offset(-CryptMaze.INNER+9,plan.decks[1]+2,plan.decks[1]-6);
-        h.assertTrue(level.getBlockState(gate).getValue(CryptWard.ROYAL)
-                && spawns.stream().filter(Regent.class::isInstance).count()==1,"Missing Regent or royal seal");
+        var inward=axes.shaft().getOpposite();
+        var across=inward.getClockWise();
+        var gate=base.offset(axes.landing(plan.decks[1])).relative(inward,9).above(2);
+        var regents=spawns.stream().filter(Regent.class::isInstance).map(Regent.class::cast).toList();
+        h.assertTrue(regents.size()==1 && regents.getFirst().throne.equals(base.offset(axes.throne()))
+                && regents.getFirst().shaftTurn.rotate(Direction.EAST)==inward,"Misplaced Regent");
+        for (int z=-1;z<=1;z++) for (int y=-1;y<=1;y++) {
+            var state=level.getBlockState(gate.relative(across,z).above(y));
+            h.assertTrue(state.is(SoulBlocks.WARD) && state.getValue(CryptWard.ROYAL)
+                    && state.getValue(BlockStateProperties.HORIZONTAL_FACING)==axes.shaft()
+                    && state.getValue(CryptWard.PANEL)==(1-y)*3+z+1,"Misaligned royal seal");
+        }
         var inside=new HashSet<BlockPos>();
         var open=new ArrayDeque<BlockPos>();
         open.add(queen.blockPosition());
@@ -149,13 +235,20 @@ public class MazeTests {
         h.assertTrue(spawns.stream().filter(e->e.getType()==WastesMobs.RIPPER && ((Ripper)e).patrolling()).count()==6,"Missing patrol");
         DeepTests.checkRoutes(level,box,base,plan);
         RegentTests.checkPairs(level,box);
-        for (int z=-1;z<=1;z++) for (int y=-1;y<=1;y++) level.removeBlock(gate.offset(0,y,z),false);
-        var group=new RipperAlarm.Group();
+        var player=SpiritTests.player(h,1.5);
+        player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Regalia.SEAL));
+        var corner=gate.relative(across).above();
+        level.getBlockState(corner).useWithoutItem(level,player,
+                new BlockHitResult(Vec3.atCenterOf(corner),axes.shaft(),corner,false));
+        for (int z=-1;z<=1;z++) for (int y=-1;y<=1;y++)
+            h.assertTrue(level.isEmptyBlock(gate.relative(across,z).above(y)),"Partially opened seal");
+        h.assertTrue(gate.equals(queen.royalGate),"Queen bound to wrong gate");
+        var group=new RipperAlarm.Group(base,queen.royalGate);
         for (var e : spawns) if (e.getType()==WastesMobs.RIPPER && ((Ripper)e).patrolling()) {
             var r=(Ripper)e;
             var start=r.blockPosition().subtract(base);
             var alarm=new RipperAlarm(queen.blockPosition(),RipperAlarm.Kind.BROOD,r,group);
-            for (int i=0;i<3000 && !alarm.arrived() && alarm.tick(level,r);i++) r.move(MoverType.SELF,r.getDeltaMovement());
+            for (int i=0;i<RipperAlarm.Kind.BROOD.travel && !alarm.arrived() && alarm.tick(level,r);i++) r.move(MoverType.SELF,r.getDeltaMovement());
             h.assertTrue(alarm.arrived(),"Patrol from "+start+" could not reach the Queen, stopped at "+r.blockPosition().subtract(base));
         }
     }

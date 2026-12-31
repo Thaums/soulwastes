@@ -206,7 +206,7 @@ public class BroodClientTest implements FabricClientGameTest {
             world.getConnection().waitForChunksDownload();
             var server=world.getServer();
             ctx.getInput().pressKey(o -> o.keyToggleGui);
-            record Visit(BlockPos shaft,BlockPos nest) {}
+            record Visit(BlockPos shaft,BlockPos nest,Direction inward) {}
             var visit=server.computeOnServer(game -> {
                 var player=game.getPlayerList().getPlayers().getFirst();
                 player.setGameMode(GameType.SPECTATOR);
@@ -219,15 +219,17 @@ public class BroodClientTest implements FabricClientGameTest {
                 var piece=(Ruins.Piece)structure.getPieces().getFirst();
                 var plan=piece.layout();
                 var base=piece.paving();
-                var shaft=piece.central ? base.offset(-CryptMaze.INNER,plan.decks[1],plan.decks[1]-6) : base.offset(QueenChamber.landing(plan));
-                var center=piece.central ? base.above(2) : shaft.offset(QueenChamber.OFFSET,2,0);
+                var shaft=piece.axes!=null ? base.offset(piece.axes.landing(plan.decks[1])) : base.offset(QueenChamber.landing(plan));
+                var inward=piece.axes==null ? Direction.EAST : piece.axes.shaft().getOpposite();
+                var center=piece.axes!=null ? base.above(2) : shaft.offset(QueenChamber.OFFSET,2,0);
                 System.out.println("Catacomb "+pos+" shaft "+shaft+" nursery "+center);
-                player.teleportTo(level,shaft.getX()+2.5,shaft.getY(),shaft.getZ()+.5,Set.of(),-90,0,true);
-                return new Visit(shaft,center);
+                var view=shaft.relative(inward,2);
+                player.teleportTo(level,view.getX()+.5,view.getY(),view.getZ()+.5,Set.of(),inward.toYRot(),0,true);
+                return new Visit(shaft,center,inward);
             });
             var nest=visit.nest();
             world.getConnection().waitForChunksDownload();
-            ctx.getInput().lookAt(-90,0);
+            ctx.getInput().lookAt(visit.inward().toYRot(),0);
             ctx.waitTicks(90);
             int queenId=server.computeOnServer(game -> {
                 var level=game.getLevel(Level.NETHER);
@@ -237,17 +239,17 @@ public class BroodClientTest implements FabricClientGameTest {
                 if (regents.size()!=1 || queens.size()!=1 || queens.getFirst().getPassengers().size()!=RipperQueen.CLUTCH)
                     throw new AssertionError("Incorrect shaft or nursery "+regents+" "+queens);
                 for (int z=-1;z<=1;z++) for (int y=1;y<=3;y++)
-                    if (!level.getBlockState(shaft.offset(9,y,z)).getValue(CryptWard.ROYAL))
+                    if (!level.getBlockState(shaft.relative(visit.inward(),9).relative(visit.inward().getClockWise(),z).above(y)).getValue(CryptWard.ROYAL))
                         throw new AssertionError("Missing Queen's seal");
                 return queens.getFirst().getId();
             });
             ctx.takeScreenshot("queen_gate");
             server.runOnServer(game -> {
                 var p=game.getPlayerList().getPlayers().getFirst();
-                var gate=visit.shaft().offset(9,2,0);
+                var gate=visit.shaft().relative(visit.inward(),9).above(2);
                 p.setGameMode(GameType.CREATIVE);
                 p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Regalia.SEAL));
-                var hit=new BlockHitResult(Vec3.atCenterOf(gate),Direction.WEST,gate,false);
+                var hit=new BlockHitResult(Vec3.atCenterOf(gate),visit.inward().getOpposite(),gate,false);
                 p.level().getBlockState(gate).useWithoutItem(p.level(),p,hit);
                 p.setGameMode(GameType.SPECTATOR);
                 var queen=(RipperQueen)p.level().getEntity(queenId);

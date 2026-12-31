@@ -20,6 +20,7 @@ final class RipperQueen extends Ripper {
     static final int CLUTCH=BroodPatch.COUNT, REACH_TICKS=32;
     private BroodPatch[] brood;
     private BlockPos catacomb;
+    BlockPos royalGate;
     private Vec3 nest, lastHit;
     private Entity attacker;
     private int hitMemory;
@@ -85,6 +86,7 @@ final class RipperQueen extends Ripper {
     @Override protected void addAdditionalSaveData(ValueOutput out) {
         super.addAdditionalSaveData(out);
         if (catacomb!=null) out.store("Catacomb",BlockPos.CODEC,catacomb);
+        if (royalGate!=null) out.store("RoyalGate",BlockPos.CODEC,royalGate);
         if (nest!=null) out.store("Nest",Vec3.CODEC,nest);
         out.putBoolean("LowVault",lowVault);
         if (retreat!=null) retreat.save(out);
@@ -100,6 +102,7 @@ final class RipperQueen extends Ripper {
         super.readAdditionalSaveData(in);
         brood=null;
         catacomb=in.read("Catacomb",BlockPos.CODEC).orElse(null);
+        royalGate=in.read("RoyalGate",BlockPos.CODEC).orElse(null);
         nest=in.read("Nest",Vec3.CODEC).orElse(null);
         lowVault=in.getBooleanOr("LowVault",catacomb!=null);
         retreat=nest==null ? null : QueenRetreat.load(in);
@@ -200,7 +203,7 @@ final class RipperQueen extends Ripper {
         if (callDelay>0) return;
         callDelay=300;
         playSound(Regalia.SCREECH,2.2f,callPitch());
-        var group=new RipperAlarm.Group();
+        var group=new RipperAlarm.Group(catacomb,royalGate);
         var bounds=catacomb==null ? getBoundingBox().inflate(48,24,48)
                 : retreat!=null && retreat.central() ? new AABB(catacomb).inflate(CryptMaze.RADIUS,27,CryptMaze.RADIUS)
                 : AABB.encapsulatingFullBlocks(catacomb.offset(-48,-5,-48),

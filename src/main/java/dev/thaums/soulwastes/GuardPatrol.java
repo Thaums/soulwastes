@@ -12,6 +12,7 @@ import java.util.List;
 
 /** Vault sentries hold one post. Older patrols reverse and new patrols make a circuit. */
 final class GuardPatrol {
+    private static final int TRAIL_LIMIT=384; // A call can now lead around the entire sanctum.
     private static final double SPEED = 0.115;
     private static final double RETURN_SPEED = 0.18;
     // The wall posts beside the chest have a 1.5-block collision shape.
@@ -43,7 +44,7 @@ final class GuardPatrol {
             patrol.returning = in.getBooleanOr("Returning",false);
             patrol.rest = Math.clamp(in.getIntOr("Rest",0),0,80);
             patrol.untilRest = Math.clamp(in.getIntOr("UntilRest",patrol.untilRest),0,400);
-            patrol.trail.addAll(in.read("ReturnTrail",Vec3.CODEC.listOf(0,96)).orElse(List.of()));
+            patrol.trail.addAll(in.read("ReturnTrail",Vec3.CODEC.listOf(0,TRAIL_LIMIT)).orElse(List.of()));
             return patrol;
         }
         // Up to alpha.14 a roaming guard only knew its spawn and first turn.
@@ -129,7 +130,7 @@ final class GuardPatrol {
                     return;
                 }
             }
-            if (trail.size()>=96) trail.removeFirst();
+            if (trail.size()>=TRAIL_LIMIT) trail.removeFirst();
             trail.addLast(position);
         }
     }

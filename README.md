@@ -6,9 +6,9 @@ Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and th
 
 **Multiplayer warning** — With PvP enabled, another player can possess your vacated body, use your equipment and take items. The invader can keep playing in it indefinitely, even while the owner is offline. The displaced owner can fly to the invader as a free spirit and right-click to reclaim the body. Turning off PvP prevents player-to-player possession and soul extraction by scythes or claws.
 
-## The royal catacombs in Alpha.74
+## The royal catacombs in Alpha.76
 
-New catacombs span **173 × 173 blocks**. The entrance descends to the northern gallery. The Queen occupies the middle of nine great chambers, surrounded by three to five floors of crypts. Each floor takes a different route through the burial shafts. The highest and lowest floors carry the long Ripper patrols.
+New catacombs span **173 × 173 blocks**. The entrance and the Regent’s Grand Burial Shaft each generate on a random side of the Queen’s sanctum. All 16 combinations are possible, including both on the same side. The stairs descend to the upper gallery 32 blocks to either side of its midpoint. The Queen occupies the middle of nine great chambers, surrounded by three to five floors of crypts. Each floor takes a different route through the burial shafts. The highest and lowest floors carry the long Ripper patrols.
 
 ## Draugr and hall sentries
 
@@ -26,9 +26,9 @@ The Draugr helmet, chestplate, leggings and boots are four separate pieces with 
 
 ## The Queen’s chambers
 
-Find the Grand Burial Shaft on the **west side of the sanctum**. Look for the four-eyed mural on its east wall at the first gallery above the lowest crossing. Defeat the Regent and use its **Regent’s Seal** on any of the nine panels. The doorway stays open and you keep the seal. Phasing or possession opens ordinary crypts. Only the seal opens the royal ward.
+Find the Grand Burial Shaft midway along one of the four sides of the sanctum. Look for the four-eyed mural on the wall facing the Queen at the first gallery above the lowest crossing. Defeat the Regent and use its **Regent’s Seal** on any of the nine panels. The doorway stays open and you keep the seal. Phasing or possession opens ordinary crypts. Only the seal opens the royal ward.
 
-The gate leads into the western choir. Four passages meet at the Queen’s central roost. Eight more connect the surrounding chambers in a loop through the fungal gardens, choirs and reliquaries. The tunnels meet the towers at different heights, so look above and below you for an escape route. Catacombs that started generating before Alpha.74 keep their original layout.
+The gate leads into the nearest outer chamber. Four passages meet at the Queen’s central roost. Eight more connect the surrounding chambers in a loop through the fungal gardens, choirs and reliquaries. The tunnels meet the towers at different heights, so look above and below you for an escape route. Catacombs that started generating before Alpha.76 keep their original layout.
 
 When threatened, the Queen favours the opening farther from her attacker. She climbs or dives to line up with the tunnel and keeps flying until she clears the far arch. A blocked passage can drive her through the other exit. She circles the new vault for a few seconds before she can flee again. Loose larvae can follow her through the tunnels and rejoin her after the fight.
 
@@ -81,7 +81,7 @@ Stock is shared between players and replenishes when you next open the shop at l
 
 Explore **new Nether chunks** with the standard Nether generator and **Generate Structures** enabled. Since **Alpha.33**, catacombs, mausoleums and shrines protect their masonry and carved spaces from later terrain decoration, including basalt columns from neighbouring chunks. Single-entrance vaults face the doorway. Existing chunks keep their blocks and partially generated vaults keep their original orientation. For a complete new maze, look for a catacomb entrance at least 144 blocks from previously generated chunks.
 
-**Alpha.75** restores the shared 10-chunk spacing and 6-chunk separation settings for mausoleums and shrines. Catacombs keep their own 14/10 grid and a 3-in-13 chance per candidate before terrain checks. The smaller ruins and infested Collector lairs skip sites that would overlap a reserved catacomb footprint. The entrance sits 49 blocks north of the Queen’s roost, and the Regent’s shaft sits 49 blocks west of it.
+**Alpha.75** restores the shared 10-chunk spacing and 6-chunk separation settings for mausoleums and shrines. Catacombs keep their own 14/10 grid and a 3-in-13 chance per candidate before terrain checks. The smaller ruins and infested Collector lairs skip sites that would overlap a reserved catacomb footprint. If two new catacomb footprints would overlap, only one candidate can generate.
 
 Follow the exposed strips of Soul Sandstone for firmer footing through the groves. Thin ledges run along the cliffs above patches of deep sand. Look for three kinds of [sandstone formations](https://imgur.com/a/J6fnH3c). Low boulders spread out in steps, narrow pillars carry overhanging slabs of rock, and arches span the gaps between banks. Small Spoul Shrooms grow on their ledges.
 
@@ -146,7 +146,7 @@ Keep your distance from the patrols and the two guards stationed at each vault. 
 
 ### The Regent and the Grand Burial Shaft
 
-One persistent Regent guards the **Grand Burial Shaft** west of the Queen. It stays dead once slain. Existing structure starts keep their old shafts, including chunks that generate after the update. Use `/locate structure soulwastes:catacombs` in a fresh stretch of Nether. You can summon the mob alone with `/summon soulwastes:regent`. It needs the shaft’s open burial places to carry a body away.
+One persistent Regent guards the **Grand Burial Shaft**. It stays dead once slain. Existing structure starts keep their old shafts, including chunks that generate after the update. Use `/locate structure soulwastes:catacombs` in a fresh stretch of Nether. You can summon the mob alone with `/summon soulwastes:regent`. It needs the shaft’s open burial places to carry a body away.
 
 The shaft has 25 blocks of open height. Look down past the broken bridges for the ceremonial tomb. The balconies lead to the other floors, with stairs on the east and south walls and Soul Glass panels for shortcuts with Phasing. The other twelve wells let you bypass the fight.
 

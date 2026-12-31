@@ -11,7 +11,8 @@ import static dev.thaums.soulwastes.DeepPlan.*;
  * Every floor can take a different path between the same vertical wells. */
 final class CryptMaze {
     static final int INNER=QueenWing.SPAN+QueenChamber.OFFSET, WELL=64, OUTER=78, RADIUS=86;
-    static final BlockPos THRONE=new BlockPos(-INNER,0,0);
+    final CryptLayout layout;
+    private final BlockPos throne, stairs;
     private static final int[] AXIS={-OUTER,-WELL,-INNER,-32,-16,0,16,32,INNER,WELL,OUTER};
     private static final int[] SIGNS={-1,1};
     record Sentry(BlockPos at,Direction wall,boolean buried,boolean bell) {}
@@ -26,7 +27,10 @@ final class CryptMaze {
     private final Set<BlockPos> tall=new HashSet<>();
     private final List<List<BlockPos>> patrols=new ArrayList<>();
 
-    CryptMaze(DeepPlan plan,long seed) {
+    CryptMaze(DeepPlan plan,long seed,CryptLayout layout) {
+        this.layout=layout;
+        throne=layout.throne();
+        stairs=layout.stairs();
         this.plan=plan;
         random=new Random(seed ^ 0x435259505453L);
         high=top(plan.decks.length);
@@ -117,12 +121,12 @@ final class CryptMaze {
                 var foot=point(x,z);
                 if (y<10 && tall.contains(foot)) continue;
                 var pos=foot.above(y);
-                if (foot.equals(THRONE)) reserve(pos,Room.GRAND);
+                if (foot.equals(throne)) reserve(pos,Room.GRAND);
                 else if (wells.contains(foot)) reserve(pos,Room.SHAFT);
                 // Keep one outer bay per wing even after pruning. Its outer wall
                 // is always closed, so it can house a sentry without blocking a door.
                 else if (Math.abs(x)==OUTER && z==0 || Math.abs(z)==OUTER && x==0) reserve(pos,Room.CROSSING);
-                else if (y==high && x==0 && z==-INNER) reserve(pos,Room.STAIR);
+                else if (y==high && foot.equals(stairs)) reserve(pos,Room.STAIR);
                 else rooms.put(pos,Room.CROSSING);
                 parents.put(pos,pos);
             }
@@ -142,7 +146,7 @@ final class CryptMaze {
                 for (var dir : Direction.Plane.HORIZONTAL) {
                     var approach=next(p,dir);
                     if (approach!=null && rooms.containsKey(approach) && !leaves.containsKey(approach)
-                            && !approach.equals(THRONE)) approaches.add(approach);
+                            && !approach.equals(throne)) approaches.add(approach);
                 }
                 leaf(approaches.get(random.nextInt(approaches.size())),p,e.getValue());
             }
@@ -214,9 +218,9 @@ final class CryptMaze {
                 for (var dir : List.of(Direction.EAST,Direction.SOUTH)) {
                     var q=next(p,dir);
                     if (q==null || !rooms.containsKey(q) || leaves.containsKey(q)) continue;
-                    // Only the west doorway enters the Grand Shaft. Keep
+                    // Only the outer doorway enters the Grand Shaft. Keep
                     // the working pressure plates and staircase on its flanks.
-                    if (dir==Direction.SOUTH && (rooms.get(p)==Room.GRAND || rooms.get(q)==Room.GRAND)) continue;
+                    if (dir.getAxis()!=layout.shaft().getAxis() && (rooms.get(p)==Room.GRAND || rooms.get(q)==Room.GRAND)) continue;
                     var e=new Edge(p,q);
                     if (!beats.contains(e) && !beats.contains(new Edge(q,p))) candidates.add(e);
                 }

@@ -76,7 +76,9 @@ final class DeepCatacomb {
                     if (plan.maze!=null && plan.maze.rotated(p)) local=local.facing(Direction.EAST);
                     shaft(local,p);
                 }
-                case GRAND -> { if (p.getY()==0) GrandShaft.build(local,plan); }
+                case GRAND -> {
+                    if (p.getY()==0) GrandShaft.build(local.facing(plan.maze.layout.shaftFacing()),plan);
+                }
                 case VAULT, NEST, CRYPT -> tomb(local,s,seed,alignVault);
                 default -> chamber(local,s);
             }
@@ -102,7 +104,7 @@ final class DeepCatacomb {
                 }
             }
             for (var scout : plan.maze.scouts) b.hallLarva(scout);
-            QueenWing.sanctum(b,plan.decks[1]);
+            QueenWing.sanctum(b,plan.decks[1],plan.maze.layout);
         } else if (nurseryHeight>0) QueenChamber.build(b,plan,nurseryHeight);
         for (var circuit : plan.circuits) b.patrol(circuit);
     }

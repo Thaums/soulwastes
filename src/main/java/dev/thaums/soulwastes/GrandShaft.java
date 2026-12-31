@@ -11,7 +11,7 @@ import static dev.thaums.soulwastes.SoulBlocks.*;
 import static dev.thaums.soulwastes.RuinBuilder.*;
 import static net.minecraft.world.level.block.Blocks.*;
 
-/** Southeast well. Coordinates are relative to the lowest through-route.
+/** Local west opens into the maze and local east faces the royal gate.
  * A sunken floor gives 25 clear blocks without lifting the crown far out
  * of the lava sea. The central column is also an existing patrol lane. */
 final class GrandShaft {
@@ -56,7 +56,7 @@ final class GrandShaft {
             }
         }
         if (plan.maze!=null) {
-            // The west approach crosses both the outer wall and the inset niches.
+            // The outer approach crosses both the outer wall and the inset niches.
             for (int y : plan.decks) for (int z=-1;z<=1;z++)
                 for (int j=1;j<=3;j++) b.put(-8,y+j,z,CAVE_AIR);
         }

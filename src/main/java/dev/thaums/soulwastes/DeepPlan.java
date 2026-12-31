@@ -38,17 +38,17 @@ final class DeepPlan {
     private final RandomSource random;
 
     final CryptMaze maze;
-    DeepPlan(long seed,int count) { this(seed,count,false); }
+    DeepPlan(long seed,int count) { this(seed,count,null); }
 
-    DeepPlan(long seed, int count,boolean central) {
+    DeepPlan(long seed, int count, CryptLayout layout) {
         decks = DECKS[count-3].clone();
         random = RandomSource.create(seed);
-        if (central) {
+        if (layout!=null) {
             west=-CryptMaze.WELL;
             east=CryptMaze.WELL;
             north=-CryptMaze.INNER;
             south=CryptMaze.INNER;
-            maze=new CryptMaze(this,seed);
+            maze=new CryptMaze(this,seed,layout);
             return;
         }
         maze=null;

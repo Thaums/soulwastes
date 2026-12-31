@@ -135,11 +135,18 @@ public class WastesTests {
         for (long seed : new long[]{1, 1337, -27, 981713}) {
             // Build actual piece bounds independently of the fast region lookup.
             var footprints = new ArrayList<BoundingBox>();
+            var accepted = new ArrayList<BoundingBox>();
             for (int x=-140; x<=140; x+=14) for (int z=-140; z<=140; z+=14) {
                 var cp = maze.getPotentialStructureChunk(seed,x,z);
                 if (!maze.applyAdditionalChunkRestrictions(cp.x(),cp.z(),seed)) continue;
-                footprints.add(new Ruins.Piece(Ruins.Kind.CATACOMBS,cp.getMiddleBlockPosition(70),
-                        seed,30,4,true).getBoundingBox());
+                var axes=CryptLayout.choose(seed,cp);
+                var box=new Ruins.Piece(Ruins.Kind.CATACOMBS,cp.getMiddleBlockPosition(70),
+                        seed,30,4,axes).getBoundingBox();
+                footprints.add(box);
+                if (!RuinSite.crowded(maze,seed,cp,axes)) {
+                    h.assertTrue(accepted.stream().noneMatch(box::intersects),"Overlapping mazes at "+cp);
+                    accepted.add(box);
+                }
             }
             for (int x=-120; x<=120; x+=10) for (int z=-120; z<=120; z+=10) {
                 var cp = ruins.getPotentialStructureChunk(seed,x,z);

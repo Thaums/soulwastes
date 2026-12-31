@@ -13,6 +13,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -32,6 +33,7 @@ final class Regent extends Ripper {
     private final ServerBossEvent bar;
     private final List<Ripper> escort=new ArrayList<>();
     BlockPos throne;
+    Rotation shaftTurn=Rotation.NONE;
     FuneralProcession procession;
     private Move move=Move.REST;
     private int age, delay, nextCommand, combo, respite, provoked;
@@ -56,16 +58,24 @@ final class Regent extends Ripper {
         setGuaranteedDrop(EquipmentSlot.CHEST);
     }
 
-    void bind(BlockPos origin) {
+    void bind(BlockPos origin) { bind(origin,Rotation.NONE); }
+
+    private BlockPos inShaft(int x,int y,int z) {
+        return throne.offset(new BlockPos(x,y,z).rotate(shaftTurn));
+    }
+
+    void bind(BlockPos origin,Rotation turn) {
         throne=origin.immutable();
-        var route=List.of(throne.above(10),throne.offset(0,3,-3),throne.offset(0,2,2),
-                throne.offset(0,11,3),throne.offset(0,19,1),throne.offset(0,18,-3),throne.above(10));
+        shaftTurn=turn;
+        var route=List.of(throne.above(10),inShaft(0,3,-3),inShaft(0,2,2),
+                inShaft(0,11,3),inShaft(0,19,1),inShaft(0,18,-3),throne.above(10));
         guard(route.getFirst(),route);
     }
 
     @Override protected void addAdditionalSaveData(ValueOutput out) {
         super.addAdditionalSaveData(out);
         if (throne!=null) out.store("Throne",BlockPos.CODEC,throne);
+        out.store("ShaftTurn",Rotation.CODEC,shaftTurn);
         out.putBoolean("Desecrated",furious);
         out.putBoolean("MantleIssued",true);
     }
@@ -77,6 +87,7 @@ final class Regent extends Ripper {
         if (!level().isClientSide() && !in.getBooleanOr("MantleIssued",false)
                 && getItemBySlot(EquipmentSlot.CHEST).isEmpty()) equipMantle();
         throne=in.read("Throne",BlockPos.CODEC).orElse(null);
+        shaftTurn=in.read("ShaftTurn",Rotation.CODEC).orElse(Rotation.NONE);
         furious=in.getBooleanOr("Desecrated",false);
         if (furious) pose(RAGE);
     }
@@ -216,7 +227,7 @@ final class Regent extends Ripper {
         playSound(Regalia.COMMAND,1.5f,callPitch());
         var group=new RipperAlarm.Group();
         var intercept=prey.position().add(prey.getDeltaMovement().horizontal().scale(10));
-        var exits=List.of(throne.offset(-7,1,0),throne.offset(-7,patrolDeck(level),0));
+        var exits=List.of(inShaft(-7,1,0),inShaft(-7,patrolDeck(level),0));
         for (var r:guards) {
             int i=escort.size();
             var post=i==0 ? prey.blockPosition() : i==1 ? BlockPos.containing(intercept) : exits.get(i-2);
@@ -228,7 +239,7 @@ final class Regent extends Ripper {
 
     private int patrolDeck(ServerLevel level) {
         for (int y : new int[]{16,14,12}) {
-            var p=throne.offset(-8,y,0);
+            var p=inShaft(-8,y,0);
             if (level.hasChunkAt(p) && level.getBlockState(p).isSolid()) return y+1;
         }
         return 13;

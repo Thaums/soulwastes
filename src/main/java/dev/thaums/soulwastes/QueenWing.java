@@ -61,20 +61,20 @@ final class QueenWing {
         Vec3 lane(Vec3 nest,Vault other) { return center(nest).add(0,passage(other)+1,0); }
     }
 
-    static void sanctum(RuinBuilder b,int landing) {
+    static void sanctum(RuinBuilder b,int landing,CryptLayout layout) {
         for (var v : Vault.SANCTUM) {
             if (b.intersects(v.x,v.z,RADIUS))
-                vault(b.at(new BlockPos(v.x,0,v.z)),v,0,22);
+                vault(b.at(new BlockPos(v.x,0,v.z)),v,0,22,layout.shaft());
         }
         for (var v : Vault.PERIMETER) tunnel(b,v,v.next());
         for (var v : Vault.HEART.exits()) tunnel(b,Vault.HEART,v);
-        var gate=b.at(new BlockPos(-SPAN-QueenChamber.OFFSET,landing,landing-6));
+        var gate=b.at(layout.landing(landing)).facing(layout.shaftFacing());
         if (gate.intersects(10,0,6)) {
             QueenChamber.gate(gate,RADIUS);
-            // The west choir has a projecting ledge at every fifth course.
+            // Cut through any projecting ledges just inside the vault.
             for (int z=-1;z<=1;z++) for (int j=1;j<=3;j++) gate.put(QueenChamber.OFFSET-8,j,z,CAVE_AIR);
         }
-        b.brood(BlockPos.ZERO.above(2),QueenChamber.HEIGHT,true);
+        b.brood(BlockPos.ZERO.above(2),QueenChamber.HEIGHT,layout.gate(landing));
     }
 
     static void build(RuinBuilder shaft,int deck) {
@@ -84,7 +84,7 @@ final class QueenWing {
             // Sink the outer rooms so even the highest gallery has a full
             // vault beneath the lava sea. Keep the landing flush at the gate.
             boolean entry=v==Vault.NURSERY;
-            vault(wing.at(new BlockPos(v.x,0,v.z)),v,entry ? 0 : -deck-2,entry ? QueenChamber.HEIGHT : 22-deck);
+            vault(wing.at(new BlockPos(v.x,0,v.z)),v,entry ? 0 : -deck-2,entry ? QueenChamber.HEIGHT : 22-deck,null);
         }
         for (var v : Vault.RING) tunnel(wing,v,v.next());
     }
@@ -97,7 +97,7 @@ final class QueenWing {
         return d==5 && t==3 || a==3 && t==3 || garden(v) && d==6 && t>=4;
     }
 
-    private static void vault(RuinBuilder room,Vault v,int floor,int crown) {
+    private static void vault(RuinBuilder room,Vault v,int floor,int crown,Direction shaft) {
         for (int x=-RADIUS;x<=RADIUS;x++) for (int z=-RADIUS;z<=RADIUS;z++) {
             if (!room.intersects(x,z,0)) continue;
             int a=Math.max(Math.abs(x),Math.abs(z)), t=Math.min(Math.abs(x),Math.abs(z));
@@ -184,10 +184,10 @@ final class QueenWing {
                 }
             }
         }
-        clutches(room,v,floor,crown);
+        clutches(room,v,floor,crown,shaft);
     }
 
-    private static void clutches(RuinBuilder room,Vault v,int floor,int crown) {
+    private static void clutches(RuinBuilder room,Vault v,int floor,int crown,Direction shaft) {
         // Rebuild the same list in every chunk clip. Only put() is clipped,
         // so a clutch can spread straight across a chunk boundary.
         var random=room.random(0x5048414e5441534dL);
@@ -213,7 +213,8 @@ final class QueenWing {
             for (var face : Direction.Plane.HORIZONTAL) {
                 var wall=new ArrayList<BlockPos>();
                 var outward=face.getOpposite();
-                int sill=v==Vault.WEST && face==Direction.EAST ? 5 : -20;
+                boolean gate=outward==shaft && v.x==outward.getStepX()*SPAN && v.z==outward.getStepZ()*SPAN;
+                int sill=gate ? 5 : -20;
                 for (var other : v.exits()) {
                     if (Integer.signum(other.x-v.x)==outward.getStepX() &&
                             Integer.signum(other.z-v.z)==outward.getStepZ()) sill=v.passage(other);

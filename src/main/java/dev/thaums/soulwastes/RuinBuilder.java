@@ -127,20 +127,21 @@ final class RuinBuilder {
         if (!inside(0,10,0)) return;
         var royal=WastesMobs.REGENT.create(level.getLevel(),EntitySpawnReason.STRUCTURE);
         if (royal==null) return;
-        royal.snapTo(world(0,10,0),90,0);
-        royal.bind(origin);
+        royal.snapTo(world(0,10,0),rotation.rotate(Direction.WEST).toYRot(),0);
+        royal.bind(origin,rotation);
         level.addFreshEntity(royal);
     }
 
-    void brood(BlockPos center,int height) { brood(center,height,false); }
+    void brood(BlockPos center,int height) { brood(center,height,null); }
 
-    void brood(BlockPos center,int height,boolean central) {
+    void brood(BlockPos center,int height,BlockPos gate) {
         var nest=origin.offset(center);
         if (clip.isInside(nest)) {
             var queen=WastesMobs.QUEEN.create(level.getLevel(),EntitySpawnReason.STRUCTURE);
             if (queen!=null) {
                 queen.snapTo(nest,90,0);
-                queen.bind(origin,height,central);
+                queen.bind(origin,height,gate!=null);
+                if (gate!=null) queen.royalGate=origin.offset(gate);
                 level.addFreshEntity(queen);
             }
         }
@@ -231,7 +232,7 @@ final class RuinBuilder {
         if (levels>=3 && kind==Ruins.Kind.CATACOMBS) {
             var bottom = lower.origin.above(FLOOR-DeepPlan.top(levels));
             if (plan==null) plan=new DeepPlan(seed,levels);
-            if (plan.maze!=null) bottom=bottom.south(CryptMaze.INNER);
+            if (plan.maze!=null) bottom=bottom.subtract(plan.maze.layout.stairs());
             new DeepCatacomb(new RuinBuilder(level,clip,bottom,seed),seed,plan,spiral).build(alignVault,grand,nurseryHeight);
         } else if (kind != Ruins.Kind.SHRINE) lower.underground(kind,tiered,burials);
         if (intersects(0,0,7)) {
@@ -318,6 +319,10 @@ final class RuinBuilder {
     }
 
     boolean intersects(int x, int z, int r) {
+        if (rotation!=Rotation.NONE) {
+            var p=world(x,0,z);
+            return clip.intersects(p.getX()-r,p.getZ()-r,p.getX()+r,p.getZ()+r);
+        }
         return origin.getX()+x+r >= clip.minX() && origin.getX()+x-r <= clip.maxX()
                 && origin.getZ()+z+r >= clip.minZ() && origin.getZ()+z-r <= clip.maxZ();
     }
