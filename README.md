@@ -12,6 +12,8 @@ Since **Alpha.56**, newly generated catacombs have had an 18-block-high Queen’
 
 The **Ripper Queen** circles between the lower statues and the upper ossuaries with six **Soul Larvae** clinging to her abdomen. She backs away facing her attacker, climbing or dipping to give herself space. In older, low chambers she flies a tighter circuit beneath the hanging fruit. On spotting an intruder or taking damage she screeches, releases her brood and summons the catacomb’s Rippers, including wild ones. The call travels between floors. Responders use loaded passages and share landing spaces. Collectors ignore the call. Her eyes turn red, her hooked mandibles spread and the long upper claws reach forward before she tears out a soul. Back away or break line of sight during her 1.6-second windup to keep your soul.
 
+In **Alpha.58** the Queen leads turns with her head. Her collar, shoulders and waist flex in sequence, each carrying a pair of claws. The abdomen trails behind in forward flight and settles under her as she slows or retreats. All six larvae ride the moving shell. This update applies to Queens in existing saves.
+
 A loose larva can bite a free spirit, a separated mob soul or a Lost Soul. To fight a physical intruder it must first occupy a vacant body. Two armed skeletons wait in the chamber for just that purpose. An occupied body cannot be taken by another larva, and responding Rippers leave these defenders alone. Driving out a larva restores the host. Survivors return to the Queen once the threat passes.
 
 For testing, use `/summon soulwastes:ripper_queen` or `/summon soulwastes:soul_larva`. Both have spawn eggs. To find the full encounter, run `/locate structure soulwastes:catacombs` in a fresh Nether.

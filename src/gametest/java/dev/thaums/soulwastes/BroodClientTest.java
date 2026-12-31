@@ -22,42 +22,69 @@ public class BroodClientTest implements FabricClientGameTest {
         var model=new QueenModel();
         var state=new WastesRenderer.State();
         var body=model.root().getChild("body");
+        var collar=body.getChild("collar");
+        var head=collar.getChild("head");
+        var waist=body.getChild("waist");
+        var abdomen=waist.getChild("abdomen");
         var flight=new FlightMotion();
-        for (int tick=0;tick<100;tick++) {
-            double t=tick*.08;
-            flight.tickQueen(new Vec3(Math.cos(t),Math.sin(t),Math.sin(t)),tick*4,
-                    tick>=50 && tick<85 ? Ripper.WINDUP : Ripper.IDLE);
-            state.queenPose=QueenPose.sample(flight,1);
-            state.stroke=flight.stroke(1);
-            state.speed=flight.speed(1);
-            state.windup=flight.windup(1);
-            model.setupAnim(state);
-            var shell=new PoseStack();
-            body.translateAndRotate(shell);
-            body.getChild("abdomen").translateAndRotate(shell);
-            var matrix=shell.last().pose();
-            if (matrix.transformDirection(new Vector3f(0,1,0)).z>=0)
-                throw new AssertionError("Abdomen swung behind the Queen");
-            // Check actual passenger centres in the rendered shell's local frame.
-            var inverse=new org.joml.Matrix4f(matrix).invert();
-            for (int i=0;i<RipperQueen.CLUTCH;i++) {
-                var seat=state.queenPose.seat(i,0);
-                var local=inverse.transformPosition(new Vector3f((float)seat.x,21f/16-(float)seat.y,-(float)seat.z)).mul(16);
-                if (Math.abs(local.x)<12 || Math.abs(local.x)>16 || local.y<0 || local.y>31 || Math.abs(local.z)>10.5)
-                    throw new AssertionError("Larva missed the shell at "+local);
-            }
-            for (int i=0;i<2;i++) {
-                if (body.getChild("arm"+i).xScale<=body.getChild("arm"+(i+2)).xScale ||
-                        body.getChild("arm"+(i+2)).xScale<=body.getChild("arm"+(i+4)).xScale)
-                    throw new AssertionError("Claws must decrease in size from top to bottom");
-                int side=i==0 ? 1 : -1;
-                var pincer=new PoseStack();
-                body.getChild("head").getChild("mandible"+side).translateAndRotate(pincer);
-                var tip=pincer.last().pose().transformPosition(new Vector3f(-side*3.5f,7,0).div(16)).mul(16);
-                if (tip.x*side<=0 || tip.x*side>=4.1f)
-                    throw new AssertionError("Mandibles crossed or turned outward");
+        var pos=Vec3.ZERO;
+        float heading=155;
+        float left=0, right=0, trail=0;
+        for (int tick=0;tick<200;tick++) {
+            if (tick>60 && tick<=130) heading+=tick<100 ? 5 : -6;
+            double speed=tick<10 ? 0 : tick<130 ? .1 : -.1;
+            pos=pos.add(new Vec3(0,tick<65 ? 0 : .075*Math.sin(.13*tick),speed)
+                    .yRot(-heading*net.minecraft.util.Mth.DEG_TO_RAD));
+            flight.tickQueen(pos,heading,tick>=135 && tick<175 ? Ripper.WINDUP : Ripper.IDLE);
+            for (float delta : new float[]{.35f,1}) {
+                state.queenPose=QueenPose.sample(flight,delta);
+                state.stroke=flight.stroke(delta);
+                state.speed=flight.speed(delta);
+                state.windup=flight.windup(delta);
+                model.setupAnim(state);
+                var shell=new PoseStack();
+                body.translateAndRotate(shell);
+                waist.translateAndRotate(shell);
+                abdomen.translateAndRotate(shell);
+                var matrix=shell.last().pose();
+                var direction=matrix.transformDirection(new Vector3f(0,1,0));
+                if (tick==0 && direction.z>-.45f)
+                    throw new AssertionError("Abdomen should hang forward at rest");
+                if (tick>25 && tick<60) {
+                    left=Math.min(left,direction.x);
+                    right=Math.max(right,direction.x);
+                    trail=Math.max(trail,direction.z);
+                }
+                // Check rider centres and grip axes against the actual animated
+                // model at fractional ticks, including turns through +/-180.
+                var inverse=new org.joml.Matrix4f(matrix).invert();
+                float yaw=flight.heading(delta);
+                for (int i=0;i<RipperQueen.CLUTCH;i++) {
+                    int side=i%2==0 ? 1 : -1;
+                    var seat=state.queenPose.seat(i,yaw).yRot(yaw*net.minecraft.util.Mth.DEG_TO_RAD);
+                    var local=inverse.transformPosition(new Vector3f((float)seat.x,21f/16-(float)seat.y,-(float)seat.z)).mul(16);
+                    if (Math.abs(local.x-side*14.75f)>.01f || Math.abs(local.y-(4.5f+i/2*10.5f))>.01f
+                            || Math.abs(local.z-(i/2==1 ? -.75f : 9))>.01f)
+                        throw new AssertionError("Larva missed its shell anchor at "+local);
+                    var grip=state.queenPose.grip(i).transform(new Vector3f(0,1,0));
+                    if (side*inverse.transformDirection(grip).x>-.95f)
+                        throw new AssertionError("Claws turned away from the carapace");
+                }
+                for (int i=0;i<2;i++) {
+                    if (collar.getChild("arm"+i).xScale<=body.getChild("arm"+(i+2)).xScale ||
+                            body.getChild("arm"+(i+2)).xScale<=waist.getChild("arm"+(i+4)).xScale)
+                        throw new AssertionError("Claws must decrease in size from top to bottom");
+                    int side=i==0 ? 1 : -1;
+                    var pincer=new PoseStack();
+                    head.getChild("mandible"+side).translateAndRotate(pincer);
+                    var tip=pincer.last().pose().transformPosition(new Vector3f(-side*3,7,0).div(16)).mul(16);
+                    if (tip.x*side<=0 || tip.x*side>=3)
+                        throw new AssertionError("Mandibles crossed or turned outward at "+tip);
+                }
             }
         }
+        if (left>-.15f || right<.15f || trail<.3f)
+            throw new AssertionError("Queen failed to swim through a straight pass");
     }
 
     @Override public void runTest(ClientGameTestContext ctx) {
@@ -120,11 +147,11 @@ public class BroodClientTest implements FabricClientGameTest {
             for (int angle : new int[]{0,-46,-82,32,115}) {
                 server.runOnServer(game -> {
                     var p=game.getPlayerList().getPlayers().getFirst();
-                    double a=Math.toRadians(angle), r=5.85;
-                    p.teleportTo(nest.getX()+.5-r*Math.cos(a),nest.getY()+2.85,nest.getZ()+.5-r*Math.sin(a));
+                    double a=Math.toRadians(angle), r=6.45;
+                    p.teleportTo(nest.getX()+.5-r*Math.cos(a),nest.getY()+3.15,nest.getZ()+.5-r*Math.sin(a));
                 });
-                ctx.getInput().lookAt(-90+angle,4);
-                ctx.runOnClient(mc->mc.options.fov().set(47));
+                ctx.getInput().lookAt(-90+angle,6);
+                ctx.runOnClient(mc->mc.options.fov().set(48));
                 ctx.waitFor(mc->mc.level.getEntity(queenId) instanceof RipperQueen q && q.getPassengers().size()==6,180);
                 ctx.waitTicks(28);
                 ctx.takeScreenshot("brood_"+angle);

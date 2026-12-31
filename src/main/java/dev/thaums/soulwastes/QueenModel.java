@@ -5,48 +5,63 @@ import net.minecraft.client.model.geom.*;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
-
 import org.joml.Quaternionf;
 
 import java.util.Set;
 
-/** Three solid masses. The shell's overlapping plates are painted on the atlas. */
+/** The Blockbench hover pose is the bind pose. Separate hinges let the three
+ * thorax pieces flex without changing the angles of the painted plates. */
 final class QueenModel extends EntityModel<WastesRenderer.State> {
-    // Upper scythes lead, middle arms fan out and the small lower pair fold back.
+    private static final float ARM_BASE=-.273298f;
     private record Arm(float height,float depth,float size,float spread,float yaw,float pitch,
                        float elbow,float bladePitch,float bladeRoll,float phase,float extension) {}
+    // Mounts local to the collar, shoulder hump and waist respectively.
     private static final Arm[] PAIRS={
-            new Arm(-4.5f,-3.5f,1.14f,.76f,.28f,-.57f,-.65f,.25f,.16f,0,.64f),
-            new Arm(-1.8f,-1,.86f,.95f,.46f,-.16f,-1.1f,-.24f,-.62f,1.4f,.48f),
-            new Arm(1.25f,2.8f,.69f,1.20f,.17f,.32f,-1.22f,-.06f,-.42f,3.1f,.12f)
+            new Arm(-.277668f,-.155508f,1.14f,.76f,.28f,-.57f,-.65f,.25f,.16f,0,.64f),
+            new Arm(4.996896f,5.522946f,.86f,.95f,.46f,-.16f,-1.1f,-.24f,-.62f,1.4f,.48f),
+            new Arm(4.959353f,-1.641305f,.69f,1.20f,.17f,.32f,-1.22f,-.06f,-.42f,3.1f,.12f)
     };
-    private final ModelPart body, head, abdomen;
+    private final ModelPart body, collar, head, waist, abdomen;
     private final ModelPart[] arms=new ModelPart[6];
 
     QueenModel() {
         super(make());
         body=root.getChild("body");
-        head=body.getChild("head");
-        abdomen=body.getChild("abdomen");
-        for (int i=0;i<arms.length;i++) arms[i]=body.getChild("arm"+i);
+        collar=body.getChild("collar");
+        head=collar.getChild("head");
+        waist=body.getChild("waist");
+        abdomen=waist.getChild("abdomen");
+        for (int i=0;i<arms.length;i++)
+            arms[i]=(i<2 ? collar : i<4 ? body : waist).getChild("arm"+i);
     }
 
     private static ModelPart make() {
         var mesh=new MeshDefinition();
-        var body=mesh.getRoot().addOrReplaceChild("body",CubeListBuilder.create()
-                .texOffs(64,96).addBox(-5.5f,-6,-5,11,13,10),PartPose.offset(0,QueenPose.Y,QueenPose.Z));
-        var head=body.addOrReplaceChild("head",CubeListBuilder.create()
-                .texOffs(0,96).addBox(-5,-9,-6,10,10,10),PartPose.offset(0,-5.75f,-3.2f));
-        for (int side : new int[]{-1,1})
-            head.addOrReplaceChild("mandible"+side,CubeListBuilder.create()
-                    .texOffs(side>0 ? 64 : 80,64).addBox(side>0 ? -4 : -3,0,0,7,9,0,Set.of(Direction.NORTH)),
-                    PartPose.offset(side*4.1f,-1.65f,-5.85f));
-        body.addOrReplaceChild("abdomen",CubeListBuilder.create()
-                .texOffs(0,0).addBox(-12,-1,-10.5f,24,32,21),PartPose.offset(0,QueenPose.HIP_Y,QueenPose.HIP_Z));
+        var body=mesh.getRoot().addOrReplaceChild("body",CubeListBuilder.create(),PartPose.offset(0,QueenPose.Y,QueenPose.Z));
+        body.addOrReplaceChild("hump",CubeListBuilder.create().texOffs(64,54).addBox(-8.5f,-8.5f,-6,17,17,12),
+                PartPose.offsetAndRotation(0,-.90672f,.509612f,.904799f,0,0));
+        var collar=body.addOrReplaceChild("collar",CubeListBuilder.create(),PartPose.offset(0,-2,-5));
+        collar.addOrReplaceChild("neck",CubeListBuilder.create().texOffs(64,84).addBox(-5.5f,-3.5f,-5,11,7,10),
+                PartPose.offsetAndRotation(0,-.756119f,-1.779157f,1.515665f,0,0));
+        var head=collar.addOrReplaceChild("head",CubeListBuilder.create(),PartPose.offset(0,0,-5));
+        head.addOrReplaceChild("mask",CubeListBuilder.create().texOffs(0,96).addBox(-5.5f,-5.5f,-6,11,11,12),
+                PartPose.offsetAndRotation(0,-.657098f,-3.988605f,.33027f,0,0));
+        head.addOrReplaceChild("mandible1",CubeListBuilder.create()
+                .texOffs(48,96).addBox(-3.5f,0,0,7,9,0,Set.of(Direction.NORTH)),
+                PartPose.offsetAndRotation(2.914515f,3.577617f,-8.384578f,-.77127f,.258637f,-.35927f));
+        head.addOrReplaceChild("mandible-1",CubeListBuilder.create()
+                .texOffs(48,108).addBox(-3.5f,0,0,7,9,0,Set.of(Direction.NORTH)),
+                PartPose.offsetAndRotation(-3.001679f,3.814553f,-8.11049f,-.78477f,-.25401f,.349228f));
+        var waist=body.addOrReplaceChild("waist",CubeListBuilder.create(),PartPose.offset(0,QueenPose.WAIST_Y,QueenPose.WAIST_Z));
+        waist.addOrReplaceChild("breast",CubeListBuilder.create().texOffs(64,104).addBox(-5.5f,-6.5f,-5,11,13,10),
+                PartPose.offsetAndRotation(0,5.386616f,-.165338f,-.011499f,0,0));
+        waist.addOrReplaceChild("abdomen",CubeListBuilder.create().texOffs(0,0).addBox(-12,-1,-6.5f,24,32,21),
+                PartPose.offsetAndRotation(0,QueenPose.HIP_Y,QueenPose.HIP_Z,QueenPose.REST,0,0));
         for (int i=0;i<6;i++) {
             var pair=PAIRS[i/2];
             int sign=i%2==0 ? 1 : -1;
-            var upper=body.addOrReplaceChild("arm"+i,CubeListBuilder.create()
+            var mount=i<2 ? collar : i<4 ? body : waist;
+            var upper=mount.addOrReplaceChild("arm"+i,CubeListBuilder.create()
                     .texOffs(0,64).addBox(-1,-1,-1,2,12,2),
                     PartPose.offset(sign*5.5f,pair.height,pair.depth));
             var elbow=upper.addOrReplaceChild("elbow",CubeListBuilder.create()
@@ -57,26 +72,29 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
         return LayerDefinition.create(mesh,128,128).bakeRoot();
     }
 
+    private static void bend(ModelPart part,QueenPose.Bend bend) {
+        part.xRot=bend.pitch();
+        part.yRot=bend.yaw();
+        part.zRot=bend.roll();
+    }
+
     @Override public void setupAnim(WastesRenderer.State state) {
         super.setupAnim(state);
         float t=state.stroke, reach=state.windup;
         var pose=state.queenPose;
         body.y+=pose.lift();
-        body.xRot=pose.lean();
-        body.zRot=pose.bank();
-        abdomen.xRot=pose.hang();
-        abdomen.yRot=pose.sway();
-        head.xRot=.37f+.23f*state.pitch+state.hoodPitch+.05f*Mth.sin(t-.6f)-.17f*reach;
-        head.yRot=state.hoodYaw+.12f*Mth.sin(t*.48f)*(1-reach);
-        head.zRot=-.55f*pose.bank();
+        body.z+=pose.shift();
+        bend(body,pose.shoulders());
+        bend(collar,pose.collar());
+        bend(head,pose.head());
+        bend(waist,pose.waist());
+        bend(abdomen,pose.shell());
         for (int side : new int[]{-1,1}) {
             var fang=head.getChild("mandible"+side);
-            // Mirror the bite across the muzzle. The free ends curl towards
-            // the midline even while the bases spread for the soul rip.
-            float open=.5f+.5f*Mth.sin(t*1.3f+side*.2f);
-            fang.xRot=-.85f+.07f*open+.18f*reach;
-            fang.yRot=-side*(.035f+.22f*reach);
-            fang.zRot=-side*(.045f+.07f*open+.23f*reach);
+            float open=.5f*Mth.sin(t+side*.2f)-.5f*Mth.sin(side*.2f);
+            fang.xRot+=.07f*open+.18f*reach;
+            fang.yRot-=side*.13f*reach;
+            fang.zRot-=side*(.06f*open+.13f*reach);
         }
         for (int i=0;i<arms.length;i++) {
             int side=i%2==0 ? 1 : -1;
@@ -98,6 +116,10 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
             hook.rotateZYX(side*(pair.bladeRoll+.08f*fold),side*(.51f+.12f*wave),
                     pair.bladePitch-.87f*extend+.12f*fold);
             talon.rotateBy(hook);
+            // Preserve the original shoulder tilt around the entire arm chain.
+            var base=new Quaternionf().rotationX(ARM_BASE).rotateZYX(arm.zRot,arm.yRot,arm.xRot);
+            arm.xRot=arm.yRot=arm.zRot=0;
+            arm.rotateBy(base);
         }
     }
 }

@@ -120,7 +120,12 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             if (mob.getVehicle() instanceof RipperQueen q) {
                 int i=q.getPassengers().indexOf(mob);
                 state.bodyRot=q.flight.initialized() ? q.flight.heading(delta) : bearing(q,delta);
-                state.grip=QueenPose.sample(q.flight,delta).grip(i);
+                var pose=QueenPose.sample(q.flight,delta);
+                state.grip=pose.grip(i);
+                // Interpolate the hinge angles before placing each larva, just
+                // as for the shell. Linear rider interpolation cuts corners.
+                state.passengerOffset=q.getPosition(delta).add(pose.seat(i,state.bodyRot))
+                        .subtract(state.x,state.y,state.z);
             }
         }
     }
@@ -192,7 +197,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     @Override protected AABB getBoundingBoxForCulling(Mob mob, float delta) {
         var bounds = super.getBoundingBoxForCulling(mob, delta);
         // The trailing mantle and swept claws extend beyond the combat hitbox on steep banks.
-        return model instanceof RipperModel ? bounds.inflate(1.65) : bounds.inflate(0.6);
+        return model instanceof RipperModel || kind==Kind.QUEEN ? bounds.inflate(1.65) : bounds.inflate(0.6);
     }
 
     @Override protected int getModelTint(State state) {

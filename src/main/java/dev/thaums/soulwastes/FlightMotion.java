@@ -12,6 +12,7 @@ final class FlightMotion {
     private Vec3 velocity = Vec3.ZERO;
     private float heading, oldHeading, pitch, oldPitch, bank, oldBank;
     private float stroke, oldStroke, speed, oldSpeed, windup, oldWindup, rage, oldRage;
+    private float drive, oldDrive;
     private float hover = 1, oldHover = 1, stun, oldStun;
 
     void tick(Vec3 position, float yaw, int pose) {
@@ -68,6 +69,13 @@ final class FlightMotion {
         if (steering==Steering.QUEEN) {
             // Keep watching an intruder while swimming backwards.
             turn=Math.clamp(.34f*Mth.wrapDegrees(yaw-heading),-7,7);
+            // Project velocity along the face direction. Retreating from a
+            // player should not send the shell streaming into the same pose
+            // as a forward pass at the same speed.
+            float a=heading*Mth.DEG_TO_RAD;
+            float forward=(float)(velocity.z*Mth.cos(a)-velocity.x*Mth.sin(a));
+            oldDrive=reset ? 0 : drive;
+            drive=Mth.lerp(.18f,oldDrive,Math.clamp(forward/.085f,-1,1));
         } else if (steering==Steering.PILOT) {
             // Let the shoulders follow a strafe without turning the claws
             // away from the crosshair when flying backwards or straight up.
@@ -92,6 +100,7 @@ final class FlightMotion {
     }
 
     boolean initialized() { return previous != null; }
+    float drive(float delta) { return Mth.lerp(delta,oldDrive,drive); }
     float heading(float delta) { return Mth.lerp(delta, oldHeading, heading); }
     float pitch(float delta) { return Mth.lerp(delta, oldPitch, pitch); }
     float bank(float delta) { return Mth.lerp(delta, oldBank, bank); }
