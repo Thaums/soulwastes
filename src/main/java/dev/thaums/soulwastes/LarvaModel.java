@@ -38,8 +38,10 @@ final class LarvaModel extends EntityModel<WastesRenderer.State> {
         super.setupAnim(state);
         float t=state.ageInTicks*.26f+state.swayPhase;
         float wiggle=(float)Math.sin(t);
-        if (state.clinging) larva.rotateBy(state.grip);
-        else larva.xRot=.1f*wiggle;
+        if (state.clinging) {
+            larva.rotateBy(state.grip);
+            larva.xScale=larva.yScale=larva.zScale=.9f;
+        } else larva.xRot=.1f*wiggle;
         middle.xRot=.17f*wiggle;
         middle.yRot=.12f*(float)Math.cos(t);
         tail.xRot=.28f*(float)Math.sin(t-1.1f);

@@ -1,0 +1,14 @@
+{
+  "values": [
+    "minecraft:magic",
+    "minecraft:indirect_magic",
+    "minecraft:wither",
+    "minecraft:wither_skull",
+    "minecraft:dragon_breath",
+    "minecraft:lightning_bolt",
+    "minecraft:sonic_boom",
+    "minecraft:thorns",
+    { "id": "#c:is_magic", "required": false },
+    { "id": "#c:is_magical", "required": false }
+  ]
+}

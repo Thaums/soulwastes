@@ -56,15 +56,25 @@ record QueenPose(float lift, float shift, Bend shoulders, Bend collar, Bend head
                 shoulders,collar,head,waist,shell);
     }
 
+    // Fill a left, right and rear seat in turn, alternating between the
+    // two rows. Returning survivors spread out even with a depleted brood.
+    private static int side(int slot) {
+        return switch (slot%3) { case 0 -> 1; case 1 -> -1; default -> 0; };
+    }
+
     Quaternionf grip(int slot) {
         var frame=shell.apply(waist.apply(shoulders.apply(new Quaternionf())));
-        return frame.rotateX(-1.52f).rotateZ((slot%2==0 ? 1 : -1)*1.49f);
+        // +Y points the claws into the shell, +Z trails down its length.
+        return frame.rotateX(-Mth.HALF_PI).rotateZ(side(slot)*Mth.HALF_PI)
+                .rotateY(.075f*Mth.sin(slot*2.4f));
     }
 
     Vec3 seat(int slot,float heading) {
-        int row=slot/2;
-        // The hinge is four pixels forward of the shell centreline.
-        var v=new Vector3f(slot%2==0 ? 14.75f : -14.75f,4.5f+row*10.5f,row==1 ? -.75f : 9);
+        int side=side(slot), row=slot/3%2, column=slot/6-1;
+        // Stagger the heads slightly. The shell spans x ±12 and z -6.5 to 14.5.
+        float y=6+row*15.5f+1.05f*Mth.sin(.8f+slot*1.7f);
+        var v=side==0 ? new Vector3f(column*8,y,17.25f)
+                : new Vector3f(side*14.75f,y,4+column*7.15f);
         var q=shell.apply(new Quaternionf());
         q.transform(v).add(0,HIP_Y,HIP_Z);
         waist.apply(q.identity()).transform(v).add(0,WAIST_Y,WAIST_Z);

@@ -3,6 +3,7 @@ package dev.thaums.soulwastes;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
@@ -10,7 +11,11 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -62,6 +67,77 @@ public class BroodTests {
         return q;
     }
 
+    @GameTest public void legacyBrood(GameTestHelper h) {
+        var level=h.getLevel();
+        var queen=WastesMobs.QUEEN.create(level,EntitySpawnReason.LOAD);
+        queen.snapTo(stage(h,260),0,0);
+        var data=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        queen.saveWithoutId(data);
+        var old=data.buildResult();
+        old.remove("ClutchSize");
+        old.putBoolean("Hatched",true);
+        queen.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),old));
+        level.addFreshEntity(queen);
+        for (int i=0;i<4;i++) SoulLarva.spawn(level,queen.position(),queen.getUUID(),queen);
+        queen.customServerAiStep(level);
+        h.assertTrue(queen.getPassengers().size()==16,"Upgrade replaced two lost larvae or missed new ones");
+        queen.getPassengers().getFirst().discard();
+        queen.customServerAiStep(level);
+        h.assertTrue(queen.getPassengers().size()==15,"Brood replenished after loss");
+        h.succeed();
+    }
+
+    @GameTest public void spectralDamage(GameTestHelper h) {
+        var level=h.getLevel();
+        var p=SpiritTests.player(h,1);
+        var mob=h.spawn(EntityTypes.ZOMBIE,3,2,1);
+        var damage=level.damageSources();
+        var enchants=level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        var sword=new ItemStack(Items.IRON_SWORD);
+        var bow=new ItemStack(Items.BOW);
+        var trident=new ItemStack(Items.TRIDENT);
+        sword.enchant(enchants.getOrThrow(Enchantments.SHARPNESS),1);
+        bow.enchant(enchants.getOrThrow(Enchantments.POWER),1);
+        trident.enchant(enchants.getOrThrow(Enchantments.LOYALTY),1);
+        for (var type : java.util.List.of(WastesMobs.LARVA,WastesMobs.SOUL)) {
+            var soul=h.spawn(type,2,2,1);
+            float hp=soul.getHealth();
+            p.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+            soul.hurtServer(level,damage.playerAttack(p),20);
+            p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.DIAMOND_SWORD));
+            soul.hurtServer(level,damage.playerAttack(p),20);
+            soul.hurtServer(level,damage.mobAttack(mob),20);
+            var plain=new Arrow(level,p,new ItemStack(Items.ARROW),new ItemStack(Items.BOW));
+            p.setItemInHand(InteractionHand.MAIN_HAND,sword);
+            soul.hurtServer(level,damage.arrow(plain,p),20);
+            soul.hurtServer(level,damage.explosion(p,p),20);
+            soul.hurtServer(level,damage.trident(new ThrownTrident(level,p,new ItemStack(Items.TRIDENT)),p),20);
+            h.assertTrue(soul.isAlive() && soul.getHealth()==hp,"Physical hit damaged "+type);
+            soul.hurtServer(level,damage.playerAttack(p),1);
+            h.assertTrue(soul.getHealth()==hp-1,"Enchanted sword did not hit "+type);
+            p.setItemInHand(InteractionHand.MAIN_HAND,bow);
+            var arrow=new Arrow(level,p,new ItemStack(Items.ARROW),bow);
+            p.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+            for (var source : java.util.List.of(damage.arrow(arrow,p),damage.trident(new ThrownTrident(level,p,trident),p),
+                    damage.magic(),damage.indirectMagic(p,p),damage.wither(),damage.sonicBoom(mob))) {
+                // Independent victims keep the previous hit's cooldown out of this check.
+                var target=h.spawn(type,2,2,1);
+                target.hurtServer(level,source,1);
+                h.assertTrue(target.getHealth()==hp-1,source+" did not hit "+type);
+            }
+            for (var scythe : java.util.List.of(SoulWastes.SCYTHE,Regalia.SCYTHE)) {
+                var target=h.spawn(type,2,2,1);
+                var stack=new ItemStack(scythe);
+                p.setItemInHand(InteractionHand.MAIN_HAND,stack);
+                for (int i=0;i<4;i++) scythe.hurtEnemy(stack,mob,p);
+                target.hurtServer(level,damage.playerAttack(p),10);
+                h.assertTrue(!target.isAlive() && !target.hasAttached(SoulWastes.EMPTY)
+                        && SoulScythe.charged(p),"Scythe extracted a second soul or failed to hit "+type);
+            }
+        }
+        h.succeed();
+    }
+
     @GameTest public void queenFlight(GameTestHelper h) {
         var level=h.getLevel();
         var spot=stage(h,280);
@@ -78,7 +154,7 @@ public class BroodTests {
                 q.positionRider(passenger);
                 h.assertTrue(passenger.distanceToSqr(q)<10,"Larva left the moving shell");
             }
-            h.assertTrue(q.getPassengers().size()==6 && span<4 && height<7,"Queen escaped or shed the brood");
+            h.assertTrue(q.getPassengers().size()==RipperQueen.CLUTCH && span<4 && height<7,"Queen escaped or shed the brood");
         }
         h.assertTrue(height>5 && span>2.5,"Queen did not circle through the vault");
         var data=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
@@ -124,10 +200,10 @@ public class BroodTests {
         restored.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data.buildResult()));
         restored.customServerAiStep(level);
         var brood=level.getEntitiesOfClass(SoulLarva.class,new AABB(spot).inflate(4));
-        h.assertTrue(restored.threatened() && !restored.isVehicle() && brood.size()==6,"Reload replenished the clutch");
+        h.assertTrue(restored.threatened() && !restored.isVehicle() && brood.size()==RipperQueen.CLUTCH,"Reload replenished the clutch");
         for (int i=0;i<165;i++) q.customServerAiStep(level);
         for (var larva : brood) larva.customServerAiStep(level);
-        h.assertTrue(q.getPassengers().size()==6,"Survivors did not return");
+        h.assertTrue(q.getPassengers().size()==RipperQueen.CLUTCH,"Survivors did not return");
         h.succeed();
     }
 
@@ -135,7 +211,7 @@ public class BroodTests {
         var level=h.getLevel();
         var spot=stage(h,242);
         var q=mother(level,spot);
-        h.assertTrue(q.getPassengers().size()==6,"Missing brood");
+        h.assertTrue(q.getPassengers().size()==RipperQueen.CLUTCH,"Missing brood");
         var p=SpiritTests.player(h,1);
         p.snapTo(Vec3.atBottomCenterOf(spot.east(5)));
         var husk=EntityTypes.SKELETON.create(level,EntitySpawnReason.TRIGGERED);
@@ -146,7 +222,7 @@ public class BroodTests {
         q.customServerAiStep(level);
         h.assertTrue(q.threatened() && !q.isVehicle(),"Brood did not detach");
         var brood=level.getEntitiesOfClass(SoulLarva.class,new AABB(spot).inflate(5));
-        h.assertTrue(brood.size()==6,"Brood lost on launch");
+        h.assertTrue(brood.size()==RipperQueen.CLUTCH,"Brood lost on launch");
         var larva=brood.getFirst();
         larva.snapTo(husk.position());
         larva.tickCount=80;
@@ -161,7 +237,7 @@ public class BroodTests {
         q.discard();
         for (int i=0;i<5;i++) LostSouls.tick();
         h.assertTrue(!Spirits.occupied(husk) && husk.isNoAi() && husk.isSilent() &&
-                level.getEntitiesOfClass(SoulLarva.class,new AABB(spot).inflate(7)).size()==6,"Lost the larva or left a controlled host");
+                level.getEntitiesOfClass(SoulLarva.class,new AABB(spot).inflate(7)).size()==RipperQueen.CLUTCH,"Lost the larva or left a controlled host");
         h.succeed();
     }
 

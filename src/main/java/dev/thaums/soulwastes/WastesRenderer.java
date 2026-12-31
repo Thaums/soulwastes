@@ -201,7 +201,8 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     }
 
     @Override protected int getModelTint(State state) {
-        if (kind == Kind.LARVA) return 0xc5b7bdd6;
+        // Three clinging larvae can line up edge-on and their glow adds together.
+        if (kind == Kind.LARVA) return state.clinging ? 0x72b7bdd6 : 0xc5b7bdd6;
         if (kind != Kind.SOUL) return -1;
         // Keep the same cool tint while an angry or passing soul fades out.
         int alpha = state.pose == LostSoul.FADE || state.pose == LostSoul.PASSING ? 0x56 : 0xdb;

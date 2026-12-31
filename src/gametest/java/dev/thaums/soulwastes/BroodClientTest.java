@@ -59,22 +59,39 @@ public class BroodClientTest implements FabricClientGameTest {
                 // model at fractional ticks, including turns through +/-180.
                 var inverse=new org.joml.Matrix4f(matrix).invert();
                 float yaw=flight.heading(delta);
-                for (int i=0;i<RipperQueen.CLUTCH;i++) {
-                    int side=i%2==0 ? 1 : -1;
+                var seats=new Vector3f[RipperQueen.CLUTCH];
+                int leftSeats=0, rightSeats=0, backSeats=0;
+                for (int i=0;i<seats.length;i++) {
                     var seat=state.queenPose.seat(i,yaw).yRot(yaw*net.minecraft.util.Mth.DEG_TO_RAD);
                     var local=inverse.transformPosition(new Vector3f((float)seat.x,21f/16-(float)seat.y,-(float)seat.z)).mul(16);
-                    if (Math.abs(local.x-side*14.75f)>.01f || Math.abs(local.y-(4.5f+i/2*10.5f))>.01f
-                            || Math.abs(local.z-(i/2==1 ? -.75f : 9))>.01f)
-                        throw new AssertionError("Larva missed its shell anchor at "+local);
-                    var grip=state.queenPose.grip(i).transform(new Vector3f(0,1,0));
-                    if (side*inverse.transformDirection(grip).x>-.95f)
-                        throw new AssertionError("Claws turned away from the carapace");
+                    var grip=inverse.transformDirection(state.queenPose.grip(i).transform(new Vector3f(0,1,0)));
+                    if (local.y<4 || local.y>24) throw new AssertionError("Larva off end of shell");
+                    if (Math.abs(local.z-17.25f)<.01f && Math.abs(local.x)<8.5f && grip.z<-.95f) backSeats++;
+                    else if (Math.abs(local.z-4)<7.5f && Math.abs(Math.abs(local.x)-14.75f)<.01f
+                            && Math.signum(local.x)*grip.x<-.95f) {
+                        if (local.x>0) leftSeats++;
+                        else rightSeats++;
+                    } else throw new AssertionError("Larva missed shell or turned outward at "+local);
+                    for (int j=0;j<i;j++) {
+                        if (local.distance(seats[j])<7) throw new AssertionError("Overlapping brood anchors");
+                    }
+                    seats[i]=local;
                 }
+                if (leftSeats!=6 || rightSeats!=6 || backSeats!=6)
+                    throw new AssertionError("Brood unevenly distributed across the shell");
+                var hump=new PoseStack();
+                body.getChild("hump").translateAndRotate(hump);
+                var toHump=hump.last().pose().invert();
                 for (int i=0;i<2;i++) {
                     if (collar.getChild("arm"+i).xScale<=body.getChild("arm"+(i+2)).xScale ||
                             body.getChild("arm"+(i+2)).xScale<=waist.getChild("arm"+(i+4)).xScale)
                         throw new AssertionError("Claws must decrease in size from top to bottom");
                     int side=i==0 ? 1 : -1;
+                    var middle=new PoseStack();
+                    body.getChild("arm"+(i+2)).translateAndRotate(middle);
+                    var socket=toHump.transformPosition(middle.last().pose().transformPosition(new Vector3f())).mul(16);
+                    if (socket.distance(side*8.5f,3,-1.5f)>.01f)
+                        throw new AssertionError("Middle arm missed painted socket at "+socket);
                     var pincer=new PoseStack();
                     head.getChild("mandible"+side).translateAndRotate(pincer);
                     var tip=pincer.last().pose().transformPosition(new Vector3f(-side*3,7,0).div(16)).mul(16);
@@ -119,7 +136,7 @@ public class BroodClientTest implements FabricClientGameTest {
                 var shaft=nest.offset(-QueenChamber.OFFSET,-2,0);
                 var regents=level.getEntitiesOfClass(Regent.class,new AABB(shaft).inflate(10,24,10));
                 var queens=level.getEntitiesOfClass(RipperQueen.class,new AABB(nest).inflate(11));
-                if (regents.size()!=1 || queens.size()!=1 || queens.getFirst().getPassengers().size()!=6)
+                if (regents.size()!=1 || queens.size()!=1 || queens.getFirst().getPassengers().size()!=RipperQueen.CLUTCH)
                     throw new AssertionError("Incorrect shaft or nursery "+regents+" "+queens);
                 for (int z=-1;z<=1;z++) for (int y=1;y<=3;y++)
                     if (!level.getBlockState(shaft.offset(9,y,z)).getValue(CryptWard.ROYAL))
@@ -144,7 +161,7 @@ public class BroodClientTest implements FabricClientGameTest {
                 queen.setYHeadRot(90);
                 if (!p.level().isEmptyBlock(gate)) throw new AssertionError("Seal failed");
             });
-            for (int angle : new int[]{0,-46,-82,32,115}) {
+            for (int angle : new int[]{0,-46,-82,32,115,165}) {
                 server.runOnServer(game -> {
                     var p=game.getPlayerList().getPlayers().getFirst();
                     double a=Math.toRadians(angle), r=6.45;
@@ -152,7 +169,7 @@ public class BroodClientTest implements FabricClientGameTest {
                 });
                 ctx.getInput().lookAt(-90+angle,6);
                 ctx.runOnClient(mc->mc.options.fov().set(48));
-                ctx.waitFor(mc->mc.level.getEntity(queenId) instanceof RipperQueen q && q.getPassengers().size()==6,180);
+                ctx.waitFor(mc->mc.level.getEntity(queenId) instanceof RipperQueen q && q.getPassengers().size()==RipperQueen.CLUTCH,180);
                 ctx.waitTicks(28);
                 ctx.takeScreenshot("brood_"+angle);
             }

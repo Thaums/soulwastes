@@ -13,13 +13,15 @@ import java.util.Set;
  * thorax pieces flex without changing the angles of the painted plates. */
 final class QueenModel extends EntityModel<WastesRenderer.State> {
     private static final float ARM_BASE=-.273298f;
-    private record Arm(float height,float depth,float size,float spread,float yaw,float pitch,
+    private record Arm(float lateral,float height,float depth,float size,float spread,float yaw,float pitch,
                        float elbow,float bladePitch,float bladeRoll,float phase,float extension) {}
     // Mounts local to the collar, shoulder hump and waist respectively.
     private static final Arm[] PAIRS={
-            new Arm(-.277668f,-.155508f,1.14f,.76f,.28f,-.57f,-.65f,.25f,.16f,0,.64f),
-            new Arm(4.996896f,5.522946f,.86f,.95f,.46f,-.16f,-1.1f,-.24f,-.62f,1.4f,.48f),
-            new Arm(4.959353f,-1.641305f,.69f,1.20f,.17f,.32f,-1.22f,-.06f,-.42f,3.1f,.12f)
+            new Arm(5.5f,-.277668f,-.155508f,1.14f,.76f,.28f,-.57f,-.65f,.25f,.16f,0,.64f),
+            // Centre of the painted side socket (±8.5, 3, -1.5) in hump space,
+            // transformed into body space so the shoulder tilt stays unchanged.
+            new Arm(8.5f,2.126262f,1.941749f,.86f,.95f,.46f,-.16f,-1.1f,-.24f,-.62f,1.4f,.48f),
+            new Arm(5.5f,4.959353f,-1.641305f,.69f,1.20f,.17f,.32f,-1.22f,-.06f,-.42f,3.1f,.12f)
     };
     private final ModelPart body, collar, head, waist, abdomen;
     private final ModelPart[] arms=new ModelPart[6];
@@ -63,7 +65,7 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
             var mount=i<2 ? collar : i<4 ? body : waist;
             var upper=mount.addOrReplaceChild("arm"+i,CubeListBuilder.create()
                     .texOffs(0,64).addBox(-1,-1,-1,2,12,2),
-                    PartPose.offset(sign*5.5f,pair.height,pair.depth));
+                    PartPose.offset(sign*pair.lateral,pair.height,pair.depth));
             var elbow=upper.addOrReplaceChild("elbow",CubeListBuilder.create()
                     .texOffs(14,64).addBox(-1.5f,-1.5f,-1.5f,3,11,3),PartPose.offset(0,10.5f,0));
             elbow.addOrReplaceChild("talon",CubeListBuilder.create()

@@ -4,11 +4,15 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.decoration.Mannequin;
@@ -21,6 +25,7 @@ import java.util.*;
 import static dev.thaums.soulwastes.SoulWastes.*;
 
 final class Spirits {
+    private static final TagKey<DamageType> AFFECTS_SOULS=TagKey.create(Registries.DAMAGE_TYPE,id("affects_souls"));
     static final int FULL = 2400;
     private static final Map<ServerPlayer, Spirits> ACTIVE = new HashMap<>();
     private static final Set<ServerPlayer> PENDING = new HashSet<>();
@@ -370,17 +375,32 @@ final class Spirits {
         return false;
     }
 
-    static boolean damage(LivingEntity target, DamageSource source, float amount) {
-        if (source.is(DamageTypes.GENERIC_KILL)) return true;
-        ServerPlayer attacker = source.getDirectEntity() instanceof ServerPlayer p ? p : null;
-        boolean scythe = attacker != null && attacker.getMainHandItem().getItem() instanceof SoulScythe;
-        if (target instanceof LostSoul) {
-            if (scythe || source.getEntity() instanceof Ripper || source.getEntity() instanceof SoulLarva) {
-                burst(target);
-                target.discard();
-            }
+    // A free soul has no physical body. Occupied vessels still take hits via
+    // LostSouls.absorb. Never send a larva through charged scythe extraction.
+    private static boolean soulDamage(LivingEntity target, DamageSource source) {
+        if (source.is(AFFECTS_SOULS) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                || source.is(DamageTypes.OUTSIDE_BORDER)) return true;
+        boolean melee = source.is(DamageTypeTags.IS_PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK)
+                || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO) || source.is(DamageTypes.SPEAR)
+                || source.is(DamageTypes.MACE_SMASH);
+        if (!melee && !source.is(DamageTypeTags.IS_PROJECTILE)) return false;
+        // Arrows retain the firing weapon, and tridents carry their own stack.
+        var weapon = source.getWeaponItem();
+        boolean scythe = weapon != null && weapon.getItem() instanceof SoulScythe;
+        var attacker = source.getDirectEntity();
+        if (target instanceof LostSoul && melee && (scythe || attacker instanceof Ripper || attacker instanceof SoulLarva)) {
+            burst(target);
+            target.discard();
             return false;
         }
+        return scythe || weapon != null && weapon.isEnchanted();
+    }
+
+    static boolean damage(LivingEntity target, DamageSource source, float amount) {
+        if (source.is(DamageTypes.GENERIC_KILL)) return true;
+        if (target instanceof LostSoul || target instanceof SoulLarva) return soulDamage(target, source);
+        ServerPlayer attacker = source.getDirectEntity() instanceof ServerPlayer p ? p : null;
+        boolean scythe = attacker != null && attacker.getMainHandItem().getItem() instanceof SoulScythe;
         if (source.is(DamageTypes.IN_WALL) && PhaseEffect.tier(target) > 0) return false;
         if (form(target) == LOOSE) {
             if (scythe) LooseSouls.slay(target, attacker);

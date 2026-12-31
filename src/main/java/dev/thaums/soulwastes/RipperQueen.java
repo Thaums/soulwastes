@@ -15,17 +15,17 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Comparator;
 import java.util.List;
 
-/** The six occupants of her abdomen are live passengers,
+/** The occupants of her abdomen are live passengers,
  * saved once by vanilla, never replenished by a chunk reload. */
 final class RipperQueen extends Ripper {
-    static final int CLUTCH=6, REACH_TICKS=32;
+    static final int CLUTCH=18, REACH_TICKS=32;
     private BlockPos catacomb;
     private Vec3 nest, lastHit;
     private Entity attacker;
     private int hitMemory;
     private boolean lowVault;
     private double phase;
-    private boolean hatched;
+    private int hatched;
     private int danger, callDelay, reach, recovery;
     private LivingEntity intruder;
 
@@ -52,7 +52,7 @@ final class RipperQueen extends Ripper {
         if (nest!=null) out.store("Nest",Vec3.CODEC,nest);
         out.putBoolean("LowVault",lowVault);
         out.putDouble("FlightPhase",phase);
-        out.putBoolean("Hatched",hatched);
+        out.putInt("ClutchSize",hatched);
         out.putInt("Distress",danger);
         out.putInt("CallDelay",callDelay);
     }
@@ -63,7 +63,9 @@ final class RipperQueen extends Ripper {
         nest=in.read("Nest",Vec3.CODEC).orElse(null);
         lowVault=in.getBooleanOr("LowVault",catacomb!=null);
         phase=in.getDoubleOr("FlightPhase",0);
-        hatched=in.getBooleanOr("Hatched",false);
+        // Older queens already hatched six. Only add the new seats once,
+        // even when some of the original brood are dead or out defending her.
+        hatched=in.getIntOr("ClutchSize",in.getBooleanOr("Hatched",false) ? 6 : 0);
         danger=in.getIntOr("Distress",0);
         callDelay=in.getIntOr("CallDelay",0);
     }
@@ -177,9 +179,10 @@ final class RipperQueen extends Ripper {
 
     @Override protected void customServerAiStep(ServerLevel level) {
         if (nest==null) nest=position();
-        if (!hatched) {
-            hatched=true;
-            for (int i=getPassengers().size();i<CLUTCH;i++)
+        if (hatched<CLUTCH) {
+            int first=Math.max(hatched,getPassengers().size());
+            hatched=CLUTCH;
+            for (int i=first;i<CLUTCH;i++)
                 SoulLarva.spawn(level,position(),getUUID(),danger>0 ? null : this);
         }
         if (danger>0) danger--;
