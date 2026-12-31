@@ -4,7 +4,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static dev.thaums.soulwastes.RuinBuilder.fringe;
 import static dev.thaums.soulwastes.SoulBlocks.*;
@@ -53,6 +57,10 @@ final class QueenWing {
         for (var v : Vault.RING) tunnel(wing,v);
     }
 
+    private static boolean lamp(Vault v,int a,int t,int d) {
+        return d==5 && t==3 || a==3 && t==3 || v==Vault.GARDEN && d==6 && t>=4;
+    }
+
     private static void vault(RuinBuilder room,Vault v,int floor,int crown) {
         for (int x=-RADIUS;x<=RADIUS;x++) for (int z=-RADIUS;z<=RADIUS;z++) {
             if (!room.intersects(x,z,0)) continue;
@@ -94,7 +102,7 @@ final class QueenWing {
                 }
             }
             // A ring of hanging lights frames the open vertical flight lane.
-            if (d==5 && t==3 || a==3 && t==3 || v==Vault.GARDEN && d==6 && t>=4) {
+            if (lamp(v,a,t,d)) {
                 int drop=v==Vault.GARDEN ? 2+Math.floorMod(x+3*z,5) : a==3 ? 2 : 3;
                 room.put(x,roof,z,CAP);
                 for (int k=1;k<drop;k++) room.put(x,roof-k,z,SpoulVine.link());
@@ -126,36 +134,59 @@ final class QueenWing {
     }
 
     private static void clutches(RuinBuilder room,Vault v,int floor,int crown) {
-        // Draw the same clusters in every clip. Keep the middle, the
-        // sentinels, the lamps and both mouths of each vault clear.
+        // Rebuild the same list in every chunk clip. Only put() is clipped,
+        // so a clutch can spread straight across a chunk boundary.
         var random=room.random(0x5048414e5441534dL);
-        for (int i : new int[]{-1,1}) for (int j : new int[]{-1,1}) {
-            int x=i*(3+random.nextInt(2)), z=j*(2+random.nextInt(2));
-            room.put(x,floor+1,z,EGG.facing(Direction.UP));
-            room.put(x+i,floor+1,z,EGG.facing(Direction.UP));
-            if (random.nextBoolean()) room.put(x,floor+1,z+j,EGG.facing(Direction.UP));
-            if (random.nextBoolean()) room.put(x+i,floor+1,z-j,EGG.facing(Direction.UP));
-
-            int a=random.nextBoolean() ? 2 : 4;
-            room.put(a*i,crown-2,j,EGG.facing(Direction.DOWN));
-            room.put(a*i,crown-2,j*2,EGG.facing(Direction.DOWN));
-            if (random.nextBoolean()) room.put((a+1)*i,crown-2,j*2,EGG.facing(Direction.DOWN));
+        var ground=new ArrayList<BlockPos>();
+        var ceiling=new ArrayList<BlockPos>();
+        for (int x=-6;x<=6;x++) for (int z=-6;z<=6;z++) {
+            int a=Math.max(Math.abs(x),Math.abs(z)), t=Math.min(Math.abs(x),Math.abs(z));
+            int d=Math.max(a,a+t-5);
+            if (d>6) continue;
+            if (!lamp(v,a,t,d)) ceiling.add(new BlockPos(x,crown-2,z));
+            // Keep a landing, a route in from the seal and room around the sentinels.
+            if (a<3 || v==Vault.NURSERY && (x<0 && Math.abs(z)<=1 || x==-2 && Math.abs(z)==5)) continue;
+            if (v==Vault.RELIQUARY && Math.abs(z)==6 && (Math.abs(x)==2 || Math.abs(x)==4)) continue;
+            if (v==Vault.GARDEN && Math.abs(x)+Math.abs(z)>=10) continue;
+            ground.add(new BlockPos(x,floor+1,z));
         }
-        // Two blind walls per room. The central rib and its flanking
-        // brick courses provide solid backing between the burial niches.
+        spread(room,random,ground,Direction.UP,3+random.nextInt(2));
+        spread(room,random,ceiling,Direction.DOWN,2+random.nextInt(2));
+
+        // Use the two walls opposite the tunnels. Leave the vines, ledges,
+        // gate and recessed skeletal remains intact.
         for (var neighbour : new Vault[]{v.next(),v.previous()}) {
             int dx=Integer.signum(neighbour.x-v.x), dz=Integer.signum(neighbour.z-v.z);
             var face=dx!=0 ? (dx>0 ? Direction.EAST : Direction.WEST)
                     : (dz>0 ? Direction.SOUTH : Direction.NORTH);
-            for (int band : new int[]{6,11,v==Vault.NURSERY ? 13 : 16}) {
-                int side=random.nextBoolean() ? 1 : -1;
-                int y=floor+band;
-                for (int t=0;t<=2;t++) {
-                    if (t==2 && random.nextBoolean()) continue;
-                    room.put(-8*dx+t*side*dz,y,-8*dz+t*side*dx,EGG.facing(face));
-                }
-                room.put(-8*dx,y+1,-8*dz,EGG.facing(face));
+            var wall=new ArrayList<BlockPos>();
+            for (int h=2;h<=crown-floor-5;h++) for (int t=-4;t<=4;t++) {
+                if (v==Vault.NURSERY && dx==1 && h<=4 && Math.abs(t)<=2) continue;
+                if (h%5==0 && (v==Vault.CHOIR || Math.abs(t)>=3)) continue;
+                if (h%5==4 && t!=0 && v!=Vault.RELIQUARY) continue;
+                if (Math.abs(t)==3 && h%5>=3) continue;
+                wall.add(new BlockPos(-8*dx+t*dz,floor+h,-8*dz+t*dx));
             }
+            spread(room,random,wall,face,2+random.nextInt(2));
+        }
+    }
+
+    private static void spread(RuinBuilder room,RandomSource random,List<BlockPos> free,Direction face,int patches) {
+        var edge=new ArrayList<BlockPos>();
+        for (int i=0;i<patches && !free.isEmpty();i++) {
+            edge.add(free.remove(random.nextInt(free.size())));
+            int size=8+random.nextInt(9);
+            while (size-->0 && !edge.isEmpty()) {
+                var p=edge.remove(random.nextInt(edge.size()));
+                room.put(p.getX(),p.getY(),p.getZ(),EGG.facing(face));
+                for (var step : Direction.values()) {
+                    if (step.getAxis()==face.getAxis()) continue;
+                    var next=p.relative(step);
+                    if (free.remove(next)) edge.add(next);
+                }
+            }
+            // Leave a ragged gap between neighbouring patches.
+            edge.clear();
         }
     }
 

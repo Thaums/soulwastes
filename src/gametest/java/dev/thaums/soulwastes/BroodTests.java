@@ -164,6 +164,32 @@ public class BroodTests {
         h.succeed();
     }
 
+    @GameTest public void eggScatter(GameTestHelper h) {
+        for (var face : Direction.values()) {
+            var normal=Vec3.atLowerCornerOf(face.getStep());
+            var sizes=new java.util.HashSet<Float>();
+            var angles=new java.util.HashSet<Float>();
+            double drift=0;
+            for (int y=-32;y<96;y++) {
+                var pos=new BlockPos(-111,y,29);
+                var pose=EggPose.at(pos,face);
+                h.assertTrue(pose.equals(EggPose.at(pos.immutable(),face)),"Pose changed when queried again");
+                sizes.add(pose.scale());
+                angles.add(pose.angle());
+                var bounds=pose.shell().bounds();
+                var offset=pose.anchor().subtract(new Vec3(.5,.5,.5).relative(face,-.5));
+                h.assertTrue(Math.abs(offset.dot(normal))<1e-6,"Detached web "+face);
+                drift=Math.max(drift,offset.length());
+                h.assertTrue(bounds.minX>=0 && bounds.minY>=0 && bounds.minZ>=0
+                        && bounds.maxX<=1 && bounds.maxY<=1 && bounds.maxZ<=1,"Shell left cell "+face);
+                var middle=pose.anchor().relative(face,pose.scale()*6/16);
+                h.assertTrue(bounds.getCenter().distanceToSqr(middle)<1e-6,"Misaligned egg "+face);
+            }
+            h.assertTrue(sizes.size()>40 && angles.size()>40 && drift>.18,"Repetitive poses on "+face);
+        }
+        h.succeed();
+    }
+
     @GameTest public void phantasmalEggs(GameTestHelper h) {
         var level=h.getLevel();
         var player=SpiritTests.player(h,1);
@@ -179,17 +205,19 @@ public class BroodTests {
             var state=level.getBlockState(pos);
             h.assertTrue(state==egg.facing(face) && state.canSurvive(level,pos),"Wrong attachment "+face);
             var shape=state.getShape(level,pos).bounds();
-            var middle=Vec3.atCenterOf(pos).relative(face,-.125);
-            h.assertTrue(shape.move(pos).getCenter().distanceToSqr(middle)<1e-6,"Wrong shell orientation "+face);
+            var pose=EggPose.at(pos,face);
+            var middle=pose.anchor().relative(face,pose.scale()*6/16);
+            h.assertTrue(shape.getCenter().distanceToSqr(middle)<1e-6,"Wrong shell orientation "+face);
         }
         var pos=support.above();
         var state=level.getBlockState(pos);
         var area=new AABB(support).inflate(3);
-        var at=Vec3.atBottomCenterOf(pos);
+        var shell=state.getShape(level,pos).bounds().move(pos);
+        var at=shell.getCenter().with(Direction.Axis.Y,pos.getY());
         var guard=h.spawn(WastesMobs.RIPPER,1,2,1);
         guard.snapTo(at);
         guard.applyEffectsFromBlocks(at.add(0,0,.1),at);
-        var edge=at.add(.65,0,0);
+        var edge=at.with(Direction.Axis.X,at.x>pos.getX()+.5 ? shell.minX-.32 : shell.maxX+.32);
         player.snapTo(edge);
         player.applyEffectsFromBlocks(edge.add(0,0,.1),edge);
         h.assertTrue(level.getBlockState(pos)==state,"Patrol or empty corner hatched the egg");
@@ -204,7 +232,7 @@ public class BroodTests {
                 "First hit did not burst a wall egg");
         var ceiling=support.below();
         var arrow=new Arrow(level,player,new ItemStack(Items.ARROW),new ItemStack(Items.BOW));
-        arrow.snapTo(Vec3.atCenterOf(ceiling).add(0,-1,0));
+        arrow.snapTo(EggPose.at(ceiling,Direction.DOWN).center(ceiling).add(0,-1,0));
         arrow.setDeltaMovement(0,1.4,0);
         level.addFreshEntity(arrow);
         arrow.tick();
@@ -292,8 +320,8 @@ public class BroodTests {
                 faces.add(state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING));
                 count++;
             }
-            h.assertTrue(count>=25 && faces.contains(Direction.UP) && faces.contains(Direction.DOWN) && faces.size()>=4,
-                    "Missing clutches on floor, walls or ceiling of "+v);
+            h.assertTrue(count>=65 && faces.contains(Direction.UP) && faces.contains(Direction.DOWN) && faces.size()>=4,
+                    "Missing clutches on floor, walls or ceiling of "+v+" ("+count+" eggs)");
         }
         var queens=level.getEntitiesOfClass(RipperQueen.class,new AABB(nest).inflate(45));
         h.assertTrue(queens.size()==1,"Split wing lost or duplicated the Queen");

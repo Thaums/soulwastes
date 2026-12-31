@@ -14,7 +14,9 @@ Two routes lead out of the nursery. Follow the lower arch east into the reliquar
 
 When threatened, the Queen favours the opening farther from her attacker. She climbs or dives to line up with the tunnel and keeps flying until she clears the far arch. A blocked passage can drive her through the other exit. She circles the new vault for a few seconds before she can flee again. Loose larvae can follow her through the tunnels and rejoin her after the fight.
 
-**Alpha.62** adds clusters of **Phantasmal Eggs** to the floors, walls and ceilings of all four vaults in newly generated catacombs. Brush against a shell, strike it or shoot it and it bursts, releasing one Soul Larva. Rippers can pass through a clutch safely. Removing the supporting block dislodges the egg without hatching it.
+In **Alpha.63**, **Phantasmal Eggs** grow in irregular clutches across the floors, walls and ceilings of all four vaults. Each patch spreads outward from a random spot until it runs out of space or reaches its target of 8–16 eggs. The larger clutches appear in newly generated catacombs. Existing eggs also vary in size, angle and placement on the stone, keeping the same appearance when you return.
+
+Brush against a shell, strike it or shoot it and it bursts, releasing one Soul Larva. Rippers can pass through a clutch safely. Removing the supporting block dislodges the egg without hatching it.
 
 In battle, the Queen can fly up to a reachable egg and tend it for 0.8 seconds. Watch for sparks around the shell. Once she hatches a larva she must wait nine seconds before tending another. Each egg is consumed once, even if you reach it at the same time as the Queen.
 

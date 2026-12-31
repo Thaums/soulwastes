@@ -25,6 +25,7 @@ public final class PhantasmalEggRenderer implements BlockEntityRenderer<Phantasm
 
     public static final class State extends BlockEntityRenderState {
         Direction normal;
+        EggPose pose;
     }
 
     private static ModelPart bake() {
@@ -45,12 +46,18 @@ public final class PhantasmalEggRenderer implements BlockEntityRenderer<Phantasm
                                              Vec3 camera,ModelFeatureRenderer.CrumblingOverlay cracks) {
         BlockEntityRenderer.super.extractRenderState(egg,state,delta,camera,cracks);
         state.normal=egg.getBlockState().getValue(BlockStateProperties.FACING);
+        state.pose=EggPose.at(egg.getBlockPos(),state.normal);
     }
 
     @Override public void submit(State state,PoseStack stack,SubmitNodeCollector nodes,CameraRenderState camera) {
         stack.pushPose();
-        stack.translate(.5,.5,.5);
+        var pose=state.pose;
+        var base=pose.anchor();
+        stack.translate(base.x,base.y,base.z);
         stack.rotate(state.normal.getRotation());
+        stack.rotate(Axis.YP.rotation(pose.angle()));
+        stack.scale(pose.scale(),pose.scale(),pose.scale());
+        stack.translate(0,.5,0);
         stack.rotateDegrees(Axis.XP,180);
         nodes.submitModelPart(model,stack,LostSoulRenderType.TEXTURED.apply(TEXTURE),
                 LightCoordsUtil.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,null,0x91b7bdd6);

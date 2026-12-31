@@ -25,15 +25,12 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.*;
 
 import java.util.Comparator;
-import java.util.Map;
 
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING;
 
 /** Facing points away from the stone. Only the sac, not its trailing slime,
  * can be struck or brushed. The block entity has no ticker. */
 public final class PhantasmalEgg extends Block implements EntityBlock {
-    private static final Map<Direction,VoxelShape> SHELL=Shapes.rotateAll(box(4,4,5,12,12,15));
-
     PhantasmalEgg(Properties props) {
         super(props.noCollision().noOcclusion().dynamicShape().noLootTable().strength(.15f)
                 .pushReaction(PushReaction.POPPED).lightLevel(s->5));
@@ -70,14 +67,14 @@ public final class PhantasmalEgg extends Block implements EntityBlock {
     }
 
     @Override protected VoxelShape getShape(BlockState state,BlockGetter level,BlockPos pos,CollisionContext ctx) {
-        return SHELL.get(state.getValue(FACING));
+        return EggPose.at(pos,state.getValue(FACING)).shell();
     }
     @Override protected VoxelShape getEntityInsideCollisionShape(BlockState state,BlockGetter level,BlockPos pos,Entity entity) {
-        return SHELL.get(state.getValue(FACING));
+        return EggPose.at(pos,state.getValue(FACING)).shell();
     }
     @Override protected VoxelShape getCollisionShape(BlockState state,BlockGetter level,BlockPos pos,CollisionContext ctx) {
         return ctx instanceof EntityCollisionContext contact && contact.getEntity() instanceof Projectile shot
-                && shot.getOwner() instanceof Player ? SHELL.get(state.getValue(FACING)) : Shapes.empty();
+                && shot.getOwner() instanceof Player ? EggPose.at(pos,state.getValue(FACING)).shell() : Shapes.empty();
     }
 
     private static void touch(Level level,BlockPos pos,Entity entity) {
@@ -107,7 +104,7 @@ public final class PhantasmalEgg extends Block implements EntityBlock {
         // Claim the block first. A projectile, player and Queen can all
         // reach the same egg in one tick, including stale block callbacks.
         if (!state.is(SoulBlocks.EGG) || !level.removeBlock(pos,false)) return false;
-        var center=Vec3.atCenterOf(pos);
+        var center=EggPose.at(pos,state.getValue(FACING)).center(pos);
         if (mother==null) mother=level.getEntitiesOfClass(RipperQueen.class,new AABB(pos).inflate(56),
                 q->q.isAlive() && q.ownsEgg(center)).stream()
                 .min(Comparator.comparingDouble(q->q.distanceToSqr(center))).orElse(null);

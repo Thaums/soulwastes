@@ -11,12 +11,12 @@ import net.minecraft.world.phys.Vec3;
 /** A short, interruptible visit to an intact clutch. Eggs themselves never tick. */
 final class QueenHatching {
     private BlockPos target;
-    private Vec3 perch;
+    private Vec3 perch, focus;
     private int timeout, tending;
     int delay;
 
     boolean active() { return target!=null; }
-    Vec3 focus() { return Vec3.atCenterOf(target); }
+    Vec3 focus() { return focus; }
 
     private void select(ServerLevel level,RipperQueen queen,Vec3 home) {
         // Look only in loaded chunks of this vault. Approach perpendicular to
@@ -29,15 +29,16 @@ final class QueenHatching {
             for (var entity : nearby.getBlockEntities().values()) {
                 if (!(entity instanceof PhantasmalEgg.Sac egg) || egg.isRemoved()) continue;
                 var pos=egg.getBlockPos();
-                var center=Vec3.atCenterOf(pos);
-                if (Math.abs(center.x-home.x)>9 || Math.abs(center.z-home.z)>9) continue;
                 var face=egg.getBlockState().getValue(BlockStateProperties.FACING);
+                var center=EggPose.at(pos,face).center(pos);
+                if (Math.abs(center.x-home.x)>9 || Math.abs(center.z-home.z)>9) continue;
                 var at=center.add(Vec3.atLowerCornerOf(face.getStep()).scale(2.4)).add(0,-queen.getBbHeight()/2,0);
                 var path=at.subtract(queen.position());
                 if (path.lengthSqr()>=best || !RipperSteering.clear(level,queen,queen.getBoundingBox().expandTowards(path))) continue;
                 best=path.lengthSqr();
                 target=pos;
                 perch=at;
+                focus=center;
                 timeout=95;
             }
         }
