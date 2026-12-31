@@ -249,7 +249,9 @@ In **Alpha.45**, ring a bell within **six blocks** of a wild Ripper, patrolling 
 
 A charged Soul Scythe can extract an ordinary Ripper’s soul at any health during the stun. Outside that window a strike deals ordinary damage and keeps the charge. The Regent still needs to enter its enraged phase first. Strike the loose soul with the scythe before it returns, eat a Spoul Fruit and right-click the vacant body to fly as the Ripper. A Ripper pacified by the Regent’s Seal ignores the alarm but still needs a bell stun for extraction.
 
-In **Alpha.71**, listen for a deeper voice from the Regent and a higher one from the Queen. A Ripper in steady flight waits 8–12 seconds between calls. Hovering breaths are 10–14 seconds apart. Brief stops and takeoffs no longer bring the next call forward. Nearby guards leave one another at least four seconds between ambient calls. The Queen's alarm builds from a chitter into a high, rattling shriek that echoes through the shafts. It still summons the brood and can sound at most once every 15 seconds.
+In **Alpha.71**, listen for a deeper voice from the Regent and a higher one from the Queen. A Ripper in steady flight waits 8–12 seconds between calls. Hovering breaths are 10–14 seconds apart. Brief stops and takeoffs no longer bring the next call forward. Nearby guards leave one another at least four seconds between ambient calls.
+
+In **Alpha.73**, the Queen's alarm opens with mandible clicks, rises into a rattling cry and echoes through the shafts. It still summons the brood and can sound at most once every 15 seconds.
 
 In **Alpha.43**, wild Rippers and guards share four equally likely hurt sounds. Their death cry, Last Word, finishes at the spot where they died even after they disappear.
 
