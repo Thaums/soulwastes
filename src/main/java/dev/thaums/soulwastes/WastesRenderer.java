@@ -312,11 +312,15 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     }
 
     @Override protected RenderType getRenderType(State state, boolean visible, boolean translucent, boolean glowing) {
+        if (visible && kind==Kind.QUEEN && state.queenDeath>0)
+            return QueenFractures.dissolve(getTextureLocation(state));
         if (state.looseRipper) return LostSoulRenderType.TEXTURED.apply(getTextureLocation(state));
         return super.getRenderType(state,visible,translucent,glowing);
     }
 
     @Override protected float getShadowRadius(State state) {
+        if (kind==Kind.QUEEN && state.queenDeath>0)
+            return super.getShadowRadius(state)*(1-QueenFractures.progress(state.queenDeath));
         return super.getShadowRadius(state) * (1 - state.burial);
     }
 
@@ -327,6 +331,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     }
 
     @Override protected int getModelTint(State state) {
+        if (kind==Kind.QUEEN && state.queenDeath>0) return QueenFractures.tint(state.queenDeath);
         // More overlapping surfaces and a warmer base skin than the larvae.
         if (state.looseRipper) return 0xa67aa5e8;
         // Clinging larvae overlap edge-on and their glow adds together.

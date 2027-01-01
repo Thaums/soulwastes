@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 
 /** The vanilla spider eye pass, with the mask selected per submitted mob.
  * The five adult skins share a face layout, even when the wearer changes robes. */
@@ -40,7 +41,15 @@ final class RipperEyesLayer extends RenderLayer<WastesRenderer.State, EntityMode
                                  WastesRenderer.State state, float yaw, float pitch) {
         // Possession and phasing can hide the host from the local player.
         if (state.isInvisibleToPlayer || state.looseRipper) return;
-        nodes.order(1).submitModel(getParentModel(), state, stack, RenderTypes.eyes(texture(queen, state.pose)),
+        var eyes=texture(queen,state.pose);
+        if (queen && state.queenDeath>0) {
+            // Erase the glowing eyes with the same pixels as the face beneath them.
+            nodes.order(1).submitModel(getParentModel(),state,stack,QueenFractures.dissolve(eyes),
+                    LightCoordsUtil.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,QueenFractures.tint(state.queenDeath),
+                    null,state.outlineColor);
+            return;
+        }
+        nodes.order(1).submitModel(getParentModel(), state, stack, RenderTypes.eyes(eyes),
                 light, OverlayTexture.NO_OVERLAY, state.outlineColor);
     }
 }

@@ -1,8 +1,10 @@
 package dev.thaums.soulwastes;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -41,7 +43,34 @@ public class BroodClientTest implements FabricClientGameTest {
         if (phases.size()<12) throw new AssertionError("Eggs pulse in unison");
     }
 
+    private static void checkDissolve() {
+        var resources=Minecraft.getInstance().getResourceManager();
+        try (var stream=resources.open(QueenFractures.MASK); var mask=NativeImage.read(stream)) {
+            if (mask.getWidth()!=256 || mask.getHeight()!=128)
+                throw new AssertionError("Dissolve mask must match the Queen's skin");
+            // Count holes on the front of the abdomen using the shader's alpha test.
+            int holes=0, rays=0;
+            for (int tick=0;tick<=QueenEffects.BURST;tick++) {
+                int threshold=QueenFractures.tint(tick)>>>24;
+                int current=0;
+                for (int y=21;y<53;y++) for (int x=21;x<45;x++)
+                    if ((mask.getPixel(x,y)>>>24)>threshold) current++;
+                int count=QueenFractures.rayCount(QueenFractures.progress(tick));
+                if (current<holes || count<rays || (tick==0 && (current!=0 || count!=0)))
+                    throw new AssertionError("Queen dissolve ran backwards or started early");
+                if (tick==QueenEffects.BURST/2 && (current==0 || current==24*32 || count==0))
+                    throw new AssertionError("Expected a partially dissolved shell and visible rays");
+                holes=current;
+                rays=count;
+            }
+            if (holes!=24*32 || rays!=60) throw new AssertionError("Incomplete Queen dissolve");
+        } catch (java.io.IOException failure) {
+            throw new AssertionError("Unreadable Queen dissolve mask",failure);
+        }
+    }
+
     static void checkQueenDeath() {
+        checkDissolve();
         var model=new QueenModel();
         var state=new WastesRenderer.State();
         state.queenPose=QueenPose.sample(new FlightMotion(),1,QueenLaying.Motion.sample(false,0));
