@@ -370,6 +370,8 @@ The 16×16 cap and stem textures were reconstructed from Endergy’s [Spoul Shro
 
 Bone meal turns a small shroom into a pair. On soul sand, possessed soul sand or soul soil, use any bottled soul on either form to grow a compact giant. Leave a clear space seven blocks wide and eight blocks tall. The soul is the sacrifice and you keep the bottle. If there isn't enough room the bottle stays full.
 
+Spoul Vines use crossed planes from the branching fronds down to the fruit. The hanging fruit and the lamps share a 6×7×6 bulb and a 4×2×4 collar. The lamp outline follows the fruit as it floats.
+
 - Right-click the glowing tip of a vine to harvest a Spoul Fruit. Wild vines can hang up to three blocks below a cap. Leave the stalk and cap intact for fruit to regrow. Ripe vines emit light level 11. A harvested fruit placed as a lamp still emits level 13.
 - Shears collect a vine. Planted vines are decorative, even when attached to a cap.
 - Eat [Spoul Fruit](https://imgur.com/a/RvIl7GS) to leave your body, or sneak and use it on a floor or ceiling to place a light. Break the support to make it hover.

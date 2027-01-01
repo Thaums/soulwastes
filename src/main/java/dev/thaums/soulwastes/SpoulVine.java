@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 final class SpoulVine extends Block {
@@ -83,7 +84,15 @@ final class SpoulVine extends Block {
     static final class Fruit extends Block {
         static final IntegerProperty BOB = IntegerProperty.create("bob", 0, 7);
         static final IntegerProperty SIDE = IntegerProperty.create("support", 0, 2);
-        private static final VoxelShape[] SHAPES = {box(4,4,4,12,12,12), box(4,0,4,12,8,12), box(4,8,4,12,16,12)};
+        // Match the two cuboids and the five distinct heights in spoul_fruit.json.
+        private static final VoxelShape FLOOR = outline(0), CEILING = outline(7);
+        private static final VoxelShape MID = outline(3.5), UP = outline(4.5), DOWN = outline(2.5);
+        private static final VoxelShape[] HOVER = {MID, UP, outline(5), UP, MID, DOWN, outline(2), DOWN};
+
+        private static VoxelShape outline(double y) {
+            return Shapes.or(box(5,y,5,11,y+7,11), box(6,y+7,6,10,y+9,10));
+        }
+
         Fruit(Properties p) { super(p.noCollision().instabreak().lightLevel(state -> 13)); }
 
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -107,7 +116,11 @@ final class SpoulVine extends Block {
         }
 
         @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-            return SHAPES[state.getValue(SIDE)];
+            return switch (state.getValue(SIDE)) {
+                case 1 -> FLOOR;
+                case 2 -> CEILING;
+                default -> HOVER[state.getValue(BOB)];
+            };
         }
 
         @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks,

@@ -335,6 +335,23 @@ public class BlockTests {
         h.succeed();
     }
 
+    @GameTest public void spoulFruitOutline(GameTestHelper h) {
+        var pos = origin(h);
+        var level = h.getLevel();
+        double[] bottom = {3.5, 4.5, 5, 4.5, 3.5, 2.5, 2, 2.5};
+        for (int side=0; side<=2; side++) for (int bob=0; bob<bottom.length; bob++) {
+            var state = FRUIT.defaultBlockState().setValue(SpoulVine.Fruit.SIDE, side)
+                    .setValue(SpoulVine.Fruit.BOB, bob);
+            double y = side==0 ? bottom[bob] : side==1 ? 0 : 7;
+            var shape = state.getShape(level, pos);
+            h.assertTrue(shape.bounds().equals(new AABB(5/16., y/16, 5/16., 11/16., (y+9)/16, 11/16.)),
+                    "fruit outline missed its support or bob height");
+            h.assertTrue(shape.toAabbs().contains(new AABB(6/16., (y+7)/16, 6/16., 10/16., (y+9)/16, 10/16.)),
+                    "fruit collar missing from outline");
+        }
+        h.succeed();
+    }
+
     @GameTest public void glassFloorLaunch(GameTestHelper h) {
         var p = SpiritTests.player(h,1.5);
         var level = p.level();
