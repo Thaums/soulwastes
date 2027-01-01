@@ -424,10 +424,11 @@ For a quick test, start in Survival with cheats enabled. The items also appear u
 ## Survival rules
 
 - Zombies lose track of you as soon as you become a free spirit. They can still attack the body you left behind, even when you fly away.
-- Blue hearts show the health shared with your original body. Red flashes mean damage reached your body. White flashes mean damage reached your soul. A Soul Scythe can hurt a free spirit.
-- The row of little ghosts measures preservation. It lasts about two minutes beside your body at 20 TPS and drains faster every 16 blocks. An occupied host restores it. An amulet worn on your original body's head pauses it. At zero, the spirit takes wither damage.
-- On death the original body drops the gear and the spirit drops experience, subject to the usual game rules. While possessing a host, your health protects that host. If you die, the host is freed.
-- A fatal hit while wearing the amulet in physical form consumes it. You have about 20 seconds before withering starts. Fly to safety. The final death leaves a fire-resistant Soul Casing there. Pick it up and use it to unpack your gear. Normal inventory retention rules still apply.
+- In spirit form a blue glow frames the screen. Cyan hearts on the left show the health shared with your original body. The hotbar, XP bar and first-person hands disappear. Red flashes mean damage reached your body. White flashes mean damage reached your soul. A Soul Scythe can hurt a free spirit.
+- The cream ghosts on the right replace hunger and measure preservation. They turn orange at 20% or less. It lasts about two minutes beside your body at 20 TPS and drains faster every 16 blocks. An occupied host restores it. An amulet worn on your original body's head pauses it. At zero, the spirit takes wither damage.
+- Experience belongs to each body. Free spirits pass through XP orbs. Possess a fresh mob and you start at level zero. When you leave, the mob keeps its level and progress, including any XP you earned or spent. Return to your own body to recover its XP.
+- On death the original body drops its gear and the usual amount of XP at its location. With `keepInventory` enabled you keep both. While possessing a host, your health protects that host. If you die, the host is freed.
+- A fatal hit while wearing the amulet in physical form consumes it. XP drops where you were hit unless `keepInventory` is enabled. You have about 20 seconds before withering starts. Fly to safety. The final death leaves a fire-resistant Soul Casing there. Pick it up and use it to unpack your gear. Normal inventory retention rules still apply.
 - Travel through portals and save or disconnect while possessing a body. You resume as that host. Your own empty body stays vulnerable in its original dimension while you play. Its display is removed while you are offline. Disconnecting during the amulet's final flight still ends that flight.
 
 ## The Soul Scythe
@@ -438,7 +439,7 @@ A mob's spirit flies back and evicts an invader. Disconnecting while the spirit 
 
 ### Borrowing another player's body
 
-An invader uses the body's appearance and full inventory. Each player's account, name, permissions, experience, advancements and Ender Chest remain their own. There is no timer or permanent lock. You can leave voluntarily, die, get ejected by a charged scythe or lose the body to its returning owner. You can travel with the body while the owner controls a different host.
+An invader uses the body's appearance, full inventory and XP. The owner inherits any gains or spending when they reclaim that body. Each player's account, name, permissions, advancements and Ender Chest remain their own. There is no timer or permanent lock. You can leave voluntarily, die, get ejected by a charged scythe or lose the body to its returning owner. You can travel with the body while the owner controls a different host.
 
 If the displaced owner dies, the invader keeps playing. When the invader eventually leaves a body whose owner has died, its contents drop there. If the owner is alive but offline, the vacated body and its contents wait at that location until they return.
 

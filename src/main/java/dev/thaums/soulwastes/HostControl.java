@@ -117,7 +117,10 @@ final class HostControl {
         if (target instanceof Draugr d) d.posture(Draugr.ACTIVE);
         target.stopUsingItem();
         if (target instanceof Mob mob) mob.setTarget(null);
-        if (claim == null) Possessions.borrow(p, target);
+        if (claim == null) {
+            BodyExperience.load(p, target);
+            Possessions.borrow(p, target);
+        }
         else for (var slot : Possessions.GEAR) target.setItemSlot(slot, ItemStack.EMPTY);
         // Remove from the world's entity manager without killing the mob, firing
         // death effects or clearing its brain. Its UUID returns with it on exit.
@@ -217,6 +220,7 @@ final class HostControl {
         p.ejectPassengers();
         if (claim == null) {
             Possessions.relinquish(p, target);
+            BodyExperience.store(p, target);
             ((DetachedEntity)target).soulwastes$level(p.level());
             target.snapTo(p.position(), p.getYRot(), p.getXRot());
             target.setYHeadRot(p.getYRot());

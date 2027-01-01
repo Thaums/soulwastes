@@ -51,6 +51,8 @@ public final class SoulWastes implements ModInitializer {
     static final AttachmentType<CompoundTag> STOWED = AttachmentRegistry.createPersistent(id("stowed"), CompoundTag.CODEC);
     static final AttachmentType<String> ORIGIN = AttachmentRegistry.createPersistent(id("origin"), Codec.STRING);
     static final AttachmentType<Integer> REMAINING = AttachmentRegistry.createPersistent(id("remaining"), Codec.INT);
+    static final AttachmentType<BodyExperience> BODY_XP =
+            AttachmentRegistry.createPersistent(id("body_xp"), BodyExperience.CODEC);
     static final AttachmentType<Integer> SELECTED = AttachmentRegistry.createPersistent(id("selected"), Codec.INT);
     static final AttachmentType<ItemContainerContents> CARGO =
             AttachmentRegistry.createPersistent(id("cargo"), ItemContainerContents.CODEC);

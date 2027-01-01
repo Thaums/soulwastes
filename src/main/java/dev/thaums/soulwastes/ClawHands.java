@@ -19,6 +19,7 @@ import org.joml.Quaternionf;
  * The render thread only reads the local camera's extracted pose. */
 public final class ClawHands {
     private static final RenderStateDataKey<Frame> FRAME = RenderStateDataKey.create();
+    private static final RenderStateDataKey<Boolean> DISEMBODIED = RenderStateDataKey.create();
     private record Frame(ClawHands model, float pull, float reach, float innerReach, float sway) {}
     private static final Frame NONE = new Frame(null,0,0,0,0);
     private static final ClawHands WILD = new ClawHands("wild_ripper",false,true);
@@ -58,6 +59,7 @@ public final class ClawHands {
     }
 
     public static void extract(Entity camera, float delta, PlayerRenderState state) {
+        state.setData(DISEMBODIED, camera instanceof Player p && SoulWastes.ghost(p));
         state.setData(FRAME,NONE);
         if (!(camera instanceof Player p) || !SoulWastes.claws(p) || p.isInvisible() || p.isSpectator()) return;
         var look = p.getAttached(SoulWastes.LOOK);
@@ -76,6 +78,10 @@ public final class ClawHands {
         float pull = grasp ? Math.clamp(Math.min(t/15,(24-t)/5),0,1) : 0;
         float reach = action==0 ? 0 : Math.clamp(1-Math.abs(t-(grasp ? 24 : 18))/8,0,1);
         state.setData(FRAME,new Frame(model,pull,reach,grasp ? reach : 0,(float)Math.sin((p.tickCount+delta)*.11f)));
+    }
+
+    public static boolean disembodied(PlayerRenderState player) {
+        return player.getDataOrDefault(DISEMBODIED, false);
     }
 
     public static boolean active(PlayerRenderState player) {

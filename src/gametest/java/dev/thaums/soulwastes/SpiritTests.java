@@ -19,6 +19,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -27,6 +30,7 @@ import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -54,6 +58,118 @@ public class SpiritTests {
         p.setInvulnerableTime(0);
         p.snapTo(h.absoluteVec(new Vec3(x, 2, 1.5)));
         return new Session(p, channel);
+    }
+
+    @GameTest public void bodyExperience(GameTestHelper h) {
+        var p = player(h, 1.5);
+        p.giveExperiencePoints(100);
+        p.setExperienceLevels(21);
+        p.setExperiencePoints(5);
+        float progress = p.experienceProgress;
+        Spirits.separate(p, false);
+        var s = Spirits.of(p);
+        var orb = new ExperienceOrb(p.level(), p.position(), Vec3.ZERO, 13);
+        p.level().addFreshEntity(orb);
+        orb.playerTouch(p);
+        p.giveExperiencePoints(7);
+        p.giveExperienceLevels(2);
+        p.setExperienceLevels(12);
+        p.setExperiencePoints(2);
+        h.assertTrue(orb.isAlive() && p.totalExperience == 0 && p.experienceLevel == 0 && p.experienceProgress == 0,
+                "A spirit collected XP or took its body's levels");
+
+        var zombie = h.spawn(EntityTypes.ZOMBIE, 2, 2, 1);
+        Spirits.enter(p, zombie);
+        h.assertTrue(form(p) == ZOMBIE && p.totalExperience == 0, "New zombie inherited XP");
+        orb.playerTouch(p);
+        h.assertTrue(!orb.isAlive() && p.totalExperience == 13, "Occupied body could not collect XP");
+        Spirits.exitHost(p);
+        h.assertTrue(p.totalExperience == 0, "XP followed the spirit out of the zombie");
+
+        var cow = h.spawn(EntityTypes.COW, 2, 2, 2);
+        cow.setAttached(EMPTY, true);
+        Spirits.enter(p, cow);
+        h.assertTrue(form(p) == MOB && p.totalExperience == 0, "Handless host inherited XP");
+        p.giveExperiencePoints(55);
+        Spirits.exitHost(p);
+        Spirits.enter(p, zombie);
+        h.assertTrue(p.totalExperience == 13 && p.experienceLevel == 1, "Zombie lost its XP");
+        p.giveExperienceLevels(-1);
+        Spirits.exitHost(p);
+        Spirits.enter(p, cow);
+        h.assertTrue(p.totalExperience == 55 && p.experienceLevel == 5, "Handless host lost its XP");
+        Spirits.exitHost(p);
+        Spirits.enter(p, zombie);
+        h.assertTrue(p.totalExperience == 13 && p.experienceLevel == 0, "Spent XP returned");
+        Spirits.exitHost(p);
+
+        new HostKit(s.body).save();
+        p.snapTo(s.body.position());
+        Spirits.enter(p, s.body);
+        h.assertTrue(form(p) == NORMAL && p.totalExperience == 100 && p.experienceLevel == 21
+                && p.experienceProgress == progress, "Original level, fraction or total changed");
+        h.succeed();
+    }
+
+    @GameTest public void xpDropsAtBody(GameTestHelper h) {
+        var p = player(h, 1.5);
+        p.setExperienceLevels(8);
+        Spirits.separate(p, false);
+        var body = Spirits.of(p).body;
+        var area = body.getBoundingBox().inflate(1);
+        p.snapTo(body.position().add(0, 10, 0));
+        p.kill(p.level());
+        int amount = 0;
+        for (var orb : p.level().getEntitiesOfClass(ExperienceOrb.class, area)) {
+            var data = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, p.registryAccess());
+            orb.saveWithoutId(data);
+            amount += orb.getValue() * data.buildResult().getIntOr("Count", 1);
+        }
+        h.assertTrue(amount == 56 && p.level().getEntitiesOfClass(ExperienceOrb.class,
+                p.getBoundingBox().inflate(1)).isEmpty(), "XP duplicated or dropped away from the body: " + amount);
+        h.succeed();
+    }
+
+    @GameTest public void retainedExperience(GameTestHelper h) {
+        var p = player(h, 1.5);
+        var world = p.level();
+        var rules = world.getGameRules();
+        boolean keep = rules.get(GameRules.KEEP_INVENTORY);
+        try {
+            rules.set(GameRules.KEEP_INVENTORY, true, world.getServer());
+            p.giveExperiencePoints(55);
+            Spirits.separate(p, false);
+            var host = h.spawn(EntityTypes.ZOMBIE, 2, 2, 1);
+            Spirits.enter(p, host);
+            p.giveExperiencePoints(18);
+            p.kill(world);
+            h.assertTrue(p.totalExperience == 55 && p.experienceLevel == 5
+                    && host.getAttachedOrThrow(BODY_XP).total() == 18, "Death mixed body and host XP");
+            h.assertTrue(world.getEntitiesOfClass(ExperienceOrb.class, p.getBoundingBox().inflate(2)).isEmpty(),
+                    "XP dropped with keepInventory enabled");
+        } finally {
+            rules.set(GameRules.KEEP_INVENTORY, keep, world.getServer());
+        }
+        h.succeed();
+    }
+
+    @GameTest public void legacyExperience(GameTestHelper h) {
+        var p = player(h, 1.5);
+        Spirits.separate(p, false);
+        var key = Spirits.of(p).origin;
+        Spirits.disconnect(p);
+        var old = BodyStore.get(p, key);
+        BodyStore.put(p, key, new BodyStore(old.dimension(), old.point(), old.yaw(), old.slot(),
+                old.pack(), java.util.Optional.empty()));
+        p.experienceLevel = 17;
+        p.experienceProgress = .375f;
+        Spirits.recover(p);
+        h.assertTrue(p.experienceLevel == 0, "Legacy spirit kept its XP");
+        Spirits.disconnect(p);
+        Spirits.recover(p);
+        Spirits.enter(p, Spirits.of(p).body);
+        h.assertTrue(p.experienceLevel == 17 && p.experienceProgress == .375f, "Lost XP while upgrading");
+        h.succeed();
     }
 
     @GameTest public void undeadHostsKeepHunger(GameTestHelper h) {
@@ -448,9 +564,15 @@ public class SpiritTests {
         Spirits.tick();
         h.assertTrue(s.preservation == Spirits.FULL, "amulet did not pause drain");
         Spirits.enter(p, s.body);
+        p.setExperienceLevels(3);
         p.hurtServer(p.level(), p.damageSources().generic(), 1000);
         h.assertTrue(p.isAlive() && form(p) == AFTERLIFE && Spirits.of(p).body == null, "amulet didn't break on death");
+        h.assertTrue(p.experienceLevel == 0 && !p.level().getEntitiesOfClass(ExperienceOrb.class,
+                p.getBoundingBox().inflate(1)).isEmpty(), "Final flight carried the body's XP away");
+        p.snapTo(p.position().add(0, 5, 0));
         p.kill(p.level());
+        h.assertTrue(p.level().getEntitiesOfClass(ExperienceOrb.class, p.getBoundingBox().inflate(1)).isEmpty(),
+                "Final death duplicated XP");
         var drops = p.level().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(2),
                 item -> item.getItem().getItem() == CASING);
         h.assertTrue(drops.size() == 1, "missing casing");
@@ -661,6 +783,8 @@ public class SpiritTests {
         var a = player(h, 1.5);
         var b = player(h, 2.5);
         b.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.ENDER_PEARL, 6));
+        a.giveExperiencePoints(82);
+        b.giveExperiencePoints(30);
         Spirits.separate(a, false);
         Spirits.separate(b, false);
         var bodyB = Spirits.of(b).body;
@@ -671,6 +795,8 @@ public class SpiritTests {
         h.assertTrue(late.isAlive() && !LostSouls.occupied(bodyB) && !LostSouls.occupied(a)
                 && Spirits.physical(bodyB) == a, "larva entered a borrowed player body");
         late.discard();
+        h.assertTrue(a.totalExperience == 30 && b.totalExperience == 0, "Wrong body XP on invasion");
+        a.giveExperiencePoints(9);
         a.getMainHandItem().shrink(2);
         Spirits.disconnect(b);
         Spirits.disconnect(a);
@@ -678,10 +804,14 @@ public class SpiritTests {
         Spirits.recover(a);
         h.assertTrue(Spirits.of(b).body == null && a.getMainHandItem().getCount() == 4
                 && a.getAttachedOrThrow(PROFILE).partialProfile().id().equals(b.getUUID()), "borrowed body lost or duplicated");
+        h.assertTrue(a.totalExperience == 39 && b.totalExperience == 0, "Host XP lost on reconnect");
         Spirits.enter(b, a);
         h.assertTrue(form(a) == FREE && form(b) == NORMAL && b.getMainHandItem().getCount() == 4,
                 "reclaim lost inventory changes or failed to eject invader");
-        Spirits.disconnect(a);
+        h.assertTrue(a.totalExperience == 0 && b.totalExperience == 39, "XP failed to return to owner");
+        a.snapTo(Spirits.of(a).body.position());
+        Spirits.enter(a, Spirits.of(a).body);
+        h.assertTrue(a.totalExperience == 82, "Invader's own XP changed");
         h.succeed();
     }
 }

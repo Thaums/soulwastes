@@ -23,10 +23,15 @@ abstract class ClawHandsMixin {
     }
 
     // Check the stack being rendered so swaps follow the vanilla equip animation.
-    @Inject(method="submitArmWithItem", at=@At("HEAD"))
+    @Inject(method="submitArmWithItem", at=@At("HEAD"), cancellable=true)
     private void soulwastes$bare(PlayerRenderState player, FirstPersonHandsAndItemsRenderState hands,
             float delta, float pitch, InteractionHand hand, float swing, ItemStack item, float equip,
             PoseStack stack, SubmitNodeCollector nodes, int light, CallbackInfo ci) {
+        // Also hide an item still lowering during the transition out of the body.
+        if (ClawHands.disembodied(player)) {
+            ci.cancel();
+            return;
+        }
         if (hands.isScoping || player.avatarRenderState==null || !ClawHands.active(player)
                 || !item.isEmpty()) return;
         var arm = player.avatarRenderState.mainArm;

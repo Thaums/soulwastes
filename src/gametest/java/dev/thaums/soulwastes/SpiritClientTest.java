@@ -60,11 +60,14 @@ public class SpiritClientTest implements FabricClientGameTest {
             world.getServer().runOnServer(server -> {
                 var p = server.getPlayerList().getPlayers().getFirst();
                 p.setGameMode(GameType.SURVIVAL);
+                p.setExperienceLevels(17);
+                p.setExperiencePoints(4);
                 p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(SoulWastes.FRUIT, 2));
             });
-            context.waitFor(mc -> mc.player.getMainHandItem().getItem() == SoulWastes.FRUIT);
+            context.waitFor(mc -> mc.player.getMainHandItem().getItem() == SoulWastes.FRUIT && mc.player.experienceLevel == 17);
             context.getInput().holdKey(o -> o.keyUse);
-            context.waitFor(mc -> SoulWastes.form(mc.player) == SoulWastes.FREE && mc.player.getAbilities().flying, 100);
+            context.waitFor(mc -> SoulWastes.form(mc.player) == SoulWastes.FREE && mc.player.getAbilities().flying
+                    && mc.player.experienceLevel == 0 && mc.player.experienceProgress == 0, 100);
             context.getInput().releaseKey(o -> o.keyUse);
             connection.waitForClientboundEntityUpdates(EntityTypes.MANNEQUIN);
             testSpiritMelee(context,world);
@@ -79,20 +82,26 @@ public class SpiritClientTest implements FabricClientGameTest {
             context.takeScreenshot("spirit-form");
             context.getInput().pressKey(o -> o.keyUse);
             context.waitFor(mc -> SoulWastes.form(mc.player) == SoulWastes.NORMAL &&
-                    !mc.player.getAbilities().mayfly && mc.player.getMainHandItem().getCount() == 1, 100);
+                    !mc.player.getAbilities().mayfly && mc.player.getMainHandItem().getCount() == 1
+                    && mc.player.experienceLevel == 17 && mc.player.experienceProgress > 0, 100);
             testZombie(context, world);
             testRangedMob(context, world, false);
             testRangedMob(context, world, true);
-            world.getServer().runOnServer(game -> game.getPlayerList().getPlayers().getFirst()
-                    .getInventory().setItem(35, new ItemStack(Items.OBSIDIAN, 23)));
+            world.getServer().runOnServer(game -> {
+                var p = game.getPlayerList().getPlayers().getFirst();
+                p.getInventory().setItem(35, new ItemStack(Items.OBSIDIAN, 23));
+                p.giveExperiencePoints(55);
+            });
+            context.waitFor(mc -> mc.player.experienceLevel == 5, 80);
         }
         try (var world = save.open()) {
             world.getConnection().waitForChunksDownload();
             context.waitFor(mc -> SoulWastes.form(mc.player) == SoulWastes.EQUIPPED
                     && mc.player.getMainHandItem().is(Items.CROSSBOW)
-                    && mc.player.getInventory().getItem(35).getCount() == 23, 120);
+                    && mc.player.getInventory().getItem(35).getCount() == 23 && mc.player.experienceLevel == 5, 120);
             context.getInput().pressKey(SoulClient.LEAVE);
-            context.waitFor(mc -> SoulWastes.form(mc.player) == SoulWastes.FREE && mc.player.getInventory().isEmpty(), 80);
+            context.waitFor(mc -> SoulWastes.form(mc.player) == SoulWastes.FREE && mc.player.getInventory().isEmpty()
+                    && mc.player.experienceLevel == 0, 80);
             world.getServer().runOnServer(game -> {
                 var p = game.getPlayerList().getPlayers().getFirst();
                 var body = Spirits.of(p).body;
@@ -102,6 +111,7 @@ public class SpiritClientTest implements FabricClientGameTest {
                 if (!p.getMainHandItem().is(SoulWastes.FRUIT) || !p.getInventory().getItem(35).isEmpty())
                     throw new AssertionError("Body inventories mixed after reload");
             });
+            context.waitFor(mc -> mc.player.experienceLevel == 17 && mc.player.experienceProgress > 0, 80);
         }
     }
 

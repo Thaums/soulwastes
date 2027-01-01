@@ -43,8 +43,9 @@ final class HostKit {
 
     void save() {
         if (owner!=null) {
-            var home=BodyStore.at(host,main,ItemContainerContents.fromItems(items));
-            BodyStore.put(owner,Spirits.of(owner).origin,home);
+            var key=Spirits.of(owner).origin;
+            var home=BodyStore.get(owner,key).update(host,ItemContainerContents.fromItems(items));
+            BodyStore.put(owner,key,home);
             Possessions.display(host,home);
         } else {
             host.setItemSlot(EquipmentSlot.MAINHAND,items.set(main,ItemStack.EMPTY));

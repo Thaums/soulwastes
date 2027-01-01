@@ -17,14 +17,17 @@ import java.util.Map;
 import java.util.Optional;
 
 // A body has its own key per separation, independent of either account. An
-// absent pack means an invader has the actual stacks in their vanilla save.
-record BodyStore(ResourceKey<Level> dimension, Vec3 point, float yaw, int slot, Optional<ItemContainerContents> pack) {
+// absent pack means an invader holds the gear and XP in their vanilla save.
+// A missing XP field identifies a pre-alpha.105 save.
+record BodyStore(ResourceKey<Level> dimension, Vec3 point, float yaw, int slot,
+                 Optional<ItemContainerContents> pack, Optional<BodyExperience> experience) {
     private static final Codec<BodyStore> CODEC = RecordCodecBuilder.create(i -> i.group(
             ResourceKey.codec(Registries.DIMENSION).fieldOf("dimension").forGetter(BodyStore::dimension),
             Vec3.CODEC.fieldOf("point").forGetter(BodyStore::point),
             Codec.FLOAT.fieldOf("yaw").forGetter(BodyStore::yaw),
             Codec.intRange(0, 8).fieldOf("slot").forGetter(BodyStore::slot),
-            ItemContainerContents.CODEC.optionalFieldOf("pack").forGetter(BodyStore::pack)
+            ItemContainerContents.CODEC.optionalFieldOf("pack").forGetter(BodyStore::pack),
+            BodyExperience.CODEC.optionalFieldOf("experience").forGetter(BodyStore::experience)
     ).apply(i, BodyStore::new));
 
     private static final AttachmentType<Map<String, BodyStore>> BODIES = AttachmentRegistry.createPersistent(
@@ -32,8 +35,16 @@ record BodyStore(ResourceKey<Level> dimension, Vec3 point, float yaw, int slot, 
 
     static void register() { /* initialize BODIES during mod startup */ }
 
-    static BodyStore at(Entity e, int slot, ItemContainerContents pack) {
-        return new BodyStore(e.level().dimension(), e.position(), e.getYRot(), slot, Optional.ofNullable(pack));
+    static BodyStore at(Entity e, int slot, ItemContainerContents pack, BodyExperience xp) {
+        return new BodyStore(e.level().dimension(), e.position(), e.getYRot(), slot, Optional.ofNullable(pack), Optional.of(xp));
+    }
+
+    BodyStore update(Entity e, ItemContainerContents items) {
+        return new BodyStore(e.level().dimension(), e.position(), e.getYRot(), slot, Optional.of(items), experience);
+    }
+
+    BodyStore withExperience(BodyExperience xp) {
+        return new BodyStore(dimension, point, yaw, slot, pack, Optional.of(xp));
     }
 
     static BodyStore get(ServerPlayer p, String key) {

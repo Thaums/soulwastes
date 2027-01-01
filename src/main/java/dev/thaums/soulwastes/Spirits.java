@@ -18,6 +18,7 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
@@ -82,7 +83,7 @@ final class Spirits {
         if (body == null) return;
         var home = BodyStore.get(player, origin);
         if (home != null && (!home.point().equals(body.position()) || home.dimension() != body.level().dimension()))
-            BodyStore.put(player, origin, BodyStore.at(body, home.slot(), home.pack().orElseThrow()));
+            BodyStore.put(player, origin, home.update(body, home.pack().orElseThrow()));
     }
 
     private void hideBody() {
@@ -120,12 +121,17 @@ final class Spirits {
         String key = finalFlight ? null : UUID.randomUUID().toString();
         Spirits s = new Spirits(p, key);
         var pack = Possessions.take(p);
-        if (finalFlight) p.setAttached(PACK, pack);
-        else {
-            var home = BodyStore.at(p, p.getInventory().getSelectedSlot(), pack);
+        if (finalFlight) {
+            p.setAttached(PACK, pack);
+            // Final flight leaves no recoverable body. Settle XP at the lethal hit.
+            if (p.level().getGameRules().get(GameRules.KEEP_INVENTORY)) BodyExperience.store(p, p);
+            else BodyExperience.take(p).drop(p.level(), p.position());
+        } else {
+            var home = BodyStore.at(p, p.getInventory().getSelectedSlot(), pack, BodyExperience.take(p));
             s.appear(home);
             if (s.body == null) {
                 Possessions.give(p, pack);
+                home.experience().orElseThrow().apply(p);
                 return false;
             }
             BodyStore.put(p, key, home);
@@ -188,7 +194,8 @@ final class Spirits {
             if (!p.canHarmPlayer(owner.player) || owner.player.isCreative() || p.isCreative()) return;
             var home = BodyStore.get(p, owner.origin);
             if (home == null || home.pack().isEmpty()) return;
-            BodyStore.put(p, owner.origin, BodyStore.at(target, home.slot(), null));
+            BodyStore.put(p, owner.origin, BodyStore.at(target, home.slot(), null, BodyExperience.EMPTY));
+            home.experience().orElseThrow().apply(p);
             owner.body = null;
             target.removeAttached(OWNER);
             Possessions.select(p, home.slot());
@@ -215,9 +222,10 @@ final class Spirits {
             // The displaced soul has since died. Its death must never eject the
             // pilot or clone the equipment into the old owner's new life.
             Possessions.drop(p.level(), pack, p.position());
+            BodyExperience.take(p).drop(p.level(), p.position());
             return;
         }
-        var home = BodyStore.at(p, p.getInventory().getSelectedSlot(), pack);
+        var home = BodyStore.at(p, p.getInventory().getSelectedSlot(), pack, BodyExperience.take(p));
         BodyStore.put(p, claim, home);
         for (var owner : ACTIVE.values()) {
             if (!claim.equals(owner.origin)) continue;
@@ -273,13 +281,18 @@ final class Spirits {
         player.removeAttached(FLASH);
         flight(false);
         if (origin == null) {
+            if (player.hasAttached(BODY_XP)) BodyExperience.load(player, player);
             Possessions.death(player, player.level(), player.position(), true, player.removeAttached(PACK));
         } else if (home != null && home.pack().isPresent()) {
             ServerLevel level = player.level().getServer().getLevel(home.dimension());
             if (level == null) level = player.level();
             Possessions.select(player, home.slot());
-            if (died) Possessions.death(player, level, home.point(), false, home.pack().get());
-            else {
+            var xp = home.experience().orElseThrow();
+            if (died) {
+                xp.onDeath(player, level, home.point());
+                Possessions.death(player, level, home.point(), false, home.pack().get());
+            } else {
+                xp.apply(player);
                 var point = home.point();
                 player.teleportTo(level, point.x, point.y, point.z, Set.of(), player.getYRot(), player.getXRot(), true);
                 Possessions.give(player, home.pack().get());
@@ -293,6 +306,7 @@ final class Spirits {
         String origin = p.getAttached(ORIGIN);
         if (origin == null) {
             if (p.hasAttached(PACK)) {
+                if (p.hasAttached(BODY_XP)) BodyExperience.load(p, p);
                 Possessions.give(p, p.removeAttached(PACK));
                 p.gameMode().updatePlayerAbilities(p.getAbilities());
                 p.onUpdateAbilities();
@@ -301,7 +315,15 @@ final class Spirits {
         }
         var s = new Spirits(p, origin);
         var home = BodyStore.get(p, origin);
-        if (home != null) s.appear(home);
+        if (home != null) {
+            // Old versions kept XP on the pilot, even when controlling a mob.
+            // Upgrade once, without touching a new save's active host XP.
+            if (home.experience().isEmpty() && home.pack().isPresent()) {
+                home = home.withExperience(BodyExperience.take(p));
+                BodyStore.put(p, origin, home);
+            }
+            s.appear(home);
+        }
         ACTIVE.put(p, s);
         s.preservation = p.getAttachedOrElse(REMAINING, FULL);
         p.setAttached(METER, Math.clamp((s.preservation + 23) / 24, 0, 100));
