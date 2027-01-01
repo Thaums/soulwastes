@@ -52,6 +52,28 @@ public class RegentTests {
         return new Scene(p,r,base);
     }
 
+    @GameTest public void permanentRageRelaxesAfterCombat(GameTestHelper h) {
+        var r=h.spawn(WastesMobs.REGENT,2,2,1);
+        var p=SpiritTests.player(h,1.5);
+        var base=h.absolutePos(BlockPos.ZERO).above(282);
+        r.snapTo(Vec3.atCenterOf(base));
+        r.bind(base.below(2));
+        r.setNoAi(false);
+        p.snapTo(r.position().add(0,0,4));
+        r.prey=p;
+        r.setHealth(r.getMaxHealth()*.4f);
+        r.tick();
+        h.assertTrue(r.action()==Regent.Move.ROAR && r.isAggressive(),"No outburst at 40 percent");
+        p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        r.standDown();
+        r.setHealth(r.getMaxHealth());
+        for (int i=0;i<50;i++) r.tick();
+        h.assertTrue(r.getAttached(WastesMobs.POSE)==Ripper.RAGE && !r.isAggressive()
+                && r.action()==Regent.Move.REST,"Regent lost permanent rage or kept attacking on patrol");
+        r.discard();
+        h.succeed();
+    }
+
     private static Spirits grasp(GameTestHelper h,Scene a) {
         var r=a.boss;
         for (int i=0;i<27;i++) r.customServerAiStep(h.getLevel());

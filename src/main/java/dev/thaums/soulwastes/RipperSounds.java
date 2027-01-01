@@ -13,7 +13,7 @@ final class RipperSounds {
     enum Cue {
         FRACTURE("fracture", 24, 0.85f), MANDIBLE("mandible", 20, 0.70f), WHEEZE("wheeze", 16, 0.60f),
         FLUTTER_SHORT("flutter_short", 16, 0.50f), FLUTTER_LONG("flutter_long", 16, 0.55f),
-        NOTICE("notice", 24, 0.90f), STRIKE("strike", 24, 0.95f),
+        NOTICE("notice", 24, 0.90f), RAGE("rage", 24, 0.90f), STRIKE("strike", 24, 0.95f),
         HURT("hurt", 20, 1.0f), DEATH("death", 24, 1.0f);
 
         final SoundEvent sound;
@@ -35,7 +35,7 @@ final class RipperSounds {
     // Keep sound timing independent of the random draws for patrols and combat.
     private final RandomSource random = RandomSource.create();
     private int nextVoice = 40 + random.nextInt(61), nextFlutter = 32 + random.nextInt(61);
-    private int nextNotice, nextStrike, busyUntil, stillTicks, movingTicks;
+    private int nextNotice, nextStrike, nextRage, busyUntil, stillTicks, movingTicks;
     private Vec3 heading = Vec3.ZERO;
 
     private void play(ServerLevel level, Ripper mob, Cue cue) {
@@ -44,18 +44,25 @@ final class RipperSounds {
                     mob.callPitch() * (0.96f + random.nextFloat() * 0.08f));
     }
 
+    private static boolean raging(Ripper mob) {
+        // A Regent stays red-eyed permanently and already has its own roar.
+        return mob.getType() == WastesMobs.RIPPER
+                && mob.getAttachedOrElse(WastesMobs.POSE, Ripper.IDLE) == Ripper.RAGE;
+    }
+
     void notice(ServerLevel level, Ripper mob) {
-        if (mob.tickCount < nextNotice) return;
+        if (mob.tickCount < nextNotice || raging(mob)) return;
         play(level, mob, Cue.NOTICE);
         nextNotice = mob.tickCount + 80;
         busyUntil = Math.max(busyUntil, mob.tickCount + 34);
     }
 
     void strike(ServerLevel level, Ripper mob) {
-        // A Ripper can hit a loose spirit every 12 ticks, much faster than the clip.
-        if (mob.tickCount < nextStrike) return;
+        // The rage call covers repeated hits on an exposed soul.
+        if (mob.tickCount < nextStrike || raging(mob)) return;
         play(level, mob, Cue.STRIKE);
         nextStrike = mob.tickCount + 38;
+        nextRage = Math.max(nextRage, mob.tickCount + 32);
         nextNotice = Math.max(nextNotice, nextStrike);
         busyUntil = Math.max(busyUntil, nextStrike);
     }
@@ -63,6 +70,18 @@ final class RipperSounds {
     void tick(ServerLevel level, Ripper mob) {
         if (!mob.isAlive() || mob.isNoAi() || mob.isSilent()) return;
         int now = mob.tickCount;
+        if (raging(mob)) {
+            // Keep the cooldown across brief losses of sight. A call follows
+            // the hunter and finishes before another can start.
+            if (now >= nextRage) {
+                play(level, mob, Cue.RAGE);
+                nextRage = now + 68 + random.nextInt(23);
+                busyUntil = now + 50;
+                nextNotice = Math.max(nextNotice, busyUntil);
+            }
+            nextVoice = Math.max(nextVoice, now + 40);
+            return;
+        }
         boolean hunting = mob.inCombat();
         var motion = mob.getDeltaMovement();
         if (motion.lengthSqr() < 0.025 * 0.025) {

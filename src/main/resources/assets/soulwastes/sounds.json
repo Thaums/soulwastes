@@ -74,6 +74,19 @@
       }
     ]
   },
+  "entity.ripper.rage": {
+    "subtitle": "subtitles.soulwastes.ripper.rage",
+    "sounds": [
+      {
+        "name": "soulwastes:ripper/rage_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "soulwastes:ripper/rage_2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
   "entity.ripper.strike": {
     "subtitle": "subtitles.soulwastes.ripper.strike",
     "sounds": [

@@ -32,7 +32,7 @@ public class MobClientTest implements FabricClientGameTest {
             if (event == null || event.getSubtitle() == null || event.getSubtitle().getString().startsWith("subtitles."))
                 throw new AssertionError("Missing sound or subtitle for " + id);
             int variants = switch (cue) {
-                case FRACTURE, MANDIBLE, WHEEZE -> 2;
+                case FRACTURE, MANDIBLE, WHEEZE, RAGE -> 2;
                 case HURT -> 4;
                 default -> 1;
             };
@@ -54,7 +54,7 @@ public class MobClientTest implements FabricClientGameTest {
         for (int i = 1; i <= 4; i++)
             if (!files.contains(SoulWastes.id("sounds/ripper/hurt_" + i + ".ogg")))
                 throw new AssertionError("Missing Ripper hurt recording " + i);
-        if (files.size() != 15) throw new AssertionError("Expected fifteen distinct Ripper sounds");
+        if (files.size() != 17) throw new AssertionError("Expected seventeen distinct Ripper sounds");
         var alarm = mc.getSoundManager().getSoundEvent(Regalia.SCREECH.location());
         if (alarm == null || alarm.getSubtitle() == null) throw new AssertionError("Missing Queen alarm");
         var scream = alarm.getSound(random);
@@ -244,6 +244,56 @@ public class MobClientTest implements FabricClientGameTest {
         if (flight.rage(1)!=0) throw new AssertionError("Ordinary detection sustained a frenzy");
     }
 
+    private static void checkRegentRage(RipperModel model) {
+        var s=new WastesRenderer.State();
+        s.elite=s.mantled=true;
+        s.robe=Regalia.Robe.MANTLE;
+        s.rage=s.hover=1;
+        s.pose=Ripper.RAGE;
+        var body=model.root().getChild("regent").getChild("mantle");
+        var arms=java.util.List.of(body.getChild("left"),body.getChild("right"),
+                body.getChild("leftInner"),body.getChild("rightInner"));
+        for (int phase=0;phase<3;phase++) {
+            s.move=phase==0 ? Regent.Move.ROAR : Regent.Move.REST;
+            s.pursuit=phase==1 ? 1 : 0;
+            float[] low={10,10,10,10}, high={-10,-10,-10,-10};
+            int[] leads=new int[4];
+            for (int tick=0;tick<(phase==0 ? 21 : 110);tick++) {
+                s.elapsed=s.ageInTicks=tick+(phase==0 ? 6 : 200);
+                model.setupAnim(s);
+                int lead=0;
+                for (int i=0;i<4;i++) {
+                    float x=arms.get(i).xRot;
+                    if (x<arms.get(lead).xRot) lead=i;
+                    low[i]=Math.min(low[i],x);
+                    high[i]=Math.max(high[i],x);
+                }
+                leads[lead]++;
+            }
+            for (int i=0;i<4;i++) {
+                float span=high[i]-low[i];
+                if (phase==0 && span<1 || phase==1 && (span<.65f || leads[i]==0)
+                        || phase==2 && (span<.15f || span>.4f))
+                    throw new AssertionError("Wrong Regent arm travel in phase "+phase+" arm "+i+" span "+span);
+            }
+        }
+        s.pursuit=1;
+        s.move=Regent.Move.CARRY;
+        s.elapsed=17;
+        model.setupAnim(s);
+        for (var arm:arms.subList(2,4)) {
+            var cradle=RegentCradle.at(s.elapsed);
+            if (arm.xRot!=cradle.shoulder() || arm.zRot!=0 || arm.getChild("forearm").xRot!=cradle.elbow())
+                throw new AssertionError("Rage loosened the Regent's grip");
+        }
+        s.move=Regent.Move.STUN;
+        model.setupAnim(s);
+        float stunned=arms.getFirst().xRot;
+        s.ageInTicks+=11;
+        model.setupAnim(s);
+        if (arms.getFirst().xRot!=stunned) throw new AssertionError("Stunned Regent still flailing");
+    }
+
     static void checkRipperModels() {
         var model = new RipperModel();
         var state = new WastesRenderer.State();
@@ -304,6 +354,7 @@ public class MobClientTest implements FabricClientGameTest {
         }
         checkNobleMotion(model);
         checkRage(model);
+        checkRegentRage(model);
         state.rummage=state.sift=state.hover=0;
         model.setupAnim(state);
         if (Math.abs(body.zRot)>.001f) throw new AssertionError("Rummaging leaked into flight");

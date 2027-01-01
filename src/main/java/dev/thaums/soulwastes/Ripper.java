@@ -606,12 +606,14 @@ class Ripper extends Monster {
             if (away.horizontalDistanceSqr() < 0.01) away = target.getLookAngle().reverse();
             if (!Spirits.tearOut(target)) return;
             Phasing.launch(target, away);
+            // Finish the physical strike before switching to the chase voice.
+            sounds.strike(level, this);
             pose(RAGE);
         } else {
             if (consumeSoul(prey)) heal(4);
             prey = null;
             pose(IDLE);
+            sounds.strike(level, this);
         }
-        sounds.strike(level, this);
     }
 }

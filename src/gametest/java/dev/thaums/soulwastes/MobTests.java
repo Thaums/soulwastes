@@ -796,6 +796,47 @@ public class MobTests {
         h.succeed();
     }
 
+    @GameTest public void rageVoiceFollowsOnlyRippers(GameTestHelper h) {
+        var level=h.getLevel();
+        var listener=SpiritTests.connect(h,1.5);
+        var post=Vec3.atCenterOf(arena(h).above(232));
+        listener.player().snapTo(post.add(0,0,6));
+        var r=h.spawn(WastesMobs.RIPPER,1,2,1);
+        var boss=h.spawn(WastesMobs.REGENT,2,2,1);
+        for (Ripper mob:java.util.List.of(r,boss)) {
+            mob.snapTo(post);
+            mob.setNoAi(false);
+            mob.setSilent(false);
+            mob.pose(Ripper.RAGE);
+            mob.prey=listener.player();
+        }
+        int calls=0, last=-100;
+        for (int tick=1;tick<=390;tick++) {
+            r.tickCount=boss.tickCount=tick;
+            if (tick==12) r.pose(Ripper.IDLE);
+            if (tick==14) r.pose(Ripper.RAGE);
+            if (tick==280) r.setSilent(true);
+            if (tick==340) { r.setSilent(false); r.setNoAi(true); }
+            if (tick==1) r.sounds.notice(level,r);
+            if (tick%12==1 && tick!=13) r.sounds.strike(level,r);
+            r.sounds.tick(level,r);
+            boss.sounds.tick(level,boss);
+            for (Object packet;(packet=listener.channel().readOutbound())!=null;) {
+                if (!(packet instanceof ClientboundSoundEntityPacket sound)) continue;
+                h.assertTrue(sound.getId()==r.getId() && sound.getSource()==SoundSource.HOSTILE
+                        && sound.getSound().value()==RipperSounds.Cue.RAGE.sound,"Unexpected rage voice or source");
+                h.assertTrue(tick<280 && (calls==0 ? tick==1 : tick-last>=68 && tick-last<=90),
+                        "Rage missed its onset, stacked or ignored silence");
+                calls++;
+                last=tick;
+            }
+        }
+        h.assertTrue(calls>=4,"Missing pursuit calls");
+        r.discard();
+        boss.discard();
+        h.succeed();
+    }
+
     @GameTest public void ripperFamilyPitch(GameTestHelper h) {
         var listener = SpiritTests.connect(h, 1.5);
         listener.player().setGameMode(net.minecraft.world.level.GameType.SPECTATOR);

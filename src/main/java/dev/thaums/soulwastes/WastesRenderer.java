@@ -97,7 +97,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             mantled = robe != Regalia.Robe.NONE;
         }
         Regent.Move move=Regent.Move.REST;
-        float elapsed, gather, thrust;
+        float elapsed, gather, thrust, pursuit;
         int motionSeed;
         NobleRipper.Sift gesture=NobleRipper.Sift.RAKE;
         int lead=-1;
@@ -186,6 +186,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
                 && SoulWastes.form(ripper)==SoulWastes.LOOSE;
         if (state.looseRipper) state.lightCoords=LightCoordsUtil.FULL_BRIGHT;
         state.elite = ripper instanceof Regent || ripper instanceof Collector;
+        state.pursuit = ripper instanceof Regent regent ? regent.pursuitWeight(delta) : 0;
         state.dress(ripper);
         state.pose=ripper.getAttachedOrElse(WastesMobs.POSE,0);
         state.gather=state.thrust=0;

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.*;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 
 import java.util.Set;
 
@@ -138,23 +139,39 @@ final class EliteRipperModel {
         body.xRot+=-.31f*state.gather+.19f*state.thrust;
         hood.z+=1.35f*state.gather-1.45f*state.thrust;
         hood.xRot+=.22f*state.gather-.2f*state.thrust;
-        float weight=amount(state);
+        float weight=state.move==Regent.Move.REST ? 0 : amount(state);
         if (state.move==Regent.Move.STUN) {
             hood.xRot+=.81f*weight;
             body.zRot+=.24f*weight*sin(t*2);
         } else if (state.move==Regent.Move.ROAR) {
-            hood.xRot-=.78f*weight;
-            body.xRot+=.25f*weight;
+            hood.xRot-=.66f*weight;
+            body.xRot+=.19f*weight;
         } else if (state.move==Regent.Move.DIVE) {
             hood.xRot+=.35f*weight;
         }
-        if (state.rage>0) {
-            hood.zRot=state.rage*.15f*sin(7.2f*t);
-            fringe.yRot+=state.rage*.14f*sin(4*t);
+        float age=state.ageInTicks+(state.motionSeed & 255);
+        float fury=0;
+        if (state.rage>0 && cradle==null && state.move!=Regent.Move.STUN) {
+            // The roar happens once. Break a prolonged chase into short
+            // flurries, then leave just a restless curl on patrol.
+            float burst=pulse((age+5*sin(.09f*age))%42,18,16);
+            float chase=state.pursuit*(.34f+.55f*burst);
+            fury=state.rage*Mth.lerp(weight,chase,state.move==Regent.Move.ROAR ? 1 : 0);
+            float twist=fury*sin(.49f*age);
+            flight.y-=fury*.94f*sin(.86f*age);
+            body.zRot+=.19f*twist;
+            body.yRot+=fury*.16f*sin(.49f*age+.94f);
+            hood.zRot+=fury*.25f*sin(1.06f*age);
+            hood.yRot-=fury*.21f*sin(.68f*age);
+            hood.xRot+=fury*.14f*sin(1.18f*age);
+            stole.zRot-=.31f*twist;
+            back.yRot-=.14f*twist;
+            train.yRot-=fury*.18f*sin(.49f*age-.67f);
+            fringe.yRot-=fury*.23f*sin(.49f*age-1.43f);
         }
         for (Arm arm:arms) {
             if (arm.inner && cradle!=null) arm.carry(cradle);
-            else arm.animate(state,weight);
+            else arm.animate(state,weight,fury,age);
         }
         kit.animate(state,body,hood,back);
         if (state.move!=Regent.Move.STUN) hood.xRot+=state.stun*.78f;
@@ -184,6 +201,8 @@ final class EliteRipperModel {
             blade=wrist.getChild("blade");
         }
 
+        int strikeIndex() { return (inner ? 2 : 0)+(side>0 ? 0 : 1); }
+
         void carry(RegentCradle pose) {
             upper.xRot=pose.shoulder();
             forearm.xRot=pose.elbow();
@@ -192,16 +211,33 @@ final class EliteRipperModel {
             blade.yRot=(float)Math.PI;
         }
 
-        void animate(WastesRenderer.State state,float weight) {
+        // The outer arms rake overhead. The shorter hooks jab forward below
+        // them. Each shoulder has its own cadence and drives a delayed wrist.
+        void flail(float time,float strength,float flare) {
+            float rate=inner ? (side>0 ? .66f : .57f) : (side>0 ? .45f : .51f);
+            float phase=inner ? (side>0 ? 1.3f : 4.6f) : (side>0 ? 0 : 2.7f);
+            float beat=time*rate+phase+.47f*sin(time*rate*.59f+phase);
+            float reach=sin(beat), lift=sin(beat+Mth.HALF_PI);
+            float spread=inner ? .65f+.44f*lift : 1.67f+.72f*lift;
+            float pitch=inner ? -.42f-.72f*reach : -.12f-.78f*reach;
+            upper.zRot=Mth.lerp(strength,upper.zRot,-side*Mth.lerp(flare,spread,inner ? 1.12f : 2.38f));
+            upper.xRot=Mth.lerp(strength,upper.xRot,Mth.lerp(flare,pitch,inner ? -.55f : .16f));
+            forearm.xRot=Mth.lerp(strength,forearm.xRot,-1.25f+.62f*sin(beat-.34f));
+            forearm.yRot+=strength*side*(inner ? -.19f : .31f)*sin(beat-.6f);
+            wrist.xRot=Mth.lerp(strength,wrist.xRot,1.08f-.66f*sin(beat-.93f));
+            blade.zRot+=strength*side*.45f*sin(beat-1.24f);
+            blade.yRot+=strength*side*(.33f+.36f*sin(beat-.72f));
+        }
+
+        void animate(WastesRenderer.State state,float weight,float fury,float time) {
             float t=state.stroke+side*.26f-(inner ? 1.37f : 0);
-            float sweep=side*state.rage*sin(state.ageInTicks*(float)Math.PI/12-(inner ? 1.57f : 0));
             float draw=state.windup, rest=state.hover;
-            upper.zRot=-side*((inner ? .32f : .86f)+.09f*rest+(inner ? .1f : .26f)*draw+.072f*sweep)-.25f*state.bank;
-            upper.xRot=(inner ? -.26f : -.04f)+.095f*sin(t)+.32f*state.speed-.66f*draw+.37f*sweep;
+            upper.zRot=-side*((inner ? .32f : .86f)+.09f*rest+(inner ? .1f : .26f)*draw)-.25f*state.bank;
+            upper.xRot=(inner ? -.26f : -.04f)+.095f*sin(t)+.32f*state.speed-.66f*draw;
             forearm.xRot=(inner ? -1.48f : -1.67f)-.13f*rest-.13f*state.speed-.16f*draw+.067f*sin(t-.76f);
             forearm.yRot=side*(inner ? .04f : -.56f);
-            wrist.xRot=(inner ? 1.51f : 1.49f)+.091f*sin(t-1.41f)-.39f*draw+.17f*sweep;
-            blade.zRot=side*((inner ? .53f : .79f)+.24f*draw+.06f*sweep);
+            wrist.xRot=(inner ? 1.51f : 1.49f)+.091f*sin(t-1.41f)-.39f*draw;
+            blade.zRot=side*((inner ? .53f : .79f)+.24f*draw);
             blade.yRot=-side*((inner ? 1.14f : 1.19f)+.053f*sin(t-1.82f));
             float age=state.elapsed;
             // The idle lower pair folds into the stole. In the second phase
@@ -215,6 +251,23 @@ final class EliteRipperModel {
                 upper.zRot+=side*hit*.52f;
                 forearm.xRot+=hit*.48f;
                 wrist.xRot-=hit*.53f;
+            }
+            if (state.rage>0 && state.move!=Regent.Move.CARRY && state.move!=Regent.Move.STUN) {
+                float curl=state.rage*(1-weight)*(1-fury)*sin(time*(inner ? .19f : .145f)+side*1.8f);
+                upper.xRot+=.17f*curl;
+                forearm.xRot-=.13f*curl;
+                wrist.xRot+=.21f*curl;
+                // During an attack keep the striking pair on its authored
+                // path. Free arms can still thrash between individual hits.
+                float free=switch (state.move) {
+                    case FLURRY -> 1-pulse(age,13+11*strikeIndex(),10);
+                    case SWEEP, GUARD -> inner ? 1 : 0;
+                    case GRASP -> inner ? 0 : 1;
+                    default -> 0;
+                };
+                float strength=fury+.45f*state.rage*weight*free;
+                float flare=state.move==Regent.Move.ROAR ? pulse(age,5,5) : 0;
+                if (strength>0) flail(time,strength,flare);
             }
             if (state.move==Regent.Move.REST) return;
             // The upper pair fans out. The lower hooks load underneath, then
@@ -239,10 +292,7 @@ final class EliteRipperModel {
                         strike=pulse(age,18,8);
                     }
                 }
-                case FLURRY -> {
-                    int index=(inner ? 2 : 0)+(side>0 ? 0 : 1);
-                    strike=pulse(age,13+11*index,7);
-                }
+                case FLURRY -> strike=pulse(age,13+11*strikeIndex(),7);
                 case GRASP -> {
                     if (inner) {
                         upper.zRot-=side*.31f*weight;
@@ -254,7 +304,6 @@ final class EliteRipperModel {
                     upper.zRot-=side*weight*.36f;
                     strike=weight*Math.clamp((age-16)/5,0,1);
                 }
-                case ROAR -> upper.zRot-=side*1.02f*weight;
                 case STUN -> {
                     upper.zRot*=1-.72f*weight;
                     forearm.xRot+=.86f*weight;

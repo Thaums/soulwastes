@@ -320,7 +320,9 @@ public class DeepTests {
 
     @GameTest public void splitGrotto(GameTestHelper h) {
         var level=h.getLevel();
-        var base=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(160).north(96);
+        // Keep both copies outside the other tests' treasure rooms. This
+        // comparison includes the untouched air around the grotto shell.
+        var base=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(160).north(192);
         for (int n=3;n<=5;n++) {
             var plan=new DeepPlan(n,n);
             var cave=plan.links.stream().filter(l->l.to().room()==Room.COLLAPSED).findFirst().orElseThrow();

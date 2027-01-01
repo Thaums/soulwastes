@@ -45,6 +45,7 @@ final class Regent extends Ripper {
     private Move move=Move.REST;
     private int age, delay, nextCommand, combo, respite;
     private boolean furious, chained;
+    private float pursuitWeight, oldPursuitWeight;
     private Vec3 dive, pursuit;
     private int lostSight;
 
@@ -173,8 +174,18 @@ final class Regent extends Ripper {
         }
     }
 
+    float pursuitWeight(float delta) { return Mth.lerp(delta,oldPursuitWeight,pursuitWeight); }
+
     @Override public void tick() {
         super.tick();
+        // Rage persists through patrol and reload. Use the synced aggression
+        // flag to tell clients when the Regent actually has someone to chase.
+        if (level().isClientSide()) {
+            oldPursuitWeight=pursuitWeight;
+            pursuitWeight=Mth.approach(pursuitWeight,isAggressive() ? 1 : 0,.12f);
+        } else if (furious && !isNoAi()) {
+            setAggressive(prey!=null && prey.isAlive() && move!=Move.CARRY && move!=Move.STUN);
+        }
         // AI chooses velocity before travel. Seat the mannequin after travel.
         if (procession!=null) procession.follow();
     }
