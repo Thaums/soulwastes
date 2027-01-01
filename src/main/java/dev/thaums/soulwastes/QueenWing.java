@@ -152,11 +152,9 @@ final class QueenWing {
         }
 
         private void seat(int x,int z,Direction face,int regalia) {
-            // Legs extend forward and the blade rests one tile forward and right.
+            // The sword now rests across the feet, on the tile directly ahead.
             var base=new BlockPos(x,0,z);
-            var front=base.relative(face);
-            var tip=front.relative(face.getClockWise());
-            var tiles=List.of(base,front,tip);
+            var tiles=List.of(base,base.relative(face));
             int height=top(x,z);
             for (var p : tiles) {
                 if (Math.min(Math.abs(p.getX()),Math.abs(p.getZ()))<=2) height=Math.min(height,0);
@@ -225,14 +223,14 @@ final class QueenWing {
             }
             if (d==7 && t==5) {
                 room.put(x,floor+1,z,CHISELED);
-                room.statue(x,floor+2,z,reliquary(v) ? DRAUGR_STATUE : RIPPER_STATUE,face);
+                room.statue(x,floor+2,z,reliquary(v) ? DRAUGR_STATUE : GOLDEN_RIPPER_STATUE,face);
 
                 if (choir(v)) for (int y=floor+6;y<roof-3;y+=5) {
                     // The central vault has a single four-armed Regent in each corner on these tiers.
                     if (v==Vault.HEART && (y==6 || y==11)) continue;
                     room.put(x,y-1,z,CUT);
                     room.put(x,y,z,CHISELED);
-                    room.statue(x,y+1,z,RIPPER_STATUE,face);
+                    room.statue(x,y+1,z,GOLDEN_RIPPER_STATUE,face);
                 }
             }
             // A ring of hanging lights frames the open vertical flight lane.
@@ -267,7 +265,7 @@ final class QueenWing {
         if (v==Vault.HEART) for (int i : new int[]{-1,1}) for (int j : new int[]{-1,1}) {
             for (int h : new int[]{6,11}) {
                 room.put(i*6,h,j*6,CHISELED);
-                room.statue(i*6,h+1,j*6,REGENT_STATUE,j<0 ? Direction.SOUTH : Direction.NORTH);
+                room.statue(i*6,h+1,j*6,GOLDEN_REGENT_STATUE,j<0 ? Direction.SOUTH : Direction.NORTH);
                 room.put(i*6,h+4,j*6,CAP);
             }
         }

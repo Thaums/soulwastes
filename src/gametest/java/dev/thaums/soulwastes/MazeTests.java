@@ -233,10 +233,8 @@ public class MazeTests {
                     h.assertTrue(at.getY()<=center.getY()+3 && d.getMainHandItem().is(SoulWastes.CEREMONIAL_SWORD),"Bad noble weapon");
                     var face=Direction.fromYRot(d.getYRot());
                     var front=at.relative(face);
-                    var tip=front.relative(face.getClockWise());
-                    for (var tile : List.of(front,tip))
-                        h.assertTrue(level.getBlockState(tile.below()).is(SoulBlocks.COINS) && level.isEmptyBlock(tile),
-                                "Missing space for resting sword at "+tile);
+                    h.assertTrue(level.getBlockState(front.below()).is(SoulBlocks.COINS) && level.isEmptyBlock(front),
+                            "Missing space for resting sword at "+front);
                     guards++;
                 } else if (at.getY()>=center.getY()+6 && (d.getMainHandItem().is(net.minecraft.world.item.Items.BOW)
                         || d.getMainHandItem().is(net.minecraft.world.item.Items.CROSSBOW))) marksmen++;
@@ -258,15 +256,22 @@ public class MazeTests {
                 peak=Math.max(peak,bones+gold-5);
             }
             h.assertTrue(low<0 && peak>0 && thin<thick,"Flat hoard in "+v);
-            int eggs=0;
+            int eggs=0,goldRippers=0,goldRegents=0;
             for (var pos : BlockPos.betweenClosed(center.offset(-10,0,-10),center.offset(10,21,10))) {
                 var state=level.getBlockState(pos);
                 if (state.is(SoulBlocks.GOLDEN_SKULL)) skulls++;
+                if (state.getBlock() instanceof FuneraryStatue && state.getValue(FuneraryStatue.PART)==FuneraryStatue.Part.PLINTH) {
+                    if (state.is(SoulBlocks.GOLDEN_RIPPER_STATUE)) goldRippers++;
+                    else if (state.is(SoulBlocks.GOLDEN_REGENT_STATUE)) goldRegents++;
+                    else h.assertTrue(state.is(SoulBlocks.DRAUGR_STATUE),"Stone Ripper or Regent in the ward at "+pos);
+                }
                 if (!state.is(SoulBlocks.EGG)) continue;
                 h.assertTrue(state.canSurvive(level,pos),"Unsupported clutch in "+v+" at "+pos.subtract(center));
                 eggs++;
             }
             h.assertTrue(skulls>0,"Missing golden skulls "+v);
+            if (v==QueenWing.Vault.HEART)
+                h.assertTrue(goldRippers>0 && goldRegents==8,"Missing gold statues in the heart: "+goldRippers+" / "+goldRegents);
             h.assertTrue(eggs>=65,"Bare vault "+v);
             for (var exit : v.exits()) {
                 var start=v.lane(queen.position(),exit);

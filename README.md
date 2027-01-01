@@ -14,7 +14,7 @@ New catacombs span **173 × 173 blocks**. The entrance and the Regent’s Grand 
 
 **Alpha.85** lowers the foundations in all nine chambers of newly generated Queen’s Wards. The beds of weathered bones run two or three blocks deep. Uneven banks of gold coins cover them, at least two blocks thick even at the lowest point. Phantasmal eggs cling to the new surface. Look for ruby-eyed golden skulls in the wall niches. The smaller skulls in the gilded ossuaries have hollow sockets.
 
-Each chamber holds eight slumped nobles with Ceremonial Gold Swords and three marksmen on the ledges. Starting in **Alpha.86**, two of the eight nobles in each new chamber wear cosmetic crowns. Seated nobles rest their sword tips on the floor. Marksmen carry bows or crossbows, arrows and a ceremonial sidearm. Their quivers and the nobles’ robes and jewelry stay with the body during possession. These ornaments leave all four armor slots free and give no armor bonus.
+Each chamber holds eight slumped nobles with Ceremonial Gold Swords and three marksmen on the ledges. Starting in **Alpha.86**, two of the eight nobles in each new chamber wear cosmetic crowns. Seated nobles turn their curved ceremonial blades inward and rest the tips on the floor in front of their feet. Marksmen carry bows or crossbows, arrows and a ceremonial sidearm. Their quivers and the nobles’ robes and jewelry stay with the body during possession. These ornaments leave all four armor slots free and give no armor bonus.
 
 ## Draugr and hall sentries
 
@@ -185,6 +185,8 @@ Newly generated closed sarcophagi contain burial offerings. Opening either end r
 Sarcophagi are full-width and two blocks long. Place one with a clear block ahead. Use either end of a **closed sarcophagus** to reach the 54 slots beneath its carved effigy. Breaking either end drops the contents and one sarcophagus. **Open sarcophagi** hold bodies, including the Regent’s captives.
 
 The three-block statues depict the crypt’s defenders. As of **Alpha.79**, the Draugr stands upright as a human sentry in intact armor, before the fungal growth took hold. The Ripper leans forward in a hover and the Regent raises four claws beneath its gilded mantle. Give each statue three blocks of headroom. Leave a block of space around the figure for its claws and cloak. Breaking any section recovers one statue.
+
+In **Alpha.87**, the Queen’s Ward generates Golden Ripper and Golden Regent Statues with inset ruby eyes. The Regent also wears rubies in its regalia. These figures keep their finish when collected and placed elsewhere. Statues outside the ward and those already placed in existing chunks keep their original materials.
 
 Older saves map cracked sarcophagi to open ones and overgrown sarcophagi to closed ones. Legacy one-block stones retain their footprint and have 27 slots when closed. Existing hooded mourners become Draugr busts. Existing two-block statues keep their original carvings. Break and place one again to get the larger figure.
 

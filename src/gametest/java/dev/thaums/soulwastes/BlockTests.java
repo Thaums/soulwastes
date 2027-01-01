@@ -227,7 +227,8 @@ public class BlockTests {
         var pos=origin(h);
         player.snapTo(Vec3.atCenterOf(pos.north(2)));
         level.setBlockAndUpdate(pos.below(),Blocks.STONE.defaultBlockState());
-        for (var block:java.util.List.of(DRAUGR_STATUE,RIPPER_STATUE,REGENT_STATUE,TOMB,OPEN)) {
+        for (var block:java.util.List.of(DRAUGR_STATUE,RIPPER_STATUE,REGENT_STATUE,
+                GOLDEN_RIPPER_STATUE,GOLDEN_REGENT_STATUE,TOMB,OPEN)) {
             var dir=player.getDirection();
             var other=block instanceof FuneraryStatue ? pos.above(2) : pos.relative(dir);
             level.setBlockAndUpdate(other,Blocks.STONE.defaultBlockState());
@@ -249,7 +250,8 @@ public class BlockTests {
     @GameTest public void carvedStatues(GameTestHelper h) {
         var pos=origin(h);
         var level=h.getLevel();
-        for (var figure:java.util.List.of(DRAUGR_STATUE,RIPPER_STATUE,REGENT_STATUE)) {
+        for (var figure:java.util.List.of(DRAUGR_STATUE,RIPPER_STATUE,REGENT_STATUE,
+                GOLDEN_RIPPER_STATUE,GOLDEN_REGENT_STATUE)) {
             for (var end:java.util.List.of(pos,pos.above(),pos.above(2))) {
                 new RuinBuilder(level,new BoundingBox(pos).inflatedBy(2),pos,0).statue(0,0,0,figure,Direction.SOUTH);
                 h.assertTrue(!Graves.remains(level,pos) && level.getBlockState(pos.above()).is(figure),"Statue mistaken for a grave");

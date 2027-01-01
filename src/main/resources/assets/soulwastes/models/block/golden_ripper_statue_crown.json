@@ -1,0 +1,7 @@
+{
+  "parent": "soulwastes:block/ripper_statue_crown",
+  "textures": {
+    "particle": "soulwastes:block/crypt/gold_inlay",
+    "figure": "soulwastes:block/crypt/golden_ripper_statue"
+  }
+}

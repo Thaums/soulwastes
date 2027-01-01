@@ -54,7 +54,7 @@ final class QueenChamber {
             }
             if (d==6 && (t==0 || t==4)) {
                 room.put(x,1,z,CHISELED);
-                room.statue(x,2,z,RIPPER_STATUE,face);
+                room.statue(x,2,z,GOLDEN_RIPPER_STATUE,face);
             }
             if (d==5 && (t==2 || a==t) || d==2 && t==2 || a==0) {
                 // Keep the flight volume clear beneath the canopy.

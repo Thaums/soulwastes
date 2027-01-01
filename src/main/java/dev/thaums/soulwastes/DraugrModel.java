@@ -55,8 +55,9 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
         stack.translate(0,18/16f,0);
         // Pivot about the actual grip, before compensating for ItemInHandLayer.
         if (restingSword(state,arm)) {
-            stack.rotateDegrees(Axis.XP,95);
-            stack.rotateDegrees(Axis.YP,r ? 42 : -42);
+            // Fold the blade across the feet with the cutting edge just touching the floor.
+            stack.rotateDegrees(Axis.XP,80);
+            stack.rotateDegrees(Axis.YP,r ? -61 : 61);
         } else if (!state.aim) stack.rotateDegrees(Axis.YP,r ? -24 : 24);
         stack.translate((r ? -1 : 1)/16f,-10/16f,2/16f);
     }

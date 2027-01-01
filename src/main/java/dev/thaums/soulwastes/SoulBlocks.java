@@ -52,6 +52,8 @@ public final class SoulBlocks {
     static final FuneraryStatue DRAUGR_STATUE = block("draugr_statue",BUILDING,Blocks.SANDSTONE,FuneraryStatue::new);
     static final FuneraryStatue RIPPER_STATUE = block("ripper_statue",BUILDING,Blocks.SANDSTONE,FuneraryStatue::new);
     static final FuneraryStatue REGENT_STATUE = block("regent_statue",BUILDING,Blocks.SANDSTONE,FuneraryStatue::new);
+    static final FuneraryStatue GOLDEN_RIPPER_STATUE = block("golden_ripper_statue",BUILDING,Blocks.GOLD_BLOCK,FuneraryStatue::new);
+    static final FuneraryStatue GOLDEN_REGENT_STATUE = block("golden_regent_statue",BUILDING,Blocks.GOLD_BLOCK,FuneraryStatue::new);
     static final ClosedSarcophagus TOMB = block("sarcophagus",BUILDING,Blocks.SANDSTONE,ClosedSarcophagus::new);
     static final Sarcophagus OPEN = block("open_sarcophagus",BUILDING,Blocks.SANDSTONE,Sarcophagus::new);
     static final FuneraryStone SKULL = block("weathered_skull",BUILDING,Blocks.BONE_BLOCK,

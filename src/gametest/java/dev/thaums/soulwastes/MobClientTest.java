@@ -114,14 +114,20 @@ public class MobClientTest implements FabricClientGameTest {
         var state=new WastesRenderer.State();
         state.noble=true;
         state.pose=Draugr.SLUMPED;
-        state.mainArm=HumanoidArm.RIGHT;
-        state.rightHandItemStack=new ItemStack(SoulWastes.CEREMONIAL_SWORD);
-        model.setupAnim(state);
-        var stack=new PoseStack();
-        model.translateToHand(state,HumanoidArm.RIGHT,stack);
-        // Blade tip relative to the grip, after the vanilla handheld transform.
-        var tip=stack.last().pose().transformPosition(new Vector3f(-1,11.8f,-14.6f).div(16)).mul(16);
-        if (Math.abs(tip.y-24)>1 || tip.z>-18) throw new AssertionError("Resting sword misses floor at "+tip);
+        for (var arm : HumanoidArm.values()) {
+            state.mainArm=arm;
+            boolean right=arm==HumanoidArm.RIGHT;
+            var blade=new ItemStack(SoulWastes.CEREMONIAL_SWORD);
+            state.rightHandItemStack=right ? blade : ItemStack.EMPTY;
+            state.leftHandItemStack=right ? ItemStack.EMPTY : blade;
+            model.setupAnim(state);
+            var stack=new PoseStack();
+            model.translateToHand(state,arm,stack);
+            // Approximate the outer cutting edge after the vanilla handheld transform.
+            var tip=stack.last().pose().transformPosition(new Vector3f(right ? -1 : 1,11.8f,-14.6f).div(16)).mul(16);
+            if (Math.abs(tip.y-24)>1 || tip.z>-18 || tip.z<-24 || Math.abs(tip.x)>5 || (right ? tip.x<0 : tip.x>0))
+                throw new AssertionError(arm+" sword must rest inward across the feet at "+tip);
+        }
     }
 
     static void checkRipperModels() {

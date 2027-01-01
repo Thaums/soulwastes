@@ -1,0 +1,9 @@
+{
+  "parent": "soulwastes:block/regent_statue_upper",
+  "textures": {
+    "particle": "soulwastes:block/crypt/gold_inlay",
+    "stone0": "soulwastes:block/crypt/gold_inlay",
+    "stone1": "soulwastes:block/crypt/gold_inlay",
+    "stone2": "soulwastes:block/crypt/gold_inlay"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "soulwastes:block/regent_statue_body",
+  "textures": {
+    "particle": "soulwastes:block/crypt/gold_inlay",
+    "figure": "soulwastes:block/crypt/golden_regent_statue"
+  }
+}
