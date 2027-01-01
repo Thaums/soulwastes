@@ -11,6 +11,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
@@ -19,6 +20,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -45,22 +47,89 @@ public class BroodTests {
         q.hurtServer(level,hit,1000);
         h.assertTrue(q.isDeadOrDying() && p.getAdvancements().getOrStartProgress(advancement).isDone(),
                 "Killing the Queen missed her advancement");
-        for (int i=0;i<QueenEffects.END;i++) q.tickDeath();
-        var area=new AABB(at,at).inflate(4);
-        var drops=level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,area);
+        checkQueenBurst(h,q,1500);
+        h.assertTrue(p.getEquipmentSlotForItem(new ItemStack(Regalia.QUEEN_CROWN))==EquipmentSlot.HEAD,"Wrong crown slot");
+        h.assertTrue(p.getEquipmentSlotForItem(new ItemStack(Regalia.QUEEN_MANTLE))==EquipmentSlot.CHEST,"Wrong mantle slot");
+        h.succeed();
+    }
+
+    @GameTest public void queenRewardsSurviveReload(GameTestHelper h) {
+        var level=h.getLevel();
+        var p=SpiritTests.player(h,1.5);
+        var q=h.spawn(WastesMobs.QUEEN,2,2,2);
+        q.snapTo(Vec3.atBottomCenterOf(stage(h,228)));
+        q.hurtServer(level,p.damageSources().playerAttack(p),1000);
+        for (int i=0;i<QueenEffects.FLARE;i++) q.tickDeath();
+        var data=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        q.saveWithoutId(data);
+        q.discard();
+        var loaded=WastesMobs.QUEEN.create(level,EntitySpawnReason.LOAD);
+        loaded.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data.buildResult()));
+        level.addFreshEntity(loaded);
+        h.assertTrue(loaded.deathTime==QueenEffects.FLARE,"Reload restarted Queen death");
+        checkQueenBurst(h,loaded,1500);
+        h.succeed();
+    }
+
+    @GameTest public void queenDeathWithoutPlayerCredit(GameTestHelper h) {
+        var q=h.spawn(WastesMobs.QUEEN,2,2,2);
+        q.snapTo(Vec3.atBottomCenterOf(stage(h,230)));
+        q.hurtServer(h.getLevel(),q.damageSources().generic(),1000);
+        checkQueenBurst(h,q,0);
+        h.succeed();
+    }
+
+    private static void checkQueenBurst(GameTestHelper h,RipperQueen q,int expectedXp) {
+        var level=h.getLevel();
+        var area=new AABB(q.position(),q.position()).inflate(5);
+        for (int age=q.deathTime;age<QueenEffects.BURST;age++) {
+            h.assertTrue(level.getEntitiesOfClass(ItemEntity.class,area).isEmpty(),"Queen loot before burst at "+age);
+            h.assertTrue(level.getEntitiesOfClass(ExperienceOrb.class,area).isEmpty(),"Queen XP before burst at "+age);
+            q.tickDeath();
+        }
+        var center=q.position().add(0,QueenEffects.BURST_HEIGHT,0);
+        var drops=level.getEntitiesOfClass(ItemEntity.class,area);
+        h.assertTrue(drops.size()==2 && drops.stream().allMatch(e->e.position().closerThan(center,.01)),
+                "Regalia missing from Queen explosion");
+        int xp=queenXp(level,area);
+        h.assertTrue(xp==expectedXp,"Expected "+expectedXp+" Queen XP on burst tick, got "+xp);
+        for (int i=QueenEffects.BURST;i<QueenEffects.END;i++) q.tickDeath();
+        h.assertTrue(level.getEntitiesOfClass(ItemEntity.class,area).size()==2 && queenXp(level,area)==expectedXp,
+                "Queen rewards changed on removal");
         for (var piece : java.util.List.of(Regalia.QUEEN_CROWN,Regalia.QUEEN_MANTLE)) {
             int amount=drops.stream().map(e->e.getItem()).filter(s->s.is(piece)).mapToInt(ItemStack::getCount).sum();
             h.assertTrue(amount==1,"Expected one "+piece+" but found "+amount);
-            var slot=piece==Regalia.QUEEN_CROWN ? EquipmentSlot.HEAD : EquipmentSlot.CHEST;
-            h.assertTrue(p.getEquipmentSlotForItem(new ItemStack(piece))==slot,"Wrong slot for "+piece);
         }
+    }
+
+    private static int queenXp(ServerLevel level,AABB area) {
         int xp=0;
         for (var orb : level.getEntitiesOfClass(ExperienceOrb.class,area)) {
             var data=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
             orb.saveWithoutId(data);
             xp+=orb.getValue()*data.buildResult().getIntOr("Count",1);
         }
-        h.assertTrue(xp==1500,"Expected 1500 Queen XP, got "+xp);
+        return xp;
+    }
+
+    @GameTest public void queenRespectsMobDrops(GameTestHelper h) {
+        var level=h.getLevel();
+        var rules=level.getGameRules();
+        var p=SpiritTests.player(h,1.5);
+        var q=h.spawn(WastesMobs.QUEEN,2,2,2);
+        q.snapTo(Vec3.atBottomCenterOf(stage(h,232)));
+        boolean enabled=rules.get(GameRules.MOB_DROPS);
+        try {
+            rules.set(GameRules.MOB_DROPS,false,level.getServer());
+            q.hurtServer(level,p.damageSources().playerAttack(p),1000);
+        } finally {
+            rules.set(GameRules.MOB_DROPS,enabled,level.getServer());
+        }
+        h.assertTrue(q.isDeadOrDying(),"Queen survived the killing blow");
+        for (int i=0;i<QueenEffects.END;i++) q.tickDeath();
+        var area=new AABB(q.position(),q.position()).inflate(5);
+        h.assertTrue(level.getEntitiesOfClass(ItemEntity.class,area).isEmpty() && queenXp(level,area)==0,
+                "Re-enabling mob drops after the kill created Queen rewards");
         h.succeed();
     }
 

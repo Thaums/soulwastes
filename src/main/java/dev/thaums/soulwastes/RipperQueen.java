@@ -8,13 +8,18 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 
 /** The larvae on her carapace are live passengers,
  * saved once by vanilla, never replenished by a chunk reload. */
@@ -22,6 +27,9 @@ final class RipperQueen extends Ripper {
     static final int CLUTCH=BroodPatch.COUNT, REACH_TICKS=32;
     final ServerBossEvent bar;
     private final java.util.Set<ServerPlayer> tracking=new java.util.HashSet<>();
+    private final List<ItemStack> pendingLoot=new ArrayList<>();
+    private int pendingXp;
+    private boolean collectingLoot;
     private BroodPatch[] brood;
     private BlockPos catacomb;
     BlockPos royalGate;
@@ -118,6 +126,8 @@ final class RipperQueen extends Ripper {
         out.putInt("CallDelay",callDelay);
         out.putInt("HatchDelay",hatching.delay);
         out.putInt("LayDelay",laying.delay);
+        if (!pendingLoot.isEmpty()) out.store("PendingLoot",ItemStack.CODEC.listOf(),pendingLoot);
+        if (pendingXp>0) out.putInt("PendingXP",pendingXp);
     }
 
     @Override protected void readAdditionalSaveData(ValueInput in) {
@@ -136,6 +146,9 @@ final class RipperQueen extends Ripper {
         callDelay=in.getIntOr("CallDelay",0);
         hatching.delay=in.getIntOr("HatchDelay",0);
         laying.delay=in.getIntOr("LayDelay",laying.delay);
+        pendingLoot.clear();
+        in.read("PendingLoot",ItemStack.CODEC.listOf()).ifPresent(pendingLoot::addAll);
+        pendingXp=in.getIntOr("PendingXP",0);
     }
 
     @Override protected boolean canAddPassenger(Entity entity) {
@@ -271,11 +284,42 @@ final class RipperQueen extends Ripper {
         super.onRemoval(reason);
     }
 
+    // Roll loot while vanilla still has the killer, their enchantments and
+    // the damage source. Only defer spawning the resulting stacks and orbs.
+    @Override protected void dropAllDeathLoot(ServerLevel level,DamageSource source) {
+        collectingLoot=true;
+        try {
+            super.dropAllDeathLoot(level,source);
+        } finally {
+            collectingLoot=false;
+        }
+    }
+
+    @Override public ItemEntity spawnAtLocation(ServerLevel level,ItemStack stack,Vec3 offset) {
+        if (!collectingLoot) return super.spawnAtLocation(level,stack,offset);
+        if (!stack.isEmpty() && !stack.isBroken()) pendingLoot.add(stack.copy());
+        return null;
+    }
+
+    @Override protected void dropExperience(ServerLevel level,Entity killer) {
+        // Vanilla's player credit can expire before the 110-tick burst.
+        if (!wasExperienceConsumed() && (isAlwaysExperienceDropper() ||
+                lastHurtByPlayerMemoryTime>0 && shouldDropExperience() && level.getGameRules().get(GameRules.MOB_DROPS)))
+            pendingXp=getExperienceReward(level,killer);
+    }
+
+    private void releaseRewards(ServerLevel level) {
+        for (var stack : pendingLoot) spawnAtLocation(level,stack,QueenEffects.BURST_HEIGHT);
+        pendingLoot.clear();
+        if (pendingXp>0) ExperienceOrb.award(level,position().add(0,QueenEffects.BURST_HEIGHT,0),pendingXp);
+        pendingXp=0;
+    }
+
     @Override protected void tickDeath() {
         setDeltaMovement(Vec3.ZERO);
         QueenEffects.death(this,++deathTime);
-        // Keep vanilla's final removal event, XP and loot path. The vanilla
-        // 20-tick timer would remove the model before the fractures burst.
+        if (deathTime==QueenEffects.BURST && level() instanceof ServerLevel server) releaseRewards(server);
+        // Keep vanilla's final removal event after the particles disperse.
         if (deathTime>=QueenEffects.END && !isRemoved()) super.tickDeath();
     }
 

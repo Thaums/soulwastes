@@ -10,6 +10,7 @@ import net.minecraft.world.phys.Vec3;
 
 final class QueenEffects {
     static final int SLUMP=36, FLARE=54, BURST=110, END=BURST+5;
+    static final float BURST_HEIGHT=3;
 
     static float fractureProgress(float age) {
         if (age<=0) return 0;
@@ -46,8 +47,8 @@ final class QueenEffects {
             if (age==BURST) {
                 queen.playSound(SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(),2,.66f);
                 queen.playSound(SoundEvents.SOUL_ESCAPE.value(),1.8f,1.24f);
-                server.sendParticles(ParticleTypes.SOUL,queen.getX(),queen.getY()+3,queen.getZ(),32,.36,.36,.36,.26);
-                server.sendParticles(ParticleTypes.END_ROD,queen.getX(),queen.getY()+3,queen.getZ(),65,.18,.18,.18,.24);
+                server.sendParticles(ParticleTypes.SOUL,queen.getX(),queen.getY()+BURST_HEIGHT,queen.getZ(),32,.36,.36,.36,.26);
+                server.sendParticles(ParticleTypes.END_ROD,queen.getX(),queen.getY()+BURST_HEIGHT,queen.getZ(),65,.18,.18,.18,.24);
             }
             return;
         }
@@ -65,12 +66,12 @@ final class QueenEffects {
                 if (elapsed%2==0) level.addParticle(ParticleTypes.SOUL_FIRE_FLAME,x+dx,y+h,z+dz,-.025*dx,.03,-.025*dz);
                 if (elapsed%5==0) level.addParticle(ParticleTypes.END_ROD,x+dx,y+h,z+dz,-.035*dz,.064,.035*dx);
             }
-            if (elapsed%2==0) level.addParticle(ParticleTypes.SOUL,x,y+3,z,
+            if (elapsed%2==0) level.addParticle(ParticleTypes.SOUL,x,y+BURST_HEIGHT,z,
                     .12*Math.cos(age),.14,.12*Math.sin(age));
         } else if (age==BURST) {
             for (int i=0;i<48;i++) {
                 double a=i*Math.PI/24;
-                level.addParticle(ParticleTypes.SOUL_FIRE_FLAME,x,y+3,z,.42*Math.cos(a),.015,.42*Math.sin(a));
+                level.addParticle(ParticleTypes.SOUL_FIRE_FLAME,x,y+BURST_HEIGHT,z,.42*Math.cos(a),.015,.42*Math.sin(a));
             }
         }
     }
