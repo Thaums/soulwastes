@@ -123,7 +123,7 @@
   "advancements.soulwastes.dethrone_the_queen.title": "Dethrone the Queen",
   "advancements.soulwastes.dethrone_the_queen.description": "Defeat the Ripper Queen",
   "item.soulwastes.regent_seal": "Regent’s Seal",
-  "soulwastes.procession": "The Regent has your body! Use the gold sigil on its back to free it.",
+  "soulwastes.procession": "The Regent has your body! A physical hit will make it let go.",
   "soulwastes.entombed": "Your body rests in an open sarcophagus on the highest balcony.",
   "soulwastes.rescued": "Your body has been released.",
   "subtitles.soulwastes.regent.command": "Regent summons its guard",

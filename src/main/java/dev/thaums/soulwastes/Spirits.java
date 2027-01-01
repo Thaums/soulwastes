@@ -171,9 +171,8 @@ final class Spirits {
         Spirits s = of(p);
         if (s == null || s.origin == null || s.host != null || !target.isAlive() ||
                 target.level() != p.level() || p.distanceToSqr(target) > 25 || !p.hasLineOfSight(target)) return;
-        // A displaced owner may still reclaim by reaching their physical body.
-        if (target instanceof Regent regent && regent.freeFromBehind(p)) return;
         if (carried(target)) return;
+        // A displaced owner may still reclaim by reaching their physical body.
         if (target instanceof ServerPlayer other) {
             var invader = of(other);
             if (invader == null || invader.host == null || !s.origin.equals(invader.host.claim)) return;

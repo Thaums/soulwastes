@@ -2,9 +2,7 @@ package dev.thaums.soulwastes;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -19,8 +17,6 @@ final class FuneralProcession {
     final LivingEntity body;
     private final Spirits owner;
     private final Berth berth;
-    private final Vec3 original;
-    private Vec3 safe;
     private int ticks;
 
     private FuneralProcession(Regent regent,LivingEntity body,Berth berth) {
@@ -29,7 +25,6 @@ final class FuneralProcession {
         this.berth=berth;
         var player=Spirits.owner(body);
         owner=player==null ? null : Spirits.of(player);
-        safe=original=body.position();
         Burial.still(body);
         body.setAttached(WastesMobs.BEARER,regent.getId());
         if (owner!=null) {
@@ -107,16 +102,6 @@ final class FuneralProcession {
                     body.typeHolder().is(EntityTypeTags.UNDEAD) : owner.body==body && owner.procession==this);
     }
 
-    private boolean place(Vec3 p) {
-        var level=body.level();
-        var box=body.getDimensions(body.getPose()).makeBoundingBox(p);
-        if (!level.hasChunkAt(BlockPos.containing(p)) || !level.noCollision(body,box) || level.containsAnyLiquid(box)) return false;
-        body.setPos(p);
-        body.setDeltaMovement(Vec3.ZERO);
-        body.resetFallDistance();
-        return true;
-    }
-
     void follow() {
         if (!valid()) { release(); return; }
         var level=body.level();
@@ -132,7 +117,7 @@ final class FuneralProcession {
         body.resetFallDistance();
     }
 
-    void tick(ServerLevel level) {
+    void tick() {
         if (!valid() || ++ticks>400 || !berth.empty(regent,body)) { release(); return; }
         var approach=berth.approach(regent);
         var p=regent.position();
@@ -144,20 +129,6 @@ final class FuneralProcession {
             goal=new Vec3(center.x,inColumn ? berth.head.getY()+.3 : Math.max(p.y,center.y+1),center.z);
         }
         regent.glide(goal,.13);
-        var forward=regent.getForward().horizontal().normalize();
-        if (ticks%5==0) {
-            Vec3 mark=p.subtract(forward.scale(1.02)).add(0,1.55,0);
-            level.sendParticles(ParticleTypes.END_ROD,mark.x,mark.y,mark.z,3,.1,.15,.1,.008);
-        }
-        if (ticks%12==0) {
-            for (int i=0;i<26;i++) {
-                var below=BlockPos.containing(p).below(i);
-                if (!level.getBlockState(below).isSolid()) continue;
-                var next=Vec3.atBottomCenterOf(below.above());
-                if (level.noCollision(body,body.getDimensions(body.getPose()).makeBoundingBox(next))) safe=next;
-                break;
-            }
-        }
         if (ticks>32 && p.distanceToSqr(approach)<.45) {
             Burial.lay(body,berth.head,berth.face);
             Spirits.burst(body);
@@ -171,9 +142,9 @@ final class FuneralProcession {
         boolean arrived=Burial.resting(body);
         if (!arrived) {
             HostControl.recover(body);
-            body.setPos(body.position());
-            if (body.isAlive() && !place(safe)) place(original);
             if (body instanceof Draugr d) d.rest();
+            // Undo the horizontal cradle hitbox in place. Travel now handles the fall.
+            body.setBoundingBox(body.getDimensions(body.getPose()).makeBoundingBox(body.position()));
         }
         regent.procession=null;
         regent.brake();

@@ -2,14 +2,17 @@ package dev.thaums.soulwastes;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Rotation;
@@ -22,6 +25,9 @@ import java.util.Comparator;
 import java.util.List;
 
 final class Regent extends Ripper {
+    private static final TagKey<DamageType> NON_PHYSICAL =
+            TagKey.create(Registries.DAMAGE_TYPE,SoulWastes.id("non_physical"));
+
     enum Move {
         REST(0), SWEEP(30), FLURRY(56), GRASP(34), DIVE(45), GUARD(23), CARRY(0), STUN(STUN_TICKS), ROAR(32);
         RipperRush rush() {
@@ -180,14 +186,6 @@ final class Regent extends Ripper {
         playSound(RipperSounds.Cue.WHEEZE.sound,1.5f,.6f);
     }
 
-    boolean freeFromBehind(ServerPlayer p) {
-        if (procession==null || SoulWastes.form(p)!=SoulWastes.FREE || p.level()!=level()
-                || distanceToSqr(p)>16 || !p.hasLineOfSight(this)) return false;
-        if (front(p.position())<-.2) stagger();
-        else p.sendOverlayMessage(Component.translatable("soulwastes.procession"));
-        return true;
-    }
-
     private double front(Vec3 at) {
         return getForward().horizontal().normalize().dot(at.subtract(position()).horizontal().normalize());
     }
@@ -237,9 +235,12 @@ final class Regent extends Ripper {
         var from=source.getSourcePosition();
         boolean blocked=move==Move.GUARD && age>=5 && from!=null && front(from)>.25
                 && !source.is(DamageTypeTags.BYPASSES_ARMOR);
+        float before=getHealth()+getAbsorptionAmount();
         boolean hit=super.hurtServer(level,source,blocked ? amount*.18f : amount);
-        if (hit && procession!=null && aggressor!=null && !hasSoul(aggressor)) {
+        // Check the impact itself. A trap or stray projectile may have no attacker.
+        if (hit && procession!=null && !source.is(NON_PHYSICAL) && getHealth()+getAbsorptionAmount()<before) {
             procession.release();
+            searchDelay=60;
             change(Move.REST);
         }
         if (hit && blocked && isAlive()) {
@@ -453,7 +454,7 @@ final class Regent extends Ripper {
         }
         if (move==Move.CARRY) {
             if (procession==null) { change(Move.REST); searchDelay=60; delay=60; return; }
-            procession.tick(level);
+            procession.tick();
             if (age%36==26) strike(level,3.25,4,.15);
             if (age%72==12) playSound(RipperSounds.Cue.FLUTTER_SHORT.sound,1,.7f);
             return;

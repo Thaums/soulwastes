@@ -121,8 +121,74 @@ public class RegentTests {
         h.assertTrue(s.procession!=null && Spirits.of(a.player)==s,"Front interaction bypassed rescue");
         a.player.snapTo(r.position().subtract(forward));
         Spirits.enter(a.player,r);
-        h.assertTrue(s.procession==null && r.action()==Regent.Move.STUN,"Rear interaction did not release captive");
+        h.assertTrue(s.procession!=null && r.action()==Regent.Move.CARRY,"Rear interaction interrupted the Regent");
+
+        var level=h.getLevel();
+        var rescuer=SpiritTests.player(h,2.5);
+        // Keep the cradle well above both the pickup point and the shaft floor.
+        for (int i=0;i<48;i++) {
+            r.customServerAiStep(level);
+            r.move(MoverType.SELF,r.getDeltaMovement());
+            s.procession.follow();
+        }
+        var at=s.body.position();
+        h.assertTrue(at.y>a.base.getY()+5,"Test never left the floor");
+        rescuer.snapTo(r.position().subtract(forward));
+        h.assertTrue(r.hurtServer(level,rescuer.damageSources().playerAttack(rescuer),4)
+                && r.action()==Regent.Move.REST && s.procession==null && r.procession==null,
+                "Player hit failed to interrupt the carry cleanly");
+        h.assertTrue(s.body.position().equals(at) && !Burial.inCustody(s.body) && !s.body.isNoGravity(),
+                "Released body teleported or remained suspended");
+        for (int i=0;i<6;i++) s.body.tick();
+        h.assertTrue(s.body.getY()<at.y-.3 && s.body.getY()>at.y-3,"Body did not fall naturally");
+        r.customServerAiStep(level);
+        h.assertTrue(r.prey==rescuer && r.action()!=Regent.Move.STUN,"Regent could not fight its attacker");
         reclaim(h,a,s);
+        h.succeed();
+    }
+
+    @GameTest public void physicalImpactsDropCaptive(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(235);
+        var r=h.spawn(WastesMobs.REGENT,1,2,1);
+        r.setNoAi(false);
+        r.bind(at.below(2));
+        r.snapTo(Vec3.atBottomCenterOf(at));
+        var head=at.east(4);
+        level.setBlockAndUpdate(head,OPEN.part(Direction.NORTH,Sarcophagus.Section.HEAD));
+        level.setBlockAndUpdate(head.north(),OPEN.part(Direction.NORTH,Sarcophagus.Section.FOOT));
+        var mob=h.spawn(EntityTypes.PILLAGER,2,2,1);
+        mob.setNoGravity(false);
+        mob.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.CROSSBOW));
+        LooseSouls.empty(mob);
+        var arrow=EntityTypes.ARROW.create(level,EntitySpawnReason.TRIGGERED);
+        var attacker=h.spawn(EntityTypes.ZOMBIE,2,2,2);
+        attacker.snapTo(r.position().add(0,0,3));
+        var sources=r.damageSources();
+        for (var source:List.of(sources.arrow(arrow,null),sources.explosion(null,null),
+                sources.cactus(),sources.mobAttack(attacker))) {
+            mob.snapTo(r.position().add(0,0,1));
+            r.procession=FuneralProcession.begin(r,mob);
+            h.assertTrue(r.procession!=null,"Failed to pick up the empty pillager");
+            r.start(Regent.Move.CARRY);
+            r.procession.follow();
+            h.assertTrue(Spirits.carried(mob),"Could not seat the pillager before "+source);
+            var drop=mob.position();
+            r.damageCooldownTime=0;
+            h.assertTrue(r.hurtServer(level,sources.magic(),2),"Magic dealt no damage before "+source);
+            h.assertTrue(Spirits.carried(mob),"Magic interrupted the carry before "+source);
+            h.assertTrue(!r.hurtServer(level,source,1) && Spirits.carried(mob),
+                    "An ignored hit released the captive");
+            r.damageCooldownTime=0;
+            h.assertTrue(r.hurtServer(level,source,4) && r.procession==null && r.action()==Regent.Move.REST,
+                    "Physical damage failed to release the captive: "+source);
+            h.assertTrue(mob.position().equals(drop) && HostControl.vacant(mob) && !mob.isNoGravity()
+                    && mob.isNoAi() && mob.getMainHandItem().is(Items.CROSSBOW),
+                    "Release lost the body's position, equipment or prior flags");
+        }
+        mob.discard();
+        attacker.discard();
+        r.discard();
         h.succeed();
     }
 
@@ -297,7 +363,8 @@ public class RegentTests {
 
     @GameTest public void fightBeyondShaft(GameTestHelper h) {
         var level=h.getLevel();
-        var base=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(302);
+        // Keep the initial eight-block sight line inside the test's ticking chunk.
+        var base=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(302).north(2);
         var r=h.spawn(WastesMobs.REGENT,2,2,2);
         var p=SpiritTests.player(h,1.5);
         r.setNoAi(false);

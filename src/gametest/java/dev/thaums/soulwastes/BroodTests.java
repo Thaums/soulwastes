@@ -100,6 +100,10 @@ public class BroodTests {
             int amount=drops.stream().map(e->e.getItem()).filter(s->s.is(piece)).mapToInt(ItemStack::getCount).sum();
             h.assertTrue(amount==1,"Expected one "+piece+" but found "+amount);
         }
+        // Adjacent test sites can share a chunk centre and overlapping loot checks.
+        // Leave the site empty after all reward and duplication checks have passed.
+        for (var drop : drops) drop.discard();
+        for (var orb : level.getEntitiesOfClass(ExperienceOrb.class,area)) orb.discard();
     }
 
     private static int queenXp(ServerLevel level,AABB area) {
