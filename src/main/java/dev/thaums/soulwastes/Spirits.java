@@ -41,8 +41,7 @@ final class Spirits {
     FuneralProcession procession;
 
     static boolean carried(LivingEntity body) {
-        var session=body.getAttached(OWNER);
-        return session!=null && session.procession!=null;
+        return body.hasAttached(WastesMobs.BEARER);
     }
     int preservation = FULL;
     int reclaimDelay;
@@ -76,10 +75,13 @@ final class Spirits {
         Possessions.display(mannequin, home);
         level.getChunkSource().addTicketWithRadius(ANCHOR, mannequin.chunkPosition(), 2);
         level.getChunkAt(mannequin.blockPosition());
-        if (level.addFreshEntity(mannequin)) body = mannequin;
+        if (level.addFreshEntity(mannequin)) {
+            body=mannequin;
+            Burial.restoreMannequin(body);
+        }
     }
 
-    private void rememberBody() {
+    void rememberBody() {
         if (body == null) return;
         var home = BodyStore.get(player, origin);
         if (home != null && (!home.point().equals(body.position()) || home.dimension() != body.level().dimension()))
@@ -201,6 +203,7 @@ final class Spirits {
             Possessions.select(p, home.slot());
             Possessions.give(p, home.pack().get());
         }
+        Burial.wake(target);
         s.host = new HostControl(target, owner == null ? null : owner.origin);
         target.setAttached(PILOT, s);
         p.setAttached(FORM, s.host.form());

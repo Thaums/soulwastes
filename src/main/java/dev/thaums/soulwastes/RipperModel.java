@@ -479,7 +479,16 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
             float close=ease((t-.65f)/Ripper.CUT_TICKS);
             float pass=ease((t-Ripper.CUT_TICKS)/2.5f);
             float ready=1-arc;
+            // Leave one arm guarding the chest on the quick counter. The
+            // two-handed physical follow-up comes down from above the hood.
+            if (state.claw==(side<0 ? 2 : 1)) {
+                upper.xRot=Mth.lerp(w,upper.xRot,-.54f);
+                upper.yRot=Mth.lerp(w,upper.yRot,side*.24f);
+                forearm.xRot=Mth.lerp(w,forearm.xRot,-1.64f);
+                return;
+            }
             float height=side*.105f*arc;
+            if (state.claw==3) height+=.43f*arc-.86f*ready;
             upper.xRot=Mth.lerp(w,upper.xRot,-1.15f-.35f*ready+height+.15f*pass-.26f*state.hover*arc);
             upper.yRot=Mth.lerp(w,upper.yRot,-side*(1.39f-1.42f*arc-.21f*pass));
             upper.zRot=Mth.lerp(w,upper.zRot,-side*(.12f*ready+.03f*arc));

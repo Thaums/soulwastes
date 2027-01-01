@@ -22,6 +22,8 @@ import net.minecraft.world.phys.Vec3;
 import static dev.thaums.soulwastes.SoulWastes.*;
 
 final class WastesMobs {
+    static final AttachmentType<BlockPos> TOMB = AttachmentRegistry.create(id("resting_place"),
+            b -> b.persistent(BlockPos.CODEC).syncWith(BlockPos.STREAM_CODEC, AttachmentSyncPredicate.all()));
     static final AttachmentType<Integer> BEARER = synced("regent_bearer");
     static final AttachmentType<Integer> ACTION = synced("regent_action");
     static final AttachmentType<Integer> BROOD_SLOT = AttachmentRegistry.create(id("brood_slot"),

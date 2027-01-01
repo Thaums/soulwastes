@@ -112,6 +112,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         }
         Regent.Move move=Regent.Move.REST;
         float elapsed, gather, thrust, pursuit, cutAge;
+        int claw;
         int motionSeed;
         NobleRipper.Sift gesture=NobleRipper.Sift.RAKE;
         int lead=-1;
@@ -214,6 +215,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         state.dress(ripper);
         state.pose=ripper.getAttachedOrElse(WastesMobs.POSE,0);
         state.gather=state.thrust=state.cutAge=0;
+        state.claw=0;
         state.royalAttack=false;
         state.move=Regent.Move.REST;
         int action=ripper.getAttachedOrElse(WastesMobs.ACTION,0);
@@ -245,13 +247,14 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
                 state.windup=state.gather;
             } else if (ripper.getType()==WastesMobs.RIPPER) {
                 float age=elapsed(ripper,action,delta);
+                state.claw=action>>>28;
                 if ((action&15)==Regent.Move.SWEEP.ordinal() && age<Ripper.CUT_TICKS+Ripper.FOLLOW_THROUGH) {
                     state.cutAge=age;
                     state.windup=1-RipperRush.smooth((age-Ripper.CUT_TICKS)/Ripper.FOLLOW_THROUGH);
                     state.thrust=state.windup*RipperRush.smooth(age/Ripper.CUT_TICKS);
                     state.gather=state.windup-state.thrust;
                 } else if (state.pose==Ripper.WINDUP) {
-                    state.windup=state.gather=RipperRush.smooth(age/10);
+                    state.windup=state.gather=RipperRush.smooth(age/(state.claw==1 || state.claw==2 ? 6 : 10));
                 }
             }
         }

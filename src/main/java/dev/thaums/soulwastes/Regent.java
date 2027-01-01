@@ -61,6 +61,8 @@ final class Regent extends Ripper {
     BlockPos throne;
     Rotation shaftTurn=Rotation.NONE;
     FuneralProcession procession;
+    private LivingEntity collection;
+    private int searchDelay,approachTicks;
     private Move move=Move.REST;
     private int age, delay, nextCommand, combo, respite;
     private int released, flightAge;
@@ -142,6 +144,7 @@ final class Regent extends Ripper {
         stroke=null;
         move=next;
         rushAim=null;
+        if (next!=Move.REST) collection=null;
         if (next==Move.STUN || next==Move.CARRY || prey==null) {
             pursuit=null;
             chained=false;
@@ -214,7 +217,7 @@ final class Regent extends Ripper {
         } else if (furious && !isNoAi()) {
             setAggressive(prey!=null && prey.isAlive() && move!=Move.CARRY && move!=Move.STUN);
         }
-        // AI chooses velocity before travel. Seat the mannequin after travel.
+        // AI chooses velocity before travel. Seat the captive after travel.
         if (procession!=null) procession.follow();
     }
 
@@ -235,6 +238,10 @@ final class Regent extends Ripper {
         boolean blocked=move==Move.GUARD && age>=5 && from!=null && front(from)>.25
                 && !source.is(DamageTypeTags.BYPASSES_ARMOR);
         boolean hit=super.hurtServer(level,source,blocked ? amount*.18f : amount);
+        if (hit && procession!=null && aggressor!=null && !hasSoul(aggressor)) {
+            procession.release();
+            change(Move.REST);
+        }
         if (hit && blocked && isAlive()) {
             playSound(net.minecraft.sounds.SoundEvents.SHIELD_BLOCK,1,.67f);
             if (detects(aggressor)) {
@@ -247,7 +254,7 @@ final class Regent extends Ripper {
     }
 
     private boolean detects(LivingEntity e) {
-        if (e==null || e==this || !e.isAlive() || level()!=e.level() || !hasSoul(e)) return false;
+        if (e==null || e==this || !e.isAlive() || level()!=e.level() || !targetable(e)) return false;
         // The patrol boundary governs acquisition only. A fight can move
         // down a gallery without the Regent breaking off at the doorway.
         if (e==aggressor || e==prey) return distanceToSqr(e)<=48*48 && hasLineOfSight(e);
@@ -310,8 +317,8 @@ final class Regent extends Ripper {
 
     private void strike(ServerLevel level,double reach,float damage,double arc) {
         boolean hit=false;
-        for (var victim:level.getEntitiesOfClass(LivingEntity.class,getBoundingBox().inflate(reach),Ripper::hasSoul)) {
-            if (victim==this || !inArc(victim,reach,arc)) continue;
+        for (var victim:level.getEntitiesOfClass(LivingEntity.class,getBoundingBox().inflate(reach),this::targetable)) {
+            if (victim==this || Spirits.carried(victim) || !inArc(victim,reach,arc)) continue;
             if (SoulWastes.form(victim)==SoulWastes.LOOSE) LooseSouls.consume(victim);
             else victim.hurtServer(level,damageSources().mobAttack(this),damage);
             hit=true;
@@ -320,21 +327,32 @@ final class Regent extends Ripper {
     }
 
     private boolean canGrasp() {
-        return detects(prey) && prey.distanceToSqr(this)<=10 && front(prey.position())>=-.05;
+        return detects(prey) && hasSoul(prey) && prey.distanceToSqr(this)<=10 && front(prey.position())>=-.05;
     }
 
     private void grasp(ServerLevel level) {
         if (!canGrasp()) return;
+        LivingEntity empty=null;
         if (prey instanceof ServerPlayer p) {
-            boolean original=Spirits.of(p)==null;
+            var session=Spirits.of(p);
+            var host=session==null ? null : session.host;
             if (!Spirits.tearOut(p)) return;
             Phasing.launch(p,p.position().subtract(position()));
-            if (original) procession=FuneralProcession.begin(this,Spirits.of(p));
+            // Ejecting a pilot leaves the host here, not their distant body.
+            empty=host==null ? Spirits.of(p).body : host.target;
         } else if (prey instanceof LostSoul soul) {
             Spirits.burst(soul);
             soul.discard();
-        } else if (LostSouls.occupied(prey)) LostSouls.consume(prey);
-        else if (prey instanceof Mob mob) LooseSouls.empty(mob);
+        } else if (SoulWastes.form(prey)==SoulWastes.LOOSE) LooseSouls.consume(prey);
+        else if (LostSouls.occupied(prey)) {
+            LostSouls.consume(prey);
+            empty=prey;
+        } else if (prey instanceof Mob mob) {
+            LooseSouls.empty(mob);
+            empty=mob;
+        }
+        if (prey==aggressor) forgetAttacker();
+        procession=FuneralProcession.begin(this,empty);
         sounds.strike(level,this);
         prey=null;
         clearOrders();
@@ -434,7 +452,7 @@ final class Regent extends Ripper {
             return;
         }
         if (move==Move.CARRY) {
-            if (procession==null) { change(Move.REST); delay=60; return; }
+            if (procession==null) { change(Move.REST); searchDelay=60; delay=60; return; }
             procession.tick(level);
             if (age%36==26) strike(level,3.25,4,.15);
             if (age%72==12) playSound(RipperSounds.Cue.FLUTTER_SHORT.sound,1,.7f);
@@ -482,9 +500,41 @@ final class Regent extends Ripper {
         }
     }
 
+    // Approach on patrol, never teleport a distant body into the claws.
+    // Recheck occupancy and the destination at pickup and throughout transit.
+    private boolean collect() {
+        if (collection==null) {
+            if (searchDelay>0) return false;
+            searchDelay=20;
+            collection=FuneralProcession.findBody(this);
+            if (collection==null) return false;
+            approachTicks=0;
+        }
+        var body=collection;
+        if (!FuneralProcession.available(body) || body.level()!=level() || distanceToSqr(body)>28*28
+                || ++approachTicks>160) {
+            collection=null;
+            searchDelay=40;
+            return false;
+        }
+        patrol.chase(position());
+        if (distanceToSqr(body)>6.25 || !hasLineOfSight(body)) {
+            glide(body.position().add(0,.18,0),.35);
+            return true;
+        }
+        collection=null;
+        procession=FuneralProcession.begin(this,body);
+        if (procession==null) { searchDelay=100; return false; }
+        WastesMobs.face(this,body.position().subtract(position()));
+        brake();
+        change(Move.CARRY);
+        return true;
+    }
+
     @Override protected void customServerAiStep(ServerLevel level) {
         if (throne==null || patrol==null) bind(blockPosition().below(2));
         if (quiet>0) quiet--;
+        if (searchDelay>0) searchDelay--;
         if (delay>0) delay--;
         if (bellProtection>0) bellProtection--;
         if (nextCommand>0) nextCommand--;
@@ -535,11 +585,13 @@ final class Regent extends Ripper {
                 endInvestigation();
             }
             pose(furious ? RAGE : IDLE);
+            if (collect()) return;
             patrol.tick(level,this);
             if (furious) pose(RAGE);
             return;
         }
         if (alarm!=null) endInvestigation();
+        collection=null;
         pursuit=prey.position();
         lostSight=0;
         respite=0;
@@ -556,7 +608,7 @@ final class Regent extends Ripper {
                 case 3 -> Move.FLURRY;
                 default -> Move.DIVE;
             };
-            if (next==Move.GRASP && SoulWastes.ghost(prey)) next=Move.SWEEP;
+            if (next==Move.GRASP && (SoulWastes.ghost(prey) || !hasSoul(prey))) next=Move.SWEEP;
             if (next==Move.GUARD && dist>36) next=Move.SWEEP;
             if (next==Move.DIVE && !RipperSteering.clear(level,this,getBoundingBox().expandTowards(0,3,0))) next=Move.SWEEP;
             WastesMobs.face(this,prey.position().subtract(position()));

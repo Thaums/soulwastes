@@ -1518,4 +1518,36 @@ public class MobTests {
                     && fruit.getValue(SpoulVine.Fruit.BOB) > 0 && fruit.getLightEmission() == 13, "fruit didn't hover");
         });
     }
+
+    @GameTest public void physicalRipperCounters(GameTestHelper h) {
+        var level=h.getLevel();
+        var pos=Vec3.atBottomCenterOf(arena(h).above(189));
+        for (int kind=0;kind<4;kind++) {
+            Ripper r=kind==3 ? h.spawn(WastesMobs.REGENT,1,2,1) : h.spawn(WastesMobs.RIPPER,1,2,1);
+            r.snapTo(pos);
+            r.setNoAi(false);
+            if (kind==1) r.guard(r.blockPosition(),java.util.List.of(r.blockPosition()));
+            if (kind==2) r.noble(r.blockPosition(),r.blockPosition());
+            if (r instanceof Regent regent) regent.bind(r.blockPosition().below(2));
+            var z=h.spawn(EntityTypes.ZOMBIE,1,2,1);
+            z.snapTo(pos.add(0,0,2));
+            h.assertTrue(!r.sees(z),"Passerby treated as an attacker");
+            var arrow=EntityTypes.ARROW.create(level,EntitySpawnReason.TRIGGERED);
+            h.assertTrue(r.hurtServer(level,kind==1 ? z.damageSources().arrow(arrow,z) : z.damageSources().mobAttack(z),1),
+                    "Could not provoke "+kind);
+            float hp=z.getHealth();
+            for (int i=1;i<=38;i++) {
+                r.customServerAiStep(level);
+                if (i==13 && kind!=3) {
+                    h.assertTrue(z.getHealth()<hp && !z.hasAttached(EMPTY),"Missing physical counter "+kind);
+                    hp=z.getHealth();
+                    z.damageCooldownTime=0;
+                }
+            }
+            h.assertTrue(z.getHealth()<hp && !z.hasAttached(EMPTY),"Missing follow-up on undead "+kind);
+            z.discard();
+            r.discard();
+        }
+        h.succeed();
+    }
 }

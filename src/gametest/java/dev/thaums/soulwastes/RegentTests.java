@@ -9,7 +9,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -92,8 +99,9 @@ public class RegentTests {
 
     private static void reclaim(GameTestHelper h,Scene a,Spirits s) {
         var body=s.body;
-        h.assertTrue(!body.hasAttached(WastesMobs.BEARER) && !body.isNoGravity()
-                && body.getBoundingBox().getYsize()>1.7,"Body kept its carry pose after release");
+        h.assertTrue(!body.hasAttached(WastesMobs.BEARER),"Body kept its bearer after release");
+        if (!Burial.resting(body)) h.assertTrue(!body.isNoGravity() && body.getBoundingBox().getYsize()>1.7,
+                "Rescued body kept its carry pose");
         a.player.snapTo(body.position().add(0,0,-1.4));
         Spirits.enter(a.player,body);
         var stack=a.player.getMainHandItem();
@@ -132,7 +140,15 @@ public class RegentTests {
                 a.base.offset(GrandShaft.BERTHS[0].rotate(r.shaftTurn))).add(-.5,3/16.0,0))<1e-5,
                 "Unfinished burial at "+s.body.position().subtract(Vec3.atBottomCenterOf(a.base))+
                 ", Regent at "+r.position().subtract(Vec3.atBottomCenterOf(a.base)));
-        reclaim(h,a,s);
+        h.assertTrue(Burial.resting(s.body) && s.body.getBoundingBox().getXsize()>1.7
+                && s.body.getBoundingBox().getYsize()<.7 && s.body.getYRot()==Direction.WEST.toYRot(),
+                "Mannequin not lying along the rotated tomb");
+        Spirits.disconnect(a.player);
+        Spirits.recover(a.player);
+        var restored=Spirits.of(a.player);
+        h.assertTrue(Burial.resting(restored.body) && restored.body.getBoundingBox().getXsize()>1.7,
+                "Reconnecting stood the buried player up");
+        reclaim(h,a,restored);
         h.succeed();
     }
 
@@ -452,6 +468,133 @@ public class RegentTests {
         RipperAlarm.ring(level,other.blockPosition());
         h.assertTrue(other.investigating(),"Pacified Ripper did not recover");
         other.discard();
+        h.succeed();
+    }
+
+    private static void carryToTomb(GameTestHelper h,Regent r,LivingEntity body) {
+        boolean pickedUp=false;
+        for (int i=0;i<450 && !Burial.resting(body);i++) {
+            r.tickCount++;
+            r.customServerAiStep(h.getLevel());
+            r.move(MoverType.SELF,r.getDeltaMovement());
+            if (r.procession!=null) {
+                pickedUp=true;
+                h.assertTrue(r.procession.body==body && Spirits.carried(body) && !HostControl.vacant(body),
+                        "Wrong or possessable captive");
+                r.procession.follow();
+            }
+        }
+        h.assertTrue(pickedUp && Burial.resting(body) && !Spirits.carried(body) && HostControl.vacant(body),
+                "No delivery, picked up="+pickedUp+" Regent "+r.position()+" body "+body.position());
+    }
+
+    @GameTest public void retrieveEmptyHost(GameTestHelper h) {
+        var level=h.getLevel();
+        var a=arena(h,170);
+        var r=a.boss;
+        a.player.setGameMode(GameType.SPECTATOR);
+        var mob=h.spawn(EntityTypes.PILLAGER,1,2,2);
+        mob.snapTo(r.position().add(0,0,5));
+        mob.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.CROSSBOW));
+        LooseSouls.empty(mob);
+        var first=a.base.offset(GrandShaft.BERTHS[0]);
+        var interred=h.spawn(WastesMobs.DRAUGR,1,2,1);
+        interred.snapTo(Vec3.atBottomCenterOf(first).add(0,3/16.0,0));
+        interred.rest();
+        carryToTomb(h,r,mob);
+        var second=a.base.offset(GrandShaft.BERTHS[1]);
+        h.assertTrue(mob.getAttachedOrThrow(WastesMobs.TOMB).equals(second)
+                && interred.posture()==Draugr.INTERRED,"Stacked two occupants");
+        var data=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        mob.saveWithoutId(data);
+        mob.discard();
+        var loaded=EntityTypes.PILLAGER.create(level,EntitySpawnReason.LOAD);
+        loaded.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data.buildResult()));
+        level.addFreshEntity(loaded);
+        loaded.tick();
+        h.assertTrue(Burial.resting(loaded) && loaded.getBoundingBox().getZsize()>1.7
+                && loaded.requiresCustomPersistence() && loaded.getMainHandItem().is(Items.CROSSBOW)
+                && !FuneralProcession.available(loaded),
+                "Reload lost the host, its weapon, or its resting pose");
+        var soul=h.spawn(WastesMobs.SOUL,1,2,1);
+        soul.snapTo(loaded.position());
+        LostSouls.invade(soul,loaded);
+        h.assertTrue(Spirits.occupied(loaded) && !Burial.resting(loaded) && loaded.getBoundingBox().getYsize()>1.7,
+                "A returning occupant could not rise");
+        LostSouls.consume(loaded);
+        loaded.discard();
+        interred.discard();
+        r.discard();
+        h.succeed();
+    }
+
+    @GameTest public void regentBuriesOwnVictim(GameTestHelper h) {
+        var a=arena(h,274);
+        a.player.setGameMode(GameType.SPECTATOR);
+        var victim=h.spawn(EntityTypes.VILLAGER,2,2,2);
+        victim.snapTo(a.boss.position().add(0,0,2));
+        a.boss.prey=victim;
+        carryToTomb(h,a.boss,victim);
+        h.assertTrue(victim.hasAttached(SoulWastes.EMPTY) && victim.isAlive() && victim.isNoAi(),
+                "Grasp failed to bury its own victim");
+        victim.discard();
+        a.boss.discard();
+        h.succeed();
+    }
+
+    @GameTest public void undeadBurialAndRelease(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(145);
+        var r=h.spawn(WastesMobs.REGENT,1,2,1);
+        r.setNoAi(false);
+        r.bind(at.below(2));
+        r.snapTo(Vec3.atBottomCenterOf(at));
+        var mob=h.spawn(EntityTypes.ZOMBIE,1,2,2);
+        mob.setNoAi(false);
+        mob.snapTo(r.position().add(0,0,2));
+        var head=at.east(4);
+        level.setBlockAndUpdate(head,OPEN.part(Direction.NORTH,Sarcophagus.Section.HEAD));
+        level.setBlockAndUpdate(head.north(),OPEN.part(Direction.NORTH,Sarcophagus.Section.FOOT));
+        carryToTomb(h,r,mob);
+        h.assertTrue(mob.isNoAi() && mob.isNoGravity() && mob.getYRot()==Direction.NORTH.toYRot(),
+                "Undead did not lie still facing the foot of the tomb");
+        level.removeBlock(head.north(),false);
+        Burial.tick(mob);
+        h.assertTrue(!Burial.resting(mob) && !mob.isNoAi() && !mob.isNoGravity(),"Broken tomb left zombie frozen");
+        mob.discard();
+        r.discard();
+        h.succeed();
+    }
+
+    @GameTest public void looseSoulReclaimsCaptive(GameTestHelper h) {
+        var level=h.getLevel();
+        var p=SpiritTests.player(h,1.5);
+        var at=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(115);
+        p.snapTo(Vec3.atBottomCenterOf(at.west(3)));
+        var r=h.spawn(WastesMobs.REGENT,1,2,1);
+        r.setNoAi(false);
+        r.bind(at.below(2));
+        r.snapTo(Vec3.atBottomCenterOf(at));
+        var mob=h.spawn(EntityTypes.COW,2,2,1);
+        mob.snapTo(r.position().add(0,0,2));
+        mob.setNoAi(false);
+        mob.setNoGravity(false);
+        h.assertTrue(LooseSouls.rip(mob,p),"Scythe did not leave a body");
+        h.assertTrue(FuneralProcession.begin(r,mob)==null && !Spirits.carried(mob),
+                "Regent grabbed a host without an empty tomb");
+        var head=at.west(4);
+        level.setBlockAndUpdate(head,OPEN.part(Direction.SOUTH,Sarcophagus.Section.HEAD));
+        level.setBlockAndUpdate(head.south(),OPEN.part(Direction.SOUTH,Sarcophagus.Section.FOOT));
+        r.procession=FuneralProcession.begin(r,mob);
+        h.assertTrue(r.procession!=null && mob.requiresCustomPersistence() && !HostControl.available(mob),
+                "Regent could not carry an extracted animal");
+        r.procession.follow();
+        LooseSouls.reclaim(mob);
+        h.assertTrue(r.procession==null && !Spirits.carried(mob) && !mob.isNoAi() && !mob.isNoGravity()
+                && !mob.hasAttached(SoulWastes.EMPTY) && !FuneralProcession.available(mob),
+                "Returning soul left the animal suspended or available for another burial");
+        mob.discard();
+        r.discard();
         h.succeed();
     }
 }

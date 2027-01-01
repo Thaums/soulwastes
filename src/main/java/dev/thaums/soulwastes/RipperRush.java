@@ -68,7 +68,7 @@ enum RipperRush {
         double standOff=1.35;
         if (age<contact-Ripper.CUT_TICKS) {
             arrive-=Ripper.CUT_TICKS;
-            standOff=switch (this) {
+            standOff=!(mob instanceof Regent) ? 2.05 : switch (this) {
                 case RIP -> 2.05;
                 case GRASP -> 2.55;
                 case SWEEP -> 3.65;

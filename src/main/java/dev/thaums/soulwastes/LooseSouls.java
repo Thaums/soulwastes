@@ -90,6 +90,8 @@ final class LooseSouls {
     private void end(boolean restore) {
         FLYING.remove(soul);
         if (restore && body.isAlive()) {
+            FuneralProcession.interrupt(body);
+            Burial.wake(body);
             Spirits.boot(body);
             body.removeAttached(EMPTY);
             body.setNoAi(noAi);

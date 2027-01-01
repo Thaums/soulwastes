@@ -36,7 +36,7 @@ final class HostControl {
     // A world autosave may catch a session midway through controlling a mob.
 
     static void recover(LivingEntity target) {
-        if (!target.hasAttached(FLAGS) || Spirits.occupied(target)) return;
+        if (!target.hasAttached(FLAGS) || Spirits.occupied(target) || Burial.resting(target)) return;
         int flags = target.removeAttached(FLAGS);
         if (target instanceof Mob m) m.setNoAi((flags & 1) != 0);
         target.setNoGravity((flags & 2) != 0);

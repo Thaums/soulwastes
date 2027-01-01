@@ -26,44 +26,69 @@ import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Items;
 
 public final class SpiritRenderer {
-    private static final RenderStateDataKey<RegentCradle> CARRIED=RenderStateDataKey.create();
+    private record RestPose(RegentCradle cradle,float halfHeight,float fit) {}
+    private static final RenderStateDataKey<RestPose> REST=RenderStateDataKey.create();
 
-    private static void captive(Entity body,AvatarRenderState state,float delta) {
+    private static void captive(Entity body,LivingEntityRenderState state,float delta) {
         var id=body.getAttached(WastesMobs.BEARER);
-        if (id==null || !(body.level().getEntity(id) instanceof Regent bearer)) return;
-        int action=bearer.getAttachedOrElse(WastesMobs.ACTION,0);
-        if ((action&15)!=Regent.Move.CARRY.ordinal()) return;
-        var cradle=RegentCradle.at(WastesRenderer.elapsed(bearer,action,delta));
-        // Evaluate from the same interpolated root as the arms. The two
-        // entities' movement packets can arrive on different frames.
-        state.bodyRot=WastesRenderer.bearing(bearer,delta);
-        var center=cradle.center(bearer.getPosition(delta),state.bodyRot);
-        state.x=center.x;
-        state.y=center.y;
-        state.z=center.z;
-        state.xRot=9;
-        state.yRot=12;
+        var head=body.getAttached(WastesMobs.TOMB);
+        if (id==null && head==null) return;
+        RegentCradle cradle=null;
+        boolean player=state instanceof AvatarRenderState;
+        float height=body.getBbHeight(), width=body.getBbWidth();
+        float fit=player && id!=null ? 1 : Math.min(1,Math.min(1.76f/height,.72f/width));
+        float half=player ? .9375f : height/(2*state.scale);
+        if (id!=null && body.level().getEntity(id) instanceof Regent bearer) {
+            int action=bearer.getAttachedOrElse(WastesMobs.ACTION,0);
+            if ((action&15)!=Regent.Move.CARRY.ordinal()) return;
+            cradle=RegentCradle.at(WastesRenderer.elapsed(bearer,action,delta));
+            // Evaluate from the interpolated root used by the lower claws.
+            state.bodyRot=WastesRenderer.bearing(bearer,delta);
+            var center=cradle.center(bearer.getPosition(delta),state.bodyRot);
+            state.x=center.x;
+            state.y=center.y;
+            state.z=center.z;
+        } else if (head!=null) {
+            var face=Burial.facing(body.level(),head);
+            if (face==null) return;
+            state.bodyRot=face.toYRot();
+            // Interred Draugr already have a dedicated, recumbent model.
+            if (body instanceof Draugr) return;
+            var center=Burial.center(head,face);
+            state.x=center.x;
+            state.y=center.y+Math.min(.265,width*.44*fit);
+            state.z=center.z;
+        } else return;
+        // An illager can keep its crossbow aimed with AI disabled. Fold
+        // the arms without ever taking the weapon out of its equipment.
+        if (state instanceof IllagerRenderState illager) {
+            illager.isAggressive=false;
+            illager.armPose=IllagerArmPose.CROSSED;
+            illager.rightHandItemState.clear();
+            illager.leftHandItemState.clear();
+        }
+        state.xRot=player && cradle!=null ? 9 : 0;
+        state.yRot=player && cradle!=null ? 12 : 0;
         state.walkAnimationSpeed=state.walkAnimationPos=0;
         state.shadowPieces.clear();
         state.shadowRadius=0;
-        state.setData(CARRIED,cradle);
+        state.setData(REST,new RestPose(cradle,half,fit));
     }
 
-    public static void rotateCaptive(AvatarRenderState state,PoseStack stack) {
-        var pose=state.getData(CARRIED);
+    public static void rotateCaptive(LivingEntityRenderState state,PoseStack stack) {
+        var pose=state.getData(REST);
         if (pose==null) return;
-        // Lie face up across both hooks. Rotate all the avatar layers about
-        // mid-height (16 pixels above the feet, at vanilla's 15/16 scale).
-        stack.rotateDegrees(Axis.ZP,(float)Math.toDegrees(pose.roll()));
+        if (pose.cradle!=null) stack.rotateDegrees(Axis.ZP,(float)Math.toDegrees(pose.cradle.roll()));
         stack.rotateDegrees(Axis.XP,90);
-        stack.rotateDegrees(Axis.ZP,-90);
-        stack.translate(0,-.9375f,0);
+        // Across the arms in flight, along the head-to-foot axis in a tomb.
+        if (pose.cradle!=null) stack.rotateDegrees(Axis.ZP,-90);
+        stack.scale(pose.fit,pose.fit,pose.fit);
+        stack.translate(0,-pose.halfHeight,0);
     }
 
     public static EntityRenderState appearance(Entity entity, float delta, EntityRenderState vanilla) {
         if (!(vanilla instanceof LivingEntityRenderState original)) return vanilla;
-        if (original instanceof AvatarRenderState avatar && SoulWastes.form(entity)==SoulWastes.BODY)
-            captive(entity,avatar,delta);
+        captive(entity,original,delta);
         if (SoulWastes.ghost(entity) || PhaseEffect.tier(entity) > 0 && !entity.isInvisible()) {
             // A loose Ripper already has an additive pass. Vanilla spectator
             // translucency would apply another 15% alpha multiplier to it.

@@ -49,6 +49,10 @@ class Ripper extends Monster {
     private Vec3 roam;
     private int windup, cooldown, cutAt;
     private Vec3 cutDirection;
+    // A counter starts with a single hook, then both claws. A third
+    // opening can extract a soul if the victim actually has one.
+    private RipperRush attack=RipperRush.RIP;
+    private int opponent=-1, sequence, hook=1;
     static final int CUT_TICKS = 4, FOLLOW_THROUGH = 6;
     static final double CLAW_REACH = 2.6;
     static final Component GUARD_NAME = Component.translatable("entity.soulwastes.ripper_guard");
@@ -78,12 +82,14 @@ class Ripper extends Monster {
     @Override public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
         boolean hit=super.hurtServer(level,source,damage);
         if (!hit || !isAlive() || isNoAi() || SoulWastes.occupied(this)) return hit;
+        boolean defend=source.getEntity() instanceof LivingEntity attacker && !hasSoul(attacker) && canCounter(attacker);
         if (this instanceof Regent || getType()==WastesMobs.RIPPER &&
-                (isGuard() || getAttachedOrElse(WastesMobs.POSE,IDLE)==RAGE)) {
+                (isGuard() || defend || getAttachedOrElse(WastesMobs.POSE,IDLE)==RAGE)) {
             // DamageSource resolves projectile owners. A personal attack
             // provokes only this noble, unlike theft or a Queen's alarm.
-            if (source.getEntity() instanceof LivingEntity shooter && shooter!=this && hasSoul(shooter)
+            if (source.getEntity() instanceof LivingEntity shooter && canCounter(shooter)
                     && distanceToSqr(shooter)<=48*48) {
+                if (defend) stopFleeing();
                 if (noble!=null) noble.offendedBy(shooter);
                 aggressor=shooter;
                 provoked=200;
@@ -431,6 +437,19 @@ class Ripper extends Monster {
         return e instanceof Mob mob && !(mob instanceof Ripper) && LooseSouls.hasSoul(mob);
     }
 
+    // Only the actual attacker bypasses normal soul detection. In particular,
+    // losing a soul must end the fight with the newly vacant host.
+    private boolean canCounter(LivingEntity e) {
+        if (e==this || !e.isAlive() || e.level()!=level() || isAlliedTo(e)) return false;
+        if (hasSoul(e)) return true;
+        return e instanceof Mob && !(e instanceof Ripper || e instanceof SoulLarva)
+                && !e.hasAttached(SoulWastes.EMPTY) && !Spirits.carried(e) && !Burial.resting(e);
+    }
+
+    boolean targetable(LivingEntity e) {
+        return e==aggressor ? canCounter(e) : hasSoul(e);
+    }
+
     void forgetAttacker() {
         aggressor=null;
         lastSeen=null;
@@ -440,7 +459,7 @@ class Ripper extends Monster {
 
     void trackAttacker() {
         if (aggressor==null) return;
-        if (--provoked<=0 || !aggressor.isAlive() || aggressor.level()!=level() || !hasSoul(aggressor)
+        if (--provoked<=0 || !canCounter(aggressor)
                 || distanceToSqr(aggressor)>48*48) {
             // Do not erase a lunge that has already left the ground.
             aggressor=null;
@@ -458,7 +477,7 @@ class Ripper extends Monster {
     boolean hunts() { return noble==null || noble.alert(this); }
 
     boolean sees(LivingEntity e) {
-        if (e==null || e==this || !e.isAlive() || e.level()!=level() || !hasSoul(e)) return false;
+        if (e==null || e==this || !e.isAlive() || e.level()!=level() || !targetable(e)) return false;
         if (e==aggressor) return distanceToSqr(e)<=48*48 && hasLineOfSight(e);
         if (noble!=null) return noble.sees(this,e);
         // Check the actual soul in sight. Changing pose never creates sound
@@ -508,8 +527,8 @@ class Ripper extends Monster {
         trackAttacker();
         // A missed lunge may leave the claws ready during a visible pursuit.
         // Once the flight ends, cover or leaving detection range breaks that hold.
-        if (windup>0 && (prey==null || !prey.isAlive() || prey.level()!=level || !hasSoul(prey)
-                || windup>=RIP_TICKS && cutAt==0 && !sees(prey))) windup=0;
+        if (windup>0 && (prey==null || !prey.isAlive() || prey.level()!=level || !targetable(prey)
+                || windup>=attack.contact && cutAt==0 && !sees(prey))) windup=0;
         boolean committed=windup>0;
         boolean searching = !committed && !sees(prey);
         if (!committed && aggressor!=null && sees(aggressor)) {
@@ -558,6 +577,16 @@ class Ripper extends Monster {
                 }
                 cooldown = 12;
             }
+        } else if (cooldown>0 && attack!=RipperRush.RIP && distance<9) {
+            // Keep room for the other claw instead of crossing through the
+            // victim during recovery and having to turn all the way around.
+            var gap=aim.subtract(position());
+            var forward=gap.horizontal().normalize();
+            var next=forward.scale(Math.clamp((gap.horizontalDistance()-2)*.24,-.18,.18))
+                    .add(-forward.z*hook*.08,Math.clamp(gap.y*.2,-.12,.12),forward.x*hook*.08);
+            setDeltaMovement(getDeltaMovement().lerp(next,.45));
+            WastesMobs.face(this,gap);
+            pose(DETECTED);
         } else if (cooldown>0 || windup==0 && (prey instanceof LostSoul ? distance>CLAW_REACH*CLAW_REACH
                 : distance>RipperRush.RIP.range*RipperRush.RIP.range)) {
             glide(approach(level,aim,false),prey==aggressor ? .48 : .32);
@@ -579,6 +608,20 @@ class Ripper extends Monster {
 
     private void readyClaws(ServerLevel level, Vec3 aim, double distanceSqr) {
         if (++windup==1) {
+            if (opponent!=prey.getId()) {
+                opponent=prey.getId();
+                // Preserve the long ripping lunge against distant souls. At
+                // close range, counter armed resistance before the extraction.
+                boolean fighting=!hasSoul(prey) || !LostSouls.occupied(prey) && distanceSqr<=4.5*4.5
+                        && (prey==aggressor || prey.getArmorValue()>0 || prey instanceof Mob mob && mob.getTarget()==this);
+                sequence=fighting ? 0 : 2;
+            }
+            attack=switch (sequence) {
+                case 0 -> RipperRush.FLURRY;
+                case 1 -> RipperRush.SWEEP;
+                default -> hasSoul(prey) ? RipperRush.RIP : RipperRush.FLURRY;
+            };
+            if (attack==RipperRush.FLURRY) hook=-hook;
             rushAim=null;
             cutAt=0;
             clawAction(level,Regent.Move.GRASP);
@@ -587,14 +630,14 @@ class Ripper extends Monster {
         boolean inReach=distanceSqr<=CLAW_REACH*CLAW_REACH && hasLineOfSight(prey);
         // Launching commits the flight line, not the blades. Only the server
         // releases the hooks, so even a long pursuit cannot play a phantom cut.
-        if (cutAt==0 && windup>=RIP_TICKS-CUT_TICKS && inReach) {
+        if (cutAt==0 && windup>=attack.contact-CUT_TICKS && inReach) {
             cutAt=windup;
             cutDirection=aim.subtract(position());
             clawAction(level,Regent.Move.SWEEP);
             RipperSounds.swish(this,1.0f);
         }
         if (cutAt==0) {
-            if (windup<=RIP_TICKS) RipperRush.RIP.advance(this,windup,prey);
+            if (windup<=attack.contact) attack.advance(this,windup,prey);
             else glide(approach(level,aim,false),.44);
             return;
         }
@@ -606,7 +649,8 @@ class Ripper extends Monster {
         // The victim can still dodge away, pass behind us or duck behind cover.
         if (inReach && cutDirection.horizontal().dot(aim.subtract(position()))>=0) strike(level);
         else pose(DETECTED);
-        cooldown=RIP_RECOVERY;
+        cooldown=attack==RipperRush.FLURRY ? 7 : RIP_RECOVERY;
+        sequence=attack==RipperRush.FLURRY ? 1 : attack==RipperRush.SWEEP ? 2 : 0;
         windup=0;
     }
 
@@ -619,7 +663,8 @@ class Ripper extends Monster {
 
     private void clawAction(ServerLevel level, Regent.Move phase) {
         int start=(int)level.getGameTime() & 0xffffff;
-        setAttached(WastesMobs.ACTION,(start<<4)|phase.ordinal());
+        int claw=attack==RipperRush.FLURRY ? (hook<0 ? 1 : 2) : attack==RipperRush.SWEEP ? 3 : 0;
+        setAttached(WastesMobs.ACTION,(claw<<28)|(start<<4)|phase.ordinal());
     }
 
     void idle(ServerLevel level) {
@@ -647,6 +692,14 @@ class Ripper extends Monster {
     }
 
     private void strike(ServerLevel level) {
+        if (attack!=RipperRush.RIP || !hasSoul(prey)) {
+            boolean quick=attack==RipperRush.FLURRY;
+            if (prey.hurtServer(level,damageSources().mobAttack(this),quick ? 4 : 7))
+                sounds.strike(level,this);
+            pose(DETECTED);
+            return;
+        }
+        if (prey==aggressor) forgetAttacker();
         if (prey instanceof ServerPlayer target) {
             Vec3 away = target.position().subtract(position());
             if (away.horizontalDistanceSqr() < 0.01) away = target.getLookAngle().reverse();

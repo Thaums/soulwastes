@@ -205,7 +205,11 @@ The Regent has 120 health and 10 armour. It circles the graves and listens withi
 | Reaping Flurry | Four cuts, one per arm, starting with the upper pair. Back away and it holds the next cut while pursuing you. Break sight before the next swing to interrupt the sequence. |
 | Execution Dive | It rises and commits to a landing spot. Move sideways once it starts down. |
 
-**Funeral Procession.** After tearing you out of your own body, the Regent cradles it face up across its lower arms and carries it up the central shaft. Watch for swipes from the free upper claws. As a free spirit, fly behind it and right-click the glowing mark on its back. A stun or killing the Regent also frees the body. If it reaches the top, look for your body in an open sarcophagus on the highest balcony. Right-click the released body to recover your inventory. The usual preservation timer still applies. If you were possessing another host, the Regent ejects you without moving your original body.
+**Funeral Procession.** The Regent can carry off the body it just emptied. On patrol it also looks for visible, vacant bodies nearby, including undead, abandoned player bodies and creatures emptied by a scythe or another Ripper. If the Regent ejects you from a host, it can take that host while your original body stays where you left it. It leaves occupied hosts and bodies already at rest alone.
+
+The Regent cradles its captive across its lower arms. Watch for swipes from its free upper claws. As a free spirit, fly behind it and right-click the glowing mark on its back. A stun, killing the Regent or the return of the captive’s loose soul also frees the body.
+
+Check the two open sarcophagi on the highest balcony first. If neither is available, the Regent can use another nearby open sarcophagus. The body lies face up with its head at the carved head end and keeps its equipment. Right-click your released body to recover your inventory. The usual preservation timer still applies. Possessing a host or breaking the tomb ends its resting pose.
 
 At **48 health or less**, the Regent shrieks, spreads its lower arms and chains attacks. To take its body, stun it in this phase and land a charged Soul Scythe hit. Slay its loose soul with the scythe before it returns, then enter the vacant body as a free spirit. A possessed Regent can fly and use a close-range claw sweep every two seconds.
 
@@ -310,7 +314,9 @@ All Angry Souls share a five-minute scare cooldown per player.
 
 In **Alpha.91**, an alerted Ripper can start its soul rip from **9 blocks** away. The Regent starts its attack sequence within **11 blocks**. As of **Alpha.92**, both hunters keep closing or circling while the hood draws back and the claws spread. Once the hunter launches, it commits to its line. Dodge sideways or put a wall between you and the claws. A hit can draw guards and the Regent up to **48 blocks** after the shooter. They remember their attacker for **10 seconds** and search the last known position if they lose sight.
 
-In **Alpha.69**, a hit sends a wild Ripper fleeing from its attacker for **five seconds**. A ranged hit sends it away from the shooter. If cornered, it can turn past its attacker to escape down a clear hall. It ignores distractions during the retreat. A close bell can still stun it. Red-eyed Rippers in a rage, catacomb guards and the Regent stand their ground.
+**Claw counters.** A soulless mob can pass a Ripper safely until it attacks. Even a wild Ripper will fight back with a quick hook (4 damage before armor) and a heavier two-claw strike (7 damage). Guards and Nobles can also open with these cuts against nearby armored or hostile opponents, then attempt a soul rip. The blades only swing in reach. Regents answer soulless attackers with their physical moves.
+
+A hit from a soul-bearing attacker sends a wild Ripper fleeing from its attacker for **five seconds**. A ranged hit sends it away from the shooter. If cornered, it can turn past its attacker to escape down a clear hall. It ignores distractions during the retreat. A close bell can still stun it. Red-eyed Rippers in a rage, catacomb guards and the Regent stand their ground.
 
 When you extract a Ripper or Regent, its body hangs limp with its eyes closed until a soul takes control. The loose spirit glows like a Lost Soul and has no glowing eyes. Both creatures leave their clothing on their physical bodies.
 

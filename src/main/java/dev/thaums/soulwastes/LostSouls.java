@@ -81,6 +81,7 @@ final class LostSouls {
     }
 
     private LostSouls(Nature nature, LivingEntity host, boolean pet, UUID mother) {
+        Burial.wake(host);
         this.mother=mother;
         this.combat=new HostCombat(host);
         this.pilot=mother==null ? null : new MaggotPilot(host,combat);

@@ -2,6 +2,7 @@ package dev.thaums.soulwastes.mixin;
 
 import dev.thaums.soulwastes.SoulWastes;
 import dev.thaums.soulwastes.GhoulClimb;
+import dev.thaums.soulwastes.Burial;
 import dev.thaums.soulwastes.PhaseEffect;
 import net.minecraft.world.level.block.SoulSandBlock;
 import net.minecraft.world.phys.Vec3;
@@ -16,6 +17,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LivingEntity.class)
 abstract class LivingMixin {
+    @Inject(method="tick",at=@At("TAIL"))
+    private void soulwastes$burial(CallbackInfo ci) {
+        Burial.tick((LivingEntity)(Object)this);
+    }
+
     // Both look goals and combat check this, including Mob.getTarget() for a
     // chase that began before separation. Physical bodies remain valid targets.
     @Inject(method = "canBeSeenByAnyone", at = @At("HEAD"), cancellable = true)
@@ -26,13 +32,14 @@ abstract class LivingMixin {
     // isPushable only excludes a soul as a candidate in someone else's scan.
     @Inject(method = "pushEntities", at = @At("HEAD"), cancellable = true)
     private void soulwastes$skipContact(CallbackInfo ci) {
-        if (SoulWastes.incorporeal((LivingEntity)(Object)this)) ci.cancel();
+        var e=(LivingEntity)(Object)this;
+        if (SoulWastes.incorporeal(e) || Burial.inCustody(e)) ci.cancel();
     }
 
     @Inject(method = "isPushable", at = @At("HEAD"), cancellable = true)
     private void soulwastes$push(CallbackInfoReturnable<Boolean> cir) {
         var e = (LivingEntity)(Object)this;
-        if (SoulWastes.ghost(e) || SoulWastes.form(e) == SoulWastes.BODY || e.hasAttached(SoulWastes.EMPTY)) cir.setReturnValue(false);
+        if (SoulWastes.ghost(e) || SoulWastes.form(e) == SoulWastes.BODY || e.hasAttached(SoulWastes.EMPTY) || Burial.inCustody(e)) cir.setReturnValue(false);
     }
 
     @Inject(method = "canUsePortal", at = @At("HEAD"), cancellable = true)
