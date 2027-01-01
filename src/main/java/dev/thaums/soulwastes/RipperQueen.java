@@ -1,7 +1,9 @@
 package dev.thaums.soulwastes;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.BossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -18,6 +20,8 @@ import java.util.Comparator;
  * saved once by vanilla, never replenished by a chunk reload. */
 final class RipperQueen extends Ripper {
     static final int CLUTCH=BroodPatch.COUNT, REACH_TICKS=32;
+    final ServerBossEvent bar;
+    private final java.util.Set<ServerPlayer> tracking=new java.util.HashSet<>();
     private BroodPatch[] brood;
     private BlockPos catacomb;
     BlockPos royalGate;
@@ -38,6 +42,9 @@ final class RipperQueen extends Ripper {
     RipperQueen(EntityType<? extends RipperQueen> type, Level level) {
         super(type,level);
         setPersistenceRequired();
+        bar=level.isClientSide() ? null : new ServerBossEvent(getUUID(),getDisplayName(),
+                BossEvent.BossBarColor.PURPLE,BossEvent.BossBarOverlay.NOTCHED_20);
+        if (bar!=null) bar.setVisible(false);
         laying.delay=90+random.nextInt(81);
     }
 
@@ -226,9 +233,59 @@ final class RipperQueen extends Ripper {
             if (r!=this) r.hear(blockPosition(),RipperAlarm.Kind.BROOD,group);
     }
 
+    @Override public void startSeenByPlayer(ServerPlayer p) {
+        super.startSeenByPlayer(p);
+        tracking.add(p);
+        updateBar(p);
+    }
+
+    @Override public void stopSeenByPlayer(ServerPlayer p) {
+        super.stopSeenByPlayer(p);
+        tracking.remove(p);
+        bar.removePlayer(p);
+    }
+
+    private void updateBar(ServerPlayer p) {
+        // Tracking extends through the walls and into unrelated burial shafts.
+        // In the nine chambers the Queen can flee out of sight during a fight.
+        if (isAlive() && (inWard(p.blockPosition()) || distanceToSqr(p)<=32*32
+                && (threatened() || p.hasLineOfSight(this)))) bar.addPlayer(p);
+        else bar.removePlayer(p);
+    }
+
+    @Override public void tick() {
+        super.tick();
+        if (bar==null || !isAlive()) return;
+        bar.setProgress(Math.clamp(getHealth()/getMaxHealth(),0,1));
+        if (tickCount%5==0 || tickCount==1) {
+            bar.setName(getDisplayName());
+            for (var p : tracking) updateBar(p);
+            bar.setVisible(!bar.getPlayers().isEmpty());
+        }
+    }
+
+    @Override public void onRemoval(RemovalReason reason) {
+        tracking.clear();
+        if (bar!=null) bar.removeAllPlayers();
+        super.onRemoval(reason);
+    }
+
+    @Override protected void tickDeath() {
+        setDeltaMovement(Vec3.ZERO);
+        QueenEffects.death(this,++deathTime);
+        // Keep vanilla's final removal event, XP and loot path. The vanilla
+        // 20-tick timer would remove the model before the crown breaks free.
+        if (deathTime>=QueenEffects.END && !isRemoved()) super.tickDeath();
+    }
+
     @Override public void die(DamageSource source) {
+        if (dead) return;
         super.die(source);
         if (dead && level() instanceof ServerLevel server) {
+            bar.setProgress(0);
+            bar.removeAllPlayers();
+            bar.setVisible(false);
+            setDeltaMovement(Vec3.ZERO);
             if (catacomb!=null) CatacombSpawns.defeated(server,catacomb);
             // Scatter from the old grip points before the carcass disappears.
             for (var rider : getPassengers()) if (rider instanceof SoulLarva larva) larva.launch();
@@ -237,7 +294,7 @@ final class RipperQueen extends Ripper {
 
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float damage) {
         boolean hit=super.hurtServer(level,source,damage);
-        if (hit && !isNoAi()) {
+        if (hit && isAlive() && !isNoAi()) {
             // Even a shooter outside soul reach can drive her back.
             attacker=source.getEntity();
             lastHit=attacker!=null ? attacker.position() : source.getSourcePosition();

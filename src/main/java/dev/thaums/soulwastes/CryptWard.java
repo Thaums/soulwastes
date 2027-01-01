@@ -3,6 +3,9 @@ package dev.thaums.soulwastes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
@@ -70,30 +73,51 @@ final class CryptWard extends TransparentBlock {
         return Shapes.block();
     }
 
-    private static void hint(BlockState state,Level level,BlockPos pos,Player player) {
-        if (!level.isClientSide() && !inside(player,pos,state.getValue(BlockStateProperties.HORIZONTAL_FACING)))
-            player.sendOverlayMessage(Component.translatable(state.getValue(ROYAL) ? "soulwastes.queen_ward" : "soulwastes.crypt_ward"));
+    private static void royalHint(BlockState state, Level level, BlockPos pos, Player player) {
+        if (state.getValue(ROYAL) && !level.isClientSide() && !WardProtection.released(state,level,pos)
+                && !inside(player,pos,state.getValue(BlockStateProperties.HORIZONTAL_FACING)))
+            player.sendOverlayMessage(Component.translatable("soulwastes.queen_ward"));
     }
 
-    @Override protected void attack(BlockState state,Level level,BlockPos pos,Player player) {
-        hint(state,level,pos,player);
+    @Override protected void attack(BlockState state, Level level, BlockPos pos, Player player) {
+        royalHint(state,level,pos,player);
     }
 
-    @Override protected InteractionResult useWithoutItem(BlockState state,Level level,BlockPos pos,
-                                                          Player player,BlockHitResult hit) {
+    @Override protected InteractionResult useItemOn(ItemStack item, BlockState state, Level level, BlockPos pos,
+                                                    Player player, InteractionHand hand, BlockHitResult hit) {
+        if (state.getValue(ROYAL) && item.is(Regalia.SEAL)) return open(state,level,pos,player,item);
+        return super.useItemOn(item,state,level,pos,player,hand,hit);
+    }
+
+    @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                                         Player player, BlockHitResult hit) {
+        // Vanilla tries the block's default interaction before it tries the off hand.
         if (state.getValue(ROYAL) && player.isHolding(Regalia.SEAL)) {
-            if (!level.isClientSide()) {
-                int panel=state.getValue(PANEL);
-                var across=state.getValue(BlockStateProperties.HORIZONTAL_FACING).getCounterClockWise();
-                var center=pos.relative(across,1-panel%3).above(panel/3-1);
-                for (int z=-1;z<=1;z++) for (int y=-1;y<=1;y++) {
-                    var p=center.relative(across,z).above(y);
-                    var pane=level.getBlockState(p);
-                    if (pane.is(WARD) && pane.getValue(ROYAL)) level.removeBlock(p,false);
-                }
-                level.playSound(null,center,Regalia.COMMAND,net.minecraft.sounds.SoundSource.BLOCKS,1,.65f);
-            }
-        } else hint(state,level,pos,player);
+            var seal=player.getMainHandItem().is(Regalia.SEAL) ? player.getMainHandItem() : player.getOffhandItem();
+            return open(state,level,pos,player,seal);
+        }
+        royalHint(state,level,pos,player);
+        return InteractionResult.SUCCESS;
+    }
+
+    private static InteractionResult open(BlockState state, Level level, BlockPos pos, Player player, ItemStack seal) {
+        if (!(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
+        if (server.getBlockState(pos)!=state) return InteractionResult.PASS;
+        int panel=state.getValue(PANEL);
+        var out=state.getValue(BlockStateProperties.HORIZONTAL_FACING);
+        var across=out.getCounterClockWise();
+        var center=pos.relative(across,1-panel%3).above(panel/3-1);
+        boolean opened=false;
+        for (int z=-1;z<=1;z++) for (int y=-1;y<=1;y++) {
+            var p=center.relative(across,z).above(y);
+            var pane=server.getBlockState(p);
+            if (pane.is(WARD) && pane.getValue(ROYAL) && pane.getValue(BlockStateProperties.HORIZONTAL_FACING)==out
+                    && pane.getValue(PANEL)==(1-y)*3+z+1) opened |= server.removeBlock(p,false);
+        }
+        if (opened) {
+            seal.consume(1,player);
+            QueenEffects.unseal(server,center,out);
+        }
         return InteractionResult.SUCCESS;
     }
 
@@ -120,16 +144,16 @@ final class CryptWard extends TransparentBlock {
                 b.put(p.getX(),p.getY()+y,p.getZ(),WARD.defaultBlockState()
                         .setValue(BlockStateProperties.HORIZONTAL_FACING,out).setValue(PANEL,3*(3-y)+s+1));
         }
-        // A three-block-high landing gives a possessed stand room to hop.
+        // Leave a clear central approach between the figures.
         for (int t=1;t<=4;t++) for (int s=-3;s<=3;s++) {
             var p=gate.relative(out,t).relative(right,s);
             var post=b.at(p);
             // Recess the side wall at shoulder height for the outer claws.
-            boolean wall=Math.abs(s)==3 && t!=2 || t==4 && Math.abs(s)==2;
+            boolean wall=Math.abs(s)==3 && t!=1 || t==4 && Math.abs(s)==2;
             post.put(0,0,0,s==0 ? SMOOTH : CUT);
             post.put(0,4,0,Math.abs(s)==2 ? CHISELED : NETHER_BRICKS);
             for (int y=1;y<=3;y++) post.put(0,y,0,wall ? y==2 ? CHISELED : CUT : CAVE_AIR);
-            if (Math.abs(s)==2 && t==2) {
+            if (Math.abs(s)==2 && t==1) {
                 post.statue(0,1,0,RIPPER_STATUE,out);
             }
             if (Math.abs(s)==2 && t==3) {
@@ -137,7 +161,6 @@ final class CryptWard extends TransparentBlock {
                 post.put(0,3,0,RuinBuilder.fringe(true));
             }
         }
-        b.vessel(gate.relative(out,3).relative(right,-2).above(),right);
         // Preserve the burial niches inside the continuous stone lining.
         for (var side : Direction.Plane.HORIZONTAL) {
             for (int s : new int[]{-3,3}) {

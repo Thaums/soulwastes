@@ -2,6 +2,13 @@ package dev.thaums.soulwastes;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.GenerationChunkHolder;
@@ -508,12 +515,54 @@ public class DeepTests {
         }
     }
 
+    @GameTest public void originalCryptLanding(GameTestHelper h) {
+        var level=h.getLevel();
+        var gate=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(277);
+        var right=net.minecraft.core.Direction.EAST;
+        var out=right.getClockWise();
+        var box=new BoundingBox(gate).inflatedBy(7,5,7);
+        var builder=new RuinBuilder(level,box,gate,0);
+        for (int s=-1;s<=1;s++) for (int y=0;y<3;y++)
+            level.setBlockAndUpdate(gate.relative(right,s).above(y),SoulBlocks.WARD.defaultBlockState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING,out).setValue(CryptWard.PANEL,7-3*y+s));
+        for (int side : new int[]{-2,2}) builder.statue(side,0,2,SoulBlocks.RIPPER_STATUE,out);
+        var old=EntityTypes.ARMOR_STAND.create(level,EntitySpawnReason.STRUCTURE);
+        old.snapTo(gate.relative(right,-2).relative(out,3),right.toYRot(),0);
+        old.setShowArms(true);
+        old.setNoBasePlate(true);
+        old.setItemSlot(EquipmentSlot.HEAD,new ItemStack(
+                Items.SKELETON_SKULL));
+        for (var item : List.of(Items.LEATHER_CHESTPLATE,
+                Items.LEATHER_LEGGINGS,Items.LEATHER_BOOTS)) {
+            var stack=new ItemStack(item);
+            stack.set(DataComponents.DYED_COLOR,
+                    new DyedItemColor(0x392C2B));
+            old.setItemSlot(old.getEquipmentSlotForItem(stack),stack);
+        }
+        level.addFreshEntity(old);
+        old.setCustomName(Component.literal("Player exhibit"));
+        CryptLanding.upgrade(old);
+        h.assertTrue(old.isAlive(),"Removed renamed armor stand");
+        old.setCustomName(null);
+        level.setBlockAndUpdate(gate.east(2).south(),Blocks.DIAMOND_BLOCK.defaultBlockState());
+        CryptLanding.upgrade(old);
+        h.assertTrue(old.isRemoved(),"Untouched old vessel survived the upgrade");
+        h.assertTrue(level.getBlockState(gate.east(2).south()).is(Blocks.DIAMOND_BLOCK)
+                && level.getBlockState(gate.east(2).south(2)).is(SoulBlocks.RIPPER_STATUE),"Overwrote a player's build");
+        for (var part : FuneraryStatue.FIGURE) {
+            var to=gate.west(2).south().above(part.offset);
+            h.assertTrue(level.getBlockState(to)==SoulBlocks.RIPPER_STATUE.facing(out).setValue(FuneraryStatue.PART,part)
+                    && level.isEmptyBlock(to.south()),"Old statue did not move intact: "+part);
+        }
+        h.succeed();
+    }
+
     @GameTest public void crossingCryptWard(GameTestHelper h) {
         var p=SpiritTests.player(h,1.5);
         var level=p.level();
         var plan=new DeepPlan(7,4);
         var link=plan.links.stream().filter(l->l.to().room()==Room.SEALED).findFirst().orElseThrow();
-        // Keep the vessel in a ticking chunk even when the batch starts on its edge.
+        // Keep the doorway in a ticking chunk even when the batch starts on its edge.
         var center=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(260);
         var origin=center.subtract(link.to().at());
         var box=new BoundingBox(center).inflatedBy(11,10,11);
@@ -523,7 +572,20 @@ public class DeepTests {
         var out=inward.getOpposite();
         var gate=center.relative(out,link.to().room().radius).above();
         var stands=level.getEntitiesOfClass(ArmorStand.class,new AABB(gate).inflate(4));
-        h.assertTrue(stands.size()==1,"missing or duplicate crypt vessel");
+        h.assertTrue(stands.isEmpty(),"Ward supplied a free armor stand");
+        for (int side : new int[]{-2,2}) {
+            var plinth=gate.relative(out).relative(inward.getClockWise(),side);
+            for (var part : FuneraryStatue.FIGURE) {
+                var state=level.getBlockState(plinth.above(part.offset));
+                h.assertTrue(state==SoulBlocks.RIPPER_STATUE.facing(out).setValue(FuneraryStatue.PART,part)
+                        && level.isEmptyBlock(plinth.relative(out).above(part.offset)),"Misplaced statue "+part);
+            }
+        }
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new ItemStack(Regalia.SEAL));
+        level.getBlockState(gate).useWithoutItem(level,p,new net.minecraft.world.phys.BlockHitResult(
+                Vec3.atCenterOf(gate),out,gate,false));
+        h.assertTrue(p.getMainHandItem().is(Regalia.SEAL) && level.getBlockState(gate).is(SoulBlocks.WARD),
+                "Ordinary crypt took the Queen's key");
         var start=Vec3.atBottomCenterOf(gate.relative(out));
         var move=Vec3.atLowerCornerOf(inward.getUnitVec3i()).scale(2);
         var end=start.add(move);
@@ -552,8 +614,11 @@ public class DeepTests {
         p.move(MoverType.SELF,move);
         h.assertTrue(p.position().distanceTo(start)<0.3 && Phasing.destination(p,inward)==null,
                 "unhosted soul bypassed the ward");
-        Spirits.enter(p,stands.getFirst());
-        h.assertTrue(p.hasAttached(SoulWastes.HOST),"cannot possess crypt vessel");
+        var visitor=EntityTypes.ZOMBIE.create(level,EntitySpawnReason.TRIGGERED);
+        visitor.snapTo(start.subtract(move));
+        level.addFreshEntity(visitor);
+        Spirits.enter(p,visitor);
+        h.assertTrue(p.hasAttached(SoulWastes.HOST),"cannot possess a host brought to the crypt");
         p.snapTo(start);
         p.move(MoverType.SELF,move);
         h.assertTrue(p.position().distanceTo(end)<0.01,"possessed vessel could not enter");

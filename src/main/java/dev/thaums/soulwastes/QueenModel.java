@@ -136,6 +136,7 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
 
     @Override public void setupAnim(WastesRenderer.State state) {
         super.setupAnim(state);
+        body.visible=state.queenDeath<QueenEffects.BURST;
         float t=state.stroke, reach=state.windup;
         var pose=state.queenPose;
         body.y+=pose.lift();
@@ -194,6 +195,49 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
             float yaw=(float)Math.atan2(-axis.x,-axis.z);
             joint.conjugate().rotateZYX(-side*(.11f+.09f*wave),yaw,.10f*fold+.20f*state.speed);
             elbow.getChild("pendant").rotateBy(joint);
+        }
+        if (state.queenDeath>0) unravel(state.queenDeath);
+    }
+
+    private static float ease(float tick, float start, float end) {
+        float t=Math.clamp((tick-start)/(end-start),0,1);
+        return t*t*(3-2*t);
+    }
+
+    private void unravel(float tick) {
+        float arch=ease(tick,0,14)-ease(tick,23,49);
+        float fold=ease(tick,24,60);
+        float lift=ease(tick,6,53);
+        float collapse=ease(tick,54,QueenEffects.BURST);
+        float tremor=ease(tick,3,12)*(1-ease(tick,38,60));
+        body.y+=-10*lift+14*collapse;
+        body.xRot+=-.21f*arch+.13f*fold;
+        body.zRot+=.13f*Mth.sin(.31f*tick)*tremor;
+        body.yRot+=.17f*Mth.sin(.15f*tick)*tremor+collapse*2.9f;
+        body.xScale=body.yScale=body.zScale=1-collapse*.99f;
+        head.xRot+=-.26f*arch-.17f*fold;
+        head.yRot+=.18f*Mth.sin(.45f*tick)*tremor;
+        waist.xRot+=.41f*fold;
+        abdomen.xRot+=.42f*fold-.28f*arch;
+        train.xRot+=.65f*lift;
+        var crown=head.getChild("crown");
+        float loose=ease(tick,29,59);
+        crown.y-=loose*17;
+        crown.z+=loose*3;
+        crown.yRot+=loose*Mth.PI;
+        crown.zRot+=loose*.35f;
+        for (int i=0;i<arms.length;i++) {
+            int side=i%2==0 ? 1 : -1;
+            float t=tick-i*1.25f;
+            float spread=ease(t,0,12)-ease(t,22,44);
+            float curl=ease(t,23,53);
+            var arm=arms[i];
+            arm.zRot+=side*(.74f*curl-.79f*spread+.15f*tremor*Mth.sin(t*.58f));
+            arm.xRot+=-.55f*spread+.55f*curl;
+            var elbow=arm.getChild("elbow");
+            elbow.xRot+=.4f*spread-.58f*curl;
+            elbow.getChild("talon").xRot+=.9f*curl;
+            elbow.getChild("pendant").zRot+=.4f*tremor*Mth.sin(t*.41f);
         }
     }
 }

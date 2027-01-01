@@ -122,7 +122,6 @@ public class MazeTests {
         h.assertTrue(old.axes.equals(CryptLayout.ORIGINAL) && old.paving().equals(base),"Moved an existing catacomb");
 
         var player=SpiritTests.player(h,1.5);
-        player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Regalia.SEAL));
         int seed=0;
         for (var entranceSide : Direction.Plane.HORIZONTAL) for (var shaft : Direction.Plane.HORIZONTAL) {
             var axes=new CryptLayout(entranceSide,seed%2==0 ? 32 : -32,shaft);
@@ -162,8 +161,10 @@ public class MazeTests {
                         && state.getValue(CryptWard.PANEL)==(1-y)*3+i+1,"Misaligned royal seal "+axes);
             }
             var corner=gate.relative(across,seed%2==0 ? 1 : -1).above((seed&2)==0 ? 1 : -1);
+            player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Regalia.SEAL));
             level.getBlockState(corner).useWithoutItem(level,player,
                     new BlockHitResult(Vec3.atCenterOf(corner),shaft,corner,false));
+            h.assertTrue(player.getMainHandItem().isEmpty(),"Seal survived opening "+axes);
             for (int i=-1;i<=1;i++) for (int y=-1;y<=1;y++)
                 h.assertTrue(level.isEmptyBlock(gate.relative(across,i).above(y)),"Partially opened seal "+axes);
         }

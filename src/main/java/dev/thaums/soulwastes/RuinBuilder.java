@@ -6,9 +6,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
@@ -198,24 +196,6 @@ final class RuinBuilder {
         soul.guide.bind(origin.offset(chest));
         soul.setPersistenceRequired();
         level.addFreshEntity(soul);
-    }
-
-    void vessel(BlockPos at,Direction facing) {
-        var pos=origin.offset(at);
-        if (!clip.isInside(pos)) return;
-        var stand=EntityTypes.ARMOR_STAND.create(level.getLevel(),EntitySpawnReason.STRUCTURE);
-        if (stand==null) return;
-        stand.snapTo(pos,facing.toYRot(),0);
-        stand.setShowArms(true);
-        stand.setNoBasePlate(true);
-        stand.setItemSlot(EquipmentSlot.HEAD,new ItemStack(Items.SKELETON_SKULL));
-        for (var slot : new EquipmentSlot[]{EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET}) {
-            var garment=new ItemStack(slot==EquipmentSlot.CHEST ? Items.LEATHER_CHESTPLATE
-                    : slot==EquipmentSlot.LEGS ? Items.LEATHER_LEGGINGS : Items.LEATHER_BOOTS);
-            garment.set(DataComponents.DYED_COLOR,new DyedItemColor(0x392C2B));
-            stand.setItemSlot(slot,garment);
-        }
-        level.addFreshEntity(stand);
     }
 
     void patrol(List<BlockPos> circuit) {

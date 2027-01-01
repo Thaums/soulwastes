@@ -84,6 +84,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         float draw, crawl;
         org.joml.Quaternionf grip;
         QueenPose queenPose;
+        float queenDeath;
         boolean wild, elite, mantled, looseRipper, royalAttack;
         Regalia.Robe robe = Regalia.Robe.NONE;
         void dress(net.minecraft.world.entity.LivingEntity wearer) {
@@ -124,8 +125,16 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             flightPose(ripper,state,delta);
             if (ripper instanceof RipperQueen queen) {
                 state.queenPose=queen.poseAt(delta);
+                // The Queen has her own articulated death sequence instead of the vanilla roll.
+                state.queenDeath=state.deathTime;
+                state.deathTime=0;
+                if (state.queenDeath>0) {
+                    state.hasRedOverlay=state.queenDeath<4;
+                    state.windup=0;
+                    state.pose=state.queenDeath<28 ? Ripper.WINDUP : Ripper.IDLE;
+                }
                 // A faint residual glow remains after the luminous brood launches.
-                state.lightCoords=LightCoordsUtil.lightCoordsWithEmission(state.lightCoords,ripper.isVehicle() ? 11 : 9);
+                state.lightCoords=LightCoordsUtil.lightCoordsWithEmission(state.lightCoords,state.queenDeath>38 ? 15 : ripper.isVehicle() ? 11 : 9);
             }
         } else if (mob instanceof Draugr d) {
             state.noble=d.noble();

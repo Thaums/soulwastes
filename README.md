@@ -68,7 +68,9 @@ The Draugr helmet, chestplate, leggings and boots are four separate pieces with 
 
 ## The Queen’s chambers
 
-Find the Grand Burial Shaft midway along one of the four sides of the sanctum. Look for the four-eyed mural on the wall facing the Queen at the first gallery above the lowest crossing. Defeat the Regent and use its **Regent’s Seal** on any of the nine panels. The doorway stays open and you keep the seal. Phasing or possession opens ordinary crypts. Only the seal opens the royal ward.
+Find the Grand Burial Shaft midway along one of the four sides of the sanctum. Look for the four-eyed mural on the wall facing the Queen at the first gallery above the lowest crossing. Defeat the Regent and use its **Regent’s Seal** on any of the nine panels. A circle of soul fire and pale sparks breaks across the mural. The doorway stays open. Opening it consumes one seal in Survival, so finish any business with the guards first.
+
+The Queen’s purple health bar follows her between chambers. When she dies, the brood scatters, her crown lifts and the six arms fold into a spiral of souls. Her death immediately releases the seals and Warded Soul Sandstone in that Catacomb, including rooms you visit later. You can then break the panels and mine the lining with a pickaxe for ordinary Soul Sandstone. Other Catacombs keep their own protection.
 
 The gate leads into the nearest outer chamber. Four passages meet at the Queen’s central roost. Eight more connect the surrounding chambers in a loop through the fungal gardens, choirs and reliquaries. The tunnels meet the towers at different heights, so look above and below you for an escape route. Catacombs that started generating before Alpha.76 keep their original layout.
 
@@ -153,14 +155,9 @@ To visit the alpha.10 terrain screenshots on seed `1`, enter the Nether in spect
 - **Mausoleums** come in five forms. Family tombs have rows of carved sarcophagi. Noble tombs have a carved pediment, grand tombs have side colonnades, ruined tombs have lost part of the roof and sunken tombs begin two blocks below the surrounding ground. Pass the carved Draugr and descend to the offering chest. Look behind the screen for the canopied tomb. Fly down through the two-by-two opening in the west aisle to reach the lower ossuary.
 - **Catacombs** have a tall gateway and a broad staircase with switchbacks. The stairs enter the highest of three to five floors. Follow the narrow upper passages to one of thirteen burial shafts. Twelve have a 13-block-wide interior, 20 blocks of open height and a continuous Soul Sandstone staircase spiralling around the walls. The Grand Burial Shaft houses the Regent. Every half-turn reaches a balcony on the opposite side. The broken bridges stop short of the central flight path.
 
-### Sealed crypts in Alpha.26
+### Sealed crypts
 
-Follow a Kind Soul down a narrow passage on the top floor. Look for a glowing face in a bronze circle, flanked by two stone Rippers. Interact with the seal for a hint. There are two ways through.
-
-- Drink a Potion of Phasing I or II and walk through the seal.
-- Cross while possessing a host. If you arrive in your own body, eat a Spoul Fruit and right-click the skull-headed armor stand beside the doorway. Hold forward and jump to hop through. The stand has hands and can open the Cursed Chest.
-
-The ward checks each player separately. Ordinary Soul Glass tricks and a free soul's wall crossing cannot open it. Warded Soul Sandstone protects the walls, floor and roof from mining, pistons and explosions. You can leave through the seal even if the potion wears off or you abandon your host.
+Follow a Kind Soul down a narrow passage on the top floor. Two stone Rippers stand beside a glowing bronze mural. The ward gives no instructions. Warded Soul Sandstone surrounds the chamber until its Queen dies.
 
 Previously started catacombs retain their older stairs and Soul Glass entrances, including parts that generate after the update.
 

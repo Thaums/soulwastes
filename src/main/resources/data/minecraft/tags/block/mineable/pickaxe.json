@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "soulwastes:soul_sandstone",
+    "soulwastes:warded_soul_sandstone",
+    "soulwastes:crypt_ward",
     "soulwastes:smooth_soul_sandstone",
     "soulwastes:chiseled_soul_sandstone",
     "soulwastes:grave_seal",

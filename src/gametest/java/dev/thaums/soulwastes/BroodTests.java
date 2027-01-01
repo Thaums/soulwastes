@@ -92,8 +92,12 @@ public class BroodTests {
         var p=SpiritTests.player(h,2);
         state.useWithoutItem(level,p,hit);
         h.assertTrue(level.getBlockState(gate).getValue(CryptWard.ROYAL),"Opened seal with an empty hand");
+        p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Regalia.SEAL));
+        state.useItemOn(p.getOffhandItem(),level,p,InteractionHand.OFF_HAND,hit);
+        h.assertTrue(p.getOffhandItem().isEmpty(),"Queen's seal did not consume the offhand key");
         p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Regalia.SEAL));
         state.useWithoutItem(level,p,hit);
+        h.assertTrue(p.getMainHandItem().is(Regalia.SEAL),"A stale second click consumed another key");
         for (int z=-1;z<=1;z++) for (int y=1;y<=3;y++)
             h.assertTrue(level.isEmptyBlock(entrance.offset(9,y,z)),"Blocked royal ward");
         var queen=queens.getFirst();
@@ -565,6 +569,55 @@ public class BroodTests {
             }
             h.assertTrue(fling.isRemoved() && placed==1,"Missed "+face+" near "+fling.position());
         }
+        h.succeed();
+    }
+
+    @GameTest public void royalProtectionAndDeath(GameTestHelper h) {
+        var p=SpiritTests.player(h,1.5);
+        var level=h.getLevel();
+        var chunk=level.getChunkAt(p.blockPosition());
+        var cp=chunk.getPos();
+        var floor=cp.getMiddleBlockPosition(215).subtract(CryptLayout.choose(level.getSeed(),cp).stairs());
+        var stone=cp.getMiddleBlockPosition(217);
+        var panel=stone.east();
+        var key=net.minecraft.resources.ResourceKey.create(Registries.STRUCTURE,SoulWastes.id("catacombs"));
+        var crypt=level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(key).value();
+        chunk.addReferenceForStructure(crypt,cp.pack());
+        level.setBlockAndUpdate(stone,SoulBlocks.WARD_STONE.defaultBlockState());
+        level.setBlockAndUpdate(panel,SoulBlocks.WARD.defaultBlockState());
+        p.snapTo(Vec3.atBottomCenterOf(stone.south(5)));
+        var q=WastesMobs.QUEEN.create(level,EntitySpawnReason.TRIGGERED);
+        q.snapTo(Vec3.atBottomCenterOf(stone.above(2)));
+        q.bind(floor,QueenChamber.HEIGHT,true);
+        q.setNoAi(true);
+        level.addFreshEntity(q);
+        q.startSeenByPlayer(p);
+        q.setHealth(q.getMaxHealth()/2);
+        q.tick();
+        h.assertTrue(q.bar.isVisible() && q.bar.getPlayers().contains(p)
+                && q.bar.getProgress()==.5f,"Missing Queen boss bar or wrong health");
+        for (var pos : java.util.List.of(stone,panel))
+            h.assertTrue(level.getBlockState(pos).getDestroySpeed(level,pos)<0,"Released a live Queen's ward");
+        q.kill(level);
+        h.assertTrue(!q.bar.isVisible() && q.bar.getPlayers().isEmpty(),"Stale Queen bar");
+        for (var pos : java.util.List.of(stone,panel)) {
+            var state=level.getBlockState(pos);
+            h.assertTrue(state.getDestroySpeed(level,pos)>0 && state.getDestroyProgress(p,level,pos)>0,
+                    "Seal or sandstone still indestructible after death: "+pos);
+            var resistance=new net.minecraft.world.level.ExplosionDamageCalculator()
+                    .getBlockExplosionResistance(null,level,pos,state,state.getFluidState());
+            h.assertTrue(resistance.orElseThrow()<1,"Released block still explosion proof");
+        }
+        var later=stone.east(16);
+        level.setBlockAndUpdate(later,SoulBlocks.WARD_STONE.defaultBlockState());
+        var next=level.getChunkAt(later);
+        next.addReferenceForStructure(crypt,cp.pack());
+        WardProtection.loaded(level,next);
+        h.assertTrue(level.getBlockState(later).getDestroySpeed(level,later)>0,"Late chamber stayed sealed");
+        for (int i=0;i<QueenEffects.END-1;i++) q.tickDeath();
+        h.assertTrue(!q.isRemoved(),"Death sequence cut short");
+        q.tickDeath();
+        h.assertTrue(q.isRemoved(),"Queen never disappeared");
         h.succeed();
     }
 

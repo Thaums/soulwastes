@@ -18,11 +18,16 @@ public final class CatacombSpawns {
     private static final AttachmentType<Set<BlockPos>> CLEARED=AttachmentRegistry.createPersistent(
             SoulWastes.id("cleared_catacombs"),BlockPos.CODEC.listOf().xmap(Set::copyOf,java.util.List::copyOf));
 
-    static void register() { /* register the dimension attachment before saves load */ }
+    static void register() { WardProtection.register(); }
+
+    static Set<BlockPos> cleared(ServerLevel level) { return level.getAttachedOrElse(CLEARED,Set.of()); }
 
     static void defeated(ServerLevel level,BlockPos heart) {
         var cleared=new HashSet<>(level.getAttachedOrElse(CLEARED,Set.of()));
-        if (cleared.add(heart.immutable())) level.setAttached(CLEARED,Set.copyOf(cleared));
+        if (cleared.add(heart.immutable())) {
+            level.setAttached(CLEARED,Set.copyOf(cleared));
+            WardProtection.defeated(level,heart);
+        }
     }
 
     public static boolean blocked(ServerLevelAccessor world,EntitySpawnReason reason,BlockPos pos) {
