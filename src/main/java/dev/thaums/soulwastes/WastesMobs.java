@@ -36,6 +36,7 @@ final class WastesMobs {
     static final EntityType<Collector> INFESTED_COLLECTOR = type("infested_collector", Collector::new, MobCategory.CREATURE, 1.94f, 2.5f);
     static final EntityType<RipperQueen> QUEEN = type("ripper_queen", RipperQueen::new, MobCategory.MONSTER, 3.2f, 4f);
     static final EntityType<SoulLarva> LARVA = type("soul_larva", SoulLarva::new, MobCategory.AMBIENT, .42f, .38f);
+    static final AttachmentType<Integer> SIFT = synced("noble_sift");
     static final AttachmentType<Integer> LAYING = synced("queen_laying");
     static final EntityType<FlyingEgg> FLYING_EGG = flyingEgg();
     static final Item CLAW = item("ripper_claw", new Item.Properties(), Item::new);

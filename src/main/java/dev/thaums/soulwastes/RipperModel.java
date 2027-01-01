@@ -5,6 +5,8 @@ import com.mojang.math.Axis;
 import net.minecraft.client.model.ArmedModel;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.model.geom.*;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.core.Direction;
@@ -13,6 +15,8 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.Set;
+
+import static dev.thaums.soulwastes.NobleRipper.Sift;
 
 final class RipperModel extends EntityModel<WastesRenderer.State> implements ArmedModel<WastesRenderer.State> {
     private final ModelPart flight, body, head, back, train, fringe;
@@ -125,19 +129,37 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
                     .texOffs(14,64).addBox(-1.5f,-1.5f,-1.5f,3,11,3), PartPose.offset(0,10.5f,0));
             arm.addOrReplaceChild("sleeve",CubeListBuilder.create()
                     .texOffs(24,113).addBox(-2.5f,-2,-2.5f,5,5,5,new CubeDeformation(.45f)),PartPose.ZERO);
-            forearm.addOrReplaceChild("cuff",CubeListBuilder.create()
+            var cuff=forearm.addOrReplaceChild("cuff",CubeListBuilder.create()
                     .texOffs(46,113).addBox(-2,5,-2,4,3,4),PartPose.ZERO);
+            cuff.addOrReplaceChild("pendant",CubeListBuilder.create()
+                    .texOffs(68,113).addBox(-3,-1,-.5f,6,10,1),PartPose.offset(1.35f*side,6.5f,0));
             var wrist = forearm.addOrReplaceChild("wrist", CubeListBuilder.create(), PartPose.offset(0,9.5f,0));
             if (side==1) forearm.addOrReplaceChild("armGrowth",patch(102,5,4),
                     PartPose.offsetAndRotation(0.5f,2,-1.32f,1.43f,0.35f,0.16f));
             // The hook is the alpha mask of a single plane, with mirrored UVs on the reverse.
-            wrist.addOrReplaceChild("blade", CubeListBuilder.create()
+            var blade=wrist.addOrReplaceChild("blade", CubeListBuilder.create()
                     .texOffs(32,64).addBox(0,-0.5f,-5,0,18,9), PartPose.ZERO);
+            blade.addOrReplaceChild("coin",CubeListBuilder.create()
+                    .texOffs(94,113).addBox(-2.5f,-2.5f,-.5f,5,5,1),PartPose.offset(0,14,.5f));
         }
         return LayerDefinition.create(mesh,128,128).bakeRoot();
     }
 
     private static float sin(float angle) { return (float)Math.sin(angle); }
+
+    Vec3 clasp(LivingEntity wearer,float heading,boolean isLeft) {
+        var arm=isLeft ? left : right;
+        var stack=new PoseStack();
+        flight.translateAndRotate(stack);
+        body.translateAndRotate(stack);
+        arm.upper.translateAndRotate(stack);
+        arm.forearm.translateAndRotate(stack);
+        arm.forearm.getChild("cuff").translateAndRotate(stack);
+        arm.pendant.translateAndRotate(stack);
+        var p=stack.last().pose().transformPosition(new Vector3f());
+        return wearer.position().add(new Vec3(p.x,1.501-p.y,-p.z)
+                .yRot((float)-Math.toRadians(heading)).scale(wearer.getScale()));
+    }
 
     @Override public void translateToHand(WastesRenderer.State state, HumanoidArm arm, PoseStack stack) {
         var torso = state.elite ? regent.flight : flight;
@@ -197,6 +219,7 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
         back.yRot = state.backYaw;
         train.yRot = state.trainYaw;
         fringe.yRot = state.fringeYaw + 0.06f * sin(t - 2.8f);
+        left.coin.visible=right.coin.visible=false;
         left.animate(state);
         right.animate(state);
         boolean noble = state.robe == Regalia.Robe.NOBLE;
@@ -224,29 +247,61 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
         flight.y += state.stun*1.3f;
         head.xRot += state.stun*.78f;
         body.zRot += state.stun*.19f*sin(t*1.8f);
+        if (noble) {
+            var mantle=new Quaternionf().rotationX(flight.xRot).rotateZYX(body.zRot,body.yRot,body.xRot);
+            left.hang(mantle,state.leftSway,state.leftTrail);
+            right.hang(mantle,state.rightSway,state.rightTrail);
+        }
     }
 
-    // A reach, two rakes through the loose coins and a pause to inspect
-    // the second claw. Weight is independent of phase so interruptions blend out.
+    // Return to the same poised hover between gestures. The look leads the
+    // shoulder drop and the arms open early so the hooks clear the floor.
     private void rummage(WastesRenderer.State state) {
-        float weight=ease(state.rummage);
-        float t=state.sift;
-        float first=ease(t/11)-ease((t-13)/10);
-        float second=ease((t-24)/11)-ease((t-38)/9);
-        float inspect=ease((t-40)/10)-ease((t-53)/10);
-        float dip=first+second;
-        float lean=first-second;
-        flight.y+=weight*(1.5f+1.8f*dip-1.3f*inspect-1.1f*sin(state.stroke));
-        body.xRot+=weight*(-.02f+.13f*dip-.14f*inspect);
-        body.zRot-=weight*.115f*lean;
-        head.xRot+=weight*(.30f+.10f*dip-.14f*inspect);
-        head.yRot+=weight*(.26f*lean-.2f*inspect);
-        head.zRot+=weight*(.15f*inspect-.08f*lean);
-        back.xRot+=weight*(.13f+.12f*dip);
-        train.yRot+=weight*.13f*sin(state.stroke-.6f);
-        stole.xRot-=weight*(.28f+.13f*dip-.14f*inspect);
-        right.rake(weight,t,0,state.stroke);
-        left.rake(weight,t-25,inspect,state.stroke);
+        float w=ease(state.rummage), t=state.sift;
+        int side=state.lead;
+        Arm first=side<0 ? right : left, other=side<0 ? left : right;
+        boolean pair=state.gesture==Sift.RAKE;
+        boolean peer=state.gesture==Sift.PEER;
+        boolean pick=state.gesture==Sift.APPRAISE;
+        // The selected claw dips back into the bank to put the coin down.
+        float stroke=pick ? Math.min(t,Math.max(0,Sift.RETURN+Sift.REACH-t)) : t;
+        float rake=ease(stroke/11)-ease((stroke-13)/10);
+        float second=pair ? ease((t-24)/11)-ease((t-38)/9) : 0;
+        float dip=rake+second, lean=side*(rake-second);
+        float spread=peer ? ease((t-18)/19)-ease((t-65)/19) : 0;
+        float bow=peer ? ease((t-23)/17)-ease((t-61)/18) : 0;
+        float look=peer ? ease((t-17)/13)-ease((t-66)/14) : 0;
+        float turn=peer ? ease((t-38)/10)-ease((t-55)/10) : 0;
+        float lift=pick ? ease((t-15)/14)-ease((t-45)/14) : 0;
+        float tilt=pick ? ease((t-30)/8)-ease((t-43)/9) : 0;
+        float focus=side*(look-1.8f*turn);
+
+        flight.y+=w*(1.5f+1.8f*dip-1.3f*lift+14.15f*bow+.95f*turn-1.1f*sin(state.stroke));
+        flight.z-=w*(7*bow+.95f*turn);
+        flight.x+=w*(1.65f*focus+.8f*side*tilt);
+        body.xRot+=w*(-.02f+.13f*dip-.14f*lift+.5f*bow);
+        body.zRot+=w*(.115f*lean+.06f*focus);
+        head.xRot+=w*(.30f+.1f*dip+.06f*lift-.09f*look+.16f*turn+.11f*tilt);
+        head.yRot-=w*(.26f*lean+.29f*focus+.31f*side*(lift-.35f*tilt)+.12f*sin(state.stroke));
+        head.zRot+=w*(.08f*lean+.28f*focus+side*(.25f*lift-.47f*tilt));
+        head.z-=w*(lift+1.5f*tilt+1.1f*bow);
+        back.xRot+=w*(.13f+.12f*dip-.31f*bow);
+        train.xRot+=w*.36f*spread;
+        fringe.xRot+=w*.23f*look;
+        train.yRot+=w*(.13f*sin(state.stroke-.6f)-.18f*focus);
+        stole.xRot-=w*(.28f+.13f*dip-.14f*lift-.90f*bow);
+
+        first.rake(w,stroke,lift,state.stroke);
+        other.rake(w,pair ? t-25 : -1,0,state.stroke);
+        if (peer) {
+            first.brace(w*spread);
+            other.brace(w*spread);
+        }
+        if (pick) {
+            first.blade.yRot+=w*side*.48f*tilt;
+            first.blade.zRot+=w*side*.16f*tilt;
+            if (state.robe==Regalia.Robe.NOBLE) first.appraise(w,t,tilt);
+        }
     }
 
     private static float ease(float t) {
@@ -297,7 +352,7 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
     }
 
     private static final class Arm {
-        final ModelPart upper, forearm, wrist, blade;
+        final ModelPart upper, forearm, wrist, blade, pendant, coin;
         final int side;
 
         Arm(ModelPart upper, int side) {
@@ -306,6 +361,9 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
             forearm = upper.getChild("forearm");
             wrist = forearm.getChild("wrist");
             blade = wrist.getChild("blade");
+            pendant=forearm.getChild("cuff").getChild("pendant");
+            coin=blade.getChild("coin");
+            coin.visible=false;
         }
 
         void rake(float weight,float t,float inspect,float stroke) {
@@ -317,11 +375,40 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
             // Reduce flight sway during contact so both hooks skim the surface
             // one block ahead of the body, even at the top of the hover cycle.
             upper.xRot+=weight*(-.31f-.56f*reach-.23f*lift-.05f*inspect-.07f*sin(stroke));
-            upper.zRot+=weight*side*(.145f-.04f*reach+.06f*draw+.02f*inspect);
+            upper.zRot+=weight*side*(.145f-.04f*reach+.06f*draw-.08f*inspect);
             forearm.xRot+=weight*(.06f+.68f*reach+.32f*scoop-.28f*lift-.36f*inspect-.045f*sin(stroke-.75f));
-            wrist.xRot+=weight*(-.07f-.42f*reach-.22f*scoop+.14f*draw-.23f*inspect-.08f*sin(stroke-1.5f));
+            wrist.xRot+=weight*(-.07f-.42f*reach-.22f*scoop+.14f*draw-.42f*inspect-.08f*sin(stroke-1.5f));
             blade.zRot+=weight*side*(-.08f+.05f*reach+.17f*draw-.1f*inspect);
-            blade.yRot+=weight*side*(.6f*reach-.37f*draw-.66f*inspect);
+            blade.yRot+=weight*side*(.6f*reach-.37f*draw-.83f*inspect);
+        }
+
+        void brace(float w) {
+            upper.xRot+=.58f*w;
+            upper.yRot-=side*1.01f*w;
+            upper.zRot-=side*.91f*w;
+            forearm.xRot-=.57f*w;
+            wrist.xRot-=1.38f*w;
+            blade.zRot+=side*.34f*w;
+            blade.yRot-=side*.35f*w;
+        }
+
+        // The ornament is a child of the clasp, but its down axis is in
+        // world space. Undo every rotation up to the clasp, including bank.
+        void hang(Quaternionf mantle, float sway, float trail) {
+            var joint=new Quaternionf(mantle).rotateZYX(upper.zRot,upper.yRot,upper.xRot).rotateX(forearm.xRot);
+            pendant.rotateBy(joint.conjugate().rotateZ(sway-.06f*side).rotateX(trail).rotateY(-side*.70f));
+        }
+
+        // A cosmetic coin rests inside the bend of the hook. It slips back
+        // under the surface on the return stroke and has no item entity.
+        void appraise(float w,float t,float tilt) {
+            float size=.86f*w*(ease((t-Sift.REACH+1)/3)-ease((t-Sift.RETURN+2)/3));
+            if (size<=0) return;
+            coin.visible=true;
+            coin.xScale=coin.yScale=coin.zScale=size;
+            coin.yRot=side*(.78f-.67f*tilt);
+            coin.zRot=side*(.15f-.56f*tilt);
+            coin.xRot=.42f*(ease((t-16)/9)-ease((t-49)/9));
         }
 
         void animate(WastesRenderer.State state) {

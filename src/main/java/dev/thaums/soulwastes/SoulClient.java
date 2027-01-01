@@ -59,7 +59,11 @@ public final class SoulClient implements ClientModInitializer {
         // movement once per world tick, even in first person or off camera.
         ClientTickEvents.END_LEVEL_TICK.register(level -> {
             for (var p : level.players())
-                if (claws(p) && model(p) instanceof Ripper r) r.flight.tickPilot(p.position(), p.getYRot());
+                if (claws(p) && model(p) instanceof Ripper r) {
+                    r.flight.tickPilot(p.position(), p.getYRot());
+                    if (r.getType()==WastesMobs.RIPPER && Regalia.Robe.worn(p)==Regalia.Robe.NOBLE) NobleJewelry.tick(p,r);
+                }
+            NobleJewelry.tick(level);
             BottleWisps.tick(level);
         });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {

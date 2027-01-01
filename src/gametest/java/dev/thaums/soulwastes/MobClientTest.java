@@ -130,6 +130,72 @@ public class MobClientTest implements FabricClientGameTest {
         }
     }
 
+    private static void checkNobleMotion(RipperModel model) {
+        var s=new WastesRenderer.State();
+        s.robe=Regalia.Robe.NOBLE;
+        s.hover=s.rummage=1;
+        var root=model.root().getChild("flight");
+        var body=root.getChild("mantle");
+        var hood=body.getChild("hood");
+        for (var gesture:NobleRipper.Sift.values()) for (int lead:new int[]{1,-1}) {
+            s.gesture=gesture;
+            s.lead=lead;
+            for (int tick=0;tick<gesture.length;tick++) {
+                s.sift=tick+.5f;
+                s.stroke=tick*.105f;
+                model.setupAnim(s);
+                if (gesture==NobleRipper.Sift.PEER && tick==50) {
+                    var stack=new PoseStack();
+                    root.translateAndRotate(stack);
+                    body.translateAndRotate(stack);
+                    hood.translateAndRotate(stack);
+                    var face=stack.last().pose().transformPosition(new Vector3f(0,0,-9).div(16)).mul(16);
+                    if (!(face.y>16 && face.y<23 && Math.abs(face.z+16)<5))
+                        throw new AssertionError("Hood missed the pile "+face);
+                }
+                for (int side:new int[]{-1,1}) {
+                    var arm=body.getChild(side<0 ? "right" : "left");
+                    var forearm=arm.getChild("forearm");
+                    var cuff=forearm.getChild("cuff");
+                    var stack=new PoseStack();
+                    for (var joint:java.util.List.of(root,body,arm,forearm,cuff,cuff.getChild("pendant")))
+                        joint.translateAndRotate(stack);
+                    var down=stack.last().pose().transformDirection(new Vector3f(0,1,0));
+                    if (!(down.y>.99f)) throw new AssertionError("Bracelet turned with the hook "+gesture+" "+tick+" "+down);
+                    var coin=forearm.getChild("wrist").getChild("blade").getChild("coin");
+                    boolean expected=gesture==NobleRipper.Sift.APPRAISE && side==lead && tick>=11 && tick<63;
+                    if (coin.visible!=expected) throw new AssertionError("Coin on the wrong claw "+gesture+" "+tick);
+                }
+            }
+        }
+
+        var loop=new NobleJewelry.Loop();
+        var p=new Vec3(.22,0,0);
+        loop.step(Vec3.ZERO,true);
+        loop.step(p,false);
+        if (loop.sample(1,0).x>-.1 || loop.sample(0,0).lengthSqr()>0)
+            throw new AssertionError("Loop must lag the moving clasp");
+        loop.step(p,false);
+        if (loop.sample(1,0).distanceTo(loop.sample(0,0))<.01)
+            throw new AssertionError("Loop stuck when the wrist stopped");
+        for (int i=0;i<60;i++) loop.step(p,false);
+        if (loop.sample(1,0).length()>.005) throw new AssertionError("Loop did not settle");
+        loop.step(p.add(8,0,0),false);
+        if (loop.sample(1,0).lengthSqr()>0) throw new AssertionError("Teleports launched a bracelet");
+    }
+
+    // Possessed mannequins can walk off the original sight line. Aim at the
+    // current torso on both clicks, below the soul expelled at eye height.
+    private static void targetBody(ClientGameTestContext context,int id) {
+        context.waitFor(mc->mc.level.getEntity(id)!=null,60);
+        var delta=context.computeOnClient(mc -> mc.level.getEntity(id).getBoundingBox().getCenter()
+                .subtract(mc.player.getEyePosition()));
+        context.getInput().lookAt((float)Math.toDegrees(Math.atan2(-delta.x,delta.z)),
+                (float)-Math.toDegrees(Math.atan2(delta.y,delta.horizontalDistance())));
+        context.waitFor(mc -> mc.crosshairPickEntity!=null && mc.crosshairPickEntity.getId()==id
+                && SoulWastes.form(mc.crosshairPickEntity)==SoulWastes.BODY,60);
+    }
+
     static void checkRipperModels() {
         var model = new RipperModel();
         var state = new WastesRenderer.State();
@@ -188,6 +254,7 @@ public class MobClientTest implements FabricClientGameTest {
             if (working.xRot>=resting.xRot-.35f || working.getChild("forearm").xRot<=resting.getChild("forearm").xRot+.65f)
                 throw new AssertionError("Ripper did not alternate claws at coin contact "+tick);
         }
+        checkNobleMotion(model);
         state.rummage=state.sift=state.hover=0;
         model.setupAnim(state);
         if (Math.abs(body.zRot)>.001f) throw new AssertionError("Rummaging leaked into flight");
@@ -369,7 +436,7 @@ public class MobClientTest implements FabricClientGameTest {
         try (var world = save.open()) {
             world.getConnection().waitForChunksDownload();
             world.getConnection().waitForClientboundEntityUpdates(WastesMobs.SOUL);
-            world.getServer().runOnServer(game -> {
+            int bodyId=world.getServer().computeOnServer(game -> {
                 var p = game.getPlayerList().getPlayers().getFirst();
                 if (!(p.level().getEntity(pet) instanceof LostSoul soul) || !soul.isPersistenceRequired()
                         || soul.nature() != LostSouls.Nature.KIND) throw new AssertionError("Lost pet soul on reload");
@@ -378,18 +445,18 @@ public class MobClientTest implements FabricClientGameTest {
                 var body = Spirits.of(p).body;
                 LostSouls.invade(soul, body);
                 p.teleportTo(body.getX(), body.getY() + 0.2, body.getZ() + 2.5);
+                return body.getId();
             });
             world.getConnection().waitForClientboundEntityUpdates(net.minecraft.world.entity.EntityTypes.MANNEQUIN);
             var input = context.getInput();
-            input.lookAt(180, 15);
-            context.waitFor(mc -> mc.crosshairPickEntity != null
-                    && SoulWastes.form(mc.crosshairPickEntity) == SoulWastes.BODY, 60);
+            targetBody(context,bodyId);
             input.pressKey(o -> o.keyAttack);
             context.waitTicks(5);
             world.getServer().runOnServer(game -> {
                 var p = game.getPlayerList().getPlayers().getFirst();
                 if (LostSouls.occupied(Spirits.of(p).body)) throw new AssertionError("Owner couldn't expel invader");
             });
+            targetBody(context,bodyId);
             input.pressKey(o -> o.keyUse);
             context.waitFor(mc -> !SoulWastes.ghost(mc.player) && mc.player.getMainHandItem().is(Items.GLASS_BOTTLE), 60);
 

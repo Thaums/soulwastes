@@ -28,7 +28,7 @@ import java.util.UUID;
  * transferring the post, the Queen's orders or a grudge to its new owner. */
 public final class NobleRipper {
     private static final TagKey<Block> TREASURE=TagKey.create(Registries.BLOCK,SoulWastes.id("ward_treasure"));
-    static final int CYCLE=64, MEMORY=400;
+    static final int MEMORY=400;
     private static final int RANGE=24;
     private final BlockPos heart;
     private final HashMap<UUID,Integer> offenders=new HashMap<>();
@@ -119,10 +119,54 @@ public final class NobleRipper {
         return mob.hasLineOfSight(entity);
     }
 
-    // UUID offsets stagger neighbours. Server contact and the animated
-    // hooks use the same world clock, even for players arriving mid-stroke.
-    static int phase(Ripper mob) {
-        return (int)(mob.level().getGameTime()+mob.getUUID().hashCode()) & (CYCLE-1);
+    // One packet per gesture. The low byte selects the motion, leading claw
+    // and extra beats spent looking. The upper bits timestamp the first frame
+    // so observers joining halfway through see contact at the same instant.
+    enum Sift {
+        RAKE(55,45), PEER(85,50), APPRAISE(77,40);
+
+        private static final Sift[] ALL=values();
+        static final int REACH=12, RETURN=62;
+        final int length, hold;
+
+        Sift(int length,int hold) { this.length=length; this.hold=hold; }
+
+        static Sift from(int action) { return ALL[(action>>>1)&3]; }
+
+        static int age(long now,int action) { return ((int)now-(action>>>8))&0xffffff; }
+
+        static int side(int action) { return (action&1)==0 ? -1 : 1; }
+
+        // Stretch only the middle of the pause, never the rake or the release.
+        float frame(int action,float age) {
+            int extra=(action>>>4)&15;
+            return age-Math.clamp(age-hold,0,extra);
+        }
+
+        int contact(int tick) {
+            if (tick==REACH || this==APPRAISE && tick==RETURN) return 1;
+            if (this==RAKE && tick==37) return -1;
+            return 0;
+        }
+    }
+
+    private Sift current, previous;
+    private int action, duration;
+
+    private void begin(Ripper mob,long now) {
+        var random=mob.getRandom();
+        // No consecutive repeats. Prefer the least recent gesture without
+        // forcing a fixed three-step sequence.
+        Sift next;
+        do {
+            next=Sift.ALL[random.nextInt(Sift.ALL.length)];
+        } while (next==current || next==previous && random.nextBoolean());
+        previous=current;
+        current=next;
+        int extra=random.nextInt(16);
+        duration=next.length+extra;
+        action=((int)now<<8)|(extra<<4)|(next.ordinal()<<1)|random.nextInt(2);
+        mob.setAttached(WastesMobs.SIFT,action);
     }
 
     private boolean usable(ServerLevel level,Ripper mob,BlockPos at,Direction face) {
@@ -153,7 +197,8 @@ public final class NobleRipper {
                 if (!usable(level,mob,tile,dir)) continue;
                 pile=tile;
                 facing=dir;
-                stay=2*CYCLE+rand.nextInt(CYCLE);
+                stay=150+rand.nextInt(60);
+                duration=0;
                 travel=120;
                 return;
             }
@@ -169,8 +214,9 @@ public final class NobleRipper {
             mob.patrol.tick(level,mob);
             return;
         }
-        int t=phase(mob);
-        if (pile==null || (stay<=0 && t==CYCLE-1) || travel<=0
+        long now=level.getGameTime();
+        int t=Sift.age(now,action);
+        if (pile==null || (stay<=0 && t>=duration) || travel<=0
                 || !level.hasChunkAt(pile) || !level.hasChunkAt(pile.relative(facing))
                 || !level.getBlockState(pile).is(SoulBlocks.COINS)
                 || !level.getBlockState(pile.relative(facing)).is(SoulBlocks.COINS)
@@ -197,13 +243,20 @@ public final class NobleRipper {
         }
         mob.brake();
         WastesMobs.face(mob,Vec3.directionFromRotation(0,facing.toYRot()));
+        if (mob.getAttachedOrElse(WastesMobs.POSE,Ripper.IDLE)!=Ripper.RUMMAGE || t>=duration) {
+            begin(mob,now);
+            t=0;
+        }
         mob.pose(Ripper.RUMMAGE);
         stay--;
-        if (t!=12 && t!=37) return;
-        var at=target.relative(facing,1).relative(facing.getClockWise(),t==12 ? .32 : -.32);
+        int frame=(int)current.frame(action,t);
+        int contact=current.contact(frame);
+        if (contact==0) return;
+        var at=target.relative(facing,1).relative(facing.getClockWise(),-.32*contact*Sift.side(action));
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,SoulBlocks.COINS.defaultBlockState()),
                 at.x,at.y+.09,at.z,4,.085,.03,.08,.045);
-        if (t==37 && !mob.isSilent()) level.playSound(null,at.x,at.y,at.z,SoundEvents.ARMOR_EQUIP_CHAIN.value(),
-                SoundSource.HOSTILE,.22f,1.65f+mob.getRandom().nextFloat()*.2f);
+        if ((contact<0 || frame==Sift.RETURN) && !mob.isSilent())
+            level.playSound(null,at.x,at.y,at.z,SoundEvents.ARMOR_EQUIP_CHAIN.value(),
+                    SoundSource.HOSTILE,.22f,1.65f+mob.getRandom().nextFloat()*.2f);
     }
 }

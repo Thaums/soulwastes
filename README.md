@@ -16,7 +16,9 @@ New catacombs span **173 × 173 blocks**. The entrance and the Regent’s Grand 
 
 Each chamber holds eight slumped nobles with Ceremonial Gold Swords and three marksmen on the ledges. Starting in **Alpha.86**, two of the eight nobles in each new chamber wear cosmetic crowns. Seated nobles turn their curved ceremonial blades inward and rest the tips on the floor in front of their feet. Marksmen carry bows or crossbows, arrows and a ceremonial sidearm. Their quivers and the nobles’ robes and jewelry stay with the body during possession. These ornaments leave all four armor slots free and give no armor bonus.
 
-**Alpha.89** adds one **Noble Ripper** to each of the nine chambers in newly generated Queen’s Wards. Watch it rake the coins with alternating claws, lift one for inspection and glide to a different patch. Its Noble Ripper Cloak occupies the chest slot and can also be worn by humanoids.
+**Alpha.89** adds one **Noble Ripper** to each of the nine chambers in newly generated Queen’s Wards. Its Noble Ripper Cloak occupies the chest slot and can also be worn by humanoids.
+
+In **Alpha.90**, Noble Rippers switch claws, rake the gold, bend low for a closer look and sometimes turn a coin over before putting it back. The gold loops on their wrists swing as they move. Existing nobles get these animations too. Inspecting coins leaves the pile intact.
 
 Nobles ignore passing players, free spirits, ordinary noises and patrol alarms. You can inspect a chest or a closed sarcophagus, put items in it or stop mining partway through a block. Finishing a break on a coin pile or other gold block, taking loot or breaking a container with loot in it alerts nobles within 24 blocks. The block tag `soulwastes:ward_treasure` lists the protected gold. Each noble remembers the thief for 20 seconds after the last offense and keeps pursuing a visible target. The Queen’s screech calls them all to her defense. Once the danger passes, they return to the coins.
 

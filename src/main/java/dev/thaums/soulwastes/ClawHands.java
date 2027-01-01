@@ -12,6 +12,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.util.Mth;
+import org.joml.Quaternionf;
 
 /** Baked from the same forearms, planar blades and cuffs as the world model.
  * The render thread only reads the local camera's extracted pose. */
@@ -92,10 +94,21 @@ public final class ClawHands {
         stack.translate(side*(.08f*frame.pull-.12f*frame.reach),.07f*frame.pull,-.18f*frame.reach);
         stack.translate(side*(.60f-.19f*strike),-.36f+.012f*frame.sway-.52f*equip+.1f*strike,-.81f-.2f*strike);
         float hit = frame.reach + strike;
-        stack.rotateDegrees(Axis.ZP,side*(15+26*hit-12*frame.pull));
-        stack.rotateDegrees(Axis.XP,-68-32*hit+13*frame.pull);
+        float roll=side*(15+26*hit-12*frame.pull);
+        float pitch=-68-32*hit+13*frame.pull;
+        stack.rotateDegrees(Axis.ZP,roll);
+        stack.rotateDegrees(Axis.XP,pitch);
         stack.scale(.51f,.51f,.51f);
-        model.submit(right ? model.right : model.left,stack,nodes,light);
+        var forearm=right ? model.right : model.left;
+        if (model==NOBLE) {
+            // This separate camera rig uses +Y up. Cancel its roll and pitch
+            // before hanging the loop below the empty claw.
+            var loop=forearm.getChild("cuff").getChild("pendant");
+            loop.resetPose();
+            loop.rotateBy(new Quaternionf().rotationX(-pitch*Mth.DEG_TO_RAD).rotateZ(-roll*Mth.DEG_TO_RAD)
+                    .rotateX((float)Math.PI-.20f*strike).rotateY(side*.4f));
+        }
+        model.submit(forearm,stack,nodes,light);
         stack.popPose();
     }
 

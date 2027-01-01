@@ -99,6 +99,9 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         Regent.Move move=Regent.Move.REST;
         float elapsed;
         int motionSeed;
+        NobleRipper.Sift gesture=NobleRipper.Sift.RAKE;
+        int lead=-1;
+        float leftSway,leftTrail,rightSway,rightTrail;
         float pitch, bank, stroke, speed, hover, windup, rage, stun, rummage, sift;
         float hoodYaw, hoodPitch, backYaw, backPitch, trainYaw, trainPitch, fringeYaw, fringePitch;
         float depth, reach, bite, swayPhase, trailingYaw, burial, emerging, slump;
@@ -180,7 +183,13 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         if (flight.initialized() && !(state.elite && state.move!=Regent.Move.REST && state.move!=Regent.Move.DIVE))
             state.bodyRot = flight.heading(delta);
         sampleFlight(flight,state,delta);
-        state.sift=NobleRipper.phase(ripper)+delta;
+        if (!state.elite) NobleJewelry.sample(ripper,state,delta);
+        if (state.rummage>0) {
+            int action=ripper.getAttachedOrElse(WastesMobs.SIFT,0);
+            state.gesture=NobleRipper.Sift.from(action);
+            state.lead=NobleRipper.Sift.side(action);
+            state.sift=state.gesture.frame(action,NobleRipper.Sift.age(ripper.level().getGameTime(),action)+delta);
+        }
         if (ripper instanceof Regent && state.pose==Ripper.STUNNED) {
             // A living Regent uses a timed STUN action. Hold the fully bowed
             // part of that action on the vacant body while its sway continues.

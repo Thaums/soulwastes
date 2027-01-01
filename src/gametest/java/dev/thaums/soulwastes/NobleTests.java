@@ -165,6 +165,36 @@ public class NobleTests {
         h.succeed();
     }
 
+    @GameTest public void nobleGestures(GameTestHelper h) {
+        var p=SpiritTests.player(h,1.5);
+        var r=post(h,p,228);
+        NobleRipper.Sift last=null;
+        for (int i=0;i<12;i++) {
+            // Resume from an interruption. Each arrival starts at the start
+            // of a gesture, independent of the previous world clock phase.
+            r.pose(Ripper.IDLE);
+            step(r);
+            int action=r.getAttachedOrElse(WastesMobs.SIFT,-1);
+            var current=NobleRipper.Sift.from(action);
+            long now=h.getLevel().getGameTime();
+            h.assertTrue(action!=-1 && current!=last && NobleRipper.Sift.age(now,action)==0,
+                    "Replayed a gesture or started partway through");
+            int contacts=0;
+            for (int tick=0;tick<current.length+16;tick++) {
+                int age=NobleRipper.Sift.age(now+tick,action);
+                int frame=(int)current.frame(action,age);
+                if (current.contact(frame)!=0) contacts++;
+            }
+            h.assertTrue(contacts==(current==NobleRipper.Sift.PEER ? 1 : 2),"Missed or repeated a coin strike");
+            last=current;
+        }
+        h.assertTrue(h.getLevel().getBlockState(r.blockPosition().below()).is(COINS) && !r.hunts(),
+                "Inspection disturbed the hoard");
+        r.discard();
+        p.discard();
+        h.succeed();
+    }
+
     @GameTest public void changeBanks(GameTestHelper h) {
         var p=SpiritTests.player(h,1.5);
         var r=post(h,p,88);
