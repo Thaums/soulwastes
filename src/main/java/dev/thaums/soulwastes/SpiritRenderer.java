@@ -54,16 +54,18 @@ public final class SpiritRenderer {
             state.bodyRot=face.toYRot();
             // Interred Draugr already have a dedicated, recumbent model.
             if (body instanceof Draugr) return;
+            // With both sleeves down the model spans 16 pixels across a 12-pixel well.
+            if (state instanceof IllagerRenderState) fit=Math.min(fit,.74f/state.scale);
             var center=Burial.center(head,face);
             state.x=center.x;
             state.y=center.y+Math.min(.265,width*.44*fit);
             state.z=center.z;
         } else return;
-        // An illager can keep its crossbow aimed with AI disabled. Fold
-        // the arms without ever taking the weapon out of its equipment.
+        // CROSSED hides both real arms and substitutes a mesh whose UVs
+        // are transparent on pillagers. Relax the actual arms at the sides.
         if (state instanceof IllagerRenderState illager) {
             illager.isAggressive=false;
-            illager.armPose=IllagerArmPose.CROSSED;
+            illager.armPose=IllagerArmPose.NEUTRAL;
             illager.rightHandItemState.clear();
             illager.leftHandItemState.clear();
         }

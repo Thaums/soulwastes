@@ -4,7 +4,16 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.monster.illager.IllagerModel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.IllagerRenderState;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -67,11 +76,28 @@ public class ProcessionClientTest implements FabricClientGameTest {
                     var state=(WastesRenderer.State)renderer.extractEntity(bearer,delta);
                     var avatar=(AvatarRenderState)SpiritRenderer.appearance(body,delta,renderer.extractEntity(body,delta));
                     checkContact(state,avatar);
+                    if (view.name.equals("carry")) checkPillager(mc,bearer);
                 });
             }
             ctx.runOnClient(mc -> mc.options.fov().set(70));
             input.pressKey(o -> o.keyToggleGui);
         }
+    }
+
+    static void checkPillager(Minecraft mc,Regent bearer) {
+        var body=EntityTypes.PILLAGER.create(mc.level,EntitySpawnReason.TRIGGERED);
+        body.setId(-1); // The item renderer needs an ID even for an untracked test entity.
+        body.snapTo(bearer.position());
+        body.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.CROSSBOW));
+        body.setAttached(WastesMobs.BEARER,bearer.getId());
+        var state=(IllagerRenderState)SpiritRenderer.appearance(body,.5f,
+                mc.getEntityRenderDispatcher().extractEntity(body,.5f));
+        var root=mc.getEntityModels().bakeLayer(ModelLayers.PILLAGER);
+        new IllagerModel<IllagerRenderState>(root).setupAnim(state);
+        if (!root.getChild("right_arm").visible || !root.getChild("left_arm").visible
+                || root.getChild("arms").visible || !state.getMainHandItemState().isEmpty()
+                || !body.getMainHandItem().is(Items.CROSSBOW))
+            throw new AssertionError("Carried pillager lost its arms or weapon, or kept aiming");
     }
 
     private static void checkContact(WastesRenderer.State state,AvatarRenderState avatar) {
