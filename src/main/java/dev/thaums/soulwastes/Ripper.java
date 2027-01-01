@@ -55,7 +55,7 @@ class Ripper extends Monster {
     Vec3 alarmPost;
     int quiet;
     private final DynamicGameEventListener<RipperHearing> hearing;
-    private final RipperSteering steering = new RipperSteering();
+    final FlightSteering steering = new FlightSteering();
     final RipperSounds sounds;
     final FlightMotion flight;
 
@@ -384,6 +384,7 @@ class Ripper extends Monster {
         }
     }
 
+    @Override public boolean onClimbable() { return false; }
     @Override protected void checkFallDamage(boolean grounded, BlockState surface, BlockPos pos) {
         // A powered dive accumulates fall distance even with gravity disabled.
         resetFallDistance();
@@ -580,7 +581,7 @@ class Ripper extends Monster {
         pose(IDLE);
         if (patrol != null) { patrol.tick(level, this); return; }
         if (roam == null || tickCount % 65 == 0 || horizontalCollision || verticalCollision)
-            roam = RipperSteering.wander(this);
+            roam = FlightSteering.wander(this,8,3);
         glide(roam, 0.095);
     }
 

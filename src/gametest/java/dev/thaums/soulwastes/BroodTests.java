@@ -159,6 +159,34 @@ public class BroodTests {
         h.succeed();
     }
 
+    @GameTest public void spiritMelee(GameTestHelper h) {
+        var level=h.getLevel();
+        var attack=net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.invoker();
+        for (boolean finalFlight:new boolean[]{false,true}) {
+            var p=SpiritTests.player(h,1);
+            p.snapTo(Vec3.atBottomCenterOf(stage(h,finalFlight ? 171 : 161)));
+            h.assertTrue(Spirits.separate(p,finalFlight),"Unable to enter spirit form");
+            for (var type:java.util.List.of(WastesMobs.SOUL,WastesMobs.LARVA)) {
+                var target=h.spawn(type,2,2,1);
+                target.snapTo(p.getEyePosition().add(0,-.15,1.7));
+                var result=attack.interact(p,level,InteractionHand.MAIN_HAND,target,null);
+                h.assertTrue(result==net.minecraft.world.InteractionResult.PASS,"Spectral punch was intercepted");
+                float hp=target.getHealth();
+                p.attack(target);
+                h.assertTrue(target.isAlive() && target.getHealth()<hp,"No direct spirit damage to "+type);
+                target.discard();
+            }
+            var cow=h.spawn(EntityTypes.COW,2,2,1);
+            h.assertTrue(attack.interact(p,level,InteractionHand.MAIN_HAND,cow,null)
+                    ==net.minecraft.world.InteractionResult.SUCCESS && cow.getHealth()==cow.getMaxHealth(),
+                    "Spirit swing reached a physical animal");
+            cow.discard();
+            Spirits.disconnect(p);
+            p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        }
+        h.succeed();
+    }
+
     @GameTest public void spectralDamage(GameTestHelper h) {
         var level=h.getLevel();
         var p=SpiritTests.player(h,1);

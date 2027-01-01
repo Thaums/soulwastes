@@ -6,11 +6,13 @@ Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and th
 
 **Multiplayer warning** — With PvP enabled, another player can possess your vacated body, use your equipment and take items. The invader can keep playing in it indefinitely, even while the owner is offline. The displaced owner can fly to the invader as a free spirit and right-click to reclaim the body. Turning off PvP prevents player-to-player possession and soul extraction by scythes or claws.
 
-While a **player** controls a mob or a stolen body, ordinary attacks damage that player through the equipped armor. The displaced owner keeps their own health. A free spirit’s punch expels Lost Souls and maggots only. A charged scythe can eject a player in PvP.
+While a **player** controls a mob or a stolen body, ordinary attacks damage that player through the equipped armor. The displaced owner keeps their own health. Punching an occupied body as a free spirit expels a Lost Soul or maggot without hurting the host. A charged scythe can eject a player in PvP.
 
 ## The royal catacombs
 
 New catacombs span **173 × 173 blocks**. The entrance and the Regent’s Grand Burial Shaft each generate on a random side of the Queen’s sanctum. All 16 combinations are possible, including both on the same side. The stairs descend to the upper gallery 32 blocks to either side of its midpoint. The Queen occupies the middle of nine great chambers, surrounded by three to five floors of crypts. Each floor takes a different route through the burial shafts. The highest and lowest floors carry the long Ripper patrols.
+
+**Alpha.94** changes how flying mobs handle walls. Lost Souls, Soul Maggots, all Rippers, the Regent, both Collectors and the Queen now check for a clear route when they get stuck. Touching a wall no longer makes them climb. They can still fly up to a ledge or descend under an arch. A fleeing Lost Soul can still pass through blocks.
 
 **Alpha.93** lets maggot-possessed Marksdraugr cover their full 24-block targeting range with a bow or crossbow. They hold the high ground, edge forward for a steep shot and ignore bells they would have to leave their perch to reach. Breaking sight still interrupts a shot.
 
@@ -271,7 +273,9 @@ Each personality has its own expression. Lost Souls have a cool, translucent glo
 
 Use an empty glass bottle on a Lost Soul. Use the filled bottle in the air to release it. Wild souls last about ten minutes of loaded time. Released souls persist across saves. They usually respect walls unless frightened by a Ripper or a player carrying a scythe. Either scythe destroys a Lost Soul in one hit.
 
-**Lost Souls and Soul Larvae** are immune to ordinary physical attacks, including punches, unenchanted weapons, arrows from ordinary bows and explosions. Both scythes, enchanted weapons, magic potions, Wither damage, dragon breath, lightning, sonic booms and Thorns can hurt them. For arrows, the enchantment on the bow or crossbow at launch counts. A thrown trident uses its own enchantments. Rippers and larvae can still consume Lost Souls. While either spirit is inside a body, physical attacks wound the host. A free spirit can punch the occupant out without hurting the body.
+**Alpha.94** lets you punch Lost Souls and Soul Larvae (Soul Maggots) while out of your body, including during the amulet’s final flight. Aim at the spirit and use the normal attack button. Each punch follows the usual reach, attack strength and damage cooldown rules.
+
+**Lost Souls and Soul Larvae** are immune to ordinary physical attacks, including punches from a physical body, unenchanted weapons, arrows from ordinary bows and explosions. Both scythes, enchanted weapons, magic potions, Wither damage, dragon breath, lightning, sonic booms and Thorns can hurt them. For arrows, the enchantment on the bow or crossbow at launch counts. A thrown trident uses its own enchantments. Rippers and larvae can still consume Lost Souls. While either spirit is inside a body, physical attacks wound the host. A free spirit can punch the occupant out without hurting the body.
 
 Data packs can add other magical damage types to the `#soulwastes:affects_souls` damage type tag.
 

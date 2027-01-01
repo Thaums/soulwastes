@@ -4,6 +4,6 @@
   "version": "1.0.0",
   "entrypoints": {
     "fabric-client-gametest": ["dev.thaums.soulwastes.GhoulClientTest", "dev.thaums.soulwastes.DraugrClientTest", "dev.thaums.soulwastes.BroodClientTest", "dev.thaums.soulwastes.CollectorClientTest", "dev.thaums.soulwastes.WastesClientTest", "dev.thaums.soulwastes.MobClientTest", "dev.thaums.soulwastes.BlockClientTest", "dev.thaums.soulwastes.SpiritClientTest", "dev.thaums.soulwastes.ClawClientTest", "dev.thaums.soulwastes.ProcessionClientTest"],
-    "fabric-gametest": ["dev.thaums.soulwastes.NobleTests", "dev.thaums.soulwastes.DraugrTests", "dev.thaums.soulwastes.CollectorTests", "dev.thaums.soulwastes.DeepTests", "dev.thaums.soulwastes.WastesTests", "dev.thaums.soulwastes.TrapTests", "dev.thaums.soulwastes.MobTests", "dev.thaums.soulwastes.SpiritTests", "dev.thaums.soulwastes.BlockTests", "dev.thaums.soulwastes.RegentTests", "dev.thaums.soulwastes.ClawTests", "dev.thaums.soulwastes.BroodTests","dev.thaums.soulwastes.MazeTests"]
+    "fabric-gametest": ["dev.thaums.soulwastes.FlightTests", "dev.thaums.soulwastes.NobleTests", "dev.thaums.soulwastes.DraugrTests", "dev.thaums.soulwastes.CollectorTests", "dev.thaums.soulwastes.DeepTests", "dev.thaums.soulwastes.WastesTests", "dev.thaums.soulwastes.TrapTests", "dev.thaums.soulwastes.MobTests", "dev.thaums.soulwastes.SpiritTests", "dev.thaums.soulwastes.BlockTests", "dev.thaums.soulwastes.RegentTests", "dev.thaums.soulwastes.ClawTests", "dev.thaums.soulwastes.BroodTests","dev.thaums.soulwastes.MazeTests"]
   }
 }

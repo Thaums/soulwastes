@@ -104,11 +104,14 @@ final class WastesMobs {
         mob.setYHeadRot(angle);
     }
 
-    static void fly(Mob mob, Vec3 destination, double speed) {
-        Vec3 diff = destination.subtract(mob.position());
-        Vec3 motion = diff.length() > speed ? diff.normalize().scale(speed) : diff;
-        if (mob.horizontalCollision && !mob.noPhysics) motion = motion.add(0, 0.12, 0);
-        mob.setDeltaMovement(mob.getDeltaMovement().lerp(motion, 0.42));
-        face(mob, diff);
+    // AI pilots drive hosts directly, bypassing their own movement goals.
+    static double walkY(LivingEntity host) {
+        if (host.horizontalCollision && host.onGround() && !host.isNoGravity() && !(host instanceof SpoulGhoul))
+            return .42;
+        return host.getDeltaMovement().y;
+    }
+
+    static void fly(LostSoul soul, Vec3 destination, double speed) {
+        soul.steering.fly(soul,destination,speed);
     }
 }

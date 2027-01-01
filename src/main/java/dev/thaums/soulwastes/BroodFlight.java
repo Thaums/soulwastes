@@ -1,6 +1,5 @@
 package dev.thaums.soulwastes;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -18,8 +17,7 @@ final class BroodFlight {
 
     static boolean open(ServerLevel level,SoulLarva larva,Vec3 to) {
         var box=larva.getBoundingBox().expandTowards(to.subtract(larva.position()));
-        return level.hasChunksAt(BlockPos.containing(box.minX,box.minY,box.minZ),
-                BlockPos.containing(box.maxX,box.maxY,box.maxZ)) && level.noCollision(larva,box);
+        return FlightSteering.clear(level,larva,box);
     }
 
     private void choose(ServerLevel level,SoulLarva larva,School school,RipperQueen queen) {

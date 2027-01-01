@@ -170,9 +170,7 @@ final class MaggotPilot {
                 return false;
             }
         }
-        double dy=host.horizontalCollision && host.onGround() && !(host instanceof SpoulGhoul)
-                ? .42 : host.getDeltaMovement().y;
-        host.setDeltaMovement(step.x,dy,step.z);
+        host.setDeltaMovement(step.x,WastesMobs.walkY(host),step.z);
         combat.face(to.add(0,host.getEyeHeight(),0));
         return true;
     }

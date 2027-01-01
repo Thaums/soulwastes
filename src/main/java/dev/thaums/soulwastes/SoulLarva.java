@@ -21,6 +21,7 @@ import static dev.thaums.soulwastes.SoulWastes.*;
 /** A juvenile has no physical attack. Only an inhabited body can fight flesh. */
 final class SoulLarva extends PathfinderMob {
     FlightMotion flight;
+    private final FlightSteering route=new FlightSteering();
     private UUID mother;
     private int cooldown;
     private LivingEntity target;
@@ -82,6 +83,7 @@ final class SoulLarva extends PathfinderMob {
     private void cling(RipperQueen queen) {
         if (queen.canAddPassenger(this) && startRiding(queen,true,false)) {
             target=null;
+            route.reset();
             setDeltaMovement(Vec3.ZERO);
             queen.positionRider(this);
         }
@@ -109,6 +111,7 @@ final class SoulLarva extends PathfinderMob {
 
     @Override public boolean isIgnoringBlockTriggers() { return true; }
     @Override public boolean isPushable() { return false; }
+    @Override public boolean onClimbable() { return false; }
     @Override protected void checkFallDamage(boolean grounded,BlockState surface,BlockPos pos) { resetFallDistance(); }
 
     static boolean exposed(LivingEntity e) {
@@ -155,10 +158,9 @@ final class SoulLarva extends PathfinderMob {
     }
 
     private void approach(Vec3 goal,double speed) {
-        var path=goal.subtract(position());
+        var path=route.waypoint(this,goal).subtract(position());
         // Brake on the last body length, particularly for a moving perch.
         var wish=path.scale(Math.min(.43,speed/Math.max(.001,path.length())));
-        if (horizontalCollision && mother!=null) wish=wish.add(0,.12,0);
         swim(wish,.25);
     }
 
@@ -190,7 +192,7 @@ final class SoulLarva extends PathfinderMob {
             if (count>0) steering=steering.add(alignment.scale(.38/count))
                     .add(center.scale(1.0/count).subtract(position()).scale(.046));
         }
-        var course=goal.subtract(position()).normalize();
+        var course=route.waypoint(this,goal).subtract(position()).normalize();
         double t=tickCount*.105+(getUUID().hashCode()&255);
         var weave=course.cross(new Vec3(0,1,0)).scale(.31*Math.sin(t));
         // Independent routes can pull in opposite directions after the Queen
@@ -199,10 +201,6 @@ final class SoulLarva extends PathfinderMob {
         if (roaming && drift.lengthSqr()>speed*speed*.25)
             drift=drift.normalize().scale(speed*.5);
         var wish=course.add(weave).add(0,.19*Math.sin(t*.73),0).scale(speed).add(drift);
-        if (mother!=null && (horizontalCollision || verticalCollision)) {
-            var out=wish.horizontal().normalize().yRot((getId()&1)==0 ? 1.2f : -1.2f);
-            wish=out.scale(speed).add(0,verticalCollision ? -Math.copySign(.12,wish.y) : .12,0);
-        }
         if (wish.lengthSqr()>.3*.3) wish=wish.normalize().scale(.3);
         swim(wish,.14+.05*((getUUID().hashCode()>>>24)&255)/255.0);
     }

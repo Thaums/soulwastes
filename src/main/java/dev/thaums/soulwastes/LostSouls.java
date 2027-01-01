@@ -316,8 +316,11 @@ final class LostSouls {
     }
 
     private void move(Vec3 direction) {
-        double dy=host.horizontalCollision && host.onGround() && !(host instanceof SpoulGhoul) ? .42 : host.getDeltaMovement().y;
-        host.setDeltaMovement(direction.x,dy,direction.z);
+        if (host instanceof Ripper flyer) {
+            flyer.glide(host.position().add(direction.normalize().scale(3)),direction.length());
+            return;
+        }
+        host.setDeltaMovement(direction.x,WastesMobs.walkY(host),direction.z);
         host.setYRot((float)Math.toDegrees(Math.atan2(-direction.x,direction.z)));
         host.setYHeadRot(host.getYRot());
     }

@@ -26,6 +26,7 @@ final class LostSoul extends PathfinderMob {
     private Vec3 roam, orbit;
     private BlockPos restingPlace, hidingPlace;
     private int revisit, hideAgain;
+    final FlightSteering steering=new FlightSteering();
     final RemainsGuide guide = new RemainsGuide(this);
     private LivingEntity danger, body;
 
@@ -69,6 +70,7 @@ final class LostSoul extends PathfinderMob {
     @Override public boolean isPushable() { return false; }
     @Override public boolean isInWall() { return false; }
 
+    @Override public boolean onClimbable() { return false; }
     @Override protected void checkFallDamage(boolean grounded, BlockState surface, BlockPos pos) {
         // Downward flight still accumulates fall distance with gravity disabled.
         resetFallDistance();
@@ -197,7 +199,7 @@ final class LostSoul extends PathfinderMob {
             return;
         }
         if (roam == null || lived % 50 == 0 || horizontalCollision || verticalCollision)
-            roam = position().add(random.nextInt(9) - 4, random.nextInt(5) - 2, random.nextInt(9) - 4);
+            roam = FlightSteering.wander(this,4,2);
         WastesMobs.fly(this, roam, 0.067);
     }
 }

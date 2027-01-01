@@ -388,6 +388,7 @@ final class Spirits {
         var weapon = source.getWeaponItem();
         boolean scythe = weapon != null && weapon.getItem() instanceof SoulScythe;
         var attacker = source.getDirectEntity();
+        if (source.is(DamageTypes.PLAYER_ATTACK) && attacker instanceof ServerPlayer p && ghost(p)) return true;
         if (target instanceof LostSoul && melee && (scythe || attacker instanceof Ripper || attacker instanceof SoulLarva)) {
             burst(target);
             target.discard();
@@ -398,7 +399,7 @@ final class Spirits {
 
     static boolean damage(LivingEntity target, DamageSource source, float amount) {
         if (source.is(DamageTypes.GENERIC_KILL)) return true;
-        if (target instanceof LostSoul || target instanceof SoulLarva) return soulDamage(target, source);
+        if (spectralMob(target)) return soulDamage(target, source);
         ServerPlayer attacker = source.getDirectEntity() instanceof ServerPlayer p ? p : null;
         boolean scythe = attacker != null && attacker.getMainHandItem().getItem() instanceof SoulScythe;
         if (source.is(DamageTypes.IN_WALL) && PhaseEffect.tier(target) > 0) return false;

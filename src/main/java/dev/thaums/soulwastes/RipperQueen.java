@@ -296,16 +296,22 @@ final class RipperQueen extends Ripper {
             goal=home.add(away.scale(radius+.25)).add(0,rise,0);
         }
 
-        var path=goal.subtract(position());
+        var path=steering.waypoint(this,goal).subtract(position());
         double speed=escape!=null ? .31 : perch!=null ? .26 : focus==null ? .14 : .19;
         if (reach>0 && hitMemory==0) speed=.035;
         var wish=path.scale(Math.min(.21,speed/Math.max(.001,path.length())));
         var motion=getDeltaMovement().lerp(wish,focus==null ? .19 : .28);
-        // Slide past obstructions without loading chunks beyond the simulation.
+        // Keep the component along a wall. Dropping both horizontal axes
+        // on a glancing hit used to leave only the vertical part of an orbit.
         if (!clear(level,motion)) {
+            var x=new Vec3(motion.x,0,0);
+            var z=new Vec3(0,0,motion.z);
+            var y=new Vec3(0,motion.y,0);
             if (clear(level,motion.horizontal())) motion=motion.horizontal();
-            else if (clear(level,new Vec3(0,motion.y,0))) motion=new Vec3(0,motion.y,0);
-            else motion=Vec3.ZERO;
+            else {
+                var slide=motion.x!=0 && clear(level,x) ? x : clear(level,z) ? z : Vec3.ZERO;
+                motion=clear(level,slide.add(y)) ? slide.add(y) : slide;
+            }
         }
         setDeltaMovement(motion);
         var facing=focus==null ? motion : focus.subtract(position());

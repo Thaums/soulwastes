@@ -836,6 +836,9 @@ public class MobTests {
             else r.guard(post,java.util.List.of(post));
             var arrow=EntityTypes.ARROW.create(level,EntitySpawnReason.TRIGGERED);
             arrow.snapTo(r.position());
+            // Vanilla picks random knockback for a stationary arrow. Shoot
+            // from the archer's actual direction for a repeatable approach.
+            arrow.setDeltaMovement(r.position().subtract(archer.position()).normalize().scale(1.6));
             h.assertTrue(r.hurtServer(level,archer.damageSources().arrow(arrow,archer),2),"Arrow failed");
             double start=0, peak=0, during=0;
             int windup=0, launch=(elite ? RipperRush.GRASP : RipperRush.RIP).launch;

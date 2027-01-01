@@ -23,6 +23,33 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.GameType;
 
 public class SpiritClientTest implements FabricClientGameTest {
+    private void testSpiritMelee(ClientGameTestContext ctx,TestSingleplayerContext world) {
+        var server=world.getServer();
+        var input=ctx.getInput();
+        server.runOnServer(game->{
+            var player=game.getPlayerList().getPlayers().getFirst();
+            player.teleportTo(player.getX(),player.getY()+8,player.getZ());
+        });
+        input.lookAt(0,0);
+        ctx.waitTicks(8);
+        for (var type:java.util.List.of(WastesMobs.SOUL,WastesMobs.LARVA)) {
+            int id=server.computeOnServer(game->{
+                var p=game.getPlayerList().getPlayers().getFirst();
+                var mob=type.create(p.level(),EntitySpawnReason.TRIGGERED);
+                mob.setNoAi(true);
+                mob.snapTo(p.getEyePosition().add(0,-mob.getBbHeight()/2,2));
+                p.level().addFreshEntity(mob);
+                return mob.getId();
+            });
+            ctx.waitFor(mc->mc.crosshairPickEntity!=null && mc.crosshairPickEntity.getId()==id,40);
+            input.pressKey(o->o.keyAttack);
+            server.waitFor(game->game.getPlayerList().getPlayers().getFirst().level().getEntity(id)
+                    instanceof net.minecraft.world.entity.LivingEntity e && e.getHealth()<e.getMaxHealth(),40);
+            server.runOnServer(game->game.getPlayerList().getPlayers().getFirst().level().getEntity(id).discard());
+            ctx.waitTicks(8);
+        }
+    }
+
     @Override
     public void runTest(ClientGameTestContext context) {
         TestWorldSave save;
@@ -40,6 +67,7 @@ public class SpiritClientTest implements FabricClientGameTest {
             context.waitFor(mc -> SoulWastes.form(mc.player) == SoulWastes.FREE && mc.player.getAbilities().flying, 100);
             context.getInput().releaseKey(o -> o.keyUse);
             connection.waitForClientboundEntityUpdates(EntityTypes.MANNEQUIN);
+            testSpiritMelee(context,world);
             world.getServer().runOnServer(server -> {
                 var p = server.getPlayerList().getPlayers().getFirst();
                 var body = Spirits.of(p).body;

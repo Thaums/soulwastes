@@ -82,9 +82,13 @@ public final class SoulWastes implements ModInitializer {
         return f == FREE || f == AFTERLIFE || f == LOOSE;
     }
 
+    static boolean spectralMob(Entity entity) {
+        return entity instanceof LostSoul || entity instanceof SoulLarva;
+    }
+
     // Physical contact only. Keep targeting, soul attacks and possession separate.
     public static boolean incorporeal(Entity e) {
-        return e instanceof LostSoul || e instanceof SoulLarva || e instanceof LivingEntity && ghost(e);
+        return spectralMob(e) || e instanceof LivingEntity && ghost(e);
     }
 
     public static boolean usesHostGear(Player p) {
@@ -229,7 +233,9 @@ public final class SoulWastes implements ModInitializer {
         // A player can change form while a block is already being mined.
         PlayerBlockBreakEvents.BEFORE.register((level, p, pos, state, blockEntity) -> hands(p));
         AttackEntityCallback.EVENT.register((p, level, hand, target, hit) -> {
-            if (!ghost(p)) return InteractionResult.PASS;
+            // Let vanilla handle spirit-to-spirit melee, including reach,
+            // attack strength, swing animation and damage cooldowns.
+            if (!ghost(p) || spectralMob(target)) return InteractionResult.PASS;
             if (target instanceof LivingEntity body) {
                 // Occupancy is server-only. Forward the swing even for an ordinary-looking mob.
                 if (p instanceof ServerPlayer sp) LostSouls.punch(sp,body);
