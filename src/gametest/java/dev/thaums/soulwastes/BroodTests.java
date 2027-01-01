@@ -29,6 +29,52 @@ public class BroodTests {
         return ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(y);
     }
 
+    @GameTest public void wardBoundaries(GameTestHelper h) {
+        var q=h.spawn(WastesMobs.QUEEN,2,2,2);
+        var p=stage(h,240);
+        q.snapTo(p.above(2),0,0);
+        h.assertTrue(!q.inWard(p),"Unbound Queen started music");
+        q.bind(p,QueenChamber.HEIGHT,true);
+        q.snapTo(p.offset(28,8,-28),0,0);
+        for (var v:QueenWing.Vault.SANCTUM) {
+            h.assertTrue(q.inWard(p.offset(v.x,0,v.z)) && q.inWard(p.offset(v.x,18,v.z)),"Lost room "+v);
+            for (var next:v.exits()) {
+                var mid=p.offset((v.x+next.x)/2,v.passage(next)+2,(v.z+next.z)/2);
+                h.assertTrue(q.inWard(mid) && !q.inWard(mid.above(12)),"Wrong tunnel height "+v+" / "+next);
+            }
+        }
+        h.assertTrue(!q.inWard(p.offset(14,5,14)) && !q.inWard(p.offset(0,5,45))
+                && !q.inWard(p.above(23)),"Music outside the ward");
+        q.discard();
+        h.succeed();
+    }
+
+    @GameTest public void sentryExploresBelowCeiling(GameTestHelper h) {
+        var level=h.getLevel();
+        var p=stage(h,288);
+        for (var b:BlockPos.betweenClosed(p.offset(-2,0,-7),p.offset(2,8,7))) {
+            var d=b.subtract(p);
+            if (Math.abs(d.getX())==2 || Math.abs(d.getZ())==7 || d.getY()==0 || d.getY()==8)
+                level.setBlock(b,Blocks.NETHER_BRICKS.defaultBlockState(),2);
+        }
+        var larva=h.spawn(WastesMobs.LARVA,1,2,1);
+        larva.snapTo(Vec3.atBottomCenterOf(p).add(0,7.6,0));
+        larva.getRandom().setSeed(91);
+        double min=0,max=0;
+        int high=0;
+        for (int i=0;i<300;i++) {
+            larva.tickCount++;
+            larva.customServerAiStep(level);
+            larva.move(MoverType.SELF,larva.getDeltaMovement());
+            min=Math.min(min,larva.getZ()-p.getZ());
+            max=Math.max(max,larva.getZ()-p.getZ());
+            if (i>100 && larva.getY()>p.getY()+5) high++;
+        }
+        h.assertTrue(max-min>8 && high<20,"Sentry missed hall "+min+".."+max+" high "+high);
+        larva.discard();
+        h.succeed();
+    }
+
     static void rescue(GameTestHelper h,BlockPos base,DeepPlan plan,Ripper guard) {
         var level=h.getLevel();
         var entrance=base.offset(QueenChamber.landing(plan));

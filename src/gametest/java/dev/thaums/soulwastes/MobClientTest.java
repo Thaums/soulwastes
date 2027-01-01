@@ -67,6 +67,20 @@ public class MobClientTest implements FabricClientGameTest {
         }
     }
 
+    private static void checkNobleBlades(net.minecraft.client.Minecraft mc) {
+        var resources=mc.getResourceManager();
+        try (var plain=resources.open(SoulWastes.id("textures/entity/ripper.png"));
+             var dressed=resources.open(SoulWastes.id("textures/entity/noble_ripper.png"));
+             var a=com.mojang.blaze3d.platform.NativeImage.read(plain);
+             var b=com.mojang.blaze3d.platform.NativeImage.read(dressed)) {
+            // Both nine-pixel faces, including transparent pixels beyond the hook.
+            for (int y=73;y<91;y++) for (int x=32;x<50;x++)
+                if (a.getPixel(x,y)!=b.getPixel(x,y)) throw new AssertionError("Gold on blade at "+x+","+y);
+        } catch (java.io.IOException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     static void checkEyes(net.minecraft.client.Minecraft mc) {
         for (boolean queen : new boolean[]{false, true}) {
             var rest=RipperEyesLayer.texture(queen,Ripper.IDLE);
@@ -374,6 +388,7 @@ public class MobClientTest implements FabricClientGameTest {
             checkGhoulBurial();
             checkRipperModels();
             checkEyes(mc);
+            checkNobleBlades(mc);
             checkRipperSounds(mc);
         });
         net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave save;

@@ -3,6 +3,6 @@
   "package": "dev.thaums.soulwastes.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": ["PlayerMixin", "HoardMenuMixin", "HoardBreakMixin", "DetachedEntity", "EntityMixin", "LivingMixin", "ArmorStandMixin", "MannequinMixin", "FortressChestMixin", "AlarmBellMixin", "RuinChunkMixin", "RuinRegionMixin"],
-  "client": ["AvatarPoseAccessor", "CarriedBodyMixin", "SpiritRendererMixin", "HostPortraitMixin", "BorrowedSkinMixin", "HostInputMixin", "ClawFlightMixin", "ClawHandsMixin", "SoulSightMixin", "BeaconGlassMixin", "ChestRendererRegistryMixin", "ChestTextureMixin", "AlarmBellRendererMixin", "MobRenderersMixin", "PhaseFogMixin", "PhasePlayerMixin"],
+  "client": ["AvatarPoseAccessor", "CarriedBodyMixin", "SpiritRendererMixin", "HostPortraitMixin", "BorrowedSkinMixin", "HostInputMixin", "ClawFlightMixin", "ClawHandsMixin", "SoulSightMixin", "BeaconGlassMixin", "ChestRendererRegistryMixin", "ChestTextureMixin", "AlarmBellRendererMixin", "MobRenderersMixin", "PhaseFogMixin", "PhasePlayerMixin", "MusicVolume", "WardMusicMixin"],
   "injectors": {"defaultRequire": 1}
 }

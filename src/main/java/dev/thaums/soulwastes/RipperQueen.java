@@ -50,6 +50,18 @@ final class RipperQueen extends Ripper {
         retreat=height==QueenChamber.HEIGHT ? new QueenRetreat(central) : null;
     }
 
+    // Measure from the original nursery floor, even while fleeing through a shaft.
+    boolean inWard(BlockPos pos) {
+        if (catacomb==null || nest==null) return false;
+        int x=pos.getX()-Mth.floor(nest.x), z=pos.getZ()-Mth.floor(nest.z);
+        int floor=Mth.floor(nest.y)-2, y=pos.getY()-floor;
+        if (Math.abs(x)>QueenWing.WIDTH+QueenWing.RADIUS || Math.abs(z)>QueenWing.DEPTH+QueenWing.RADIUS)
+            return false;
+        if (retreat==null) return Math.abs(x)<8 && Math.abs(z)<8 && y>0
+                && y<(lowVault ? QueenChamber.LEGACY : QueenChamber.SINGLE);
+        return QueenWing.contains(retreat.central(),floor-catacomb.getY(),x,y,z);
+    }
+
     boolean ownsEgg(Vec3 at) {
         if (nest==null) return distanceToSqr(at)<=14*14;
         if (retreat==null && distanceToSqr(at)<=14*14) return true;

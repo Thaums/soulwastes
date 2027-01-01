@@ -147,7 +147,7 @@ final class WastesArmorModel extends Model<HumanoidRenderState> implements Armor
             hood.addOrReplaceChild("diadem",CubeListBuilder.create()
                     .texOffs(80,22).addBox(-5.5f,-10.5f,-5.5f,11,4,11),PartPose.ZERO);
             body.addOrReplaceChild("apron",CubeListBuilder.create()
-                    .texOffs(48,70).addBox(-3,0,0,6,17,0,FRONT),PartPose.offset(0,.1f,-3.3f));
+                    .texOffs(54,70).addBox(-3,0,0,6,17,0,FRONT),PartPose.offset(0,.1f,-3.3f));
             for (var side : new String[]{"left_arm","right_arm"}) {
                 joint(root,side).addOrReplaceChild("finery",CubeListBuilder.create()
                         .texOffs(24,113).addBox(-2.5f,-2.4f,-2.5f,5,5,5)

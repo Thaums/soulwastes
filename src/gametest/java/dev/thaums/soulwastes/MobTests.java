@@ -796,6 +796,95 @@ public class MobTests {
         h.succeed();
     }
 
+    @GameTest public void rushArcherOutsidePatrol(GameTestHelper h) {
+        var level=h.getLevel();
+        for (boolean elite : new boolean[]{false,true}) {
+            var post=arena(h).above(elite ? 166 : 160);
+            var archer=h.spawn(EntityTypes.PILLAGER,1,2,1);
+            archer.snapTo(Vec3.atBottomCenterOf(post.south(28)));
+            var r=elite ? h.spawn(WastesMobs.REGENT,1,2,1) : h.spawn(WastesMobs.RIPPER,1,2,1);
+            r.snapTo(Vec3.atBottomCenterOf(post));
+            r.setNoAi(false);
+            if (r instanceof Regent boss) boss.bind(post.below(2));
+            else r.guard(post,java.util.List.of(post));
+            var arrow=EntityTypes.ARROW.create(level,EntitySpawnReason.TRIGGERED);
+            arrow.snapTo(r.position());
+            h.assertTrue(r.hurtServer(level,archer.damageSources().arrow(arrow,archer),2),"Arrow failed");
+            double start=0, peak=0;
+            for (int tick=0;tick<100 && !archer.hasAttached(EMPTY);tick++) {
+                r.tickCount++;
+                r.customServerAiStep(level);
+                if (tick==0) h.assertTrue(r.prey==archer,"Ignored distant shooter "+elite);
+                if (r.getAttachedOrElse(WastesMobs.POSE,0)==Ripper.WINDUP) {
+                    if (start==0) start=r.distanceTo(archer);
+                    peak=Math.max(peak,r.getDeltaMovement().length());
+                }
+                r.move(MoverType.SELF,r.getDeltaMovement());
+            }
+            h.assertTrue(start>8 && peak>.65 && archer.hasAttached(EMPTY),
+                    "No closing strike against archer "+elite+" from "+start+" at "+peak+" gap "+r.distanceTo(archer));
+            r.discard();
+            archer.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest public void guardsRushInSeparateLanes(GameTestHelper h) {
+        var post=arena(h).above(256);
+        var p=SpiritTests.player(h,1);
+        p.snapTo(Vec3.atBottomCenterOf(post.south(5)));
+        var left=h.spawn(WastesMobs.RIPPER,1,2,1);
+        var right=h.spawn(WastesMobs.RIPPER,1,2,1);
+        var guards=java.util.List.of(left,right);
+        for (var r:guards) {
+            r.snapTo(Vec3.atBottomCenterOf(post).add(r==left ? -1.25 : 1.25,0,0));
+            r.guard(post,java.util.List.of(post));
+            r.setNoAi(false);
+            r.tickCount=5;
+        }
+        for (int age=1;age<Ripper.RIP_TICKS;age++) {
+            for (var r:guards) r.customServerAiStep(h.getLevel());
+            for (var r:guards) r.move(MoverType.SELF,r.getDeltaMovement());
+            h.assertTrue(!left.getBoundingBox().intersects(right.getBoundingBox()),
+                    "Guards collided on tick "+age+" at "+left.position()+" and "+right.position());
+        }
+        for (var r:guards) h.assertTrue(r.prey==p && r.distanceTo(p)<2.6,
+                "Guard missed approach to common target "+r.position());
+        h.succeed();
+    }
+
+    @GameTest public void committedRushCanMiss(GameTestHelper h) {
+        var level=h.getLevel();
+        var pos=arena(h).above(244);
+        var p=SpiritTests.player(h,1);
+        for (boolean wall : new boolean[]{false,true}) {
+            var r=h.spawn(WastesMobs.RIPPER,1,2,1);
+            r.setNoAi(false);
+            r.snapTo(Vec3.atBottomCenterOf(pos));
+            r.guard(pos,java.util.List.of(pos));
+            p.snapTo(r.position().add(0,0,5));
+            r.tickCount=5;
+            for (int age=1;age<=Ripper.RIP_TICKS;age++) {
+                if (age==5) p.snapTo(Vec3.atBottomCenterOf(pos.south(9)));
+                if (age==RipperRush.RIP.launch+1) {
+                    if (wall) {
+                        for (var b:BlockPos.betweenClosed(pos.south(7).west(2),pos.south(7).east(2).above(4)))
+                            level.setBlockAndUpdate(b,Blocks.STONE.defaultBlockState());
+                    } else p.snapTo(p.position().add(5,0,0));
+                }
+                r.customServerAiStep(level);
+                r.move(MoverType.SELF,r.getDeltaMovement());
+                if (age<Ripper.RIP_TICKS) h.assertTrue(r.getAttached(WastesMobs.POSE)==Ripper.WINDUP
+                        && form(p)==NORMAL,"Lost commitment or struck early at "+age);
+            }
+            h.assertTrue(form(p)==NORMAL && Math.abs(r.getX()-pos.getX()-.5)<.1
+                    && (wall ? r.getZ()<pos.getZ()+7 : r.getZ()>pos.getZ()+7),
+                    "Rush tracked a dodge or hit through cover "+r.position()+" wall="+wall);
+            r.discard();
+        }
+        h.succeed();
+    }
+
     @GameTest public void ripperHunt(GameTestHelper h) {
         var listener = SpiritTests.connect(h, 1.5);
         var p = listener.player();
@@ -813,9 +902,11 @@ public class MobTests {
         p.setShiftKeyDown(true);
         ripper.setPos(p.position().add(0, 0, 6));
         ripper.customServerAiStep(p.level());
-        h.assertTrue(ripper.getAttached(WastesMobs.POSE)==Ripper.DETECTED,"Crouch hid a nearby soul");
-        ripper.setPos(p.position().add(0, 0, 1.8));
-        for (int i = 0; i < 24; i++) ripper.customServerAiStep(p.level());
+        h.assertTrue(ripper.getAttached(WastesMobs.POSE)==Ripper.WINDUP,"Crouch hid a nearby soul");
+        for (int i=1;i<Ripper.RIP_TICKS;i++) {
+            ripper.customServerAiStep(p.level());
+            ripper.move(MoverType.SELF,ripper.getDeltaMovement());
+        }
         h.assertTrue(ghost(p) && p.distanceToSqr(Spirits.of(p).body) > 36, "no separation or knockback");
         var attacks = new java.util.ArrayList<net.minecraft.sounds.SoundEvent>();
         for (Object packet; (packet = listener.channel().readOutbound()) != null;)

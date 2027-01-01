@@ -261,11 +261,12 @@ public class RegentTests {
         var p=a.player;
         var start=r.position();
         var moves=java.util.EnumSet.noneOf(Regent.Move.class);
-        int guarding=0, hits=0;
+        int guarding=0, hits=0, graspAge=0;
         float blocked=0;
         for(int t=0;t<400;t++) {
-            // Dodge the first grasp, then stay in reach for a complete sequence.
-            p.snapTo(start.add(0,0,r.action()==Regent.Move.GRASP ? 5 : 2));
+            // Step across the line of the committed grasp after launch.
+            boolean dodge=r.action()==Regent.Move.GRASP && ++graspAge>RipperRush.GRASP.launch;
+            p.snapTo(start.add(dodge ? 5 : 0,0,2));
             p.setHealth(20);
             // This loop advances AI manually, so advance the victim’s vanilla hurt cooldown as well.
             if (p.damageCooldownTime>0) p.damageCooldownTime--;

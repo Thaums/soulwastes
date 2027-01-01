@@ -97,7 +97,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             mantled = robe != Regalia.Robe.NONE;
         }
         Regent.Move move=Regent.Move.REST;
-        float elapsed;
+        float elapsed, gather, thrust;
         int motionSeed;
         NobleRipper.Sift gesture=NobleRipper.Sift.RAKE;
         int lead=-1;
@@ -171,8 +171,11 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         if (state.looseRipper) state.lightCoords=LightCoordsUtil.FULL_BRIGHT;
         state.elite = ripper instanceof Regent || ripper instanceof Collector;
         state.dress(ripper);
+        state.pose=ripper.getAttachedOrElse(WastesMobs.POSE,0);
+        state.gather=state.thrust=0;
+        state.move=Regent.Move.REST;
+        int action=ripper.getAttachedOrElse(WastesMobs.ACTION,0);
         if (state.elite) {
-            int action=ripper.getAttachedOrElse(WastesMobs.ACTION,0);
             state.move=Regent.Move.ALL[action&15];
             state.elapsed=elapsed(ripper,action,delta);
             if (state.move==Regent.Move.CARRY) state.bodyRot=bearing(ripper,delta);
@@ -183,12 +186,23 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         if (flight.initialized() && !(state.elite && state.move!=Regent.Move.REST && state.move!=Regent.Move.DIVE))
             state.bodyRot = flight.heading(delta);
         sampleFlight(flight,state,delta);
+        float age=elapsed(ripper,action,delta);
+        // Let the claws follow through after the server resolves contact.
+        boolean recovery=(action&15)==Regent.Move.GRASP.ordinal()
+                && age>=Ripper.RIP_TICKS-1 && age<Ripper.RIP_TICKS+4;
+        var rush=state.elite ? state.move.rush()
+                : ripper.getType()==WastesMobs.RIPPER && (state.pose==Ripper.WINDUP || recovery) ? RipperRush.RIP : null;
+        if (rush!=null && state.pose!=Ripper.STUNNED && !state.looseRipper) {
+            state.gather=rush.gather(age);
+            state.thrust=rush.thrust(age);
+            if (!state.elite) state.windup=state.gather;
+        }
         if (!state.elite) NobleJewelry.sample(ripper,state,delta);
         if (state.rummage>0) {
-            int action=ripper.getAttachedOrElse(WastesMobs.SIFT,0);
-            state.gesture=NobleRipper.Sift.from(action);
-            state.lead=NobleRipper.Sift.side(action);
-            state.sift=state.gesture.frame(action,NobleRipper.Sift.age(ripper.level().getGameTime(),action)+delta);
+            int siftAction=ripper.getAttachedOrElse(WastesMobs.SIFT,0);
+            state.gesture=NobleRipper.Sift.from(siftAction);
+            state.lead=NobleRipper.Sift.side(siftAction);
+            state.sift=state.gesture.frame(siftAction,NobleRipper.Sift.age(ripper.level().getGameTime(),siftAction)+delta);
         }
         if (ripper instanceof Regent && state.pose==Ripper.STUNNED) {
             // A living Regent uses a timed STUN action. Hold the fully bowed
@@ -229,6 +243,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     }
 
     static void pilot(Player player, State state, float delta) {
+        state.gather=state.thrust=0;
         state.dress(player);
         // Aim relative to the banked torso. Keep a little of the natural
         // head lead and avoid applying the flight incline a second time.

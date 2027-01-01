@@ -12,6 +12,10 @@ While a **player** controls a mob or a stolen body, ordinary attacks damage that
 
 New catacombs span **173 × 173 blocks**. The entrance and the Regent’s Grand Burial Shaft each generate on a random side of the Queen’s sanctum. All 16 combinations are possible, including both on the same side. The stairs descend to the upper gallery 32 blocks to either side of its midpoint. The Queen occupies the middle of nine great chambers, surrounded by three to five floors of crypts. Each floor takes a different route through the burial shafts. The highest and lowest floors carry the long Ripper patrols.
 
+**Alpha.91** brings in Minecraft’s Ender Dragon battle music when you enter the Queen’s Ward while the Queen is alive. It crossfades with the current song over two seconds. Leaving the ward or killing the Queen reverses the fade. If the original song ends during your visit, its music event starts again as you leave. Each player hears the change independently.
+
+Soul Maggots in the outer crypts explore the corridors at different heights above the floor. A Noble Ripper’s wrist hoops swing freely, and its claws no longer pick up stray gold from the cloak texture.
+
 **Alpha.85** lowers the foundations in all nine chambers of newly generated Queen’s Wards. The beds of weathered bones run two or three blocks deep. Uneven banks of gold coins cover them, at least two blocks thick even at the lowest point. Phantasmal eggs cling to the new surface. Look for ruby-eyed golden skulls in the wall niches. The smaller skulls in the gilded ossuaries have hollow sockets.
 
 Each chamber holds eight slumped nobles with Ceremonial Gold Swords and three marksmen on the ledges. Starting in **Alpha.86**, two of the eight nobles in each new chamber wear cosmetic crowns. Seated nobles turn their curved ceremonial blades inward and rest the tips on the floor in front of their feet. Marksmen carry bows or crossbows, arrows and a ceremonial sidearm. Their quivers and the nobles’ robes and jewelry stay with the body during possession. These ornaments leave all four armor slots free and give no armor bonus.
@@ -170,7 +174,7 @@ The Regent has 120 health and 10 armour. It circles the graves and listens withi
 
 | Move | What to watch for |
 | --- | --- |
-| Soul Grasp | The lower claws reach forward. Retreat beyond three blocks or get behind cover before they close. |
+| Soul Grasp | The lower claws reach forward. Sidestep the lunge or get behind cover before the claws close. |
 | Royal Sweep | Both upper claws open wide. Get behind the Regent or move out of reach. |
 | Crossed Guard | Crossed blades absorb most frontal damage. Strike the back. |
 | Reaping Flurry | Four alternating cuts. Break sight or back away from the first cut. |
@@ -275,6 +279,8 @@ All Angry Souls share a five-minute scare cooldown per player.
 
 ### [The Ripper](https://imgur.com/a/tRBHLfp) and [Ripper Claw](https://imgur.com/a/R87hHR4)
 
+In **Alpha.91**, an alerted Ripper can start its soul rip from **9 blocks** away. The Regent starts its attack sequence within **11 blocks**. Watch for the hood drawing back and the claws spreading. Once the hunter launches, it commits to its line. Dodge sideways or put a wall between you and the claws. A hit can draw guards and the Regent up to **48 blocks** after the shooter. They remember their attacker for **10 seconds** and search the last known position if they lose sight.
+
 In **Alpha.69**, a hit sends a wild Ripper fleeing from its attacker for **five seconds**. A ranged hit sends it away from the shooter. It ignores distractions during the retreat. A close bell can still stun it. Red-eyed Rippers in a rage, catacomb guards and the Regent stand their ground.
 
 When you extract a Ripper or Regent, its body hangs limp with its eyes closed until a soul takes control. The loose spirit glows like a Lost Soul and has no glowing eyes. Both creatures leave their clothing on their physical bodies.
@@ -297,7 +303,7 @@ Look for a single pale mark beneath the torn hood. Ivory patches appear on the f
 
 **Alpha.66** uses Minecraft’s emissive eye layer for the Ripper family. Each body or outfit has one texture for all moods. For resource packs, the 128×128 guard, wild, Regent and Collector skins share `ripper_eyes.png`, `ripper_eyes_alert.png` and `ripper_eyes_rage.png` under `assets/soulwastes/textures/entity/`. The Queen uses `ripper_queen_eyes.png` and `ripper_queen_eyes_rage.png` on her 256×128 layout. Leave unlit areas transparent in the eye masks. The old full-body alert and rage files are no longer used.
 
-In **Alpha.38**, standing up in silence is safe outside a Ripper's sight range. With a clear view it can see your soul within **6 blocks** in a body or **10 blocks** as a free spirit, even when you sneak. Phasing reduces both ranges. Once spotted, break line of sight or get more than 24 blocks away to lose it.
+In **Alpha.38**, standing up in silence is safe outside a Ripper's sight range. With a clear view it can see your soul within **6 blocks** in a body or **10 blocks** as a free spirit, even when you sneak. Phasing reduces both ranges. An ordinary sighting ends when you break line of sight or move more than 24 blocks away. A hunter you wounded can pursue you farther.
 
 Rippers listen for activity within 16 blocks. Repeated footsteps build up attention, which fades between sounds. Sneaking softens steps. Sprinting, landing, breaking or placing blocks, opening chests, fighting and firing a projectile can draw a Ripper immediately. A Ripper goes to the sound's location and needs a clear view to attack. Try shooting an arrow into a side passage from out of earshot.
 

@@ -84,6 +84,8 @@ final class FlightMotion {
             double lateral = -velocity.x * Math.cos(angle) - velocity.z * Math.sin(angle);
             float target = yaw + 32 * (float)(lateral / Math.max(0.09, magnitude));
             turn = Math.clamp(0.36f * Mth.wrapDegrees(target - heading), -16, 16);
+        } else if (pose==Ripper.WINDUP && magnitude<.09) {
+            turn=Math.clamp(.38f*Mth.wrapDegrees(yaw-heading),-18,18);
         } else if (horizontal > Math.max(0.012, magnitude * 0.09)) {
             float target = (float)Math.toDegrees(Math.atan2(-velocity.x, velocity.z));
             turn = Math.clamp(0.28f * Mth.wrapDegrees(target - heading), -12, 12);

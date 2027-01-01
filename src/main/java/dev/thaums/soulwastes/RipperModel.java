@@ -102,7 +102,7 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
         body.addOrReplaceChild("collar",CubeListBuilder.create()
                 .texOffs(66,70).addBox(-7,-5.8f,-3.75f,14,7,10),PartPose.ZERO);
         body.addOrReplaceChild("stole",CubeListBuilder.create()
-                .texOffs(48,70).addBox(-3,0,0,6,17,0,FRONT),PartPose.offset(0,1.5f,-3.45f));
+                .texOffs(54,70).addBox(-3,0,0,6,17,0,FRONT),PartPose.offset(0,1.5f,-3.45f));
 
         hood.addOrReplaceChild("crown",patch(52,7,7),
                 PartPose.offsetAndRotation(-2.7f,-4.15f,-5.2f,-0.10f,0.29f,-0.18f));
@@ -210,6 +210,12 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
         head.z -= 0.7f * rest;
         head.xRot = state.hoodPitch - body.xRot * 0.7f + 0.09f * rest - 0.12f * state.windup;
         head.yRot = state.hoodYaw + 0.12f * rest * sin(t);
+
+        // Pull the hood back between the raised hooks, then lead with the face.
+        body.z+=2.4f*state.gather-1.3f*state.thrust;
+        body.xRot+=-.29f*state.gather+.16f*state.thrust;
+        head.z+=1.1f*state.gather-1.4f*state.thrust;
+        head.xRot+=.28f*state.gather-.19f*state.thrust;
 
         // The idle drape unfurls in flight, leaving room for the joints to bend on dives.
         float wave = 0.07f + speed * 0.11f;
@@ -419,7 +425,10 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
             upper.xRot = 0.32f - 0.19f * state.hover + 0.1f * sin(t) + 0.32f * state.speed - 0.78f * draw + 0.46f * slash;
             forearm.xRot = -1.78f - 0.19f * state.hover - 0.25f * draw - 0.16f * state.speed + 0.07f * sin(t - 0.75f);
             wrist.xRot = 1.42f + 0.12f * sin(t - 1.5f) - 0.42f * draw + 0.23f * slash;
-            float hit = swing(state,side);
+            upper.zRot-=side*.45f*state.gather;
+            upper.xRot+=.88f*state.gather;
+            forearm.xRot-=.27f*state.gather;
+            float hit = swing(state,side)+state.thrust;
             if (state.move == Regent.Move.GRASP) hit += Math.max(0,1-Math.abs(state.elapsed-24)/7);
             upper.xRot -= .76f*hit;
             upper.zRot += side*.32f*hit;

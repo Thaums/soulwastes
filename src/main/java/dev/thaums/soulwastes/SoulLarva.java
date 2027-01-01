@@ -1,6 +1,7 @@
 package dev.thaums.soulwastes;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -157,7 +158,7 @@ final class SoulLarva extends PathfinderMob {
         var path=goal.subtract(position());
         // Brake on the last body length, particularly for a moving perch.
         var wish=path.scale(Math.min(.43,speed/Math.max(.001,path.length())));
-        if (horizontalCollision) wish=wish.add(0,.12,0);
+        if (horizontalCollision && mother!=null) wish=wish.add(0,.12,0);
         swim(wish,.25);
     }
 
@@ -198,12 +199,47 @@ final class SoulLarva extends PathfinderMob {
         if (roaming && drift.lengthSqr()>speed*speed*.25)
             drift=drift.normalize().scale(speed*.5);
         var wish=course.add(weave).add(0,.19*Math.sin(t*.73),0).scale(speed).add(drift);
-        if (horizontalCollision || verticalCollision) {
+        if (mother!=null && (horizontalCollision || verticalCollision)) {
             var out=wish.horizontal().normalize().yRot((getId()&1)==0 ? 1.2f : -1.2f);
             wish=out.scale(speed).add(0,verticalCollision ? -Math.copySign(.12,wish.y) : .12,0);
         }
         if (wish.lengthSqr()>.3*.3) wish=wish.normalize().scale(.3);
         swim(wish,.14+.05*((getUUID().hashCode()>>>24)&255)/255.0);
+    }
+
+    // The outside galleries run along the block axes. Prefer long clear runs,
+    // with a bias for carrying on through a junction over immediately reversing.
+    private void exploreHall(ServerLevel level) {
+        if (wander==null || tickCount>=nextRoamScan && (tickCount>=roamUntil || distanceToSqr(wander)<1
+                || horizontalCollision || verticalCollision)) {
+            nextRoamScan=tickCount+8;
+            roamUntil=tickCount+65;
+            var here=blockPosition();
+            int floor=0, ceiling=0;
+            while (floor<14 && level.getBlockState(here.below(floor+1)).getCollisionShape(level,here.below(floor+1)).isEmpty()) floor++;
+            while (ceiling<5 && level.getBlockState(here.above(ceiling+1)).getCollisionShape(level,here.above(ceiling+1)).isEmpty()) ceiling++;
+            double y=here.getY()-floor+Math.min(1.2+random.nextDouble()*1.6,(floor+ceiling+1)*.46);
+            y=Math.clamp(y,getY()-4,getY()+2);
+            var start=new Vec3(getX(),y,getZ());
+            if (!BroodFlight.open(level,this,start)) start=position();
+            wander=start;
+            double best=0;
+            var heading=getDeltaMovement().horizontal().normalize();
+            for (var side : Direction.Plane.HORIZONTAL) {
+                var axis=Vec3.atLowerCornerOf(side.getUnitVec3i());
+                double bias=heading.dot(axis)*2.5+random.nextDouble()*4;
+                for (int run=10;run>=2;run-=2) {
+                    if (run+bias<=best) break;
+                    var to=start.add(axis.scale(run));
+                    if (!BroodFlight.open(level,this,to)) continue;
+                    wander=to;
+                    best=run+bias;
+                    break;
+                }
+            }
+            if (best==0) roamUntil=nextRoamScan;
+        }
+        steer(level,wander,.15+(getId()&3)*.011,true);
     }
 
     // A missing Queen may just be in an unloaded chunk. Retain her UUID
@@ -291,9 +327,7 @@ final class SoulLarva extends PathfinderMob {
             }
         }
         if (mother==null) {
-            if (wander==null || tickCount%52==0 || distanceToSqr(wander)<1 || horizontalCollision || verticalCollision)
-                wander=position().add(random.nextDouble()*8-4,random.nextDouble()*2-1,random.nextDouble()*8-4);
-            steer(level,wander,.09);
+            exploreHall(level);
             return;
         }
         if (queen==null || distanceToSqr(queen)>24*24) {

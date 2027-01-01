@@ -395,6 +395,26 @@ final class QueenWing {
         }
     }
 
+    static boolean contains(boolean central,int deck,int x,int y,int z) {
+        for (var v : central ? Vault.SANCTUM : Vault.RING) {
+            int dx=Math.abs(x-v.x), dz=Math.abs(z-v.z);
+            boolean sunk=!central && v!=Vault.NURSERY;
+            int floor=central ? -4 : sunk ? -deck-2 : 0;
+            int ceiling=central ? 22 : sunk ? 22-deck : QueenChamber.HEIGHT;
+            if (dx<=9 && dz<=9 && dx+dz<=14 && y>floor && y<ceiling) return true;
+            // The cut through the wall counts too. Don't include the galleries
+            // above a low connector, or the space between diagonal rooms.
+            if (dx>5 && dz>5) continue;
+            for (var other : v.exits()) {
+                int h=y-v.passage(other);
+                if (h<1 || h>=10) continue;
+                if (v.x==other.x && dx<=5 && (z-v.z)*(z-other.z)<=0
+                        || v.z==other.z && dz<=5 && (x-v.x)*(x-other.x)<=0) return true;
+            }
+        }
+        return false;
+    }
+
     private static void tunnel(RuinBuilder wing,Vault from,Vault to) {
         int dx=Integer.signum(to.x-from.x), dz=Integer.signum(to.z-from.z);
         int length=Math.abs(to.x-from.x)+Math.abs(to.z-from.z);

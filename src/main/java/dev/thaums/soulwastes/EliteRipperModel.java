@@ -134,6 +134,10 @@ final class EliteRipperModel {
         fringe.yRot=state.fringeYaw+.056f*sin(t-2.8f);
         stole.xRot=-.36f*rest+.68f*state.speed+.10f*sin(t-.8f);
         stole.zRot=-.4f*state.bank+.042f*sin(t-1.2f);
+        body.z+=2.8f*state.gather-1.45f*state.thrust;
+        body.xRot+=-.31f*state.gather+.19f*state.thrust;
+        hood.z+=1.35f*state.gather-1.45f*state.thrust;
+        hood.xRot+=.22f*state.gather-.2f*state.thrust;
         float weight=amount(state);
         if (state.move==Regent.Move.STUN) {
             hood.xRot+=.81f*weight;
@@ -213,6 +217,12 @@ final class EliteRipperModel {
                 wrist.xRot-=hit*.53f;
             }
             if (state.move==Regent.Move.REST) return;
+            // The upper pair fans out. The lower hooks load underneath, then
+            // reach first on a grasp, leaving the two attack poses distinct.
+            upper.xRot+=(inner ? .44f : .73f)*state.gather;
+            upper.zRot-=side*(inner ? .36f : .21f)*state.gather;
+            wrist.xRot-=(inner ? .26f : .46f)*state.gather;
+            upper.xRot-=(inner ? .34f : .24f)*state.thrust;
             float strike=0;
             switch(state.move) {
                 case GUARD -> {

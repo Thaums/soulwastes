@@ -243,6 +243,9 @@ public class BroodClientTest implements FabricClientGameTest {
                         throw new AssertionError("Missing Queen's seal");
                 return queens.getFirst().getId();
             });
+            ctx.runOnClient(mc->{
+                if (WardMusic.inside(mc.player)) throw new AssertionError("Music before the gate");
+            });
             ctx.takeScreenshot("queen_gate");
             server.runOnServer(game -> {
                 var p=game.getPlayerList().getPlayers().getFirst();
@@ -273,6 +276,9 @@ public class BroodClientTest implements FabricClientGameTest {
                 ctx.waitTicks(28);
                 ctx.takeScreenshot("brood_"+angle);
             }
+            ctx.runOnClient(mc->{
+                if (!WardMusic.inside(mc.player)) throw new AssertionError("No living Queen music");
+            });
             server.runOnServer(game -> {
                 var level=game.getLevel(Level.NETHER);
                 var queen=(RipperQueen)level.getEntity(queenId);
@@ -299,6 +305,11 @@ public class BroodClientTest implements FabricClientGameTest {
             ctx.runOnClient(mc->mc.options.fov().set(30));
             ctx.waitTicks(18);
             ctx.takeScreenshot("soul_larva");
+            server.runOnServer(game -> {
+                var level=game.getLevel(Level.NETHER);
+                level.getEntity(queenId).kill(level);
+            });
+            ctx.waitFor(mc->!WardMusic.inside(mc.player),60);
         }
     }
 }

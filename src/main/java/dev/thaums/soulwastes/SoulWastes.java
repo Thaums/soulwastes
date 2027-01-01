@@ -37,6 +37,8 @@ public final class SoulWastes implements ModInitializer {
     // Synced state also tells the client which interactions to predict.
     public static final int NORMAL = 0, FREE = 1, MOB = 2, ZOMBIE = 3, VILLAGER = 4,
             BORROWED = 5, AFTERLIFE = 6, LOOSE = 7, BODY = 8, EQUIPPED = 9;
+    public static final AttachmentType<Boolean> WARD_MUSIC = AttachmentRegistry.create(id("ward_music"),
+            b -> b.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.targetOnly()));
     static final AttachmentType<Integer> FORM = synced("form");
     public static final AttachmentType<EntityType<?>> HOST = AttachmentRegistry.create(id("host_type"),
             b -> b.syncWith(EntityType.STREAM_CODEC, AttachmentSyncPredicate.all()));
@@ -171,9 +173,22 @@ public final class SoulWastes implements ModInitializer {
             output.accept(AMULET);
             for (var bottle : LostSouls.bottles.values()) output.accept(bottle);
         });
+        // The Queen can be several rooms beyond the client's entity tracking range.
+        var queens=new java.util.HashSet<RipperQueen>();
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             Spirits.tick();
             for (var p : server.getPlayerList().getPlayers()) {
+                boolean ward=false;
+                for (var q : queens) {
+                    if (q.level()==p.level() && q.isAlive() && q.inWard(p.blockPosition())) {
+                        ward=true;
+                        break;
+                    }
+                }
+                if (ward!=p.hasAttached(WARD_MUSIC)) {
+                    if (ward) p.setAttached(WARD_MUSIC,true);
+                    else p.removeAttached(WARD_MUSIC);
+                }
                 PhaseEffect.wear(p);
                 SpoulGhoul.checkGrip(p);
                 PossessedSand.tick(p);
@@ -183,17 +198,20 @@ public final class SoulWastes implements ModInitializer {
             LostSouls.tick();
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            queens.clear();
             Spirits.stop();
             LooseSouls.stop();
             LostSouls.stop();
         });
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+            if (entity instanceof RipperQueen q) queens.add(q);
             if (entity instanceof LivingEntity e) {
                 LostSouls.restore(e);
                 HostControl.recover(e);
             }
         });
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
+            if (entity instanceof RipperQueen q) queens.remove(q);
             if (entity instanceof LivingEntity e) LostSouls.unload(e);
         });
         ServerPlayerEvents.LEAVE.register(Spirits::disconnect);
