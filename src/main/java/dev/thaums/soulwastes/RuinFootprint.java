@@ -13,7 +13,7 @@ public final class RuinFootprint {
 
     private final BitSet occupied = new BitSet();
     private final int bottom;
-    boolean building;
+    boolean building, royal;
 
     public RuinFootprint(int bottom) {
         this.bottom = bottom;

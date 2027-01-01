@@ -254,6 +254,33 @@ public class RegentTests {
         });
     }
 
+    @GameTest public void fightBeyondShaft(GameTestHelper h) {
+        var level=h.getLevel();
+        var base=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(302);
+        var r=h.spawn(WastesMobs.REGENT,2,2,2);
+        var p=SpiritTests.player(h,1.5);
+        r.setNoAi(false);
+        r.bind(base.below(2));
+        r.snapTo(Vec3.atBottomCenterOf(base));
+        p.snapTo(r.position().add(0,0,8));
+        r.tickCount=5;
+        r.customServerAiStep(level);
+        h.assertTrue(r.prey==p && r.action()==Regent.Move.GRASP,"Did not acquire player");
+        r.snapTo(Vec3.atBottomCenterOf(base.south(25)));
+        p.snapTo(r.position().add(0,0,10));
+        for (int i=0;i<70;i++) {
+            // Keep just ahead of its claws to test a continuing pursuit.
+            p.snapTo(r.position().add(0,0,10));
+            r.customServerAiStep(level);
+            r.move(MoverType.SELF,r.getDeltaMovement());
+            h.assertTrue(r.prey==p,"Turned back in the corridor at "+i);
+        }
+        h.assertTrue(r.getZ()>base.getZ()+43,"Failed to press the chase");
+        r.discard();
+        p.discard();
+        h.succeed();
+    }
+
     @GameTest public void duel(GameTestHelper h) {
         var a=arena(h,195);
         var level=h.getLevel();
@@ -276,6 +303,7 @@ public class RegentTests {
                 float hp=r.getHealth();
                 r.hurtServer(level,p.damageSources().playerAttack(p),8);
                 blocked=hp-r.getHealth();
+                h.assertTrue(r.action()==Regent.Move.FLURRY,"No counter after frontal block");
                 r.damageCooldownTime=0;
                 p.snapTo(start.add(0,0,-2));
                 hp=r.getHealth();
@@ -284,9 +312,9 @@ public class RegentTests {
             }
             if (p.getHealth()<20) hits++;
             r.move(MoverType.SELF,r.getDeltaMovement());
-            if (hits>=6 && moves.contains(Regent.Move.DIVE)) break;
+            if (hits>=7 && moves.contains(Regent.Move.DIVE)) break;
         }
-        h.assertTrue(hits==6 && blocked>0 && moves.containsAll(List.of(Regent.Move.GRASP,Regent.Move.SWEEP,
+        h.assertTrue(hits==7 && blocked>0 && moves.containsAll(List.of(Regent.Move.GRASP,Regent.Move.SWEEP,
                 Regent.Move.FLURRY,Regent.Move.GUARD,Regent.Move.DIVE)),"Incomplete attack cycle "+moves+", hits "+hits);
         r.discard();
         h.succeed();

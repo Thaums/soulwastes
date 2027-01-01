@@ -23,7 +23,7 @@ import java.util.List;
 
 final class Regent extends Ripper {
     enum Move {
-        REST(0), SWEEP(30), FLURRY(56), GRASP(34), DIVE(53), GUARD(36), CARRY(0), STUN(STUN_TICKS), ROAR(32);
+        REST(0), SWEEP(30), FLURRY(56), GRASP(34), DIVE(45), GUARD(23), CARRY(0), STUN(STUN_TICKS), ROAR(32);
         RipperRush rush() {
             return switch (this) {
                 case SWEEP -> RipperRush.SWEEP;
@@ -45,7 +45,8 @@ final class Regent extends Ripper {
     private Move move=Move.REST;
     private int age, delay, nextCommand, combo, respite;
     private boolean furious, chained;
-    private Vec3 dive;
+    private Vec3 dive, pursuit;
+    private int lostSight;
 
     Regent(EntityType<? extends Regent> type,Level level) {
         super(type,level);
@@ -117,6 +118,10 @@ final class Regent extends Ripper {
         age=0;
         move=next;
         rushAim=null;
+        if (next==Move.STUN || next==Move.CARRY || prey==null) {
+            pursuit=null;
+            chained=false;
+        }
         // One update per transition. Evaluate the animation on each client
         // against the shared world clock rather than sending each frame.
         int start=(int)level().getGameTime() & 0xffffff;
@@ -188,17 +193,26 @@ final class Regent extends Ripper {
 
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float amount) {
         var from=source.getSourcePosition();
-        if (move==Move.GUARD && age>=5 && from!=null && front(from)>.25 && !source.is(DamageTypeTags.BYPASSES_ARMOR)) {
-            amount*=.18f;
+        boolean blocked=move==Move.GUARD && age>=5 && from!=null && front(from)>.25
+                && !source.is(DamageTypeTags.BYPASSES_ARMOR);
+        boolean hit=super.hurtServer(level,source,blocked ? amount*.18f : amount);
+        if (hit && blocked && isAlive()) {
             playSound(net.minecraft.sounds.SoundEvents.SHIELD_BLOCK,1,.67f);
+            if (detects(aggressor)) {
+                prey=aggressor;
+                if (combo%5==3) combo++;
+                start(Move.FLURRY);
+            }
         }
-        return super.hurtServer(level,source,amount);
+        return hit;
     }
 
     private boolean detects(LivingEntity e) {
         if (e==null || e==this || !e.isAlive() || level()!=e.level() || !hasSoul(e)) return false;
-        if (e==aggressor) return distanceToSqr(e)<=48*48 && hasLineOfSight(e);
-        double range=(e==prey ? 32 : SoulWastes.ghost(e) || e instanceof LostSoul ? 17 : 10)
+        // The patrol boundary governs acquisition only. A fight can move
+        // down a gallery without the Regent breaking off at the doorway.
+        if (e==aggressor || e==prey) return distanceToSqr(e)<=48*48 && hasLineOfSight(e);
+        double range=(SoulWastes.ghost(e) || e instanceof LostSoul ? 17 : 10)
                 *PhaseEffect.visibility(e);
         if (alarm!=null && e.distanceToSqr(alarmPost)<25) range=25;
         return distanceToSqr(e)<=range*range && (patrol.inRange(e) || alarm!=null && e.distanceToSqr(alarmPost)<225)
@@ -210,7 +224,7 @@ final class Regent extends Ripper {
     @Override boolean inCombat() { return move != Move.REST || super.inCombat(); }
 
     private void call(ServerLevel level) {
-        nextCommand=furious ? 155 : 245;
+        nextCommand=furious ? 120 : 180;
         clearOrders();
         var guards=level.getEntitiesOfClass(Ripper.class,getBoundingBox().inflate(56),
                 r->r.isAlive() && !(r instanceof Regent) && r.isGuard() && r.noble==null && !r.isNoAi());
@@ -279,11 +293,25 @@ final class Regent extends Ripper {
         if (procession!=null) change(Move.CARRY);
     }
 
+    // Keep moving between blows without steering a released lunge. A
+    // flurry follows the quarry between cuts, and guarding closes distance.
+    private void press(double speed) {
+        var gap=prey.position().add(0,.18,0).subtract(position());
+        if (gap.lengthSqr()>2.5*2.5) glide(position().add(gap),speed);
+        else {
+            var side=new Vec3(-gap.z,0,gap.x).normalize().scale((combo&1)==0 ? .13 : -.13);
+            setDeltaMovement(getDeltaMovement().lerp(side,.42));
+        }
+        WastesMobs.face(this,gap);
+    }
+
     private void fight(ServerLevel level) {
         age++;
         var rush=move.rush();
         boolean advancing=rush!=null && age<=rush.contact;
         if (advancing) rush.advance(this,age,prey);
+        else if ((move==Move.GUARD || move==Move.FLURRY || rush!=null && age>rush.contact+3)
+                && detects(prey)) press(move==Move.FLURRY ? .48 : .32);
         else if (move!=Move.CARRY) brake();
         if (move==Move.STUN || move==Move.ROAR) {
             if (move==Move.STUN && age%4==0)
@@ -309,7 +337,10 @@ final class Regent extends Ripper {
             case GRASP -> { if (age==rush.contact) grasp(level); }
             case DIVE -> {
                 if (age<20) {
-                    if (!verticalCollision) setDeltaMovement(0,.34,0);
+                    var toward=detects(prey) ? prey.position().subtract(position()).horizontal() : Vec3.ZERO;
+                    var drift=toward.lengthSqr()>9 ? toward.normalize().scale(.26) : Vec3.ZERO;
+                    setDeltaMovement(drift.add(0,verticalCollision ? 0 : .34,0));
+                    WastesMobs.face(this,toward);
                 } else {
                     if (age==20 && detects(prey)) {
                         dive=prey.position().add(0,.3,0);
@@ -323,7 +354,7 @@ final class Regent extends Ripper {
                             level.sendParticles(ParticleTypes.SOUL,getX(),getY(),getZ(),20,1,.1,1,.05);
                         } else {
                             WastesMobs.face(this,diff);
-                            setDeltaMovement(diff.normalize().scale(.79));
+                            setDeltaMovement(diff.normalize().scale(1.06));
                         }
                     }
                 }
@@ -331,12 +362,13 @@ final class Regent extends Ripper {
             default -> {}
         }
         if (move!=Move.CARRY && age>=move.duration) {
-            if (furious && !chained && detects(prey) && distanceToSqr(prey)<14) {
+            if (!chained && detects(prey) && distanceToSqr(prey)<=121
+                    && (furious || move==Move.GRASP || move==Move.GUARD)) {
                 chained=true;
-                start(move==Move.SWEEP ? Move.FLURRY : Move.SWEEP);
+                start(move==Move.SWEEP || move==Move.GUARD ? Move.FLURRY : Move.SWEEP);
             } else {
                 chained=false;
-                delay=furious ? 9 : 22;
+                delay=furious ? 3 : 7;
                 change(Move.REST);
             }
         }
@@ -349,6 +381,10 @@ final class Regent extends Ripper {
         if (bellProtection>0) bellProtection--;
         if (nextCommand>0) nextCommand--;
         trackAttacker();
+        if (move!=Move.REST && detects(prey)) {
+            pursuit=prey.position();
+            lostSight=0;
+        }
         if (!furious && getHealth()<=getMaxHealth()*.4f) {
             furious=true;
             pose(RAGE);
@@ -362,10 +398,20 @@ final class Regent extends Ripper {
             fight(level);
             return;
         }
-        if (detects(aggressor) && prey!=aggressor) {
+        if (prey!=aggressor && detects(aggressor)) {
             prey=aggressor;
             sounds.notice(level,this);
         } else if (!detects(prey)) {
+            // Follow the last visible position for up to four seconds. Keep
+            // the target through a brief occlusion without seeing through walls.
+            if (prey!=null && pursuit!=null && prey.level()==level && prey.isAlive() && hasSoul(prey)
+                    && distanceToSqr(prey)<=48*48 && ++lostSight<=80) {
+                patrol.chase(position());
+                if (position().distanceToSqr(pursuit)>1) glide(pursuit,.46);
+                else brake();
+                return;
+            }
+            pursuit=null;
             prey=null;
             if (tickCount%5==0)
                 prey=level.getEntitiesOfClass(LivingEntity.class,getBoundingBox().inflate(26),this::detects).stream()
@@ -386,6 +432,8 @@ final class Regent extends Ripper {
             return;
         }
         if (alarm!=null) endInvestigation();
+        pursuit=prey.position();
+        lostSight=0;
         respite=0;
         bar.setVisible(prey instanceof ServerPlayer);
         patrol.chase(position());
@@ -401,10 +449,10 @@ final class Regent extends Ripper {
                 default -> Move.DIVE;
             };
             if (next==Move.GRASP && SoulWastes.ghost(prey)) next=Move.SWEEP;
+            if (next==Move.GUARD && dist>36) next=Move.SWEEP;
             if (next==Move.DIVE && !RipperSteering.clear(level,this,getBoundingBox().expandTowards(0,3,0))) next=Move.SWEEP;
             WastesMobs.face(this,prey.position().subtract(position()));
             start(next);
-        } else if (dist>4) glide(prey.position().add(0,.18,0),prey==aggressor ? .51 : furious ? .43 : .34);
-        else brake();
+        } else press(furious ? .64 : .54);
     }
 }

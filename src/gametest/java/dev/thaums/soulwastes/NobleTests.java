@@ -44,6 +44,35 @@ public class NobleTests {
         r.customServerAiStep((net.minecraft.server.level.ServerLevel)r.level());
     }
 
+    @GameTest public void nobleRetaliates(GameTestHelper h) {
+        var level=h.getLevel();
+        var p=SpiritTests.player(h,1.5);
+        var other=SpiritTests.player(h,2);
+        var r=post(h,p,168);
+        other.snapTo(r.position().add(1,0,0));
+        var neighbour=post(h,p,168);
+        neighbour.snapTo(r.position().add(4,0,0));
+        for (boolean ranged:new boolean[]{false,true}) {
+            p.snapTo(r.position().add(0,0,ranged ? 28 : 3));
+            step(r);
+            h.assertTrue(!r.hunts() && r.prey==null,"Aggressive before being attacked");
+            var arrow=EntityTypes.ARROW.create(level,EntitySpawnReason.TRIGGERED);
+            var hit=ranged ? p.damageSources().arrow(arrow,p) : p.damageSources().playerAttack(p);
+            r.damageCooldownTime=0;
+            h.assertTrue(r.hurtServer(level,hit,2),"Hit failed");
+            step(r);
+            step(neighbour);
+            h.assertTrue(r.hunts() && r.prey==p && !r.sees(other) && !neighbour.hunts(),
+                    "Noble failed to single out attacker or provoked neighbour");
+            r.standDown();
+        }
+        r.discard();
+        neighbour.discard();
+        p.discard();
+        other.discard();
+        h.succeed();
+    }
+
     @GameTest public void completedBreakOnly(GameTestHelper h) {
         var level=h.getLevel();
         var p=SpiritTests.player(h,1.5);

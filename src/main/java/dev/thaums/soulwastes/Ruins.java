@@ -120,6 +120,7 @@ final class Ruins extends Structure {
         final int nurseryHeight;
         final CryptLayout axes;
         private DeepPlan cached;
+        long nextQueenCheck; // Server thread only, never serialized.
 
         Piece(Kind kind, BlockPos entrance, long seed) {
             this(kind, entrance, seed, 0);
@@ -217,6 +218,7 @@ final class Ruins extends Structure {
             var target = level.getChunk(chunk.x(),chunk.z());
             var mask = target instanceof RuinFootprint.Owner owner ? owner.soulwastes$footprint(true) : null;
             if (mask!=null) mask.building = true;
+            if (mask!=null && nurseryHeight>0) mask.royal=true;
             try {
                 new RuinBuilder(level, clip, getLocatorPosition(), seed)
                         .build(kind, extraDescent(), tiered, burials, levels, spiral, alignVault, grand, nurseryHeight, levels>=3 ? layout() : null);

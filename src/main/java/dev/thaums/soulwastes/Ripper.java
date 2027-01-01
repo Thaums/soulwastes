@@ -77,10 +77,11 @@ class Ripper extends Monster {
         if (!hit || !isAlive() || isNoAi() || SoulWastes.occupied(this)) return hit;
         if (this instanceof Regent || getType()==WastesMobs.RIPPER &&
                 (isGuard() || getAttachedOrElse(WastesMobs.POSE,IDLE)==RAGE)) {
-            // DamageSource resolves projectile owners. The noble's oath still
-            // takes precedence over retaliation, even for a direct hit.
+            // DamageSource resolves projectile owners. A personal attack
+            // provokes only this noble, unlike theft or a Queen's alarm.
             if (source.getEntity() instanceof LivingEntity shooter && shooter!=this && hasSoul(shooter)
-                    && distanceToSqr(shooter)<=48*48 && (noble==null || noble.sees(this,shooter))) {
+                    && distanceToSqr(shooter)<=48*48) {
+                if (noble!=null) noble.offendedBy(shooter);
                 aggressor=shooter;
                 provoked=200;
                 lastSeen=shooter.position();
@@ -114,7 +115,7 @@ class Ripper extends Monster {
     }
 
     private void flee(ServerLevel level) {
-        if (roam==null || fleeing%10==0 || horizontalCollision || verticalCollision) {
+        if (roam==null || distanceToSqr(roam)<.25 || horizontalCollision || verticalCollision) {
             if (threat!=null && threat.level()==level && threat.isAlive() && hasLineOfSight(threat))
                 danger=threat.position();
             roam=RipperSteering.escape(level,this,danger);
@@ -430,7 +431,7 @@ class Ripper extends Monster {
     void trackAttacker() {
         if (aggressor==null) return;
         if (--provoked<=0 || !aggressor.isAlive() || aggressor.level()!=level() || !hasSoul(aggressor)
-                || distanceToSqr(aggressor)>48*48 || noble!=null && !noble.sees(this,aggressor)) {
+                || distanceToSqr(aggressor)>48*48) {
             // Do not erase a lunge that has already left the ground.
             aggressor=null;
             lastSeen=null;
@@ -448,8 +449,8 @@ class Ripper extends Monster {
 
     boolean sees(LivingEntity e) {
         if (e==null || e==this || !e.isAlive() || e.level()!=level() || !hasSoul(e)) return false;
-        if (noble!=null) return noble.sees(this,e);
         if (e==aggressor) return distanceToSqr(e)<=48*48 && hasLineOfSight(e);
+        if (noble!=null) return noble.sees(this,e);
         // Check the actual soul in sight. Changing pose never creates sound
         // or erases an existing chase. Cover still breaks visual contact.
         double distance = distanceToSqr(e);

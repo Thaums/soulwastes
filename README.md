@@ -12,6 +12,10 @@ While a **player** controls a mob or a stolen body, ordinary attacks damage that
 
 New catacombs span **173 × 173 blocks**. The entrance and the Regent’s Grand Burial Shaft each generate on a random side of the Queen’s sanctum. All 16 combinations are possible, including both on the same side. The stairs descend to the upper gallery 32 blocks to either side of its midpoint. The Queen occupies the middle of nine great chambers, surrounded by three to five floors of crypts. Each floor takes a different route through the burial shafts. The highest and lowest floors carry the long Ripper patrols.
 
+**Alpha.92** stops random mob spawns inside a catacomb while its Queen lives. The original garrison, spawners, trap ambushes and hatching larvae still work. Defeating her restores normal spawning in that catacomb, even after reloading the world. If you killed her in an older version, visit the center so the server can check the entire ward for her.
+
+Player cloaks now hinge at the back of the armor and follow Minecraft’s cape movement while you sprint, turn, jump and crouch. This includes both Ripper cloaks, the Regent’s Mantle and both Collector robes.
+
 **Alpha.91** brings in Minecraft’s Ender Dragon battle music when you enter the Queen’s Ward while the Queen is alive. It crossfades with the current song over two seconds. Leaving the ward or killing the Queen reverses the fade. If the original song ends during your visit, its music event starts again as you leave. Each player hears the change independently.
 
 Soul Maggots in the outer crypts explore the corridors at different heights above the floor. A Noble Ripper’s wrist hoops swing freely, and its claws no longer pick up stray gold from the cloak texture.
@@ -24,7 +28,7 @@ Each chamber holds eight slumped nobles with Ceremonial Gold Swords and three ma
 
 In **Alpha.90**, Noble Rippers switch claws, rake the gold, bend low for a closer look and sometimes turn a coin over before putting it back. The gold loops on their wrists swing as they move. Existing nobles get these animations too. Inspecting coins leaves the pile intact.
 
-Nobles ignore passing players, free spirits, ordinary noises and patrol alarms. You can inspect a chest or a closed sarcophagus, put items in it or stop mining partway through a block. Finishing a break on a coin pile or other gold block, taking loot or breaking a container with loot in it alerts nobles within 24 blocks. The block tag `soulwastes:ward_treasure` lists the protected gold. Each noble remembers the thief for 20 seconds after the last offense and keeps pursuing a visible target. The Queen’s screech calls them all to her defense. Once the danger passes, they return to the coins.
+Nobles ignore passing players, free spirits, ordinary noises and patrol alarms. Hitting one provokes that Noble against the attacker, including the shooter of an arrow. Other Nobles keep searching the gold. You can inspect a chest or a closed sarcophagus, put items in it or stop mining partway through a block. Finishing a break on a coin pile or other gold block, taking loot or breaking a container with loot in it alerts nobles within 24 blocks. The block tag `soulwastes:ward_treasure` lists the protected gold. Each noble remembers the thief for 20 seconds after the last offense and keeps pursuing a visible target. The Queen’s screech calls them all to her defense. Once the danger passes, they return to the coins.
 
 ## Draugr and hall sentries
 
@@ -170,13 +174,13 @@ One persistent Regent guards the **Grand Burial Shaft**. It stays dead once slai
 
 The shaft has 25 blocks of open height. Look down past the broken bridges for the ceremonial tomb. The balconies lead to the other floors, with stairs on the east and south walls and Soul Glass panels for shortcuts with Phasing. The other twelve wells let you bypass the fight.
 
-The Regent has 120 health and 10 armour. It circles the graves and listens within 26 blocks. With a clear view it senses a body within 10 blocks or an exposed soul within 17. Phasing shortens these distances. A command cry sends nearby guards to investigate, intercept you or cover the exits. Only existing guards respond. A distant bell can lure the idle Regent. **Ring a bell within six blocks** to stun it for 2.75 seconds and dismiss its orders. It resists another stun from bells for eight seconds. Two balcony pressure plates connect to bells through repeaters. Rippers can fly across the plates safely.
+The Regent has 120 health and 10 armour. It circles the graves and listens within 26 blocks. With a clear view it senses a body within 10 blocks or an exposed soul within 17. Phasing shortens these distances. A command cry sends nearby guards to investigate, intercept you or cover the exits. Only existing guards respond. Once engaged, the Regent pursues a visible opponent up to 48 blocks away, even outside the shaft. Duck behind cover and it follows your last visible position for up to four seconds. A distant bell can lure the idle Regent. **Ring a bell within six blocks** to stun it for 2.75 seconds and dismiss its orders. It resists another stun from bells for eight seconds. Two balcony pressure plates connect to bells through repeaters. Rippers can fly across the plates safely.
 
 | Move | What to watch for |
 | --- | --- |
-| Soul Grasp | The lower claws reach forward. Sidestep the lunge or get behind cover before the claws close. |
+| Soul Grasp | The lower claws reach forward. Sidestep the lunge or get behind cover before the claws close. A missed grasp can lead straight into a sweep. |
 | Royal Sweep | Both upper claws open wide. Get behind the Regent or move out of reach. |
-| Crossed Guard | Crossed blades absorb most frontal damage. Strike the back. |
+| Crossed Guard | Crossed blades absorb most frontal damage. A frontal hit can trigger an immediate flurry. Strike the back. |
 | Reaping Flurry | Four alternating cuts. Break sight or back away from the first cut. |
 | Execution Dive | It rises and commits to a landing spot. Move sideways once it starts down. |
 
@@ -279,9 +283,9 @@ All Angry Souls share a five-minute scare cooldown per player.
 
 ### [The Ripper](https://imgur.com/a/tRBHLfp) and [Ripper Claw](https://imgur.com/a/R87hHR4)
 
-In **Alpha.91**, an alerted Ripper can start its soul rip from **9 blocks** away. The Regent starts its attack sequence within **11 blocks**. Watch for the hood drawing back and the claws spreading. Once the hunter launches, it commits to its line. Dodge sideways or put a wall between you and the claws. A hit can draw guards and the Regent up to **48 blocks** after the shooter. They remember their attacker for **10 seconds** and search the last known position if they lose sight.
+In **Alpha.91**, an alerted Ripper can start its soul rip from **9 blocks** away. The Regent starts its attack sequence within **11 blocks**. As of **Alpha.92**, both hunters keep closing or circling while the hood draws back and the claws spread. Once the hunter launches, it commits to its line. Dodge sideways or put a wall between you and the claws. A hit can draw guards and the Regent up to **48 blocks** after the shooter. They remember their attacker for **10 seconds** and search the last known position if they lose sight.
 
-In **Alpha.69**, a hit sends a wild Ripper fleeing from its attacker for **five seconds**. A ranged hit sends it away from the shooter. It ignores distractions during the retreat. A close bell can still stun it. Red-eyed Rippers in a rage, catacomb guards and the Regent stand their ground.
+In **Alpha.69**, a hit sends a wild Ripper fleeing from its attacker for **five seconds**. A ranged hit sends it away from the shooter. If cornered, it can turn past its attacker to escape down a clear hall. It ignores distractions during the retreat. A close bell can still stun it. Red-eyed Rippers in a rage, catacomb guards and the Regent stand their ground.
 
 When you extract a Ripper or Regent, its body hangs limp with its eyes closed until a soul takes control. The loose spirit glows like a Lost Soul and has no glowing eyes. Both creatures leave their clothing on their physical bodies.
 

@@ -23,6 +23,23 @@ import java.util.*;
 import static dev.thaums.soulwastes.DeepPlan.*;
 
 public class MazeTests {
+    @GameTest public void queenControlsHerOwnCrypt(GameTestHelper h) {
+        var level=h.getLevel();
+        var a=new Ruins.Piece(Ruins.Kind.CATACOMBS,new BlockPos(8000,92,8000),315,0,5,CryptLayout.ORIGINAL);
+        var b=new Ruins.Piece(Ruins.Kind.CATACOMBS,new BlockPos(8600,92,8000),316,0,3,CryptLayout.ORIGINAL);
+        var edge=a.paving().offset(78,20,0);
+        h.assertTrue(CatacombSpawns.protectedAt(level,a,edge),"Unloaded Queen left outer floor unguarded");
+        h.assertTrue(CatacombSpawns.protectedAt(level,a,a.getLocatorPosition().above()),"Open entrance");
+        h.assertFalse(CatacombSpawns.protectedAt(level,a,edge.above(12)),"Blocked surface above maze");
+        h.assertFalse(CatacombSpawns.protectedAt(level,a,edge.east(12)),"Blocked beyond walls");
+        var queen=h.spawn(WastesMobs.QUEEN,1,2,1);
+        queen.bind(a.paving(),QueenChamber.HEIGHT,true);
+        queen.kill(level);
+        h.assertFalse(CatacombSpawns.protectedAt(level,a,edge),"Queen's death left crypt sealed");
+        h.assertTrue(CatacombSpawns.protectedAt(level,b,b.paving().above()),"Released another Queen's crypt");
+        h.succeed();
+    }
+
     @GameTest public void surroundingCrypts(GameTestHelper h) {
         var layouts=new HashSet<Integer>();
         var pairs=new HashSet<Integer>();

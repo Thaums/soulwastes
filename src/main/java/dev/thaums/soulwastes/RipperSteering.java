@@ -82,8 +82,11 @@ final class RipperSteering {
         return mob.level().noCollision(mob,mob.getBoundingBox().move(at.subtract(mob.position())));
     }
 
-    // Probe short, swept sections in order of preference. Try climbing,
-    // banking past the attacker or diving through a low opening if blocked.
+    // Try the preferred exit first. If it leads into a corner, take a
+    // clear side passage or even double back to reach the open end of a hall.
+    private static final int[] TURNS={0,1,-1,2,-2,3,-3,4};
+    private static final double[] SLOPES={.36,0,-.36,1.44,-1.44};
+
     static Vec3 escape(ServerLevel level, Ripper mob, Vec3 danger) {
         var pos=mob.position();
         var away=pos.subtract(danger).horizontal();
@@ -91,25 +94,35 @@ final class RipperSteering {
         if (away.lengthSqr()<.001) away=new Vec3(1,0,0);
         away=away.normalize();
         var best=pos;
-        double score=pos.distanceToSqr(danger);
-        double rise=danger.y>pos.y+.5 ? -.36 : .36;
-        for (int turn : new int[]{0,1,-1,2,-2}) {
-            var heading=away.yRot((float)(turn*Math.PI/4));
-            for (double slope : new double[]{rise,0,-rise,4*rise}) {
-                var step=heading.add(0,slope,0).normalize();
+        double score=Double.NEGATIVE_INFINITY;
+        double sign=danger.y>pos.y+.5 ? -1 : 1;
+        var momentum=mob.getDeltaMovement().normalize();
+        boolean inLiquid=level.containsAnyLiquid(mob.getBoundingBox());
+        // Also sample world axes. A diagonal shot should not leave a wide
+        // flyer unable to find the axis of a straight three-block corridor.
+        for (int i=0;i<TURNS.length+6;i++) {
+            var heading=i<TURNS.length ? away.yRot((float)(TURNS[i]*Math.PI/4))
+                    : Vec3.atLowerCornerOf(Direction.from3DDataValue(i-TURNS.length).getUnitVec3i());
+            for (double slope : SLOPES) {
+                var step=i<TURNS.length ? heading.add(0,sign*slope,0).normalize() : heading;
                 var box=mob.getBoundingBox();
-                for (int i=1;i<=6;i++) {
+                for (int n=1;n<=6;n++) {
                     var swept=box.expandTowards(step);
-                    if (!clear(level,mob,swept) || level.containsAnyLiquid(swept)) break;
-                    var next=pos.add(step.scale(i));
-                    double distance=next.distanceToSqr(danger);
-                    if (distance>score) {
+                    if (!clear(level,mob,swept) || !inLiquid && level.containsAnyLiquid(swept)) break;
+                    var next=pos.add(step.scale(n));
+                    // Don't reverse into the same blind alley on the next probe.
+                    double alignment=momentum.dot(step);
+                    if (i==0 && n==6 && alignment>-.6) return next;
+                    // Reward clear runway as well as separation. On a dead
+                    // end a short move into a wall should lose to an exit.
+                    double value=next.distanceTo(danger)+1.45*n+alignment-(alignment<-.6 ? 12 : 0);
+                    if (value>score) {
                         best=next;
-                        score=distance;
-                        if (turn==0 && i==6) return best;
+                        score=value;
                     }
                     box=box.move(step);
                 }
+                if (i>=TURNS.length) break;
             }
         }
         return best;

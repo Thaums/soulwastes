@@ -7,6 +7,9 @@ import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.*;
 import net.minecraft.world.phys.BlockHitResult;
@@ -228,12 +231,21 @@ public class BroodClientTest implements FabricClientGameTest {
                 return new Visit(shaft,center,inward);
             });
             var nest=visit.nest();
+            var outer=nest.relative(visit.inward().getOpposite(),CryptMaze.OUTER);
             world.getConnection().waitForChunksDownload();
             ctx.getInput().lookAt(visit.inward().toYRot(),0);
             ctx.waitTicks(90);
             int queenId=server.computeOnServer(game -> {
                 var level=game.getLevel(Level.NETHER);
                 var shaft=visit.shaft();
+                // Use a vanilla type with no terrain rules to isolate the spawn filter.
+                level.getChunkAt(outer);
+                for (var at:java.util.List.of(nest,shaft.above(),outer)) {
+                    if (SpawnPlacements.checkSpawnRules(EntityTypes.ARMOR_STAND,level,EntitySpawnReason.NATURAL,at,level.getRandom())
+                            || SpawnPlacements.checkSpawnRules(WastesMobs.RIPPER,level,EntitySpawnReason.NATURAL,at,level.getRandom())
+                            || !SpawnPlacements.checkSpawnRules(EntityTypes.ARMOR_STAND,level,EntitySpawnReason.STRUCTURE,at,level.getRandom()))
+                        throw new AssertionError("Wrong spawn rules at "+at);
+                }
                 var regents=level.getEntitiesOfClass(Regent.class,new AABB(shaft).inflate(10,24,10));
                 var queens=level.getEntitiesOfClass(RipperQueen.class,new AABB(nest).inflate(11));
                 if (regents.size()!=1 || queens.size()!=1 || queens.getFirst().getPassengers().size()!=RipperQueen.CLUTCH)
@@ -308,6 +320,11 @@ public class BroodClientTest implements FabricClientGameTest {
             server.runOnServer(game -> {
                 var level=game.getLevel(Level.NETHER);
                 level.getEntity(queenId).kill(level);
+                for (var at:java.util.List.of(nest,outer)) {
+                    level.getChunkAt(at);
+                    if (!SpawnPlacements.checkSpawnRules(EntityTypes.ARMOR_STAND,level,EntitySpawnReason.NATURAL,at,level.getRandom()))
+                        throw new AssertionError("Queen's death did not release "+at);
+                }
             });
             ctx.waitFor(mc->!WardMusic.inside(mc.player),60);
         }

@@ -133,6 +133,33 @@ public class MobTests {
         h.succeed();
     }
 
+    @GameTest public void wildRipperEscapesDeadEnd(GameTestHelper h) {
+        var level=h.getLevel();
+        var pos=arena(h).above(214);
+        var r=h.spawn(WastesMobs.RIPPER,2,2,2);
+        r.setNoAi(false);
+        var start=Vec3.atBottomCenterOf(pos);
+        r.snapTo(start);
+        var p=SpiritTests.player(h,1);
+        p.snapTo(start.add(0,0,-10));
+        // A three-wide dead end. Only the corridor behind the Ripper is open.
+        for (var b:BlockPos.betweenClosed(pos.offset(-2,-1,-6),pos.offset(2,3,2))) {
+            var d=b.subtract(pos);
+            if (Math.abs(d.getX())==2 || d.getZ()==2 || d.getY()==-1 || d.getY()==3)
+                level.setBlock(b,Blocks.NETHER_BRICKS.defaultBlockState(),2);
+        }
+        h.assertTrue(r.hurtServer(level,p.damageSources().playerAttack(p),2),"No damage");
+        r.setDeltaMovement(Vec3.ZERO);
+        for (int i=0;i<18;i++) {
+            r.customServerAiStep(level);
+            r.move(MoverType.SELF,r.getDeltaMovement());
+        }
+        h.assertTrue(r.getZ()<start.z-4 && r.prey==null,"Never doubled back out of corner "+r.position().subtract(start));
+        r.discard();
+        p.discard();
+        h.succeed();
+    }
+
     @GameTest public void guardsAndRagingHuntersStandTheirGround(GameTestHelper h) {
         var level=h.getLevel();
         var player=SpiritTests.player(h,1.5);
@@ -810,18 +837,20 @@ public class MobTests {
             var arrow=EntityTypes.ARROW.create(level,EntitySpawnReason.TRIGGERED);
             arrow.snapTo(r.position());
             h.assertTrue(r.hurtServer(level,archer.damageSources().arrow(arrow,archer),2),"Arrow failed");
-            double start=0, peak=0;
+            double start=0, peak=0, during=0;
+            int windup=0, launch=(elite ? RipperRush.GRASP : RipperRush.RIP).launch;
             for (int tick=0;tick<100 && !archer.hasAttached(EMPTY);tick++) {
                 r.tickCount++;
                 r.customServerAiStep(level);
                 if (tick==0) h.assertTrue(r.prey==archer,"Ignored distant shooter "+elite);
                 if (r.getAttachedOrElse(WastesMobs.POSE,0)==Ripper.WINDUP) {
                     if (start==0) start=r.distanceTo(archer);
+                    if (++windup<launch) during=Math.max(during,start-r.distanceTo(archer));
                     peak=Math.max(peak,r.getDeltaMovement().length());
                 }
                 r.move(MoverType.SELF,r.getDeltaMovement());
             }
-            h.assertTrue(start>8 && peak>.65 && archer.hasAttached(EMPTY),
+            h.assertTrue(start>8 && during>1 && peak>.65 && archer.hasAttached(EMPTY),
                     "No closing strike against archer "+elite+" from "+start+" at "+peak+" gap "+r.distanceTo(archer));
             r.discard();
             archer.discard();

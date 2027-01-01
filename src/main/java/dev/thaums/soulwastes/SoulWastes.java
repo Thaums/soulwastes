@@ -141,6 +141,7 @@ public final class SoulWastes implements ModInitializer {
     public void onInitialize() {
         // Register the overworld attachment before any save data is loaded.
         BodyStore.register();
+        CatacombSpawns.register();
         SoulBlocks.register();
         LostSouls.register();
         WastesMobs.register();

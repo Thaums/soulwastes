@@ -89,11 +89,13 @@ public final class NobleRipper {
         for (var mob:player.level().getEntitiesOfClass(Ripper.class,new AABB(at).inflate(RANGE),
                 r->r.noble!=null && r.isAlive() && !r.isNoAi())) {
             if (!mob.noble.inside(at) || mob.distanceToSqr(Vec3.atCenterOf(at))>RANGE*RANGE) continue;
-            mob.noble.offenders.put(player.getUUID(),MEMORY);
+            mob.noble.offendedBy(player);
             // Fly to the last known location if the thief has already ducked behind cover.
             mob.hear(player.blockPosition(),RipperAlarm.Kind.THEFT,group);
         }
     }
+
+    void offendedBy(LivingEntity attacker) { offenders.put(attacker.getUUID(),MEMORY); }
 
     void forget() { offenders.clear(); }
 

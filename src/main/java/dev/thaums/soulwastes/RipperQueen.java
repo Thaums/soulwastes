@@ -50,6 +50,8 @@ final class RipperQueen extends Ripper {
         retreat=height==QueenChamber.HEIGHT ? new QueenRetreat(central) : null;
     }
 
+    boolean belongsTo(BlockPos floor) { return floor.equals(catacomb); }
+
     // Measure from the original nursery floor, even while fleeing through a shaft.
     boolean inWard(BlockPos pos) {
         if (catacomb==null || nest==null) return false;
@@ -226,7 +228,8 @@ final class RipperQueen extends Ripper {
 
     @Override public void die(DamageSource source) {
         super.die(source);
-        if (dead && level() instanceof ServerLevel) {
+        if (dead && level() instanceof ServerLevel server) {
+            if (catacomb!=null) CatacombSpawns.defeated(server,catacomb);
             // Scatter from the old grip points before the carcass disappears.
             for (var rider : getPassengers()) if (rider instanceof SoulLarva larva) larva.launch();
         }

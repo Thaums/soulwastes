@@ -19,7 +19,6 @@ enum RipperRush {
     // A target point in the air, never a teleport. Normal entity movement
     // resolves the entire swept box against walls, floors and low arches.
     void advance(Ripper mob,int age,LivingEntity victim) {
-        mob.brake();
         if (age<=launch && victim!=null && victim.isAlive() && victim.level()==mob.level()
                 && mob.hasLineOfSight(victim)) {
             var aim=mob instanceof Regent ? victim.position().add(0,.18,0) : victim.getEyePosition().add(0,-1.25,0);
@@ -33,17 +32,40 @@ enum RipperRush {
             }
             mob.rushAim=aim;
         }
-        if (mob.rushAim==null) return;
+        if (mob.rushAim==null) { mob.brake(); return; }
         var gap=mob.rushAim.subtract(mob.position());
+        if (age<launch) {
+            // Keep closing while the claws draw back. Leave room for the
+            // actual lunge, banking slightly at point blank instead of idling.
+            double distance=gap.length();
+            double step=Math.clamp((distance-2.6)*.13,0,this==RIP ? .21 : .29);
+            var move=gap.normalize().scale(step);
+            if (distance<3.5) {
+                double side=(mob.getId()%2==0 ? 1 : -1)*(.12-.08*step);
+                move=move.add(new Vec3(-gap.z,0,gap.x).normalize().scale(side));
+            }
+            if (this==RIP) {
+                var flank=mob.approach((ServerLevel)mob.level(),mob.rushAim,true);
+                if (!flank.equals(mob.rushAim)) {
+                    var lane=flank.subtract(mob.position());
+                    move=lane.normalize().scale(Math.min(lane.length(),Math.max(.12,step)));
+                }
+            }
+            mob.setDeltaMovement(mob.getDeltaMovement().lerp(move,.38));
+            WastesMobs.face(mob,gap);
+            return;
+        }
         WastesMobs.face(mob,gap);
-        if (age<launch) return;
         if (age==contact || age>launch && (mob.horizontalCollision || mob.verticalCollision)) {
             mob.setDeltaMovement(Vec3.ZERO);
             mob.rushAim=null;
             return;
         }
         double travel=Math.max(0,gap.length()-1.35);
-        double speed=Math.min(1.32,travel/(contact-age));
+        // Accelerate into the blow, covering the remaining distance exactly
+        // on the contact frame for unobstructed targets within range.
+        double remaining=contact-age;
+        double speed=Math.min(1.42,travel/remaining*(1-.55*(remaining-1)/(contact-launch)));
         mob.setDeltaMovement(gap.normalize().scale(speed));
     }
 
