@@ -366,6 +366,8 @@ Brew Soul Paste into an awkward potion for three minutes of Phasing I. Use redst
 
 Wild giants have fibrous stems five to thirteen blocks tall. Some lean steadily and others double back. Their caps rise on one side and can curl down at the rim. Taller specimens grow smaller shelves along the stem. Cliff colonies fan out from the rock. Look under the outer edges of the caps for bright fruit hanging from thin, forked vines.
 
+The 16×16 cap and stem textures were reconstructed from Endergy’s [Spoul Shroom screenshots](https://imgur.com/a/DYLlYO5). The cap grain lines up across the underside. The top uses the same pattern, since the screenshots show the canopy from below. The stem grain continues across its exposed ends.
+
 Bone meal turns a small shroom into a pair. On soul sand, possessed soul sand or soul soil, use any bottled soul on either form to grow a compact giant. Leave a clear space seven blocks wide and eight blocks tall. The soul is the sacrifice and you keep the bottle. If there isn't enough room the bottle stays full.
 
 - Right-click the glowing tip of a vine to harvest a Spoul Fruit. Wild vines can hang up to three blocks below a cap. Leave the stalk and cap intact for fruit to regrow. Ripe vines emit light level 11. A harvested fruit placed as a lamp still emits level 13.
