@@ -25,22 +25,18 @@ final class QueenFractures extends RenderLayer<WastesRenderer.State,EntityModel<
         super(parent);
     }
 
-    static float progress(float tick) {
-        return Math.clamp(tick/QueenEffects.BURST,0,1);
-    }
-
     static RenderType dissolve(Identifier skin) {
         return RenderTypes.entityCutoutDissolve(skin,MASK);
     }
 
     static int tint(float tick) {
         // The shader discards a texel once the vertex alpha falls below its mask alpha.
-        return ARGB.white(1-progress(tick));
+        return ARGB.white(1-QueenEffects.fractureProgress(tick));
     }
 
     @Override public void submit(PoseStack stack, SubmitNodeCollector nodes, int light,
                                  WastesRenderer.State state, float yaw, float pitch) {
-        float t=progress(state.queenDeath);
+        float t=QueenEffects.fractureProgress(state.queenDeath);
         if (t<=0 || t>=1 || state.isInvisibleToPlayer) return;
         stack.pushPose();
         // EntityModel's origin is 1.5 blocks above the feet, with Y pointing down.

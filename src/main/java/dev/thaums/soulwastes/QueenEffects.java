@@ -9,7 +9,11 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 final class QueenEffects {
-    static final int BURST=75, END=80;
+    static final int FRACTURE=36, FLARE=54, BURST=110, END=BURST+5;
+
+    static float fractureProgress(float age) {
+        return Math.clamp((age-FRACTURE)/(BURST-FRACTURE),0,1);
+    }
 
     // Draw in the mural's plane, wherever on the nine panels the seal was used.
     static void unseal(ServerLevel level, BlockPos center, Direction out) {
@@ -33,8 +37,8 @@ final class QueenEffects {
     static void death(RipperQueen queen, int age) {
         var level=queen.level();
         if (level instanceof ServerLevel server) {
-            if (age==19 || age==39 || age==55)
-                queen.playSound(SoundEvents.SCULK_CATALYST_BLOOM,1.2f,.5f+age*.013f);
+            if (age==FRACTURE || age==FLARE || age==82)
+                queen.playSound(SoundEvents.SCULK_CATALYST_BLOOM,1.2f,.46f+age*.009f);
             if (age==BURST) {
                 queen.playSound(SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(),2,.66f);
                 queen.playSound(SoundEvents.SOUL_ESCAPE.value(),1.8f,1.24f);
@@ -45,8 +49,8 @@ final class QueenEffects {
         }
         // Generate the moving strands locally, without streaming per-particle packets.
         double x=queen.getX(), y=queen.getY(), z=queen.getZ();
-        if (age>=6 && age<BURST) {
-            double t=(age-6.0)/(BURST-6);
+        if (age>=FRACTURE && age<BURST) {
+            double t=fractureProgress(age);
             double radius=(1.35+Math.sin(Math.PI*t))*(1-t*t*t);
             for (int i=0;i<3;i++) {
                 double a=i*Math.PI*2/3+t*(7+8*t);

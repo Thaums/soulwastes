@@ -160,6 +160,8 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
             fang.yRot-=side*.13f*reach;
             fang.zRot-=side*(.06f*open+.13f*reach);
         }
+        float death=state.queenDeath;
+        if (death>0) struggle(death);
         for (int i=0;i<arms.length;i++) {
             int side=i%2==0 ? 1 : -1;
             var pair=PAIRS[i/2];
@@ -174,11 +176,17 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
             arm.xRot=pair.pitch+side*.095f+(.12f+.19f*state.speed)*wave-.45f*extend;
             var elbow=arm.getChild("elbow");
             elbow.xRot=pair.elbow+.15f*fold+.27f*extend;
+            float local=death-i*1.1f;
+            if (death>0) flail(arm,elbow,i/2,side,local);
             var talon=elbow.getChild("talon");
             // Keep each blade's angle independent of the splay of its elbow.
             var hook=new Quaternionf().rotationZYX(arm.zRot,arm.yRot,arm.xRot+elbow.xRot).conjugate();
-            hook.rotateZYX(side*(pair.bladeRoll+.08f*fold),side*(.51f+.12f*wave),
-                    pair.bladePitch-.87f*extend+.12f*fold);
+            float roll=side*(pair.bladeRoll+.08f*fold);
+            if (death>0) {
+                float fan=ease(local-2,45,QueenEffects.FLARE);
+                roll+=.54f*sway(local-3)+side*(.78f*slump(local)-(1.89f-.71f*(i/2))*fan);
+            }
+            hook.rotateZYX(roll,side*(.51f+.12f*wave),pair.bladePitch-.87f*extend+.12f*fold);
             talon.rotateBy(hook);
             // Preserve the original shoulder tilt around the entire arm chain.
             var base=new Quaternionf().rotationX(ARM_BASE).rotateZYX(arm.zRot,arm.yRot,arm.xRot);
@@ -187,16 +195,16 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
 
             // Face the loop along the horizontal forearm, cancelling the bank
             // and elbow pitch so its free end swings about the bracelet.
-            var joint=pose.shoulders().apply(new Quaternionf());
-            if (i<2) pose.collar().apply(joint);
-            if (i>=4) pose.waist().apply(joint);
+            var joint=new Quaternionf().rotationZYX(body.zRot,body.yRot,body.xRot);
+            if (i<2) joint.rotateZYX(collar.zRot,collar.yRot,collar.xRot);
+            if (i>=4) joint.rotateZYX(waist.zRot,waist.yRot,waist.xRot);
             joint.mul(base).rotateX(elbow.xRot);
             var axis=joint.transform(0,1,0,new Vector3f());
             float yaw=(float)Math.atan2(-axis.x,-axis.z);
             joint.conjugate().rotateZYX(-side*(.11f+.09f*wave),yaw,.10f*fold+.20f*state.speed);
+            if (death>0) joint.rotateZ(.44f*sway(local-4));
             elbow.getChild("pendant").rotateBy(joint);
         }
-        if (state.queenDeath>0) fracture(state.queenDeath);
     }
 
     private static float ease(float tick, float start, float end) {
@@ -204,33 +212,61 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
         return t*t*(3-2*t);
     }
 
-    private void fracture(float tick) {
-        float arch=ease(tick,0,14)-ease(tick,23,49);
-        float fold=ease(tick,24,60);
-        float lift=ease(tick,6,53);
-        float surge=ease(tick,47,QueenEffects.BURST);
-        float tremor=ease(tick,3,12)*(1-.65f*ease(tick,23,47));
-        body.y+=-10*lift-2*surge;
-        body.xRot+=-.21f*arch+.13f*fold-.15f*surge;
-        body.zRot+=.13f*Mth.sin(.31f*tick)*tremor+.045f*Mth.sin(1.37f*tick)*surge;
-        body.yRot+=.17f*Mth.sin(.15f*tick)*tremor+.05f*Mth.sin(1.11f*tick)*surge;
-        head.xRot+=-.26f*arch-.17f*fold;
-        head.yRot+=.18f*Mth.sin(.45f*tick)*tremor;
-        waist.xRot+=.41f*fold;
-        abdomen.xRot+=.42f*fold-.28f*arch;
-        train.xRot+=.65f*lift;
-        for (int i=0;i<arms.length;i++) {
-            int side=i%2==0 ? 1 : -1;
-            float t=tick-i*1.25f;
-            float spread=ease(t,0,12)-ease(t,22,44)+.72f*ease(t,45,65);
-            float curl=ease(t,23,46)-ease(t,47,64);
-            var arm=arms[i];
-            arm.zRot+=side*(.74f*curl-.79f*spread+.15f*tremor*Mth.sin(t*.58f));
-            arm.xRot+=-.55f*spread+.55f*curl;
-            var elbow=arm.getChild("elbow");
-            elbow.xRot+=.4f*spread-.58f*curl;
-            elbow.getChild("talon").xRot+=.9f*curl;
-            elbow.getChild("pendant").zRot+=.4f*tremor*Mth.sin(t*.41f);
-        }
+    // Broad changes of direction with a shorter, weaker last swing. Sample
+    // different times along the spine so the shell has to catch up to the head.
+    private static float sway(float t) {
+        return ease(t,4,13)-2*ease(t,13,23)+1.68f*ease(t,23,31)
+                -.86f*ease(t,31,40)+.18f*ease(t,45,QueenEffects.FLARE);
+    }
+
+    private static float recoil(float t) {
+        return ease(t,0,5)-ease(t,6,15)+.68f*(ease(t,15,21)-ease(t,22,30));
+    }
+
+    private static float slump(float t) {
+        return ease(t,31,40)-ease(t,45,53);
+    }
+
+    private static float rise(float t) {
+        return ease(t,45,QueenEffects.FLARE)-.23f*ease(t,QueenEffects.FLARE,62)+.23f*ease(t,67,QueenEffects.BURST);
+    }
+
+    private void struggle(float tick) {
+        float lean=sway(tick), lead=sway(tick+1.5f), drag=sway(tick-3);
+        float kick=recoil(tick), fold=slump(tick), rear=rise(tick);
+        float shiver=ease(tick,1,5)*(1-ease(tick,33,40))+.55f*rear;
+        // Keep the last, slower roll centred over the source of the rays.
+        float roll=.22f*(ease(tick,52,62)-2*ease(tick,62,76)+ease(tick,76,93));
+        body.x+=9*lean;
+        body.y+=-9*kick+7*fold-13*rear;
+        body.z+=4*kick-5*fold+2*rear;
+        body.xRot+=-.29f*kick+.46f*fold-.34f*rear;
+        body.zRot+=roll+.56f*lean+.055f*Mth.sin(1.37f*tick)*shiver;
+        body.yRot-=.31f*lead+1.3f*roll;
+        collar.zRot+=.21f*lead;
+        collar.xRot+=-.18f*kick+.24f*fold-.18f*rear;
+        head.xRot+=-.34f*recoil(tick)+.21f*fold-.24f*rear+.065f*Mth.sin(1.11f*tick)*shiver;
+        head.yRot-=.42f*lead;
+        head.zRot+=.26f*(lead-drag);
+        for (int side : new int[]{-1,1})
+            head.getChild("mandible"+side).zRot-=side*(.38f*kick+.19f*lean*lean+.43f*rear);
+        waist.zRot+=.34f*drag-.56f*lean-.65f*roll;
+        waist.xRot+=.28f*kick-.25f*fold+.36f*rear;
+        abdomen.zRot+=.30f*sway(tick-6)-.34f*drag;
+        abdomen.xRot+=.24f*slump(tick-3)+.39f*rise(tick-4);
+        train.xRot+=.56f*rear+.33f*kick;
+        train.zRot-=.35f*drag;
+    }
+
+    // The top claws go up first. The smaller pairs fan out below them, then
+    // the blades and hanging loops swing through the change in direction.
+    private static void flail(ModelPart arm,ModelPart elbow,int row,int side,float t) {
+        float fan=ease(t,45,QueenEffects.FLARE);
+        float reach=recoil(t)+fan;
+        float fold=slump(t);
+        float swing=sway(t-1);
+        arm.zRot-=side*((1.36f-.62f*row)*reach+(.34f-.33f*row)*fan-.63f*fold)+.62f*swing;
+        arm.xRot+=(.48f-.29f*row)*reach+.33f*fold-.45f*side*swing;
+        elbow.xRot+=(.48f+.16f*row)*reach+.18f*fan-.55f*fold+.41f*side*sway(t-3);
     }
 }

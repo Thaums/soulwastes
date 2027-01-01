@@ -132,10 +132,12 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
                 if (state.queenDeath>0) {
                     state.hasRedOverlay=state.queenDeath<4;
                     state.windup=0;
-                    state.pose=state.queenDeath<28 ? Ripper.WINDUP : Ripper.IDLE;
+                    state.pose=state.queenDeath<QueenEffects.FRACTURE ? Ripper.WINDUP : Ripper.IDLE;
                 }
                 // A faint residual glow remains after the luminous brood launches.
-                state.lightCoords=LightCoordsUtil.lightCoordsWithEmission(state.lightCoords,state.queenDeath>38 ? 15 : ripper.isVehicle() ? 11 : 9);
+                int glow=ripper.isVehicle() ? 11 : 9;
+                if (state.queenDeath>0) glow=state.queenDeath>=QueenEffects.FLARE ? 15 : 12;
+                state.lightCoords=LightCoordsUtil.lightCoordsWithEmission(state.lightCoords,glow);
             }
         } else if (mob instanceof Draugr d) {
             state.noble=d.noble();
@@ -320,7 +322,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
 
     @Override protected float getShadowRadius(State state) {
         if (kind==Kind.QUEEN && state.queenDeath>0)
-            return super.getShadowRadius(state)*(1-QueenFractures.progress(state.queenDeath));
+            return super.getShadowRadius(state)*(1-QueenEffects.fractureProgress(state.queenDeath));
         return super.getShadowRadius(state) * (1 - state.burial);
     }
 

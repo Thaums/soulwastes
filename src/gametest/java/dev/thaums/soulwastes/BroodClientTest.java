@@ -55,8 +55,8 @@ public class BroodClientTest implements FabricClientGameTest {
                 int current=0;
                 for (int y=21;y<53;y++) for (int x=21;x<45;x++)
                     if ((mask.getPixel(x,y)>>>24)>threshold) current++;
-                int count=QueenFractures.rayCount(QueenFractures.progress(tick));
-                if (current<holes || count<rays || (tick==0 && (current!=0 || count!=0)))
+                int count=QueenFractures.rayCount(QueenEffects.fractureProgress(tick));
+                if (current<holes || count<rays || (tick<=QueenEffects.FRACTURE && (current!=0 || count!=0)))
                     throw new AssertionError("Queen dissolve ran backwards or started early");
                 if (tick==QueenEffects.BURST/2 && (current==0 || current==24*32 || count==0))
                     throw new AssertionError("Expected a partially dissolved shell and visible rays");
@@ -77,14 +77,23 @@ public class BroodClientTest implements FabricClientGameTest {
         var body=model.root().getChild("body");
         var crown=body.getChild("collar").getChild("head").getChild("crown");
         var mounted=crown.storePose();
+        model.setupAnim(state);
+        var rest=body.storePose();
         // Include the last fractional frame before the burst and a second, living Queen.
-        for (float tick : new float[]{0,14,34,55,69,QueenEffects.BURST-.01f,QueenEffects.BURST,0}) {
+        for (float tick : new float[]{5,13,23,31,42,54,69,QueenEffects.BURST-.01f,QueenEffects.BURST,0}) {
             state.queenDeath=tick;
             model.setupAnim(state);
             if (body.visible!=(tick<QueenEffects.BURST) || body.xScale!=1 || body.yScale!=1 || body.zScale!=1)
                 throw new AssertionError("Queen must stay full size until the burst at "+tick);
             if (!mounted.equals(crown.storePose()))
                 throw new AssertionError("Crown moved off the Queen's head at "+tick);
+            if ((tick==13 && body.x<6) || (tick==23 && body.x>-6) || (tick==31 && body.x<3))
+                throw new AssertionError("Queen lost a direction change at "+tick);
+            if ((tick==5 && body.y>rest.y()-5) || (tick==42 && body.y<rest.y()+4)
+                    || (tick==54 && body.y>rest.y()-10))
+                throw new AssertionError("Missing recoil, slump or final rise at "+tick);
+            if (tick==0 && !rest.equals(body.storePose()))
+                throw new AssertionError("Death pose carried over to another Queen");
         }
     }
 
