@@ -31,19 +31,23 @@ final class CollectorKit {
         var strap = pivot.addOrReplaceChild("strap",CubeListBuilder.create()
                 .texOffs(20,18).addBox(-.49f,-.52f,0,1,1,4)
                 .texOffs(92,90).addBox(-.5f,0,-.5f,1,3,1),PartPose.offsetAndRotation(0,0,0,0,yaw,0));
-        // Leave the attachment full length. Scale the body and its fittings together.
-        var bundle = strap.addOrReplaceChild("bundle",CubeListBuilder.create()
-                // The band doubles as the glass lip on the Tattered Robe.
-                .texOffs(106,83).addBox(-2,4,-2,4,2,4),PartPose.ZERO.scaled(5f/6f).translated(0,1,0));
-        // Bottles use this same volume in a separate translucent pass.
-        bundle.addOrReplaceChild("pouch",container(),PartPose.ZERO);
+        // The strap and swing pivot are shared. Keep the large glass lip on the
+        // bottle only, so changing the leather band never stretches the glass.
+        var bundle=strap.addOrReplaceChild("bundle",CubeListBuilder.create(),
+                PartPose.ZERO.scaled(5f/6f).translated(0,1,0));
         bundle.addOrReplaceChild("cork",CubeListBuilder.create()
-                .texOffs(92,43).addBox(-1,2,-1,2,2,2), PartPose.ZERO);
-        // One two-sided quad per fold avoids coplanar faces on the cutouts.
+                .texOffs(106,83).addBox(-2,4,-2,4,2,4)
+                .texOffs(92,43).addBox(-1,2,-1,2,2,2),PartPose.ZERO);
+        // Center the new four-pixel bag on the cord. The body uses a six-texel
+        // box net and the band keeps its original four-texel sides.
+        bundle.addOrReplaceChild("pouch",CubeListBuilder.create()
+                .texOffs(106,83).addBox(-2,4,-2,4,2,4,new CubeDeformation(-.6f,0,-.6f))
+                .texOffs(46,24).addBox(-3,5.4f,-3,6,6,6,new CubeDeformation(-.6f)),PartPose.ZERO);
+        // Scale the crossed folds around their base to keep both edges on the band.
         bundle.addOrReplaceChild("folds",CubeListBuilder.create()
-                .texOffs(89,118).addBox(-3.5f,1,0,7,3,0,FRONT)
-                .texOffs(89,115).addBox(0,1,-3.5f,0,3,7,SIDE),
-                PartPose.offsetAndRotation(0,0,0,0,.57f,0));
+                .texOffs(89,118).addBox(-3.5f,-3,0,7,3,0,FRONT)
+                .texOffs(89,115).addBox(0,-3,-3.5f,0,3,7,SIDE),
+                PartPose.rotation(0,.57f,0).scaled(4.6f/7,.6f,4.6f/7).translated(-.05f,4,.048f));
     }
 
     static CubeListBuilder container() {

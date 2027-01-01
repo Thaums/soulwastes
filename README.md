@@ -6,6 +6,8 @@ Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and th
 
 **Multiplayer warning** — With PvP enabled, another player can possess your vacated body, use your equipment and take items. The invader can keep playing in it indefinitely, even while the owner is offline. The displaced owner can fly to the invader as a free spirit and right-click to reclaim the body. Turning off PvP prevents player-to-player possession and soul extraction by scythes or claws.
 
+While a **player** controls a mob or a stolen body, ordinary attacks damage that player through the equipped armor. The displaced owner keeps their own health. A free spirit’s punch expels Lost Souls and maggots only. A charged scythe can eject a player in PvP.
+
 ## The royal catacombs in Alpha.76
 
 New catacombs span **173 × 173 blocks**. The entrance and the Regent’s Grand Burial Shaft each generate on a random side of the Queen’s sanctum. All 16 combinations are possible, including both on the same side. The stairs descend to the upper gallery 32 blocks to either side of its midpoint. The Queen occupies the middle of nine great chambers, surrounded by three to five floors of crypts. Each floor takes a different route through the burial shafts. The highest and lowest floors carry the long Ripper patrols.

@@ -121,6 +121,22 @@ public class BlockTests {
         h.succeed();
     }
 
+    @GameTest public void carvedLid(GameTestHelper h) {
+        var pos=origin(h);
+        var level=h.getLevel();
+        var head=TOMB.part(Direction.NORTH,Sarcophagus.Section.HEAD).getShape(level,pos);
+        var foot=TOMB.part(Direction.NORTH,Sarcophagus.Section.FOOT).getShape(level,pos.north());
+        var single=TOMB.part(Direction.NORTH,Sarcophagus.Section.SINGLE).getShape(level,pos);
+        // For a vertical query VoxelShape.max takes the remaining axes in Z, X order.
+        var y=Direction.Axis.Y;
+        h.assertTrue(foot.max(y,2.0/16,.5)==12.0/16,"collision above the shortened boots");
+        h.assertTrue(head.max(y,.5/16,.5)==14.0/16 && foot.max(y,15.5/16,.5)==14.0/16,
+                "folded hands interrupted at the seam");
+        h.assertTrue(single.max(y,.5/16,.5)==9.0/16 && single.max(y,.5,.5)==14.0/16,
+                "legacy lid extends past the carving");
+        h.succeed();
+    }
+
     @GameTest public void placeCarvings(GameTestHelper h) {
         var player=SpiritTests.player(h,1.5);
         var level=player.level();

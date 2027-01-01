@@ -32,15 +32,24 @@ import static net.minecraft.world.level.block.state.properties.BlockStatePropert
  * Both ends present the same inventory, head rows first. */
 final class ClosedSarcophagus extends Sarcophagus implements EntityBlock {
     private static final VoxelShape LID=box(0,0,0,16,9,16);
-    private static final Map<Direction,VoxelShape> HEAD=Shapes.rotateHorizontal(Shapes.or(LID,
-            box(1,9,0,15,12,6),box(4,9,6,12,14,14)));
+    private static final VoxelShape FACE=box(4,9,6,12,14,14);
+    private static final Map<Direction,VoxelShape> SINGLE=Shapes.rotateHorizontal(Shapes.or(LID,FACE,
+            box(4,9,3,12,12,6)));
+    // Split the effigy's arms and folded hands at the block boundary.
+    private static final Map<Direction,VoxelShape> HEAD=Shapes.rotateHorizontal(Shapes.or(LID,FACE,
+            box(1,9,0,15,12,5),box(4,9,5,12,12,6),box(1,12,0,15,14,1)));
     private static final Map<Direction,VoxelShape> FOOT=Shapes.rotateHorizontal(Shapes.or(LID,
-            box(3,9,5,13,12,16),box(4,9,1,12,13,5),box(1,12,13,15,14,16)));
+            box(4,9,1,12,12,5),box(3,9,5,13,12,13),box(1,9,13,15,14,16)));
 
     ClosedSarcophagus(Properties properties) { super(properties); }
 
     @Override protected VoxelShape getShape(BlockState s,BlockGetter level,BlockPos pos,CollisionContext ctx) {
-        return (s.getValue(SECTION)==Section.FOOT ? FOOT : HEAD).get(s.getValue(HORIZONTAL_FACING));
+        var shapes=switch (s.getValue(SECTION)) {
+            case SINGLE -> SINGLE;
+            case HEAD -> HEAD;
+            case FOOT -> FOOT;
+        };
+        return shapes.get(s.getValue(HORIZONTAL_FACING));
     }
 
     @Override public Storage newBlockEntity(BlockPos pos,BlockState state) { return new Storage(pos,state); }

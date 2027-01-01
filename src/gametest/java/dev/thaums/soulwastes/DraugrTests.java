@@ -50,6 +50,25 @@ public class DraugrTests {
         h.succeed();
     }
 
+    private void checkSpawnGear(GameTestHelper h,Draugr body) {
+        int pieces=0;
+        for (var slot: new EquipmentSlot[]{EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET})
+            if (!body.getItemBySlot(slot).isEmpty()) pieces++;
+        h.assertTrue(pieces<=2 && !body.getMainHandItem().isEmpty(),"unexpected starting gear on "+body.posture());
+    }
+
+    @GameTest public void eggEquipment(GameTestHelper h) {
+        var level=h.getLevel();
+        var pos=h.absolutePos(new BlockPos(1,2,1));
+        for (int i=0;i<32;i++) {
+            var body=WastesMobs.DRAUGR.spawn(level,pos,EntitySpawnReason.SPAWN_ITEM_USE);
+            h.assertTrue(body!=null,"spawn egg failed");
+            checkSpawnGear(h,body);
+            body.discard();
+        }
+        h.succeed();
+    }
+
     private Draugr body(GameTestHelper h,BlockPos at,int roll) {
         var d=WastesMobs.DRAUGR.create(h.getLevel(),EntitySpawnReason.TRIGGERED);
         d.armWeapon(roll);
@@ -382,7 +401,10 @@ public class DraugrTests {
         var box=new AABB(center).inflate(7,6,7);
         var bodies=level.getEntitiesOfClass(Draugr.class,box);
         h.assertTrue(bodies.size()==3 && level.getEntitiesOfClass(SoulLarva.class,box).size()==2,"missing sentries or scouts");
-        for (var body:bodies) h.assertTrue(level.noCollision(body,body.getBoundingBox()),"buried by debris");
+        for (var body:bodies) {
+            checkSpawnGear(h,body);
+            h.assertTrue(level.noCollision(body,body.getBoundingBox()),"buried by debris");
+        }
         var tomb=bodies.stream().filter(b->b.posture()==Draugr.INTERRED).findFirst().orElseThrow();
         h.assertTrue(level.getBlockState(tomb.blockPosition()).is(SoulBlocks.OPEN),"missing open sarcophagus");
         h.succeed();

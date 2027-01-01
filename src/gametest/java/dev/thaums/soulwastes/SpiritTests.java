@@ -459,6 +459,46 @@ public class SpiritTests {
     }
 
     @GameTest
+    public void pvpHitsPlayerControllingBody(GameTestHelper h) {
+        var pilot = player(h, 1.5);
+        var owner = player(h, 2.5);
+        var attacker = player(h, 3.5);
+        var level = h.getLevel();
+        var zombie = h.spawn(EntityTypes.ZOMBIE, 2, 2, 1);
+        float mobHp = zombie.getHealth();
+        Spirits.separate(pilot, false);
+        Spirits.enter(pilot, zombie);
+        float hp = pilot.getHealth();
+        var hit = attacker.damageSources().playerAttack(attacker);
+        h.assertTrue(pilot.hurtServer(level, hit, 3) && pilot.getHealth() < hp && form(pilot) == ZOMBIE
+                && zombie.getHealth() == mobHp, "PvP hit missed the pilot or damaged the stowed mob");
+        Spirits.exitHost(pilot);
+        zombie.discard();
+
+        owner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+        Spirits.separate(owner, false);
+        float ownerHp = owner.getHealth();
+        Spirits.enter(pilot, Spirits.of(owner).body);
+        h.assertTrue(form(pilot) == BORROWED && pilot.getItemBySlot(EquipmentSlot.CHEST).is(Items.DIAMOND_CHESTPLATE),
+                "did not take control of the armored body");
+        // Vanilla applies the new equipment modifiers on the first player tick.
+        pilot.doTick();
+        h.assertTrue(pilot.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) > 0,
+                "borrowed chestplate has no active armor");
+        pilot.damageCooldownTime = 0;
+        hp = pilot.getHealth();
+        h.assertTrue(pilot.hurtServer(level, hit, 4)
+                && pilot.getHealth() < hp && pilot.getHealth() > hp - 4 && owner.getHealth() == ownerHp,
+                "PvP hit bypassed borrowed armor or hurt the displaced owner");
+        LostSouls.punch(owner, pilot);
+        h.assertTrue(form(pilot) == BORROWED, "a spirit punch expelled a player");
+        Spirits.enter(owner, pilot);
+        h.assertTrue(form(owner) == NORMAL && form(pilot) == FREE, "owner could not reclaim after a PvP hit");
+        Spirits.disconnect(pilot);
+        h.succeed();
+    }
+
+    @GameTest
     public void chargedScytheEjectsInvader(GameTestHelper h) {
         var a = player(h, 1.5);
         var b = player(h, 2.5);
