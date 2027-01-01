@@ -1,75 +1,17 @@
 {
   "variants": {
-    "facing=north": [
+    "": [
       {
-        "model": "soulwastes:block/ossuary",
-        "y": 0
+        "model": "soulwastes:block/ossuary"
       },
       {
-        "model": "soulwastes:block/ossuary_stacked",
-        "y": 0
+        "model": "soulwastes:block/ossuary_pair"
       },
       {
-        "model": "soulwastes:block/ossuary_scattered",
-        "y": 0
+        "model": "soulwastes:block/ossuary_stacked"
       },
       {
-        "model": "soulwastes:block/ossuary_pair",
-        "y": 0
-      }
-    ],
-    "facing=east": [
-      {
-        "model": "soulwastes:block/ossuary",
-        "y": 90
-      },
-      {
-        "model": "soulwastes:block/ossuary_stacked",
-        "y": 90
-      },
-      {
-        "model": "soulwastes:block/ossuary_scattered",
-        "y": 90
-      },
-      {
-        "model": "soulwastes:block/ossuary_pair",
-        "y": 90
-      }
-    ],
-    "facing=south": [
-      {
-        "model": "soulwastes:block/ossuary",
-        "y": 180
-      },
-      {
-        "model": "soulwastes:block/ossuary_stacked",
-        "y": 180
-      },
-      {
-        "model": "soulwastes:block/ossuary_scattered",
-        "y": 180
-      },
-      {
-        "model": "soulwastes:block/ossuary_pair",
-        "y": 180
-      }
-    ],
-    "facing=west": [
-      {
-        "model": "soulwastes:block/ossuary",
-        "y": 270
-      },
-      {
-        "model": "soulwastes:block/ossuary_stacked",
-        "y": 270
-      },
-      {
-        "model": "soulwastes:block/ossuary_scattered",
-        "y": 270
-      },
-      {
-        "model": "soulwastes:block/ossuary_pair",
-        "y": 270
+        "model": "soulwastes:block/ossuary_scattered"
       }
     ]
   }

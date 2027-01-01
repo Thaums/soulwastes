@@ -12,7 +12,7 @@ final class Graves {
         if (!level.hasChunkAt(p)) return false;
         var state=level.getBlockState(p);
         return state.getBlock() instanceof FuneraryStone && !(state.getBlock() instanceof FuneraryStatue)
-                || state.is(Blocks.SKELETON_SKULL);
+                || state.is(SoulBlocks.OSSUARY) || state.is(Blocks.SKELETON_SKULL);
     }
 
     static BlockPos find(ServerLevel level, Mob mob, boolean hiding) {

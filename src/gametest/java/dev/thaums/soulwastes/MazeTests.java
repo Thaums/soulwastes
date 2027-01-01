@@ -202,15 +202,43 @@ public class MazeTests {
                 if (inside.add(q) && !CryptWard.protectedBlock(level.getBlockState(q))) open.add(q);
             }
         }
+        int loose=0;
+        int high=top(n), below=plan.decks[n-2];
+        for (var site:plan.sites.values()) {
+            if (site.at().getY()!=high) continue;
+            for (int dx=-1;dx<=1;dx++) for (int dz=-1;dz<=1;dz++) {
+                var tile=base.offset(site.at()).offset(dx,0,dz);
+                if (!level.getBlockState(tile).is(SoulBlocks.CRUMBLING)) continue;
+                loose++;
+                for (int offset=1;offset<high-below;offset++)
+                    h.assertTrue(level.getBlockState(tile.below(offset)).isAir(),"Obstructed drop at "+tile);
+                var landing=tile.below(high-below);
+                h.assertTrue(level.getBlockState(landing).isCollisionShapeFullBlock(level,landing),"Missing landing "+landing);
+            }
+        }
+        h.assertTrue(loose>=10,"Too few crumbling tiles "+loose);
         for (var v : QueenWing.Vault.SANCTUM) {
             var center=base.offset(v.x,0,v.z);
+            int guards=0,marksmen=0,piles=0;
+            for (var e:spawns) if (e instanceof Draugr d && d.blockPosition().distManhattan(center)<24
+                    && Math.abs(d.getX()-center.getX())<9 && Math.abs(d.getZ()-center.getZ())<9) {
+                var at=d.blockPosition();
+                h.assertTrue(d.posture()==Draugr.SLUMPED && !level.getBlockState(at).is(SoulBlocks.EGG)
+                        && level.getBlockState(at.below()).isCollisionShapeFullBlock(level,at.below()),"Bad post at "+at);
+                if (at.getY()==center.getY()+1) guards++;
+                else if (d.getMainHandItem().is(net.minecraft.world.item.Items.BOW)
+                        || d.getMainHandItem().is(net.minecraft.world.item.Items.CROSSBOW)) marksmen++;
+            }
+            h.assertTrue(guards==8 && marksmen==3,"Ward hosts in "+v+" "+guards+" / "+marksmen);
             int eggs=0;
             for (var pos : BlockPos.betweenClosed(center.offset(-10,0,-10),center.offset(10,21,10))) {
                 var state=level.getBlockState(pos);
+                if (state.is(SoulBlocks.COINS) || state.is(SoulBlocks.BONE_PILE)) piles++;
                 if (!state.is(SoulBlocks.EGG)) continue;
                 h.assertTrue(state.canSurvive(level,pos),"Unsupported clutch in "+v+" at "+pos.subtract(center));
                 eggs++;
             }
+            h.assertTrue(piles>=20,"Bare paving "+v);
             h.assertTrue(eggs>=65,"Bare vault "+v);
             for (var exit : v.exits()) {
                 var start=v.lane(queen.position(),exit);
@@ -230,7 +258,7 @@ public class MazeTests {
         for (var post : plan.maze.sentries)
             h.assertTrue(bodies.stream().anyMatch(d->d.blockPosition().equals(base.offset(post.at()))),"Missing body "+post.at());
         for (var d : bodies) h.assertTrue(level.noCollision(d,d.getBoundingBox()),"Buried body "+d.blockPosition().subtract(base));
-        h.assertTrue(bodies.size()==12+plan.maze.sentries.size(),"Wrong number of Draugr");
+        h.assertTrue(bodies.size()==12+plan.maze.sentries.size()+11*QueenWing.Vault.SANCTUM.length,"Wrong number of Draugr");
         h.assertTrue(spawns.stream().filter(SoulLarva.class::isInstance).count()==8+4*n,"Missing roaming larvae");
         h.assertTrue(spawns.stream().filter(e->e.getType()==WastesMobs.RIPPER && ((Ripper)e).patrolling()).count()==6,"Missing patrol");
         DeepTests.checkRoutes(level,box,base,plan);

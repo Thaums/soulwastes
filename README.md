@@ -8,9 +8,11 @@ Install Java 25, Fabric Loader 0.20.1 or later, Fabric API 0.170.1+26.4.1 and th
 
 While a **player** controls a mob or a stolen body, ordinary attacks damage that player through the equipped armor. The displaced owner keeps their own health. A free spirit’s punch expels Lost Souls and maggots only. A charged scythe can eject a player in PvP.
 
-## The royal catacombs in Alpha.76
+## The royal catacombs
 
 New catacombs span **173 × 173 blocks**. The entrance and the Regent’s Grand Burial Shaft each generate on a random side of the Queen’s sanctum. All 16 combinations are possible, including both on the same side. The stairs descend to the upper gallery 32 blocks to either side of its midpoint. The Queen occupies the middle of nine great chambers, surrounded by three to five floors of crypts. Each floor takes a different route through the burial shafts. The highest and lowest floors carry the long Ripper patrols.
+
+**Alpha.84** adds eight slumped Draugr to the floor of each Queen’s Ward chamber, with three more carrying bows or crossbows on the wall ledges. They stay dormant until a spirit takes control. Maggots can use their weapons and ammunition. The weathered bone piles and gold coin piles are full blocks set into the paving, so eggs can attach to either surface.
 
 ## Draugr and hall sentries
 
@@ -128,7 +130,9 @@ Look for pale roots in cracks in the Soul Sandstone. Follow the debris past the 
 
 On the upper floor, dig through the cave-in at the end of a narrow excavation. Beyond the chest, a broken stair leads into a pocket of rock filled with Spoul growth. The cavity is enclosed, so you can explore it without cutting through the outer rock. Ruined and sunken mausoleums also have large shrooms growing through the roof and beside the ceremonial tomb.
 
-You can collect Fractured Soul Sandstone, Rooted Soul Sandstone, Soul Sandstone Rubble and Spoul Roots. Rubble and roots have no collision. The damage and overgrowth form during generation and do not spread into player builds.
+Watch for hairline cracks in the paving on the entrance floor. Step on **Crumbling Soul Sandstone** and the whole connected patch cracks and sheds dust. Get clear within a second or fall into the room one floor down. Once clear, a second step breaks the patch immediately. A free spirit can float past safely.
+
+Old Fractured Soul Sandstone becomes Soul Sandstone. Loose rubble disappears from the ground, and rubble items become Soul Sandstone. Rooted Soul Sandstone and Spoul Roots still grow in the ruins.
 
 ### Exploring the catacombs
 
@@ -170,7 +174,11 @@ At **48 health or less**, the Regent shrieks, spreads its lower arms and chains 
 - Wear the **Regent’s Mantle** in the chest slot to muffle steps, swimming, flapping and landings. Combat and opening chests can still give you away.
 - Right-click an ordinary Ripper with the **Regent’s Seal** to pacify it for 12 seconds. The seal takes 30 seconds to recharge.
 
-**Alpha.77** adds full-width, two-block sarcophagi. Place one with a clear block ahead. Use either end of a **closed sarcophagus** to reach the 54 slots beneath its carved effigy. Breaking either end drops the contents and one sarcophagus. **Open sarcophagi** hold bodies, including the Regent’s captives.
+Weathered Skulls and Skeletal Remains are fragile Draugr relics. Mine them with **Silk Touch**. A bare hit, a projectile or a footstep turns them to dust. Ossuaries are ordinary full blocks.
+
+Newly generated closed sarcophagi contain burial offerings. Opening either end reveals the same loot. Expect bones, gold, occasional Soul Paste or a rare piece of Draugr armor. Sarcophagi placed by players start empty.
+
+Sarcophagi are full-width and two blocks long. Place one with a clear block ahead. Use either end of a **closed sarcophagus** to reach the 54 slots beneath its carved effigy. Breaking either end drops the contents and one sarcophagus. **Open sarcophagi** hold bodies, including the Regent’s captives.
 
 The three-block statues depict the crypt’s defenders. As of **Alpha.79**, the Draugr stands upright as a human sentry in intact armor, before the fungal growth took hold. The Ripper leans forward in a hover and the Regent raises four claws beneath its gilded mantle. Give each statue three blocks of headroom. Leave a block of space around the figure for its claws and cloak. Breaking any section recovers one statue.
 

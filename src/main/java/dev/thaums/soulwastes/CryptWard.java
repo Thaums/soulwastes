@@ -144,7 +144,7 @@ final class CryptWard extends TransparentBlock {
                 var loc=center.relative(side,r-1).relative(side.getClockWise(),s);
                 var pillar=b.at(loc);
                 pillar.put(0,1,0,CUT);
-                pillar.put(0,2,0,OSSUARY.facing(side.getOpposite()));
+                pillar.put(0,2,0,OSSUARY);
                 pillar.put(0,3,0,CHISELED);
             }
         }

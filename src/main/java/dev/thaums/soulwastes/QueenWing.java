@@ -7,6 +7,8 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 import static dev.thaums.soulwastes.RuinBuilder.fringe;
 import static dev.thaums.soulwastes.SoulBlocks.*;
@@ -112,7 +114,7 @@ final class QueenWing {
                 else if (y==roof || d==9 && (rib || h%5==0))
                     room.put(x,y,z,rib && h%5==1 ? CHISELED : rib || d==9 ? CUT : SMOOTH);
                 else if (d==9 && (h%5==2 || h%5==4))
-                    room.put(x,y,z,(reliquary(v) || h%5==2 ? OSSUARY : BONES).facing(face));
+                    room.put(x,y,z,reliquary(v) || h%5==2 ? OSSUARY.defaultBlockState() : BONES.facing(face));
                 else if (d==9) room.put(x,y,z,NETHER_BRICKS);
                 else if (d==8 && t==5) room.put(x,y,z,h%5==1 ? CHISELED : CUT);
                 else if (d==8 && h%5==0 && (choir(v) || t>=3)) room.put(x,y,z,CUT);
@@ -183,10 +185,60 @@ final class QueenWing {
                 }
             }
         }
-        clutches(room,v,floor,crown,shaft);
+        var bodies=v.central() ? garrison(room,v,shaft) : Set.<BlockPos>of();
+        clutches(room,v,floor,crown,shaft,bodies);
     }
 
-    private static void clutches(RuinBuilder room,Vault v,int floor,int crown,Direction shaft) {
+    private static boolean gateWall(Vault v,Direction outward) {
+        return v.x==outward.getStepX()*SPAN && v.z==outward.getStepZ()*SPAN;
+    }
+
+    private static Set<BlockPos> garrison(RuinBuilder room,Vault v,Direction shaft) {
+        var random=room.random(0x42555249414cL);
+        var bodies=new HashSet<BlockPos>();
+        boolean richDiagonal=random.nextBoolean();
+        // Two hosts per quadrant. Rebuild this same layout in every chunk
+        // clip so the egg and host reservations agree across boundaries.
+        for (int sx : new int[]{-1,1}) for (int sz : new int[]{-1,1}) {
+            int cx=3+random.nextInt(3), cz=3+random.nextInt(3);
+            boolean riches=(sx==sz)==richDiagonal;
+            for (int x=1;x<=6;x++) for (int z=1;z<=6;z++) {
+                int d=(x-cx)*(x-cx)+(z-cz)*(z-cz);
+                if (d>3+random.nextInt(5) || x+z>=10 || v==Vault.HEART && x+z<=4) continue;
+                room.put(x*sx,0,z*sz,riches ? COINS : BONE_PILE);
+            }
+            for (int side=0;side<2;side++) {
+                int x=(side==0 ? 4+random.nextInt(2) : 2+random.nextInt(2))*sx;
+                int z=(side==0 ? 2+random.nextInt(2) : 4+random.nextInt(2))*sz;
+                if (x==-2 && Math.abs(z)==5) z=4*sz;
+                var at=new BlockPos(x,1,z);
+                bodies.add(at);
+                room.sentry(at,side==0 ? sx<0 ? Direction.EAST : Direction.WEST
+                        : sz<0 ? Direction.SOUTH : Direction.NORTH,false);
+            }
+        }
+        // Bracket the periphery, inside the tunnel cuts (radius eight).
+        // The end of each ledge keys into the vertical rib at offset five.
+        // The royal gate can be two tiles off axis. Leave that whole wall
+        // free so a 1.9-wide responder can clear the inner lip of the seal.
+        var wall=gateWall(v,shaft) ? shaft.getClockWise() : Direction.from2DDataValue(random.nextInt(4));
+        for (int i=0;i<3;i++,wall=wall.getClockWise()) {
+            int height=(i==0 || garden(v)) ? 10 : 5;
+            int side=random.nextBoolean() ? -1 : 1;
+            var anchor=BlockPos.ZERO.relative(wall,7).above(height);
+            var along=wall.getClockWise();
+            // Her 3.2-block hitbox sweeps into the second tile on each side.
+            for (int t=3;t<=4;t++) {
+                var p=anchor.relative(along,t*side);
+                room.put(p.getX(),height,p.getZ(),t==3 ? CHISELED : CUT);
+                if (t==4) room.put(p.getX(),height-1,p.getZ(),CUT);
+            }
+            room.sentry(anchor.relative(along,3*side).above(),wall.getOpposite(),false,true);
+        }
+        return bodies;
+    }
+
+    private static void clutches(RuinBuilder room,Vault v,int floor,int crown,Direction shaft,Set<BlockPos> bodies) {
         // Rebuild the same list in every chunk clip. Only put() is clipped,
         // so a clutch can spread straight across a chunk boundary.
         var random=room.random(0x5048414e5441534dL);
@@ -201,7 +253,8 @@ final class QueenWing {
             if (a<3 || v==Vault.HEART && x==-2 && Math.abs(z)==5 || v==Vault.NURSERY && (x<0 && Math.abs(z)<=1 || x==-2 && Math.abs(z)==5)) continue;
             if (reliquary(v) && Math.abs(z)==6 && (Math.abs(x)==2 || Math.abs(x)==4)) continue;
             if (garden(v) && Math.abs(x)+Math.abs(z)>=10) continue;
-            ground.add(new BlockPos(x,floor+1,z));
+            var tile=new BlockPos(x,floor+1,z);
+            if (!bodies.contains(tile)) ground.add(tile);
         }
         spread(room,random,ground,Direction.UP,3+random.nextInt(2));
         spread(room,random,ceiling,Direction.DOWN,2+random.nextInt(2));
@@ -212,7 +265,7 @@ final class QueenWing {
             for (var face : Direction.Plane.HORIZONTAL) {
                 var wall=new ArrayList<BlockPos>();
                 var outward=face.getOpposite();
-                boolean gate=outward==shaft && v.x==outward.getStepX()*SPAN && v.z==outward.getStepZ()*SPAN;
+                boolean gate=outward==shaft && gateWall(v,outward);
                 int sill=gate ? 5 : -20;
                 for (var other : v.exits()) {
                     if (Integer.signum(other.x-v.x)==outward.getStepX() &&

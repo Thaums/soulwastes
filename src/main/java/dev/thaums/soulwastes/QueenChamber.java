@@ -48,7 +48,7 @@ final class QueenChamber {
                 else if (d==7 && rib || y==roof-1 && rib)
                     room.put(x,y,z,y%3==1 ? CHISELED : CUT);
                 else if (tall && d==7 && (y==6 || y==11)) room.put(x,y,z,CUT);
-                else if (d==7 && (y==2 || y==4 || tall && (y==8 || y==10))) room.put(x,y,z,OSSUARY.facing(face));
+                else if (d==7 && (y==2 || y==4 || tall && (y==8 || y==10))) room.put(x,y,z,OSSUARY);
                 else if (d==7 && y<=(tall ? 11 : 5)) room.put(x,y,z,SMOOTH);
                 else room.put(x,y,z,CAVE_AIR);
             }

@@ -9,9 +9,7 @@
           "name": "soulwastes:skeletal_remains"
         }
       ],
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
+      "condition": "minecraft:tool/can_silk_touch"
     }
   ]
 }

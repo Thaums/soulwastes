@@ -20,7 +20,7 @@ import static dev.thaums.soulwastes.SoulWastes.id;
 
 final class Ruins extends Structure {
     static final ResourceKey<LootTable> REMAINS = loot("buried_remains"), CRYPT = loot("crypt"), VAULT = loot("vault"),
-            SEALED = loot("sealed_crypt");
+            SEALED = loot("sealed_crypt"), SARCOPHAGUS = loot("sarcophagus");
     static final StructurePieceType PIECE = (ctx, tag) -> new Piece(tag);
 
     enum Kind {

@@ -83,6 +83,10 @@ final class RuinBuilder {
     }
 
     void sentry(BlockPos pos,Direction face,boolean buried) {
+        sentry(pos,face,buried,false);
+    }
+
+    void sentry(BlockPos pos,Direction face,boolean buried,boolean marksman) {
         int x=pos.getX(),y=pos.getY(),z=pos.getZ();
         if (buried) tomb(x,y,z,OPEN,face);
         else put(x,y,z,CAVE_AIR);
@@ -91,7 +95,7 @@ final class RuinBuilder {
         if (!inside(x,y,z)) return;
         var body=WastesMobs.DRAUGR.create(level.getLevel(),EntitySpawnReason.STRUCTURE);
         if (body==null) return;
-        body.arm(RandomSource.create(seed ^ pos.asLong()));
+        body.arm(RandomSource.create(seed ^ pos.asLong()),marksman);
         if (buried) body.posture(Draugr.INTERRED);
         float yaw=rotation.rotate(face).toYRot();
         body.snapTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(world(x,y,z)).add(0,buried ? 3/16.0 : 0,0),yaw,0);
@@ -118,6 +122,9 @@ final class RuinBuilder {
     void tomb(int x,int y,int z,Sarcophagus stone,Direction face) {
         put(x,y,z,stone.part(face,Sarcophagus.Section.HEAD));
         put(x+face.getStepX(),y,z+face.getStepZ(),stone.part(face,Sarcophagus.Section.FOOT));
+        // A single roll per tomb, even when the halves generate in separate chunks.
+        if (stone==TOMB && inside(x,y,z) && level.getBlockEntity(world(x,y,z)) instanceof ClosedSarcophagus.Storage storage)
+            storage.setLootTable(Ruins.SARCOPHAGUS,seed ^ world(x,y,z).asLong());
     }
 
     void collector(Direction face, boolean infested) {

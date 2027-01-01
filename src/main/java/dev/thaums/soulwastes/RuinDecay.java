@@ -83,9 +83,9 @@ final class RuinDecay {
             int s=dig ? (side>0 ? 1 : 0) : half*side;
             int wall=s+side;
             boolean thick=colonised && depth>1;
-            put(s,0,t,thick ? ROOTED : FRACTURED);
-            put(s,1,t,thick && random.nextBoolean() ? SHROOM : RUBBLE);
-            put(wall,1,t,random.nextBoolean() ? SOUL_SAND : FRACTURED);
+            put(s,0,t,thick ? ROOTED : CUT);
+            if (thick && random.nextBoolean()) put(s,1,t,SHROOM);
+            put(wall,1,t,random.nextBoolean() ? SOUL_SAND : CUT);
             put(wall,height,t,thick ? ROOTED : SANDSTONE);
             if (dig) {
                 // Chisel marks in a rough, low excavation. No headroom to spare.
@@ -93,18 +93,18 @@ final class RuinDecay {
                 if (depth>1) put(wall,2,t,SOUL_SAND);
                 continue;
             }
-            put(s,height+1,t,thick ? ROOTED : FRACTURED);
+            put(s,height+1,t,thick ? ROOTED : CUT);
             if (thick) put(s,height,t,ROOTS);
             if (thick && depth%3==0) {
                 put(wall,2,t,STEM);
                 put(wall,3,t,CAP);
-                put(wall,4,t,height>=4 ? ROOTED : FRACTURED);
+                put(wall,4,t,height>=4 ? ROOTED : CUT);
                 put(s,height+1,t,CAP);
                 fruit(s,height+1,t,1);
             }
             if (half==2 && depth>1) {
-                put(s,1,t,depth%3==0 ? FRACTURED : SLAB);
-                if (depth%3==0) put(s,2,t,thick ? SHROOM : RUBBLE);
+                put(s,1,t,depth%3==0 ? CUT : SLAB);
+                if (depth%3==0 && thick) put(s,2,t,SHROOM);
             }
         }
     }
@@ -119,10 +119,10 @@ final class RuinDecay {
             int dist=Math.abs(dz);
             if (dist>7 && (!colonised || random.nextInt(3)!=0)) continue;
             int edge=3*side;
-            put(edge,0,t,dist<4 ? ROOTED : FRACTURED);
-            put(2*side,0,t,dist<4 && colonised ? ROOTED : FRACTURED);
+            put(edge,0,t,dist<4 ? ROOTED : CUT);
+            put(2*side,0,t,dist<4 && colonised ? ROOTED : CUT);
             if (dist>4) {
-                put(2*side,1,t,colonised && random.nextBoolean() ? SHROOM : RUBBLE);
+                if (colonised && random.nextBoolean()) put(2*side,1,t,SHROOM);
                 continue;
             }
             int drop=4-dist+random.nextInt(2);
@@ -132,23 +132,24 @@ final class RuinDecay {
             }
             // Top of the cavity stays closed even under a lava lake.
             for (int x=3;x>=Math.max(0,dist-1);x--) {
-                put(side*x,9,t,x==3 ? SOUL_SAND : colonised ? ROOTED : FRACTURED);
+                put(side*x,9,t,x==3 ? SOUL_SAND : colonised ? ROOTED : CUT);
                 if (x>=2 && random.nextBoolean()) put(side*x,8,t,ROOTS);
             }
             for (int j=0;j<drop/2;j++) put(edge,8-j,t,j==0 ? SOUL_SAND : ROOTED);
             int pile=1+drop/3;
-            for (int j=1;j<=pile;j++) put(edge,j,t,j==1 ? SOUL_SAND : FRACTURED);
-            put(edge,pile+1,t,colonised || dz%2==0 ? SHROOM : RUBBLE);
-            put(2*side,1,t,dist<2 ? SLAB : random.nextBoolean() ? SHROOM : RUBBLE);
-            // Carry the fault diagonally through the paving. Low fragments
-            // and sprouts let the original centre line remain traversable.
+            for (int j=1;j<=pile;j++) put(edge,j,t,j==1 ? SOUL_SAND : CUT);
+            if (colonised || dz%2==0) put(edge,pile+1,t,SHROOM);
+            if (dist<2) put(2*side,1,t,SLAB);
+            else if (random.nextBoolean()) put(2*side,1,t,SHROOM);
+            // Carry the fault through the paving, keeping the central
+            // three blocks free of collision for low-flying patrols.
             for (int x=1;x>=-1;x--) {
                 int width=Math.abs(dz+x);
                 if (width>2) continue;
-                put(side*x,0,t,width==0 ? (colonised ? ROOTED : FRACTURED)
-                        : random.nextBoolean() ? SANDSTONE : FRACTURED);
-                if (width==0 || random.nextInt(4)==0)
-                    put(side*x,1,t,colonised && random.nextBoolean() ? SHROOM : RUBBLE);
+                put(side*x,0,t,width==0 ? (colonised ? ROOTED : CUT)
+                        : random.nextBoolean() ? SANDSTONE : CUT);
+                if ((width==0 || random.nextInt(4)==0) && colonised && random.nextBoolean())
+                    put(side*x,1,t,SHROOM);
             }
         }
         if (colonised) {
@@ -174,17 +175,17 @@ final class RuinDecay {
         } else {
             // A wedge of fallen vaulting. The remaining arch stops abruptly.
             for (int dz=-1;dz<=1;dz++) {
-                put(3*side,3,split+dz,dz==0 ? CHISELED : FRACTURED);
+                put(3*side,3,split+dz,dz==0 ? CHISELED : CUT);
                 put(3*side,4,split+dz,dz==0 ? CAP : SLAB);
-                put(2*side,1,split+dz,FRACTURED);
-                put(2*side,2,split+dz,dz==0 ? SLAB : RUBBLE);
+                put(2*side,1,split+dz,CUT);
+                if (dz==0) put(2*side,2,split,SLAB);
             }
-            put(2*side,8,split,FRACTURED);
+            put(2*side,8,split,CUT);
             put(2*side,7,split,ROOTED);
             put(side,8,split,stairs(side>0 ? across : across.getOpposite(),true));
             put(2*side,6,split,ROOTS);
             put(3*side,5,split,SHROOM);
-            put(3*side,8,split-2,FRACTURED);
+            put(3*side,8,split-2,CUT);
             put(3*side,7,split-2,ROOTED);
             put(3*side,6,split-2,ROOTS);
         }
@@ -227,24 +228,24 @@ final class RuinDecay {
                     boolean solid=rim<=0 || z==10 || y<=bottom || y>top;
                     Block block=random.nextInt(4)==0 ? SOUL_SAND : SANDSTONE;
                     if (solid && y==top+1 && random.nextBoolean()) block=ROOTED;
-                    if (solid && y==bottom && z<=4) block=FRACTURED;
+                    if (solid && y==bottom && z<=4) block=CUT;
                     if (y==-2 || y==h+1 || z==10 || Math.abs(x)==4)
-                        block=block==SOUL_SAND ? FRACTURED : block;
+                        block=block==SOUL_SAND ? CUT : block;
                     put(x,y,z,solid ? block : CAVE_AIR);
                 }
                 if (rim<=0 || z==10) continue;
                 if (top>=3 && random.nextInt(3)==0) put(x,top,z,ROOTS);
-                if (random.nextInt(3)!=0) put(x,bottom+1,z,z<=4 ? RUBBLE : SHROOM);
+                if (random.nextInt(3)!=0 && z>4) put(x,bottom+1,z,SHROOM);
             }
         }
         // A broken stair disappears into the rock, with sand burying its edge.
         for (int z=3;z<=5;z++) {
             for (int y=1;y<z-2;y++) put(-2,y,z,SOUL_SAND);
             put(-2,z-2,z,stairs(along,false));
-            put(-1,1,z,z==3 ? RUBBLE : z==4 ? SLAB : FRACTURED);
+            if (z>=4) put(-1,1,z,z==4 ? SLAB : CUT);
         }
         put(-2,3,6,ROOTED);
-        put(-2,2,6,FRACTURED);
+        put(-2,2,6,CUT);
         put(-2,1,6,SOUL_SAND);
         put(-2,0,6,SOUL_SAND);
         // A living colony reaches out through the breach. Leave the loot,
@@ -268,11 +269,10 @@ final class RuinDecay {
         put(2,h-2,6,ROOTS);
         // A taper of loose rock spills from the torn edge into the crypt.
         put(3,1,2,ROOTED);
-        put(3,2,2,FRACTURED);
+        put(3,2,2,CUT);
         put(3,3,2,SHROOM);
-        put(2,1,2,SLAB);
-        put(1,1,2,RUBBLE);
-        put(2,1,3,FRACTURED);
+        // Keep the inner two columns clear of both halves of the transverse tomb.
+        put(2,1,3,CUT);
         put(2,2,3,SHROOM);
         put(2,h,3,ROOTED);
         put(2,h-1,3,ROOTS);
@@ -280,9 +280,9 @@ final class RuinDecay {
         put(1,h-1,3,fringe(true));
         for (int x=-3;x<=3;x++) {
             put(x,h+1,-4,x%2==0 ? ROOTED : SOUL_SAND);
-            put(x,h,-4,Math.abs(x)<2 ? FRACTURED : ROOTS);
+            put(x,h,-4,Math.abs(x)<2 ? CUT : ROOTS);
             if (Math.abs(x)<2) put(x,h-1,-4,ROOTS);
-            put(x,1,-4,Math.abs(x)>=2 ? SOUL_SAND : RUBBLE);
+            if (Math.abs(x)>=2) put(x,1,-4,SOUL_SAND);
             if (Math.abs(x)>=2) put(x,2,-4,x>0 ? SHROOM : SLAB);
         }
     }
@@ -294,12 +294,12 @@ final class RuinDecay {
         int foot=6-firstDeck/2;
         for (int x=foot;x<=6;x++) {
             flight.put(x,1,7,SOUL_SAND);
-            flight.put(x,2,7,x==foot ? ROOTED : FRACTURED);
+            flight.put(x,2,7,x==foot ? ROOTED : CUT);
             flight.put(x,3,7,x==foot ? CAP : ROOTED);
             // The return flight occupies x=6, including its buried risers.
             if (x<6) {
-                flight.put(x,0,5,x==foot ? FRACTURED : ROOTED);
-                flight.put(x,1,5,x==foot ? RUBBLE : SLAB);
+                flight.put(x,0,5,x==foot ? CUT : ROOTED);
+                if (x!=foot) flight.put(x,1,5,SLAB);
             }
         }
         flight.put(foot-1,0,6,SOUL_SAND);
@@ -309,7 +309,7 @@ final class RuinDecay {
         var bank=new RuinDecay(b,rise.getOpposite(),seed);
         for (int x=3;x<=6;x++) {
             bank.put(x,0,5,ROOTED);
-            bank.put(x,1,5,x==6 ? FRACTURED : SHROOM);
+            bank.put(x,1,5,x==6 ? CUT : SHROOM);
             bank.put(x,firstDeck,5,ROOTED);
         }
         for (int y=1;y<firstDeck-1;y++) bank.put(5,y,5,STEM);
@@ -327,9 +327,8 @@ final class RuinDecay {
                 if (bank.random.nextInt(4)==0) continue;
                 var corner=new RuinDecay(b,Direction.from2DDataValue(j),seed);
                 corner.put(3,y,4,ROOTED);
-                corner.put(4,y,3,FRACTURED);
+                corner.put(4,y,3,CUT);
                 corner.put(3,y+1,4,SHROOM);
-                corner.put(4,y+1,3,RUBBLE);
                 corner.put(4,y-1,3,ROOTS);
                 if (!spiral && bank.random.nextBoolean()) {
                     corner.put(3,y,3,CAP);
@@ -347,10 +346,10 @@ final class RuinDecay {
         // the east staircase, west flight opening and observer line intact.
         for (int z=-1;z<=(ruined ? 3 : 1);z++) {
             crypt.put(-6,6,z,ROOTED);
-            crypt.put(-5,7,z,z==0 || ruined ? ROOTED : FRACTURED);
+            crypt.put(-5,7,z,z==0 || ruined ? ROOTED : CUT);
             crypt.put(-5,6,z,ROOTS);
-            crypt.put(-5,0,z,ruined ? ROOTED : FRACTURED);
-            crypt.put(-5,1,z,z==0 ? SHROOM : RUBBLE);
+            crypt.put(-5,0,z,ruined ? ROOTED : CUT);
+            if (z==0) crypt.put(-5,1,z,SHROOM);
         }
         if (!ruined) return;
         for (int y=1;y<=4;y++) crypt.put(-5,y,1,STEM);
@@ -362,7 +361,6 @@ final class RuinDecay {
         crypt.put(-3,4,1,ROOTS);
         crypt.put(-4,1,1,SLAB);
         crypt.put(-4,1,0,SHROOM);
-        crypt.put(-4,1,2,RUBBLE);
         // A second stalk splits the rear of the roof on the damaged side.
         int x=3*broken;
         b.put(x,0,2,ROOTED);
@@ -376,8 +374,7 @@ final class RuinDecay {
         b.put(x,5,4,fringe(true));
         b.put(4*broken,5,4,ROOTS);
         b.put(4*broken,6,4,CAP);
-        b.put(2*broken,1,2,RUBBLE);
-        b.put(4*broken,1,3,FRACTURED);
+        b.put(4*broken,1,3,CUT);
         b.put(4*broken,2,3,SLAB);
     }
 }

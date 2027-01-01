@@ -1,20 +1,144 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "soulwastes:block/crypt/relics",
-    "stone0": "soulwastes:block/crypt/relics"
+    "particle": "soulwastes:block/crypt/weathered_draugr",
+    "bones": "soulwastes:block/crypt/weathered_draugr"
   },
   "elements": [
     {
-      "from": [5, 0, 5],
-      "to": [11, 6, 11],
+      "from": [
+        4,
+        1,
+        4
+      ],
+      "to": [
+        12,
+        7,
+        12
+      ],
       "faces": {
-        "north": {"texture": "#stone0", "uv": [0, 0, 6, 6]},
-        "south": {"texture": "#stone0", "uv": [6, 0, 12, 6]},
-        "west": {"texture": "#stone0", "uv": [6, 0, 12, 6]},
-        "east": {"texture": "#stone0", "uv": [6, 0, 12, 6]},
-        "up": {"texture": "#stone0", "uv": [0, 5, 6, 10]},
-        "down": {"texture": "#stone0", "uv": [6, 0, 12, 6]}
+        "north": {
+          "uv": [
+            2,
+            4,
+            4,
+            7
+          ],
+          "texture": "#bones"
+        },
+        "south": {
+          "uv": [
+            6,
+            4,
+            8,
+            7
+          ],
+          "texture": "#bones"
+        },
+        "west": {
+          "uv": [
+            0,
+            4,
+            2,
+            7
+          ],
+          "texture": "#bones"
+        },
+        "east": {
+          "uv": [
+            4,
+            4,
+            6,
+            7
+          ],
+          "texture": "#bones"
+        },
+        "up": {
+          "uv": [
+            2,
+            0,
+            4,
+            4
+          ],
+          "texture": "#bones"
+        },
+        "down": {
+          "uv": [
+            4,
+            4,
+            6,
+            0
+          ],
+          "texture": "#bones"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        0,
+        4
+      ],
+      "to": [
+        12,
+        1,
+        12
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            4,
+            12,
+            4.5
+          ],
+          "texture": "#bones"
+        },
+        "south": {
+          "uv": [
+            14,
+            4,
+            16,
+            4.5
+          ],
+          "texture": "#bones"
+        },
+        "west": {
+          "uv": [
+            8,
+            4,
+            10,
+            4.5
+          ],
+          "texture": "#bones"
+        },
+        "east": {
+          "uv": [
+            12,
+            4,
+            14,
+            4.5
+          ],
+          "texture": "#bones"
+        },
+        "up": {
+          "uv": [
+            10,
+            0,
+            12,
+            4
+          ],
+          "texture": "#bones"
+        },
+        "down": {
+          "uv": [
+            12,
+            4,
+            14,
+            0
+          ],
+          "texture": "#bones"
+        }
       }
     }
   ]

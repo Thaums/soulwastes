@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "stress=0": {
+      "model": "soulwastes:block/crumbling_soul_sandstone"
+    },
+    "stress=1": {
+      "model": "soulwastes:block/crumbling_soul_sandstone_cracked"
+    },
+    "stress=2": {
+      "model": "soulwastes:block/crumbling_soul_sandstone_cracked"
+    },
+    "stress=3": {
+      "model": "soulwastes:block/crumbling_soul_sandstone_cracked"
+    },
+    "stress=4": {
+      "model": "soulwastes:block/crumbling_soul_sandstone_cracked"
+    },
+    "stress=5": {
+      "model": "soulwastes:block/crumbling_soul_sandstone_cracked"
+    },
+    "stress=6": {
+      "model": "soulwastes:block/crumbling_soul_sandstone_cracked"
+    },
+    "stress=7": {
+      "model": "soulwastes:block/crumbling_soul_sandstone_cracked"
+    },
+    "stress=8": {
+      "model": "soulwastes:block/crumbling_soul_sandstone_cracked"
+    },
+    "stress=9": {
+      "model": "soulwastes:block/crumbling_soul_sandstone_cracked"
+    },
+    "stress=10": {
+      "model": "soulwastes:block/crumbling_soul_sandstone_cracked"
+    },
+    "stress=11": {
+      "model": "soulwastes:block/crumbling_soul_sandstone_cracked"
+    }
+  }
+}

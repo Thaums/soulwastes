@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "soulwastes:fractured_soul_sandstone"
+          "name": "soulwastes:crumbling_soul_sandstone"
         }
       ],
       "condition": {

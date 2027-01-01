@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "soulwastes:block/fractured_soul_sandstone"
+    "all": "soulwastes:block/crumbling_soul_sandstone"
   }
 }

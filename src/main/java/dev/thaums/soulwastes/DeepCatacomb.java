@@ -92,6 +92,7 @@ final class DeepCatacomb {
             if (l.to().room()==Room.SEALED) CryptWard.build(b,l);
         }
         if (plan.maze!=null) {
+            fragileFloors();
             for (var post : plan.maze.sentries) {
                 var p=post.at();
                 var flank=post.wall().getClockWise();
@@ -107,6 +108,33 @@ final class DeepCatacomb {
             QueenWing.sanctum(b,plan.decks[1],plan.maze.layout);
         } else if (nurseryHeight>0) QueenChamber.build(b,plan,nurseryHeight);
         for (var circuit : plan.circuits) b.patrol(circuit);
+    }
+
+    private static boolean clearCenter(Site site) {
+        return site!=null && switch (site.room()) {
+            case COURT, CROSSING, BEND -> true;
+            default -> false;
+        };
+    }
+
+    // Paving on the entry storey doubles as the ceiling one deck below.
+    // Choose by plan, never by inspecting a neighbouring chunk during carving.
+    private void fragileFloors() {
+        int top=plan.decks[plan.decks.length-1], next=plan.decks[plan.decks.length-2];
+        for (var upper : plan.sites.values()) {
+            var p=upper.at();
+            if (p.getY()!=top || !b.intersects(p.getX(),p.getZ(),1) || !clearCenter(upper)) continue;
+            var lower=plan.sites.get(p.atY(next));
+            if (!clearCenter(lower) || next+lower.height()+1!=top) continue;
+            var random=b.random(0x435241434bL ^ p.asLong());
+            if (random.nextInt(3)!=0) continue;
+            var room=b.at(p);
+            for (int x=-1;x<=1;x++) for (int z=-1;z<=1;z++) {
+                // Bend lamps hang one block diagonally from the center.
+                if (x*z!=0 && (lower.room()==Room.BEND || upper.room()==Room.BEND || random.nextBoolean())) continue;
+                room.put(x,0,z,CRUMBLING);
+            }
+        }
     }
 
     private boolean near(Link l) {
@@ -153,8 +181,7 @@ final class DeepCatacomb {
             for (int t=-2; t<=2; t++) {
                 var p=BlockPos.ZERO.relative(dir,r).relative(across,t);
                 for (int j=2; j<h; j+=2) {
-                    var stone=(j+t)%3==0 ? OSSUARY : BONES;
-                    local.put(p.getX(),j,p.getZ(),stone.facing(dir.getOpposite()));
+                    local.put(p.getX(),j,p.getZ(),(j+t)%3==0 ? OSSUARY.defaultBlockState() : BONES.facing(dir.getOpposite()));
                 }
             }
         }
@@ -200,13 +227,13 @@ final class DeepCatacomb {
                         var face=z<0 ? Direction.SOUTH : Direction.NORTH;
                         // The helix puts its corner supports above the lower balconies.
                         if (x*z<0 && i==plan.decks.length-1) local.statue(x,y+2,z,RIPPER_STATUE,face);
-                        else local.put(x,y+2,z,OSSUARY.facing(face));
+                        else local.put(x,y+2,z,OSSUARY);
                     }
                 }
                 if (a==7 && s>=3 && s<=5) {
                     var inward=x==-7 ? Direction.EAST : x==7 ? Direction.WEST : z<0 ? Direction.SOUTH : Direction.NORTH;
                     local.put(x,y+1,z,CUT);
-                    local.put(x,y+2,z,(s==4 ? OSSUARY : BONES).facing(inward));
+                    local.put(x,y+2,z,s==4 ? OSSUARY.defaultBlockState() : BONES.facing(inward));
                     local.put(x,y+3,z,SMOOTH);
                 }
                 if (i>0 && a==4 && s==3 && (x+z+i)%2==0) {
@@ -306,8 +333,8 @@ final class DeepCatacomb {
                 if (wall && !portal && h>=3 && t%5!=0) {
                     Direction face=s<lo ? side : side.getOpposite();
                     b.put(x,y+1,z,CUT);
-                    b.put(x,y+2,z,(t%4==0 ? OSSUARY : BONES).facing(face));
-                    if (h>=5) b.put(x,y+4,z,(t%3==0 ? OSSUARY : BONES).facing(face));
+                    b.put(x,y+2,z,t%4==0 ? OSSUARY.defaultBlockState() : BONES.facing(face));
+                    if (h>=5) b.put(x,y+4,z,t%3==0 ? OSSUARY.defaultBlockState() : BONES.facing(face));
                 }
                 if (wall && !portal && h>=3 && t%6==2) {
                     b.put(x,y+3,z,CAP);

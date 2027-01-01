@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "soulwastes:soul_sandstone_rubble"
+          "name": "soulwastes:gold_coin_pile"
         }
       ],
       "condition": {

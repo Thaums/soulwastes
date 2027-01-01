@@ -155,7 +155,7 @@ final class BurialRooms {
             if (site.exits().contains(d)) continue;
             boolean alarm=!vault && (seed+d.ordinal())%4==0;
             loculi(d,r,vault ? -1 : 0,2,alarm);
-            if (!alarm) b.put(d.getStepX()*r,vault ? 1 : 2,d.getStepZ()*r,OSSUARY.facing(d.getOpposite()));
+            if (!alarm) b.put(d.getStepX()*r,vault ? 1 : 2,d.getStepZ()*r,OSSUARY);
             b.put(d.getStepX()*r,vault ? 3 : 4,d.getStepZ()*r,BONES.facing(d.getOpposite()));
         }
         if (vault) {
@@ -259,7 +259,7 @@ final class BurialRooms {
         if (trapped) {
             int x=dir.getStepX(),z=dir.getStepZ();
             var side=dir.getClockWise();
-            b.put(x*depth,floor+2,z*depth,OSSUARY.facing(dir.getOpposite()));
+            b.put(x*depth,floor+2,z*depth,OSSUARY);
             b.put(x*depth+side.getStepX(),floor+2,z*depth+side.getStepZ(),OBSERVER.defaultBlockState()
                     .setValue(ObserverBlock.FACING,side.getOpposite()));
             b.put(x*depth+2*side.getStepX(),floor+2,z*depth+2*side.getStepZ(),SEAL);
@@ -288,7 +288,7 @@ final class BurialRooms {
                 boolean wall = x==-5 || z==-2 || x==2 || z==5;
                 if (wall && y==-2) {
                     var face=x==-5 ? Direction.EAST : x==2 ? Direction.WEST : z==-2 ? Direction.SOUTH : Direction.NORTH;
-                    b.put(x,y,z,OSSUARY.facing(face));
+                    b.put(x,y,z,OSSUARY);
                 } else b.put(x,y,z,wall ? CUT : CAVE_AIR);
             }
         }

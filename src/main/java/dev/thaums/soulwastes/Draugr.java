@@ -101,7 +101,11 @@ final class Draugr extends PathfinderMob {
     }
 
     void arm(RandomSource random) {
-        armWeapon(random.nextInt(10));
+        arm(random,false);
+    }
+
+    void arm(RandomSource random,boolean marksman) {
+        armWeapon(random.nextInt(marksman ? 2 : 10));
         int roll=random.nextInt(10);
         if (roll<6) return;
         int first=random.nextInt(ARMOR.size());

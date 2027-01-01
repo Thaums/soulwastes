@@ -75,6 +75,90 @@ public class BlockTests {
         h.succeed();
     }
 
+    @GameTest public void weatheredDraugr(GameTestHelper h) {
+        var p=SpiritTests.player(h,1.5);
+        var level=p.level();
+        var pos=origin(h);
+        var pick=new ItemStack(Items.DIAMOND_PICKAXE);
+        var silk=pick.copy();
+        silk.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH),1);
+        for (var relic:java.util.List.of(SKULL,BONES)) {
+            var state=relic.defaultBlockState();
+            level.setBlockAndUpdate(pos,state);
+            p.setItemInHand(InteractionHand.MAIN_HAND,silk);
+            state.attack(level,pos,p);
+            var drops=Block.getDrops(state,level,pos,null,p,silk);
+            h.assertTrue(level.getBlockState(pos)==state && drops.size()==1 && drops.getFirst().is(relic.asItem()),"Silk Touch failed");
+            p.setItemInHand(InteractionHand.MAIN_HAND,pick);
+            state.attack(level,pos,p);
+            h.assertTrue(level.isEmptyBlock(pos) && Block.getDrops(state,level,pos,null,p,pick).isEmpty(),"Relic survived a hit");
+            level.setBlockAndUpdate(pos,state);
+            p.setOnGround(true);
+            ((BrittleRemains)relic).entityInside(state,level,pos,p,null,true);
+            h.assertTrue(level.isEmptyBlock(pos),"Relic survived trampling");
+        }
+        for (var block:java.util.List.of(OSSUARY,COINS,BONE_PILE)) {
+            level.setBlockAndUpdate(pos,block.defaultBlockState());
+            h.assertTrue(EGG.facing(Direction.UP).canSurvive(level,pos.above()),"Egg cannot attach to "+block);
+        }
+        h.succeed();
+    }
+
+    @GameTest public void generatedOfferings(GameTestHelper h) {
+        var p=SpiritTests.player(h,1.5);
+        var level=p.level();
+        var head=origin(h);
+        var foot=head.east();
+        p.snapTo(Vec3.atCenterOf(head.north(2)));
+        for (var at:java.util.List.of(foot,head))
+            new RuinBuilder(level,new BoundingBox(at),head,17).tomb(0,0,0,TOMB,Direction.EAST);
+        var storage=(ClosedSarcophagus.Storage)level.getBlockEntity(head);
+        var other=(ClosedSarcophagus.Storage)level.getBlockEntity(foot);
+        var data=storage.saveWithoutMetadata(level.registryAccess());
+        var copy=TOMB.newBlockEntity(head,level.getBlockState(head));
+        copy.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
+        h.assertTrue(Ruins.SARCOPHAGUS.equals(copy.getLootTable()) && copy.getLootTableSeed()==storage.getLootTableSeed()
+                && other.getLootTable()==null,"Lost or duplicated offering table");
+        level.getBlockState(foot).useWithoutItem(level,p,hit(foot));
+        h.assertTrue(storage.getLootTable()==null && !storage.isEmpty(),"Opening foot did not generate offerings");
+        p.closeContainer();
+        storage.clearContent();
+        level.getBlockState(head).useWithoutItem(level,p,hit(head));
+        h.assertTrue(storage.isEmpty() && other.isEmpty(),"Offerings regenerated");
+        p.closeContainer();
+        h.succeed();
+    }
+
+    @GameTest public void crackedPaving(GameTestHelper h) {
+        var p=SpiritTests.player(h,1.5);
+        var level=p.level();
+        var start=origin(h);
+        var second=start.east();
+        var island=start.south().east(2);
+        var intact=CRUMBLING.defaultBlockState();
+        for (var tile:java.util.List.of(start,second,island)) level.setBlockAndUpdate(tile,intact);
+        p.snapTo(Vec3.atBottomCenterOf(start.above()));
+        p.setOnGround(true);
+        CRUMBLING.stepOn(level,start,intact,p);
+        CRUMBLING.stepOn(level,second,level.getBlockState(second),p);
+        h.assertTrue(level.getBlockState(start).getValue(CrumblingSandstone.STRESS)==2
+                && level.getBlockState(second).getValue(CrumblingSandstone.STRESS)==1
+                && level.getBlockState(island)==intact,"Cracks crossed a gap or a seam broke the floor");
+        p.snapTo(Vec3.atBottomCenterOf(island.above()));
+        CRUMBLING.tick(level.getBlockState(start),level,start,level.getRandom());
+        p.snapTo(Vec3.atBottomCenterOf(second.above()));
+        p.setOnGround(true);
+        CRUMBLING.stepOn(level,second,level.getBlockState(second),p);
+        h.assertTrue(level.isEmptyBlock(start) && level.isEmptyBlock(second),"Return step did not break patch");
+        level.setBlockAndUpdate(start,intact);
+        level.setBlockAndUpdate(second,intact);
+        CRUMBLING.stepOn(level,start,intact,p);
+        for (int i=0;i<10;i++) CRUMBLING.tick(level.getBlockState(start),level,start,level.getRandom());
+        h.assertTrue(level.isEmptyBlock(start) && level.isEmptyBlock(second) && level.getBlockState(island)==intact,
+                "Standing pressure did not break the connected patch");
+        h.succeed();
+    }
+
     @GameTest public void stoneCoffers(GameTestHelper h) {
         var player=SpiritTests.player(h,1.5);
         var level=player.level();

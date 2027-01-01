@@ -64,7 +64,7 @@ final class SpiralStair {
                 // The top turn begins below the balcony. Reserve another
                 // block at its lip for a banking guard's 1.9-block span.
                 if (i<decks.length-1) {
-                    b.put(side*2,y,0,side<0 ? FRACTURED : CUT);
+                    b.put(side*2,y,0,CUT);
                     b.put(side*2,y,side,coping);
                 }
                 b.put(side*3,y,0,CHISELED);

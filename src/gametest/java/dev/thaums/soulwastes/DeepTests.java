@@ -287,11 +287,11 @@ public class DeepTests {
                         var state=level.getBlockState(pos);
                         if (state.is(SoulBlocks.STEM)) trunks++;
                         if (state.is(SoulBlocks.ROOTS)) roots++;
-                        if (state.is(SoulBlocks.RUBBLE)) fallen++;
+                        if (state.is(SoulBlocks.SLAB)) fallen++;
                         if (Math.abs(x)<=1 && y<=3 && !clear(level,pos))
                             throw new AssertionError("Blocked processional aisle at "+pos);
                         if ((state.is(SoulBlocks.ROOTS) || state.is(SoulBlocks.SHROOM)
-                                || state.is(SoulBlocks.VINE) || state.is(SoulBlocks.RUBBLE)) && !state.canSurvive(level,pos))
+                                || state.is(SoulBlocks.VINE)) && !state.canSurvive(level,pos))
                             throw new AssertionError("Unsupported growth or debris at "+pos+": "+state);
                     }
                 }
@@ -313,8 +313,7 @@ public class DeepTests {
             if (!state.getFluidState().isEmpty() || (y==-2 || y==h+1 || z==10 || Math.abs(x)==4)
                     && !state.isCollisionShapeFullBlock(level,pos))
                 throw new AssertionError("Leaking grotto at "+pos);
-            if ((state.is(SoulBlocks.SHROOM) || state.is(SoulBlocks.ROOTS) || state.is(SoulBlocks.VINE)
-                    || state.is(SoulBlocks.RUBBLE)) && !state.canSurvive(level,pos))
+            if ((state.is(SoulBlocks.SHROOM) || state.is(SoulBlocks.ROOTS) || state.is(SoulBlocks.VINE)) && !state.canSurvive(level,pos))
                 throw new AssertionError("Unattached growth at "+pos);
         }
     }

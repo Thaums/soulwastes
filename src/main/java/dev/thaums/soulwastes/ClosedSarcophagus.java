@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -78,8 +78,12 @@ final class ClosedSarcophagus extends Sarcophagus implements EntityBlock {
         if (pair==null) return null;
         if (pair.foot==null) return pair.head;
         var title=pair.foot.getCustomName()!=null ? pair.foot.getDisplayName() : pair.head.getDisplayName();
-        return new SimpleMenuProvider((id,inv,player) -> pair.head.canOpen(player) && pair.foot.canOpen(player)
-                ? ChestMenu.sixRows(id,inv,pair.inventory()) : null,title);
+        return new SimpleMenuProvider((id,inv,player) -> {
+            if (!pair.head.canOpen(player) || !pair.foot.canOpen(player)) return null;
+            pair.head.unpackLootTable(player);
+            pair.foot.unpackLootTable(player);
+            return ChestMenu.sixRows(id,inv,pair.inventory());
+        },title);
     }
 
     @Override protected InteractionResult useWithoutItem(BlockState s,Level level,BlockPos p,Player player,BlockHitResult hit) {
@@ -98,7 +102,7 @@ final class ClosedSarcophagus extends Sarcophagus implements EntityBlock {
         return pair==null ? 0 : AbstractContainerMenu.getRedstoneSignalFromContainer(pair.inventory());
     }
 
-    static final class Storage extends BaseContainerBlockEntity {
+    static final class Storage extends RandomizableContainerBlockEntity {
         private NonNullList<ItemStack> items=NonNullList.withSize(27,ItemStack.EMPTY);
 
         Storage(BlockPos pos,BlockState state) { super(SoulBlocks.TOMB_TYPE,pos,state); }
@@ -111,13 +115,13 @@ final class ClosedSarcophagus extends Sarcophagus implements EntityBlock {
 
         @Override protected void saveAdditional(ValueOutput out) {
             super.saveAdditional(out);
-            ContainerHelper.saveAllItems(out,items);
+            if (!trySaveLootTable(out)) ContainerHelper.saveAllItems(out,items);
         }
 
         @Override protected void loadAdditional(ValueInput in) {
             super.loadAdditional(in);
             items.clear();
-            ContainerHelper.loadAllItems(in,items);
+            if (!tryLoadLootTable(in)) ContainerHelper.loadAllItems(in,items);
         }
 
         @Override public void setChanged() {

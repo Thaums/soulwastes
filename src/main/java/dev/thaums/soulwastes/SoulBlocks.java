@@ -47,24 +47,20 @@ public final class SoulBlocks {
             p -> new GraveSeal(p.pushReaction(PushReaction.IMMOVEABLE)));
 
     static final FuneraryStone BONES = block("skeletal_remains", BUILDING, Blocks.BONE_BLOCK,
-            p -> new FuneraryStone(p.noCollision().strength(0.4f),1,6));
-    static final FuneraryStone OSSUARY = carving("ossuary",0,16);
+            p -> new BrittleRemains(p,0));
+    static final Block OSSUARY = block("ossuary",BUILDING,Blocks.SANDSTONE,Block::new);
     static final FuneraryStatue DRAUGR_STATUE = block("draugr_statue",BUILDING,Blocks.SANDSTONE,FuneraryStatue::new);
     static final FuneraryStatue RIPPER_STATUE = block("ripper_statue",BUILDING,Blocks.SANDSTONE,FuneraryStatue::new);
     static final FuneraryStatue REGENT_STATUE = block("regent_statue",BUILDING,Blocks.SANDSTONE,FuneraryStatue::new);
     static final ClosedSarcophagus TOMB = block("sarcophagus",BUILDING,Blocks.SANDSTONE,ClosedSarcophagus::new);
     static final Sarcophagus OPEN = block("open_sarcophagus",BUILDING,Blocks.SANDSTONE,Sarcophagus::new);
     static final FuneraryStone SKULL = block("weathered_skull",BUILDING,Blocks.BONE_BLOCK,
-            p -> new FuneraryStone(p.noCollision().strength(.4f),5,6));
-    static final Block FRACTURED = block("fractured_soul_sandstone", BUILDING, Blocks.SANDSTONE, Block::new);
+            p -> new BrittleRemains(p,4));
+    static final CrumblingSandstone CRUMBLING = block("crumbling_soul_sandstone", BUILDING, Blocks.SANDSTONE, CrumblingSandstone::new);
+    static final Block BONE_PILE = block("weathered_bone_pile",BUILDING,Blocks.BONE_BLOCK,Block::new);
+    static final Block COINS = block("gold_coin_pile",BUILDING,Blocks.GOLD_BLOCK,Block::new);
     static final Block ROOTED = block("rooted_soul_sandstone", BUILDING, Blocks.SANDSTONE, Block::new);
-    static final Block RUBBLE = block("soul_sandstone_rubble", BUILDING, Blocks.SANDSTONE,
-            p -> new CarpetBlock(p.noCollision().strength(0.3f).pushReaction(PushReaction.POPPED)));
     static final Block ROOTS = block("spoul_roots", NATURAL, Blocks.HANGING_ROOTS, HangingRootsBlock::new);
-
-    private static FuneraryStone carving(String name,int inset,int height) {
-        return block(name,BUILDING,Blocks.SANDSTONE,p -> new FuneraryStone(p,inset,height));
-    }
 
     private static Block sandstone(String name, boolean stairs) {
         var base = name.startsWith("smooth") ? Blocks.SMOOTH_SANDSTONE : Blocks.SANDSTONE;
@@ -110,6 +106,10 @@ public final class SoulBlocks {
     }
 
     static void register() {
+        rename("fractured_soul_sandstone","soul_sandstone");
+        // Old debris was non-solid. Keep those spaces open on migration.
+        BuiltInRegistries.BLOCK.addAlias(id("soul_sandstone_rubble"),Identifier.withDefaultNamespace("air"));
+        BuiltInRegistries.ITEM.addAlias(id("soul_sandstone_rubble"),id("soul_sandstone"));
         rename("cracked_sarcophagus","open_sarcophagus");
         rename("overgrown_sarcophagus","sarcophagus");
         rename("hooded_mourner","draugr_statue");

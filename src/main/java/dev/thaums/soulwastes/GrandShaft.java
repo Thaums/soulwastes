@@ -31,7 +31,7 @@ final class GrandShaft {
                 else if (a==8 && (t==2 || t==5 || t==8))
                     b.put(x,y,z,y%4==1 ? CHISELED : y%2==0 ? CUT : SMOOTH);
                 else if (a==8 && (y&1)==0)
-                    b.put(x,y,z,((x+z+y)%3==0 ? OSSUARY : BONES).facing(facing));
+                    b.put(x,y,z,(x+z+y)%3==0 ? OSSUARY.defaultBlockState() : BONES.facing(facing));
                 else if (a==8) b.put(x,y,z,SLAB.defaultBlockState().setValue(SlabBlock.TYPE,SlabType.TOP));
                 else b.put(x,y,z,CAVE_AIR);
             }
@@ -67,7 +67,7 @@ final class GrandShaft {
             for (int sign : SIDES) {
                 for (int x=2;x<=5;x++) for (int z=-1;z<=1;z++) {
                     if (x==2 && (z==sign || i==0 || i==plan.decks.length-1)) continue;
-                    b.put(sign*x,y,z,x==2 ? FRACTURED : z==0 ? SMOOTH : CUT);
+                    b.put(sign*x,y,z,x==2 ? CUT : z==0 ? SMOOTH : CUT);
                 }
                 if (i>0 && i<plan.decks.length-1) {
                     b.put(sign*3,y+1,sign,CHISELED);
