@@ -13,6 +13,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.client.model.HumanoidModel.ArmPose;
 import net.minecraft.client.renderer.entity.state.SkeletonRenderState;
 import net.minecraft.world.item.*;
@@ -106,6 +107,21 @@ public class MobClientTest implements FabricClientGameTest {
             shelves[0]++;
         });
         if (shelves[0] != expected) throw new AssertionError("Expected "+expected+" shelves, got "+shelves[0]);
+    }
+
+    static void checkRestingSword() {
+        var model=new DraugrModel();
+        var state=new WastesRenderer.State();
+        state.noble=true;
+        state.pose=Draugr.SLUMPED;
+        state.mainArm=HumanoidArm.RIGHT;
+        state.rightHandItemStack=new ItemStack(SoulWastes.CEREMONIAL_SWORD);
+        model.setupAnim(state);
+        var stack=new PoseStack();
+        model.translateToHand(state,HumanoidArm.RIGHT,stack);
+        // Blade tip relative to the grip, after the vanilla handheld transform.
+        var tip=stack.last().pose().transformPosition(new Vector3f(-1,11.8f,-14.6f).div(16)).mul(16);
+        if (Math.abs(tip.y-24)>1 || tip.z>-18) throw new AssertionError("Resting sword misses floor at "+tip);
     }
 
     static void checkRipperModels() {
@@ -260,6 +276,7 @@ public class MobClientTest implements FabricClientGameTest {
         try (var world = context.worldBuilder().create()) {
             save = world.getWorldSave();
             world.getConnection().waitForChunksDownload();
+            context.runOnClient(mc -> checkRestingSword());
             var server = world.getServer();
             var origin = server.computeOnServer(game -> {
                 var p = game.getPlayerList().getPlayers().getFirst();

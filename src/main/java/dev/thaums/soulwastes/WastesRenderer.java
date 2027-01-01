@@ -77,7 +77,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     }
 
     static final class State extends ArmedEntityRenderState {
-        boolean noble,marksman;
+        boolean noble,marksman,crowned;
         int pose;
         boolean clinging;
         boolean helmet, cuirass, belt, boots, aim;
@@ -121,6 +121,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         } else if (mob instanceof Draugr d) {
             state.noble=d.noble();
             state.marksman=d.marksman();
+            state.crowned=d.crowned();
             DraugrModel.extract(d,state,d.posture(),delta);
             if (state.pose==Draugr.ACTIVE || d.noble() && state.pose==Draugr.SLUMPED) ArmedEntityRenderState.extractArmedEntityRenderState(mob,state,items,delta);
             if (state.pose!=Draugr.ACTIVE) state.bodyRot=d.getYRot();

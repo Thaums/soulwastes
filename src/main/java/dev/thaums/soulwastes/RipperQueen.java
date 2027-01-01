@@ -212,6 +212,14 @@ final class RipperQueen extends Ripper {
             if (r!=this) r.hear(blockPosition(),RipperAlarm.Kind.BROOD,group);
     }
 
+    @Override public void die(DamageSource source) {
+        super.die(source);
+        if (dead && level() instanceof ServerLevel) {
+            // Scatter from the old grip points before the carcass disappears.
+            for (var rider : getPassengers()) if (rider instanceof SoulLarva larva) larva.launch();
+        }
+    }
+
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float damage) {
         boolean hit=super.hurtServer(level,source,damage);
         if (hit && !isNoAi()) {

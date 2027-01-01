@@ -97,9 +97,13 @@ final class QueenWing {
         return d==5 && t==3 || a==3 && t==3 || garden(v) && d==6 && t>=4;
     }
 
+    private record Seat(BlockPos at,Direction facing,int regalia) {}
+
     // Four blocks of fill at the shallowest point. Both interfaces are
     // reconstructed from the room seed even when a chunk clips a mound.
     private static final class Hoard {
+        final List<Seat> nobles=new ArrayList<>(8);
+        final Set<BlockPos> reserved=new HashSet<>();
         final int[][] surface=new int[15][15];
         final int[][] bones=new int[15][15];
 
@@ -125,6 +129,43 @@ final class QueenWing {
                 if (a==7 && t==5 || garden(v) && a+t>=10
                         || reliquary(v) && Math.abs(z)>=6 && (Math.abs(x)==2 || Math.abs(x)==4)) top=0;
                 surface[x+7][z+7]=top;
+            }
+
+            // Plan before writing any columns so seats crossing a chunk boundary
+            // have the same floor on both sides. Keep the low passages clear.
+            var seats=room.random(0x42555249414cL);
+            var crowns=room.random(0x43524f574eL);
+            int first=crowns.nextInt(8), second=(first+1+crowns.nextInt(7))%8;
+            for (int sx : new int[]{-1,1}) for (int sz : new int[]{-1,1}) {
+                for (int side=0;side<2;side++) {
+                    int x=(side==0 ? 4+seats.nextInt(2) : 2+seats.nextInt(2))*sx;
+                    int z=(side==0 ? 2+seats.nextInt(2) : 4+seats.nextInt(2))*sz;
+                    // Keep the two footprints in this quadrant separate.
+                    if (side==0 && Math.abs(z)==3) x=5*sx;
+                    if (side==1 && Math.abs(x)==3) z=5*sz;
+                    var facing=side==0 ? sx<0 ? Direction.EAST : Direction.WEST
+                            : sz<0 ? Direction.SOUTH : Direction.NORTH;
+                    int seat=nobles.size();
+                    seat(x,z,facing,seat==first || seat==second ? Draugr.CROWNED : Draugr.NOBLE);
+                }
+            }
+        }
+
+        private void seat(int x,int z,Direction face,int regalia) {
+            // Legs extend forward and the blade rests one tile forward and right.
+            var base=new BlockPos(x,0,z);
+            var front=base.relative(face);
+            var tip=front.relative(face.getClockWise());
+            var tiles=List.of(base,front,tip);
+            int height=top(x,z);
+            for (var p : tiles) {
+                if (Math.min(Math.abs(p.getX()),Math.abs(p.getZ()))<=2) height=Math.min(height,0);
+                height=Math.max(height,bones[p.getX()+7][p.getZ()+7]+2);
+            }
+            nobles.add(new Seat(base.atY(height+1),face,regalia));
+            for (var p : tiles) {
+                surface[p.getX()+7][p.getZ()+7]=height;
+                reserved.add(p.atY(height+1));
             }
         }
 
@@ -230,29 +271,17 @@ final class QueenWing {
                 room.put(i*6,h+4,j*6,CAP);
             }
         }
-        var bodies=v.central() ? garrison(room,hoard,v,shaft) : Set.<BlockPos>of();
-        clutches(room,hoard,v,floor,crown,shaft,bodies);
+        if (hoard!=null) garrison(room,hoard,v,shaft);
+        clutches(room,hoard,v,floor,crown,shaft);
     }
 
     private static boolean gateWall(Vault v,Direction outward) {
         return v.x==outward.getStepX()*SPAN && v.z==outward.getStepZ()*SPAN;
     }
 
-    private static Set<BlockPos> garrison(RuinBuilder room,Hoard hoard,Vault v,Direction shaft) {
-        var random=room.random(0x42555249414cL);
-        var bodies=new HashSet<BlockPos>();
-        // Two hosts per quadrant. Rebuild this same layout in every chunk
-        // clip so the egg and host reservations agree across boundaries.
-        for (int sx : new int[]{-1,1}) for (int sz : new int[]{-1,1}) {
-            for (int side=0;side<2;side++) {
-                int x=(side==0 ? 4+random.nextInt(2) : 2+random.nextInt(2))*sx;
-                int z=(side==0 ? 2+random.nextInt(2) : 4+random.nextInt(2))*sz;
-                var at=new BlockPos(x,hoard.top(x,z)+1,z);
-                bodies.add(at);
-                room.royalSentry(at,side==0 ? sx<0 ? Direction.EAST : Direction.WEST
-                        : sz<0 ? Direction.SOUTH : Direction.NORTH,false);
-            }
-        }
+    private static void garrison(RuinBuilder room,Hoard hoard,Vault v,Direction shaft) {
+        for (var seat : hoard.nobles) room.royalSentry(seat.at,seat.facing,seat.regalia);
+        var random=room.random(0x4c45444745L);
         // Bracket the periphery, inside the tunnel cuts (radius eight).
         // The end of each ledge keys into the vertical rib at offset five.
         // The royal gate can be two tiles off axis. Leave that whole wall
@@ -269,12 +298,11 @@ final class QueenWing {
                 room.put(p.getX(),height,p.getZ(),t==3 ? CHISELED : CUT);
                 if (t==4) room.put(p.getX(),height-1,p.getZ(),CUT);
             }
-            room.royalSentry(anchor.relative(along,3*side).above(),wall.getOpposite(),true);
+            room.royalSentry(anchor.relative(along,3*side).above(),wall.getOpposite(),Draugr.MARKSMAN);
         }
-        return bodies;
     }
 
-    private static void clutches(RuinBuilder room,Hoard hoard,Vault v,int floor,int crown,Direction shaft,Set<BlockPos> bodies) {
+    private static void clutches(RuinBuilder room,Hoard hoard,Vault v,int floor,int crown,Direction shaft) {
         // Rebuild the same list in every chunk clip. Only put() is clipped,
         // so a clutch can spread straight across a chunk boundary.
         var random=room.random(0x5048414e5441534dL);
@@ -290,7 +318,7 @@ final class QueenWing {
             if (reliquary(v) && Math.abs(z)==6 && (Math.abs(x)==2 || Math.abs(x)==4)) continue;
             if (garden(v) && Math.abs(x)+Math.abs(z)>=10) continue;
             var tile=new BlockPos(x,(hoard==null ? floor : hoard.top(x,z))+1,z);
-            if (!bodies.contains(tile)) ground.add(tile);
+            if (hoard==null || !hoard.reserved.contains(tile)) ground.add(tile);
         }
         spread(room,random,ground,Direction.UP,(v.central() ? 4 : 3)+random.nextInt(2));
         spread(room,random,ceiling,Direction.DOWN,2+random.nextInt(2));

@@ -1,6 +1,8 @@
 package dev.thaums.soulwastes;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.client.model.ArmedModel;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.*;
@@ -30,7 +32,9 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
 
     static void extract(LivingEntity entity,WastesRenderer.State state,int posture,float delta) {
         state.pose=posture;
-        state.helmet=entity.getItemBySlot(EquipmentSlot.HEAD).is(Draugr.HELMET);
+        var headgear=entity.getItemBySlot(EquipmentSlot.HEAD);
+        state.helmet=headgear.is(Draugr.HELMET);
+        state.crowned=state.crowned && headgear.isEmpty();
         state.cuirass=entity.getItemBySlot(EquipmentSlot.CHEST).is(Draugr.CHEST);
         state.belt=entity.getItemBySlot(EquipmentSlot.LEGS).is(Draugr.LEGS);
         state.boots=entity.getItemBySlot(EquipmentSlot.FEET).is(Draugr.BOOTS);
@@ -49,13 +53,24 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
         chest.translateAndRotate(stack);
         (r ? right : left).translateAndRotate(stack);
         stack.translate(0,18/16f,0);
-        if (!state.aim) stack.rotateDegrees(com.mojang.math.Axis.YP,r ? -24 : 24);
+        // Pivot about the actual grip, before compensating for ItemInHandLayer.
+        if (restingSword(state,arm)) {
+            stack.rotateDegrees(Axis.XP,95);
+            stack.rotateDegrees(Axis.YP,r ? 42 : -42);
+        } else if (!state.aim) stack.rotateDegrees(Axis.YP,r ? -24 : 24);
         stack.translate((r ? -1 : 1)/16f,-10/16f,2/16f);
+    }
+
+    private static boolean restingSword(WastesRenderer.State state,HumanoidArm arm) {
+        return state.pose==Draugr.SLUMPED && state.noble && state.mainArm==arm
+                && state.getMainHandItemStack().is(ItemTags.SWORDS);
     }
 
     @Override public void setupAnim(WastesRenderer.State s) {
         super.setupAnim(s);
         head.getChild("armor").visible=s.helmet;
+        head.getChild("diadem").visible=s.crowned && !s.helmet;
+        head.getChild("crown").visible=!s.crowned;
         chest.getChild("armor").visible=chest.getChild("pall").visible=s.cuirass;
         left.getChild("armor").visible=right.getChild("armor").visible=s.cuirass;
         right.getChild("shoulder_spouls").visible=s.cuirass && !s.noble;
@@ -90,6 +105,8 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
             jaw.xRot=.24f;
             left.xRot=-.98f;
             right.xRot=s.noble ? -1.39f : -1.04f;
+            if (restingSword(s,HumanoidArm.RIGHT)) right.xRot=-1.25f;
+            if (restingSword(s,HumanoidArm.LEFT)) left.xRot=-1.25f;
             left.zRot=-.09f;
             right.zRot=.03f;
             hips.getChild("tabard").xRot=-1.31f;
@@ -158,6 +175,13 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
                 .texOffs(10,38).addBox(1f, -4.1f, -7.5f, 4f, 0f, 3f, shelf)
                 .texOffs(28,38).addBox(-5.25f, -3.45f, -7.25f, 3f, 0f, 2f, shelf),
                 PartPose.offsetAndRotation(0f, -9.15f, -2.17f, -0.15708f, 0f, 0.18326f));
+        // One shared strip of cutout gold around the brow, open on top.
+        head.addOrReplaceChild("diadem",CubeListBuilder.create()
+                .texOffs(13,104).addBox(-4.5f,-10f,-6.5f,9f,6f,0f,front)
+                .texOffs(22,104).addBox(-4.5f,-10f,2.5f,9f,6f,0f,front)
+                .texOffs(22,95).addBox(-4.5f,-10f,-6.5f,0f,6f,9f,side)
+                .texOffs(22,95).addBox(4.5f,-10f,-6.5f,0f,6f,9f,side),
+                PartPose.ZERO);
         head.addOrReplaceChild("armor", CubeListBuilder.create()
                 .texOffs(0,64).addBox(-4f, -6f, -6f, 8f, 6f, 8f, new CubeDeformation(0.46f)),
                 PartPose.ZERO);

@@ -28,6 +28,19 @@ public class DraugrTests {
         wearer.setItemSlot(EquipmentSlot.FEET,new ItemStack(Draugr.BOOTS));
     }
 
+    @GameTest public void crownedNoble(GameTestHelper h) {
+        var p=SpiritTests.player(h,1);
+        var d=h.spawn(WastesMobs.DRAUGR,2,2,1);
+        d.arm(h.getLevel().getRandom(),Draugr.CROWNED);
+        Spirits.separate(p,false);
+        Spirits.enter(p,d);
+        h.assertTrue(p.getAttachedOrThrow(SoulWastes.LOOK).getIntOr(Draugr.WARD_LOOK,0)==Draugr.CROWNED,
+                "Lost crown when possessed");
+        Spirits.exitHost(p);
+        h.assertTrue(d.crowned() && d.posture()==Draugr.SLUMPED && !d.marksman(),"Lost crown when vacated");
+        h.succeed();
+    }
+
     @GameTest public void royalArcher(GameTestHelper h) {
         var p=SpiritTests.player(h,1);
         var d=WastesMobs.DRAUGR.create(h.getLevel(),EntitySpawnReason.TRIGGERED);

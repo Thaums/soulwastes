@@ -1,143 +1,134 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "soulwastes:block/crypt/golden_draugr",
+    "particle": "soulwastes:block/gold_coin_pile",
     "bones": "soulwastes:block/crypt/golden_draugr"
   },
   "elements": [
     {
       "from": [
-        4,
-        1,
-        4
+        3,
+        3,
+        3
       ],
       "to": [
-        12,
-        7,
+        13,
+        10,
         12
       ],
       "faces": {
         "north": {
+          "texture": "#bones",
           "uv": [
-            2,
-            4,
-            4,
-            7
-          ],
-          "texture": "#bones"
-        },
-        "south": {
-          "uv": [
-            6,
-            4,
-            8,
-            7
-          ],
-          "texture": "#bones"
+            0,
+            0,
+            5,
+            3.5
+          ]
         },
         "west": {
+          "texture": "#bones",
           "uv": [
-            0,
+            4.5,
             4,
-            2,
-            7
-          ],
-          "texture": "#bones"
+            0,
+            7.5
+          ]
         },
         "east": {
+          "texture": "#bones",
           "uv": [
-            4,
-            4,
-            6,
-            7
-          ],
-          "texture": "#bones"
-        },
-        "up": {
-          "uv": [
-            2,
             0,
             4,
-            4
-          ],
-          "texture": "#bones"
+            4.5,
+            7.5
+          ]
+        },
+        "south": {
+          "texture": "#bones",
+          "uv": [
+            5.5,
+            0,
+            10.5,
+            3.5
+          ]
+        },
+        "up": {
+          "texture": "#bones",
+          "uv": [
+            5.5,
+            4,
+            10.5,
+            8.5
+          ]
         },
         "down": {
+          "texture": "#bones",
           "uv": [
-            4,
-            4,
-            6,
-            0
-          ],
-          "texture": "#bones"
+            5.5,
+            9,
+            10.5,
+            13.5
+          ]
         }
       }
     },
     {
       "from": [
-        4,
+        5,
         0,
-        4
+        3.03
       ],
       "to": [
-        12,
-        1,
-        12
+        11,
+        3,
+        9.03
       ],
       "faces": {
         "north": {
+          "texture": "#bones",
           "uv": [
-            10,
-            4,
-            12,
-            4.5
-          ],
-          "texture": "#bones"
-        },
-        "south": {
-          "uv": [
-            14,
-            4,
-            16,
-            4.5
-          ],
-          "texture": "#bones"
+            0,
+            8,
+            3,
+            9.5
+          ]
         },
         "west": {
+          "texture": "#bones",
           "uv": [
-            8,
-            4,
-            10,
-            4.5
-          ],
-          "texture": "#bones"
-        },
-        "east": {
-          "uv": [
-            12,
-            4,
-            14,
-            4.5
-          ],
-          "texture": "#bones"
-        },
-        "up": {
-          "uv": [
+            3,
             10,
             0,
-            12,
-            4
-          ],
-          "texture": "#bones"
+            11.5
+          ]
+        },
+        "east": {
+          "texture": "#bones",
+          "uv": [
+            0,
+            10,
+            3,
+            11.5
+          ]
+        },
+        "south": {
+          "texture": "#bones",
+          "uv": [
+            0,
+            10,
+            3,
+            11.5
+          ]
         },
         "down": {
+          "texture": "#bones",
           "uv": [
+            0,
             12,
-            4,
-            14,
-            0
-          ],
-          "texture": "#bones"
+            3,
+            15
+          ]
         }
       }
     }

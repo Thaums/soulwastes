@@ -86,8 +86,8 @@ final class RuinBuilder {
         sentry(pos,face,buried,0);
     }
 
-    void royalSentry(BlockPos pos,Direction face,boolean marksman) {
-        sentry(pos,face,false,marksman ? Draugr.MARKSMAN : Draugr.NOBLE);
+    void royalSentry(BlockPos pos,Direction face,int regalia) {
+        sentry(pos,face,false,regalia);
     }
 
     private void sentry(BlockPos pos,Direction face,boolean buried,int regalia) {

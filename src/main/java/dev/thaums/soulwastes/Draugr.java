@@ -23,7 +23,7 @@ final class Draugr extends PathfinderMob {
     static final double PACE = .14;
     static final int SLUMPED=0, INTERRED=1, ACTIVE=2;
     static final String WARD_LOOK="WardRegalia";
-    static final int NOBLE=1, MARKSMAN=2;
+    static final int NOBLE=1, MARKSMAN=2, CROWNED=3;
     private static final EntityDataAccessor<Integer> REGALIA = SynchedEntityData.defineId(Draugr.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> POSTURE = SynchedEntityData.defineId(Draugr.class,EntityDataSerializers.INT);
     private static final ArmorMaterial IRON = ArmorMaterials.IRON;
@@ -58,6 +58,7 @@ final class Draugr extends PathfinderMob {
     }
 
     boolean noble() { return entityData.get(REGALIA)!=0; }
+    boolean crowned() { return entityData.get(REGALIA)==CROWNED; }
     boolean marksman() { return entityData.get(REGALIA)==MARKSMAN; }
 
     int posture() { return entityData.get(POSTURE); }

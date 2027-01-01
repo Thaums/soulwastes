@@ -219,7 +219,7 @@ public class MazeTests {
         h.assertTrue(loose>=10,"Too few crumbling tiles "+loose);
         for (var v : QueenWing.Vault.SANCTUM) {
             var center=base.offset(v.x,0,v.z);
-            int guards=0,marksmen=0,skulls=0;
+            int guards=0,marksmen=0,skulls=0,crowns=0;
             for (var e:spawns) if (e instanceof Draugr d && d.blockPosition().distManhattan(center)<24
                     && Math.abs(d.getX()-center.getX())<9 && Math.abs(d.getZ()-center.getZ())<9) {
                 var at=d.blockPosition();
@@ -228,12 +228,20 @@ public class MazeTests {
                 h.assertTrue(d.noble(),"Ordinary Draugr in the ward");
                 for (var slot:net.minecraft.world.entity.EquipmentSlot.values())
                     if (slot.isArmor()) h.assertTrue(d.getItemBySlot(slot).isEmpty(),"Armored noble");
+                if (d.crowned()) crowns++;
                 if (!d.marksman()) {
                     h.assertTrue(at.getY()<=center.getY()+3 && d.getMainHandItem().is(SoulWastes.CEREMONIAL_SWORD),"Bad noble weapon");
+                    var face=Direction.fromYRot(d.getYRot());
+                    var front=at.relative(face);
+                    var tip=front.relative(face.getClockWise());
+                    for (var tile : List.of(front,tip))
+                        h.assertTrue(level.getBlockState(tile.below()).is(SoulBlocks.COINS) && level.isEmptyBlock(tile),
+                                "Missing space for resting sword at "+tile);
                     guards++;
                 } else if (at.getY()>=center.getY()+6 && (d.getMainHandItem().is(net.minecraft.world.item.Items.BOW)
                         || d.getMainHandItem().is(net.minecraft.world.item.Items.CROSSBOW))) marksmen++;
             }
+            h.assertTrue(crowns==2,"Expected two crowns in "+v);
             h.assertTrue(guards==8 && marksmen==3,"Ward hosts in "+v+" "+guards+" / "+marksmen);
             int low=3,peak=-2,thin=5,thick=0;
             for (int x=-7;x<=7;x++) for (int z=-7;z<=7;z++) {

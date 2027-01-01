@@ -80,6 +80,11 @@ public final class SoulWastes implements ModInitializer {
         return f == FREE || f == AFTERLIFE || f == LOOSE;
     }
 
+    // Physical contact only. Keep targeting, soul attacks and possession separate.
+    public static boolean incorporeal(Entity e) {
+        return e instanceof LostSoul || e instanceof SoulLarva || e instanceof LivingEntity && ghost(e);
+    }
+
     public static boolean usesHostGear(Player p) {
         int f = form(p);
         return f == ZOMBIE || f == EQUIPPED || f == VILLAGER;

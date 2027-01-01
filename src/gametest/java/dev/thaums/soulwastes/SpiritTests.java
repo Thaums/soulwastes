@@ -56,6 +56,44 @@ public class SpiritTests {
         return new Session(p, channel);
     }
 
+    @GameTest public void spiritContact(GameTestHelper h) {
+        var p=player(h,1.5);
+        var cow=h.spawn(EntityTypes.COW,2,2,1);
+        var lost=h.spawn(WastesMobs.SOUL,2,2,1);
+        var larva=h.spawn(WastesMobs.LARVA,2,2,1);
+        for (var e:java.util.List.of(cow,lost,larva)) e.setPos(p.position().add(.22,0,0));
+        p.setDeltaMovement(Vec3.ZERO);
+        cow.push(p);
+        h.assertTrue(p.getDeltaMovement().lengthSqr()>0,"Physical contact suppressed");
+        p.setDeltaMovement(Vec3.ZERO);
+        cow.setDeltaMovement(Vec3.ZERO);
+        checkContact(h,p,lost);
+        checkContact(h,p,larva);
+        cow.setAttached(FORM,LOOSE);
+        checkContact(h,p,cow);
+        cow.removeAttached(FORM);
+        for (int form:new int[]{FREE,AFTERLIFE}) {
+            p.setAttached(FORM,form);
+            checkContact(h,cow,p);
+        }
+        p.setAttached(FORM,EQUIPPED);
+        cow.push(p);
+        h.assertTrue(p.getDeltaMovement().lengthSqr()>0,"Physical host lost collisions");
+        p.removeAttached(FORM);
+        h.succeed();
+    }
+
+    private void checkContact(GameTestHelper h,LivingEntity physical,LivingEntity soul) {
+        var velocity=new Vec3(.06,.02,.01);
+        soul.setDeltaMovement(velocity);
+        physical.push(soul);
+        soul.push(physical);
+        h.assertTrue(physical.getDeltaMovement().equals(Vec3.ZERO) && soul.getDeltaMovement().equals(velocity),
+                "Spirit contact changed movement of "+soul.getType());
+        h.assertTrue(!soul.isPushable() && soul.isPickable(),"Contact changed targeting");
+        soul.setDeltaMovement(Vec3.ZERO);
+    }
+
     @GameTest
     public void fruitAndReclaim(GameTestHelper h) {
         var p = player(h, 1.5);

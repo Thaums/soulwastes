@@ -28,6 +28,7 @@ final class SoulLarva extends PathfinderMob {
     private int pursuit;
     private Vec3 steering=Vec3.ZERO;
     private int steerTicks;
+    private int roamUntil, nextRoamScan;
 
     SoulLarva(EntityType<? extends SoulLarva> type,Level level) {
         super(type,level);
@@ -161,6 +162,10 @@ final class SoulLarva extends PathfinderMob {
     }
 
     void steer(ServerLevel level,Vec3 goal,double speed) {
+        steer(level,goal,speed,false);
+    }
+
+    private void steer(ServerLevel level,Vec3 goal,double speed,boolean roaming) {
         // Stagger local flock queries, and retain the last steering influence
         // between samples. Never include passengers in the school.
         if (--steerTicks<=0) {
@@ -174,7 +179,7 @@ final class SoulLarva extends PathfinderMob {
                 var gap=position().subtract(other.position());
                 double distance=gap.length();
                 if (distance<1.35) apart=apart.add(gap.normalize().scale(1.35-distance));
-                if ((getId()&3)==0 || (other.getId()&3)!=(getId()&3) || other.target!=null
+                if (roaming || (getId()&3)==0 || (other.getId()&3)!=(getId()&3) || other.target!=null
                         || !java.util.Objects.equals(mother,other.mother)) continue;
                 alignment=alignment.add(other.getDeltaMovement());
                 center=center.add(other.position());
@@ -187,13 +192,51 @@ final class SoulLarva extends PathfinderMob {
         var course=goal.subtract(position()).normalize();
         double t=tickCount*.105+(getUUID().hashCode()&255);
         var weave=course.cross(new Vec3(0,1,0)).scale(.31*Math.sin(t));
-        var wish=course.add(weave).add(0,.19*Math.sin(t*.73),0).scale(speed).add(steering);
+        // Independent routes can pull in opposite directions after the Queen
+        // dies. Deflect around a neighbour without cancelling forward motion.
+        var drift=steering;
+        if (roaming && drift.lengthSqr()>speed*speed*.25)
+            drift=drift.normalize().scale(speed*.5);
+        var wish=course.add(weave).add(0,.19*Math.sin(t*.73),0).scale(speed).add(drift);
         if (horizontalCollision || verticalCollision) {
             var out=wish.horizontal().normalize().yRot((getId()&1)==0 ? 1.2f : -1.2f);
             wish=out.scale(speed).add(0,verticalCollision ? -Math.copySign(.12,wish.y) : .12,0);
         }
         if (wish.lengthSqr()>.3*.3) wish=wish.normalize().scale(.3);
         swim(wish,.14+.05*((getUUID().hashCode()>>>24)&255)/255.0);
+    }
+
+    // A missing Queen may just be in an unloaded chunk. Retain her UUID
+    // and fly short, unobstructed passes until she can be followed again.
+    private void roamWard(ServerLevel level) {
+        // Limit clearance scans when many larvae scatter against the same surface.
+        if (wander==null || tickCount>=nextRoamScan && (tickCount>=roamUntil || distanceToSqr(wander)<1
+                || horizontalCollision || verticalCollision)) {
+            nextRoamScan=tickCount+8;
+            roamUntil=tickCount+46+random.nextInt(34);
+            wander=null;
+            var ahead=getDeltaMovement().horizontal();
+            boolean moving=ahead.lengthSqr()>.001;
+            double heading=Math.atan2(ahead.z,ahead.x);
+            for (int i=0;i<8;i++) {
+                double angle=moving && i<4 ? heading+(random.nextDouble()-.5)*2.6
+                        : random.nextDouble()*Math.PI*2;
+                double radius=i<5 ? 4+random.nextDouble()*4 : 2;
+                var to=position().add(radius*Math.cos(angle),random.nextDouble()*6-3,radius*Math.sin(angle));
+                if (BroodFlight.open(level,this,to)) {
+                    wander=to;
+                    break;
+                }
+            }
+            if (wander==null) {
+                // Work out of a recess even from a dead stop.
+                var away=getDeltaMovement().normalize().scale(-2);
+                if (away.lengthSqr()<1) away=new Vec3(2,0,0).yRot(random.nextFloat()*Mth.TWO_PI);
+                wander=position().add(away);
+                roamUntil=nextRoamScan;
+            }
+        }
+        steer(level,wander,.155+(getId()&3)*.015,true);
     }
 
     @Override protected void customServerAiStep(ServerLevel level) {
@@ -254,7 +297,7 @@ final class SoulLarva extends PathfinderMob {
             return;
         }
         if (queen==null || distanceToSqr(queen)>24*24) {
-            setDeltaMovement(getDeltaMovement().scale(.75));
+            roamWard(level);
             return;
         }
         if (!defend && queen.canAddPassenger(this)) {

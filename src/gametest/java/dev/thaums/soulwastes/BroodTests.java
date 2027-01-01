@@ -494,6 +494,44 @@ public class BroodTests {
         h.succeed();
     }
 
+    @GameTest public void orphanedBrood(GameTestHelper h) {
+        var level=h.getLevel();
+        var home=stage(h,184).east(48);
+        var queen=mother(level,home);
+        var brood=new java.util.ArrayList<SoulLarva>();
+        for (var rider:queen.getPassengers()) brood.add((SoulLarva)rider);
+        h.assertTrue(brood.size()==RipperQueen.CLUTCH,"Brood missing before death");
+        // Reload one former rider with its original UUID after the Queen dies.
+        var data=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        brood.getFirst().saveWithoutId(data);
+        queen.kill(level);
+        h.assertTrue(!queen.isAlive() && queen.getPassengers().isEmpty(),"Brood still riding a dead Queen");
+        brood.removeFirst().discard();
+        var stray=WastesMobs.LARVA.create(level,EntitySpawnReason.LOAD);
+        stray.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data.buildResult()));
+        stray.snapTo(home.above(6),0,0);
+        h.assertTrue(level.addFreshEntity(stray),"Could not reload rider");
+        brood.addFirst(stray);
+        var travel=new double[brood.size()];
+        for (var larva:brood) {
+            h.assertTrue(!larva.isPassenger(),"Dead Queen kept a passenger");
+            // Remove the launch impulse. Advance the school together so that
+            // steering and separation see moving neighbours throughout the test.
+            larva.setDeltaMovement(Vec3.ZERO);
+        }
+        for (int tick=0;tick<120;tick++) for (int i=0;i<brood.size();i++) {
+            var larva=brood.get(i);
+            var before=larva.position();
+            larva.tick();
+            if (tick>=40) travel[i]+=before.distanceTo(larva.position());
+        }
+        h.assertTrue(travel[0]>4,"Reloaded rider flew only "+travel[0]+" blocks at "+stray.position());
+        h.assertTrue(java.util.Arrays.stream(travel).filter(d->d>4).count()>=RipperQueen.CLUTCH-1,
+                "Brood stalled after death: "+java.util.Arrays.toString(travel));
+        for (var larva:brood) larva.discard();
+        h.succeed();
+    }
+
     @GameTest public void looseSchools(GameTestHelper h) {
         var level=h.getLevel();
         var home=stage(h,180);

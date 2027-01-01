@@ -16,7 +16,7 @@ final class BroodFlight {
     private final School[] schools={new School(),new School(),new School()};
     private Vec3 home;
 
-    private static boolean open(ServerLevel level,SoulLarva larva,Vec3 to) {
+    static boolean open(ServerLevel level,SoulLarva larva,Vec3 to) {
         var box=larva.getBoundingBox().expandTowards(to.subtract(larva.position()));
         return level.hasChunksAt(BlockPos.containing(box.minX,box.minY,box.minZ),
                 BlockPos.containing(box.maxX,box.maxY,box.maxZ)) && level.noCollision(larva,box);
