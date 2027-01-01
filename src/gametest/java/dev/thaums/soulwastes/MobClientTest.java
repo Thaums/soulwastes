@@ -210,6 +210,40 @@ public class MobClientTest implements FabricClientGameTest {
                 && SoulWastes.form(mc.crosshairPickEntity)==SoulWastes.BODY,60);
     }
 
+    private static void checkRage(RipperModel model) {
+        var flight=new FlightMotion();
+        var s=new WastesRenderer.State();
+        var body=model.root().getChild("flight").getChild("mantle");
+        var left=body.getChild("left");
+        var right=body.getChild("right");
+        s.hover=1;
+        model.setupAnim(s);
+        float rest=left.zRot;
+        int reversals=0, last=0;
+        for (int tick=1;tick<=48;tick++) {
+            flight.tick(Vec3.ZERO,0,Ripper.RAGE);
+            s.rage=flight.rage(1);
+            s.rageAge=flight.rageAge(1);
+            model.setupAnim(s);
+            if (tick==3 && (left.zRot>-1.8f || right.zRot<1.8f))
+                throw new AssertionError("Claws did not flare at the start of rage");
+            float difference=left.xRot-right.xRot;
+            if (Math.abs(difference)>.95f) {
+                int lead=difference>0 ? 1 : -1;
+                if (last!=0 && lead!=last) reversals++;
+                last=lead;
+            }
+        }
+        if (reversals<6) throw new AssertionError("Rage did not alternate the leading hook");
+        for (int i=0;i<8;i++) flight.tick(Vec3.ZERO,0,Ripper.IDLE);
+        s.rage=flight.rage(1);
+        model.setupAnim(s);
+        if (s.rage!=0 || Math.abs(rest-left.zRot)>.001f || Math.abs(body.yRot)>.001f)
+            throw new AssertionError("Rage persisted after the chase ended");
+        for (int i=0;i<15;i++) flight.tick(Vec3.ZERO,0,Ripper.DETECTED);
+        if (flight.rage(1)!=0) throw new AssertionError("Ordinary detection sustained a frenzy");
+    }
+
     static void checkRipperModels() {
         var model = new RipperModel();
         var state = new WastesRenderer.State();
@@ -269,6 +303,7 @@ public class MobClientTest implements FabricClientGameTest {
                 throw new AssertionError("Ripper did not alternate claws at coin contact "+tick);
         }
         checkNobleMotion(model);
+        checkRage(model);
         state.rummage=state.sift=state.hover=0;
         model.setupAnim(state);
         if (Math.abs(body.zRot)>.001f) throw new AssertionError("Rummaging leaked into flight");

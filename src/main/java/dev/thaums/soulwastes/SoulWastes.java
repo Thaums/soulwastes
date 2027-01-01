@@ -18,6 +18,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.damagesource.DamageSource;
@@ -89,6 +90,11 @@ public final class SoulWastes implements ModInitializer {
     // Physical contact only. Keep targeting, soul attacks and possession separate.
     public static boolean incorporeal(Entity e) {
         return spectralMob(e) || e instanceof LivingEntity && ghost(e);
+    }
+
+    public static boolean undeadHost(Player p) {
+        var host = p.getAttached(HOST);
+        return host != null && host.builtInRegistryHolder().is(EntityTypeTags.UNDEAD);
     }
 
     public static boolean usesHostGear(Player p) {

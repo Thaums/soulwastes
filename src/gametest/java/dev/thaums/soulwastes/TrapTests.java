@@ -192,6 +192,48 @@ public class TrapTests {
         });
     }
 
+    @GameTest public void spiritsHaveNoWeightOnTraps(GameTestHelper h) {
+        var level=h.getLevel();
+        var p=SpiritTests.player(h,1.5);
+        var draugr=h.spawn(WastesMobs.DRAUGR,2,2,1);
+        var soul=h.spawn(WastesMobs.SOUL,2,2,1);
+        var larva=h.spawn(WastesMobs.LARVA,2,2,1);
+        var wire=center(h,207);
+        var plate=wire.east(3);
+        var weighted=wire.west(3);
+        for (var pos:List.of(wire,plate,weighted))
+            level.setBlock(pos.below(),Blocks.STONE.defaultBlockState(),3);
+        level.setBlock(wire,Blocks.TRIPWIRE.defaultBlockState(),3);
+        level.setBlock(plate,Blocks.STONE_PRESSURE_PLATE.defaultBlockState(),3);
+        level.setBlock(weighted,Blocks.LIGHT_WEIGHTED_PRESSURE_PLATE.defaultBlockState(),3);
+        Spirits.separate(p,false);
+        var origin=p.position();
+        for (Entity e:List.of(soul,larva,p)) {
+            cross(e,wire);
+            cross(e,plate);
+            cross(e,weighted);
+            h.assertTrue(!level.getBlockState(wire).getValue(TripWireBlock.POWERED)
+                    && !level.getBlockState(plate).getValue(PressurePlateBlock.POWERED)
+                    && level.getBlockState(weighted).getValue(WeightedPressurePlateBlock.POWER)==0,
+                    "Spectral contact powered a trap: "+e);
+        }
+        p.snapTo(origin);
+        Spirits.enter(p,draugr);
+        h.assertTrue(p.getAttached(SoulWastes.HOST)==WastesMobs.DRAUGR,"Failed to enter Draugr");
+        cross(p,wire);
+        cross(p,plate);
+        cross(p,weighted);
+        h.assertTrue(level.getBlockState(wire).getValue(TripWireBlock.POWERED)
+                && level.getBlockState(plate).getValue(PressurePlateBlock.POWERED)
+                && level.getBlockState(weighted).getValue(WeightedPressurePlateBlock.POWER)==1,
+                "A possessed body should have weight and trigger all three traps");
+        p.snapTo(origin);
+        Spirits.disconnect(p);
+        soul.discard();
+        larva.discard();
+        h.succeed();
+    }
+
     @GameTest public void plateIgnoresRipperAndDropsPlayer(GameTestHelper h) {
         var level=h.getLevel();
         var floor=center(h,156);

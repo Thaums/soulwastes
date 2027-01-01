@@ -102,7 +102,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         NobleRipper.Sift gesture=NobleRipper.Sift.RAKE;
         int lead=-1;
         float leftSway,leftTrail,rightSway,rightTrail;
-        float pitch, bank, stroke, speed, hover, windup, rage, stun, rummage, sift;
+        float pitch, bank, stroke, speed, hover, windup, rage, rageAge, stun, rummage, sift;
         float hoodYaw, hoodPitch, backYaw, backPitch, trainYaw, trainPitch, fringeYaw, fringePitch;
         float depth, reach, bite, swayPhase, trailingYaw, burial, emerging, slump, climb;
     }
@@ -237,6 +237,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         state.stroke = flight.initialized() ? flight.stroke(delta) : state.ageInTicks * 0.105f;
         state.windup = flight.windup(delta);
         state.rage = flight.rage(delta);
+        state.rageAge = flight.rageAge(delta);
         state.stun = flight.stun(delta);
         state.rummage = flight.rummage(delta);
         var spine = flight.spine;

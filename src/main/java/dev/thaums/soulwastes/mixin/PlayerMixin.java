@@ -17,6 +17,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Player.class)
 abstract class PlayerMixin {
+    @Inject(method = "causeFoodExhaustion", at = @At("HEAD"), cancellable = true)
+    private void soulwastes$undeadExertion(float amount, CallbackInfo ci) {
+        if (SoulWastes.undeadHost((Player)(Object)this)) ci.cancel();
+    }
+
     @Inject(method = "touch", at = @At("HEAD"), cancellable = true)
     private void soulwastes$touch(Entity entity, CallbackInfo ci) {
         if (!SoulWastes.hands((Player)(Object)this) && !(entity instanceof ExperienceOrb)) ci.cancel();

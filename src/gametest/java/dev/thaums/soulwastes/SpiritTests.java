@@ -56,6 +56,63 @@ public class SpiritTests {
         return new Session(p, channel);
     }
 
+    @GameTest public void undeadHostsKeepHunger(GameTestHelper h) {
+        var p=player(h,1.5);
+        var food=p.getFoodData();
+        food.setFoodLevel(13);
+        food.setSaturation(0);
+        food.addExhaustion(5); // A living body would spend a point next tick.
+        Spirits.separate(p,false);
+        for (var type:java.util.List.of(WastesMobs.DRAUGR,WastesMobs.GHOUL,
+                EntityTypes.ZOMBIE,EntityTypes.SKELETON,EntityTypes.PHANTOM)) {
+            var host=h.spawn(type,2,2,1);
+            Spirits.enter(p,host);
+            h.assertTrue(p.getAttached(HOST)==type,"Failed to enter "+type);
+            for (int i=0;i<20;i++) {
+                p.causeFoodExhaustion(6);
+                food.tick(p);
+            }
+            h.assertTrue(food.getFoodLevel()==13,"Hunger fell in "+type);
+            Spirits.exitHost(p);
+            host.discard();
+        }
+        var cow=h.spawn(EntityTypes.COW,2,2,1);
+        cow.setAttached(EMPTY,true);
+        Spirits.enter(p,cow);
+        h.assertTrue(p.getAttached(HOST)==EntityTypes.COW,"Failed to enter living host");
+        food.tick(p);
+        food.tick(p);
+        h.assertTrue(food.getFoodLevel()==12,"Lost prior exhaustion or charged for undead activity");
+        p.causeFoodExhaustion(4);
+        food.tick(p);
+        h.assertTrue(food.getFoodLevel()==11,"Living host stopped consuming food");
+        Spirits.disconnect(p);
+        h.succeed();
+    }
+
+    @GameTest public void draugrHealingAndStarvation(GameTestHelper h) {
+        var p=player(h,1.5);
+        var d=h.spawn(WastesMobs.DRAUGR,2,2,1);
+        Spirits.separate(p,false);
+        Spirits.enter(p,d);
+        h.assertTrue(p.getAttached(HOST)==WastesMobs.DRAUGR,"Failed to enter Draugr");
+        var food=p.getFoodData();
+        p.setHealth(15);
+        food.setFoodLevel(0);
+        food.setSaturation(0);
+        for (int i=0;i<100;i++) food.tick(p);
+        h.assertTrue(p.getHealth()==15,"Starving player took damage in an undead host");
+        food.setFoodLevel(20);
+        food.setSaturation(6);
+        for (int i=0;i<25;i++) food.tick(p);
+        h.assertTrue(p.getHealth()>15 && food.getSaturationLevel()==6,"Undead healing or saturation changed");
+        Spirits.exitHost(p);
+        food.tick(p);
+        h.assertTrue(food.getSaturationLevel()==6,"Undead healing cost carried over on exit");
+        Spirits.disconnect(p);
+        h.succeed();
+    }
+
     @GameTest public void spiritContact(GameTestHelper h) {
         var p=player(h,1.5);
         var cow=h.spawn(EntityTypes.COW,2,2,1);
@@ -90,6 +147,8 @@ public class SpiritTests {
         soul.push(physical);
         h.assertTrue(physical.getDeltaMovement().equals(Vec3.ZERO) && soul.getDeltaMovement().equals(velocity),
                 "Spirit contact changed movement of "+soul.getType());
+        h.assertTrue(soul.isIgnoringBlockTriggers() && !physical.isIgnoringBlockTriggers(),
+                "Wrong block contact for "+soul.getType());
         h.assertTrue(!soul.isPushable() && soul.isPickable(),"Contact changed targeting");
         soul.setDeltaMovement(Vec3.ZERO);
     }

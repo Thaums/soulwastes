@@ -12,6 +12,10 @@ While a **player** controls a mob or a stolen body, ordinary attacks damage that
 
 New catacombs span **173 × 173 blocks**. The entrance and the Regent’s Grand Burial Shaft each generate on a random side of the Queen’s sanctum. All 16 combinations are possible, including both on the same side. The stairs descend to the upper gallery 32 blocks to either side of its midpoint. The Queen occupies the middle of nine great chambers, surrounded by three to five floors of crypts. Each floor takes a different route through the burial shafts. The highest and lowest floors carry the long Ripper patrols.
 
+**Alpha.95** makes Rippers throw up their claws when startled. When their eyes turn red, they twist at the shoulders and lash out with alternating hooks. Their attack timing is unchanged.
+
+Disembodied players, loose spirits, Lost Souls and Soul Maggots pass over tripwires and pressure plates without triggering them. Occupied bodies can still set off traps. While you possess an undead host, hunger and saturation stay put and starvation stops. You keep your existing food level and can still heal naturally if well fed. This applies to Draugr, Spoul Ghouls and every host tagged `minecraft:undead`.
+
 **Alpha.94** changes how flying mobs handle walls. Lost Souls, Soul Maggots, all Rippers, the Regent, both Collectors and the Queen now check for a clear route when they get stuck. Touching a wall no longer makes them climb. They can still fly up to a ledge or descend under an arch. A fleeing Lost Soul can still pass through blocks.
 
 **Alpha.93** lets maggot-possessed Marksdraugr cover their full 24-block targeting range with a bow or crossbow. They hold the high ground, edge forward for a steep shot and ignore bells they would have to leave their perch to reach. Breaking sight still interrupts a shot.

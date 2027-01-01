@@ -12,6 +12,7 @@ final class FlightMotion {
     private Vec3 velocity = Vec3.ZERO;
     private float heading, oldHeading, pitch, oldPitch, bank, oldBank;
     private float stroke, oldStroke, speed, oldSpeed, windup, oldWindup, rage, oldRage;
+    private int rageTicks, previousPose = Ripper.IDLE;
     private float drive, oldDrive, rummage, oldRummage;
     private float hover = 1, oldHover = 1, stun, oldStun;
 
@@ -100,7 +101,18 @@ final class FlightMotion {
         windup = Mth.approach(windup, pose == Ripper.WINDUP ? 1 : 0, pose == Ripper.WINDUP ? 0.05f : 0.22f);
         rummage = Mth.approach(rummage,pose==Ripper.RUMMAGE ? 1 : 0,pose==Ripper.RUMMAGE ? .09f : .18f);
         stun = Mth.approach(stun, pose == Ripper.STUNNED ? 1 : 0, 0.18f);
-        rage = Mth.approach(rage, pose == Ripper.RAGE ? 1 : 0, 0.16f);
+        if (steering == Steering.VELOCITY) {
+            // A short startle on first detection. Only a red-eyed chase sustains it.
+            if (oldRage == 0) rageTicks = 0;
+            boolean startle = pose == Ripper.DETECTED && (previousPose == Ripper.IDLE
+                    || previousPose == Ripper.DETECTED && oldRage > 0 && rageTicks < 5);
+            float target = pose == Ripper.RAGE ? 1 : startle ? .52f : 0;
+            rage = Mth.approach(rage, target, target > 0 ? .34f : .2f);
+            if (rage > 0 || oldRage > 0) rageTicks++;
+            previousPose = pose;
+        } else {
+            rage = Mth.approach(rage, pose == Ripper.RAGE ? 1 : 0, .16f);
+        }
     }
 
     boolean initialized() { return previous != null; }
@@ -114,5 +126,6 @@ final class FlightMotion {
     float windup(float delta) { return Mth.lerp(delta, oldWindup, windup); }
     float rummage(float delta) { return Mth.lerp(delta,oldRummage,rummage); }
     float stun(float delta) { return Mth.lerp(delta, oldStun, stun); }
+    float rageAge(float delta) { return Math.max(0, rageTicks - 1 + delta); }
     float rage(float delta) { return Mth.lerp(delta, oldRage, rage); }
 }

@@ -22,6 +22,11 @@ abstract class EntityMixin {
         if (SoulWastes.incorporeal((Entity)(Object)this) || SoulWastes.incorporeal(other)) cir.setReturnValue(false);
     }
 
+    @Inject(method = "isIgnoringBlockTriggers", at = @At("HEAD"), cancellable = true)
+    private void soulwastes$weightless(CallbackInfoReturnable<Boolean> cir) {
+        if (SoulWastes.incorporeal((Entity)(Object)this)) cir.setReturnValue(true);
+    }
+
     @Inject(method = "shouldBeSaved", at = @At("HEAD"), cancellable = true)
     private void soulwastes$temporaryEntity(CallbackInfoReturnable<Boolean> cir) {
         int f = SoulWastes.form((Entity)(Object)this);
