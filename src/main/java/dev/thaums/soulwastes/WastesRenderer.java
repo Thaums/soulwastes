@@ -22,11 +22,13 @@ import net.minecraft.world.phys.AABB;
 import java.util.Locale;
 
 public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State, EntityModel<WastesRenderer.State>> {
-    enum Kind { DRAUGR, GHOUL, SOUL, LARVA, QUEEN, RIPPER, REGENT, COLLECTOR, INFESTED_COLLECTOR }
+    enum Kind { GHOUL, SOUL, LARVA, QUEEN, RIPPER, REGENT, COLLECTOR, INFESTED_COLLECTOR }
     private final Kind kind;
     private final ItemModelResolver items;
 
     public static void register(WritableRegistry<EntityRendererProvider<?>> registry) {
+        EntityRendererProvider<Draugr> draugr=DraugrRenderer::new;
+        Registry.register(registry,SoulWastes.id("draugr"),draugr);
         EntityRendererProvider<FlyingEgg> egg=FlyingEggRenderer::new;
         Registry.register(registry,SoulWastes.id("flying_phantasmal_egg"),egg);
         for (Kind kind : Kind.values()) {
@@ -34,7 +36,6 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
                 case SOUL -> "lost_soul";
                 case QUEEN -> "ripper_queen";
                 case LARVA -> "soul_larva";
-                case DRAUGR -> "draugr";
                 case GHOUL -> "spoul_ghoul";
                 case RIPPER -> "ripper";
                 case REGENT -> "regent";
@@ -48,13 +49,12 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
 
     WastesRenderer(EntityRendererProvider.Context context, Kind kind) {
         super(context, switch (kind) {
-            case DRAUGR -> new DraugrModel();
             case GHOUL -> new SpoulGhoulModel();
             case SOUL -> new LostSoulModel();
             case QUEEN -> new QueenModel();
             case LARVA -> new LarvaModel();
             case RIPPER, REGENT, COLLECTOR, INFESTED_COLLECTOR -> new RipperModel();
-        }, kind == Kind.SOUL || kind == Kind.LARVA ? 0 : kind == Kind.GHOUL || kind == Kind.DRAUGR ? 0.45f : 0.9f);
+        }, kind == Kind.SOUL || kind == Kind.LARVA ? 0 : kind == Kind.GHOUL ? 0.45f : 0.9f);
         this.kind = kind;
         items = context.getItemModelResolver();
         if (model instanceof RipperModel || model instanceof QueenModel)
@@ -63,10 +63,8 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         if (model instanceof RipperModel ripper) {
             hands(ripper);
             if (kind!=Kind.RIPPER) addLayer(new CollectorBottles(this,ripper));
+            addLayer(new QueenGarb(this,kind!=Kind.RIPPER));
         }
-        if (model instanceof DraugrModel draugr) hands(draugr);
-        if (model instanceof RipperModel || model instanceof DraugrModel)
-            addLayer(new QueenGarb(this,model instanceof RipperModel && kind!=Kind.RIPPER,kind==Kind.DRAUGR));
     }
 
     private <M extends EntityModel<State> & net.minecraft.client.model.ArmedModel<State>> void hands(M armed) {
@@ -80,11 +78,9 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     }
 
     static final class State extends ArmedEntityRenderState {
-        boolean noble,marksman,crowned;
         int pose;
         boolean clinging;
-        boolean helmet, cuirass, belt, boots, aim;
-        float draw, crawl;
+        float crawl;
         org.joml.Quaternionf grip;
         QueenPose queenPose;
         float queenDeath;
@@ -152,13 +148,6 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
                 if (state.queenDeath>0) glow=state.queenDeath>=QueenEffects.FLARE ? 15 : 12;
                 state.lightCoords=LightCoordsUtil.lightCoordsWithEmission(state.lightCoords,glow);
             }
-        } else if (mob instanceof Draugr d) {
-            state.noble=d.noble();
-            state.marksman=d.marksman();
-            state.crowned=d.crowned();
-            DraugrModel.extract(d,state,d.posture(),delta);
-            if (state.pose==Draugr.ACTIVE || d.noble() && state.pose==Draugr.SLUMPED) ArmedEntityRenderState.extractArmedEntityRenderState(mob,state,items,delta);
-            if (state.pose!=Draugr.ACTIVE) state.bodyRot=d.getYRot();
         } else if (mob instanceof SpoulGhoul ghoul) {
             state.depth = ghoul.depth(delta);
             state.burial = ghoul.burial(delta);
@@ -365,7 +354,6 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             case QUEEN -> "ripper_queen";
             case SOUL -> "lost_soul_" + (state.pose == LostSoul.PASSING ? "kind" : state.pose == LostSoul.SCARE ? "scare" : state.pose == LostSoul.FADE
                     ? "angry" : LostSouls.Nature.values()[state.pose].name().toLowerCase(Locale.ROOT));
-            case DRAUGR -> state.noble ? "noble_draugr" : "draugr";
             case GHOUL -> "spoul_ghoul";
             case RIPPER -> state.robe == Regalia.Robe.NOBLE ? "noble_ripper" : state.wild ? "wild_ripper" : "ripper";
             case REGENT, COLLECTOR, INFESTED_COLLECTOR -> switch (state.robe) {

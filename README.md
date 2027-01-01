@@ -54,6 +54,8 @@ Nobles ignore passing players, free spirits, ordinary noises and patrol alarms. 
 
 ## Draugr and hall sentries
 
+**Alpha.117** uses Minecraft’s humanoid model and renderer for active Draugr, including player and mob possession. Walking, swimming, crouching, riding, attacking and using items follow the standard animation code. Vacant Draugr still slump against walls or lie in their sarcophagi.
+
 **Alpha.70** adds Draugr to newly generated catacombs and mausoleums. Look in open sarcophagi and along the walls. A vacant Draugr stays where it fell. A free player can right-click it to take control and use its inventory. A Lost Soul brings its own temperament. Rippers ignore empty Draugr and their own brood, but can detect a player or Lost Soul inside.
 
 Look for Draugr throughout the crypts, even far from a maggot patrol. Some lie in open sarcophagi in family tombs, sealed rooms and blind alleys. Others slump against the walls at crossings, in side galleries and on shaft balconies. Their placement is independent of the roaming Soul Larvae. Each floor has a larva in each of its four wings, with extra scouts in the processional halls. A larva that spots a physical intruder seeks the nearest visible vacant body within 12 blocks, including other undead and abandoned player bodies. If a player, Lost Soul or another larva gets there first, the larva leaves the occupant alone and looks for another body. Once inside a host, it tries to ring a nearby bell before fighting. Breaking the bell or blocking the route buys time. A larva without a body can still bite exposed spirits.

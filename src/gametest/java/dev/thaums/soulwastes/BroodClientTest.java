@@ -74,6 +74,7 @@ public class BroodClientTest implements FabricClientGameTest {
     static void checkQueenRegalia(Minecraft mc) {
         // Reuse one state to catch a crown or hood leaking onto the next mob.
         var state=new WastesRenderer.State();
+        var draugr=new DraugrRenderer.State();
         for (var type : java.util.List.of(WastesMobs.RIPPER,WastesMobs.REGENT,WastesMobs.DRAUGR)) {
             var wearer=type.create(mc.level,EntitySpawnReason.COMMAND);
             if (wearer==null) throw new AssertionError("Could not create "+type);
@@ -83,8 +84,13 @@ public class BroodClientTest implements FabricClientGameTest {
                 wearer.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,crown ? new ItemStack(Regalia.QUEEN_CROWN)
                         : helmet ? new ItemStack(Draugr.HELMET) : ItemStack.EMPTY);
                 wearer.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST,mantle ? new ItemStack(Regalia.QUEEN_MANTLE) : ItemStack.EMPTY);
-                if (wearer instanceof Draugr) DraugrModel.extract(wearer,state,Draugr.ACTIVE,1);
-                else state.dress(wearer);
+                if (wearer instanceof Draugr) {
+                    draugr.dress(wearer);
+                    if (draugr.queenCrown!=crown || draugr.queenMantle!=mantle || draugr.queenHood!=(mantle && !helmet))
+                        throw new AssertionError("Wrong Draugr outfit for equipment mask "+mask);
+                    continue;
+                }
+                state.dress(wearer);
                 if (state.queenCrown!=crown || state.queenMantle!=mantle || state.queenHood!=(mantle && !helmet))
                     throw new AssertionError("Wrong royal outfit on "+type+" for equipment mask "+mask);
             }

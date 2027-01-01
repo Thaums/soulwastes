@@ -140,8 +140,10 @@ public final class SpiritRenderer {
             if (!ripper.flight.initialized()) claw.bodyRot = yaw;
             WastesRenderer.pilot(player,claw,delta);
         } else state.bodyRot = yaw - state.yRot;
-        if (state instanceof WastesRenderer.State bodyState && model instanceof Draugr)
-            DraugrModel.extract(player,bodyState,Draugr.ACTIVE,delta);
+        if (state instanceof DraugrRenderer.State draugr) {
+            draugr.posture=Draugr.ACTIVE;
+            draugr.dress(player);
+        }
         if (state instanceof ArmedEntityRenderState armed)
             soulwastes$equipment(mc, player, armed, delta);
         else if (state instanceof HoldingEntityRenderState holding)

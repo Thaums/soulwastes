@@ -2,98 +2,68 @@ package dev.thaums.soulwastes;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import net.minecraft.tags.ItemTags;
-import net.minecraft.client.model.ArmedModel;
-import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.*;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.world.entity.*;
-import net.minecraft.world.item.BowItem;
-import net.minecraft.world.item.CrossbowItem;
-import net.minecraft.util.Mth;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.HumanoidArm;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
 import java.util.Set;
 
-final class DraugrModel extends EntityModel<WastesRenderer.State> implements ArmedModel<WastesRenderer.State> {
-    private final ModelPart base, hips, chest, head, jaw, left, right, leftLeg, rightLeg;
+final class DraugrModel extends HumanoidModel<DraugrRenderer.State> {
+    private final ModelPart hips, chest, jaw, left, right;
 
     DraugrModel() {
         super(mesh());
-        base=root().getChild("root");
-        hips=base.getChild("abdomen");
+        hips=body.getChild("abdomen");
         chest=hips.getChild("thorax");
-        head=chest.getChild("head");
         jaw=head.getChild("jaw");
-        left=chest.getChild("left_arm");
-        right=chest.getChild("right_arm");
-        leftLeg=base.getChild("left_leg");
-        rightLeg=base.getChild("right_leg");
+        left=leftArm.getChild("limb");
+        right=rightArm.getChild("limb");
     }
 
-    static void extract(LivingEntity entity,WastesRenderer.State state,int posture,float delta) {
-        state.pose=posture;
-        state.royalDress(entity);
-        var headgear=entity.getItemBySlot(EquipmentSlot.HEAD);
-        state.helmet=headgear.is(Draugr.HELMET);
-        state.crowned=state.crowned && headgear.isEmpty();
-        state.cuirass=entity.getItemBySlot(EquipmentSlot.CHEST).is(Draugr.CHEST);
-        state.belt=entity.getItemBySlot(EquipmentSlot.LEGS).is(Draugr.LEGS);
-        state.boots=entity.getItemBySlot(EquipmentSlot.FEET).is(Draugr.BOOTS);
-        var weapon=entity.getMainHandItem();
-        boolean loading=entity.getUseItem()==weapon && weapon.getItem() instanceof CrossbowItem;
-        state.aim=loading || entity.getUseItem()==weapon && weapon.getItem() instanceof BowItem
-                || CrossbowItem.isCharged(weapon);
-        int duration=loading ? CrossbowItem.getChargeDuration(weapon,entity) : 20;
-        state.draw=CrossbowItem.isCharged(weapon) ? 1 : Math.clamp(entity.getTicksUsingItem(delta)/Math.max(1,duration),0,1);
-    }
-
-    @Override public void translateToHand(WastesRenderer.State state,HumanoidArm arm,PoseStack stack) {
-        boolean r=arm==HumanoidArm.RIGHT;
-        base.translateAndRotate(stack);
+    void translateToChest(PoseStack stack) {
+        body.translateAndRotate(stack);
         hips.translateAndRotate(stack);
         chest.translateAndRotate(stack);
-        (r ? right : left).translateAndRotate(stack);
+    }
+
+    void translateToShoulder(HumanoidArm arm,PoseStack stack) {
+        getArm(arm).translateAndRotate(stack);
+        getArm(arm).getChild("limb").translateAndRotate(stack);
+    }
+
+    @Override public void translateToHand(HumanoidRenderState state,HumanoidArm arm,PoseStack stack) {
+        super.translateToHand(state,arm,stack);
+        getArm(arm).getChild("limb").translateAndRotate(stack);
+        boolean r=arm==HumanoidArm.RIGHT;
+        // Move the vanilla item grip to the end of the longer forearm.
         stack.translate(0,18/16f,0);
-        // Pivot about the actual grip, before compensating for ItemInHandLayer.
-        if (restingSword(state,arm)) {
-            // Fold the blade across the feet with the cutting edge just touching the floor.
+        if (state instanceof DraugrRenderer.State d && restingSword(d,arm)) {
             stack.rotateDegrees(Axis.XP,80);
             stack.rotateDegrees(Axis.YP,r ? -61 : 61);
-        } else if (!state.aim) stack.rotateDegrees(Axis.YP,r ? -24 : 24);
+        }
         stack.translate((r ? -1 : 1)/16f,-10/16f,2/16f);
     }
 
-    private static boolean restingSword(WastesRenderer.State state,HumanoidArm arm) {
-        return state.pose==Draugr.SLUMPED && state.noble && state.mainArm==arm
+    private static boolean restingSword(DraugrRenderer.State state,HumanoidArm arm) {
+        return state.posture==Draugr.SLUMPED && state.noble && state.mainArm==arm
                 && state.getMainHandItemStack().is(ItemTags.SWORDS);
     }
 
-    // Bake an upright rig. Apply the hunch and asymmetric stance after each
-    // reset, before posture, locomotion or weapon animations modify the joints.
-    private void stance() {
-        hips.setRotation(0.05236f, 0f, 0f);
-        chest.setRotation(0.139626f, 0f, -0.017453f);
-        head.setRotation(-0.15708f, 0f, 0.18326f);
-        jaw.setRotation(0.4f, 0f, 0f);
-        left.setRotation(-0.715585f, -0.05236f, -0.261799f);
-        right.setRotation(-0.523599f, 0.017453f, 0.244346f);
-        leftLeg.setRotation(-0.10472f, -0.10472f, -0.116937f);
-        rightLeg.setRotation(0.10472f, 0.10472f, 0.116937f);
-        head.getChild("crown").setRotation(0f, -0.32f, 0.08f);
-        chest.getChild("spine_caps").setRotation(-0.558505f, 0.314159f, 0.506145f);
-        chest.getChild("pall").setRotation(0f, 0f, -0.034907f);
-        right.getChild("shoulder_spouls").setRotation(0.122173f, 0.349066f, -0.261799f);
-        hips.getChild("back_sprout").setRotation(-1.029744f, -0.10472f, -0.279253f);
-        hips.getChild("tabard").setRotation(-0.226893f, 0f, 0f);
-        chest.getChild("quiver").setRotation(.025f, 0f, -.44f);
-    }
-
-    @Override public void setupAnim(WastesRenderer.State s) {
-        super.setupAnim(s);
-        stance();
+    @Override public void setupAnim(DraugrRenderer.State s) {
+        // The six main joints belong to HumanoidModel. Only the two inert
+        // postures bypass the animation pass, including its idle arm bob.
+        if (s.posture==Draugr.ACTIVE) super.setupAnim(s);
+        else resetPose();
         head.getChild("armor").visible=s.helmet;
-        head.getChild("diadem").visible=s.crowned && !s.helmet;
-        head.getChild("crown").visible=!s.crowned && !s.queenCrown && !s.queenHood;
+        head.getChild("diadem").visible=s.crowned && !s.helmet && !s.queenCrown;
+        head.getChild("crown").visible=(!s.crowned || s.helmet) && !s.queenCrown && !s.queenHood;
         chest.getChild("armor").visible=chest.getChild("pall").visible=s.cuirass;
         left.getChild("armor").visible=right.getChild("armor").visible=s.cuirass;
         right.getChild("shoulder_spouls").visible=s.cuirass && !s.noble;
@@ -103,66 +73,60 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
         hips.getChild("regalia").visible=s.noble && !s.belt;
         hips.getChild("armor").visible=hips.getChild("tabard").visible=s.belt;
         leftLeg.getChild("armor").visible=rightLeg.getChild("armor").visible=s.boots;
-        if (s.pose==Draugr.INTERRED) {
-            base.xRot=-1.5708f;
-            base.y=19.85f;
-            base.z=-19.5f;
-            base.xScale=base.yScale=base.zScale=.73f;
-            hips.xRot=chest.xRot=chest.zRot=0;
-            head.xRot=head.zRot=0;
-            left.zRot=right.zRot=0;
-            left.xRot=right.xRot=-.24f;
-            leftLeg.zRot=rightLeg.zRot=leftLeg.xRot=rightLeg.xRot=0;
-            jaw.xRot=.13f;
-        } else if (s.pose==Draugr.SLUMPED) {
-            base.y+=11;
-            leftLeg.xRot=-1.43f;
-            rightLeg.xRot=-1.39f;
-            leftLeg.yRot=-.31f;
-            rightLeg.yRot=.16f;
-            hips.xRot=-.06f;
-            chest.xRot=.26f;
-            chest.zRot=.09f;
-            head.xRot=.62f;
-            head.zRot=.36f;
-            jaw.xRot=.24f;
-            left.xRot=-.98f;
-            right.xRot=s.noble ? -1.39f : -1.04f;
-            if (restingSword(s,HumanoidArm.RIGHT)) right.xRot=-1.25f;
-            if (restingSword(s,HumanoidArm.LEFT)) left.xRot=-1.25f;
-            left.zRot=-.09f;
-            right.zRot=.03f;
-            hips.getChild("tabard").xRot=-1.31f;
-        } else {
-            float stride=(float)Math.cos(s.walkAnimationPos*.6662f)*s.walkAnimationSpeed;
-            leftLeg.xRot-=stride*1.24f;
-            rightLeg.xRot+=stride*1.24f;
-            chest.yRot+=stride*.15f;
-            head.yRot+=s.yRot*.01745f-chest.yRot;
-            head.xRot+=s.xRot*.01745f;
-            jaw.xRot+=.04f*(float)Math.sin(s.ageInTicks*.14f);
-            left.xRot+=.52f*stride;
-            if (!s.rightHandItemState.isEmpty()) right.xRot-=.53f;
-            if (!s.leftHandItemState.isEmpty()) left.xRot-=.53f;
-            right.xRot-=.52f*stride;
-            hips.getChild("tabard").xRot-=Math.abs(stride)*.76f;
-            if (s.aim) {
-                boolean rightHanded=s.mainArm==HumanoidArm.RIGHT;
-                var bow=rightHanded ? right : left;
-                var string=rightHanded ? left : right;
-                float side=rightHanded ? 1 : -1;
-                float raise=Math.min(1,s.draw*3);
-                bow.xRot=Mth.lerp(raise,bow.xRot,-1.75f+head.xRot);
-                string.xRot=Mth.lerp(raise,string.xRot,-1.75f+head.xRot-.22f*s.draw);
-                bow.yRot=head.yRot-.2f*side;
-                string.yRot=head.yRot+(.28f+.48f*s.draw)*side;
-                chest.yRot-=.17f*side*s.draw;
-            } else if (s.currentSwing!=null) {
-                var arm=s.currentSwing.hand().asArm(s.mainArm)==HumanoidArm.RIGHT ? right : left;
-                arm.xRot-=1.75f*(float)Math.sin(Math.sqrt(s.swingAnimation)*Math.PI);
-            }
-        }
+        head.getChild("crown").setRotation(0f, -0.32f, 0.08f);
+        chest.getChild("spine_caps").setRotation(-0.558505f, 0.314159f, 0.506145f);
+        chest.getChild("pall").setRotation(0f, 0f, -0.034907f);
+        right.getChild("shoulder_spouls").setRotation(0.122173f, 0.349066f, -0.261799f);
+        hips.getChild("back_sprout").setRotation(-1.029744f, -0.10472f, -0.279253f);
+        hips.getChild("tabard").setRotation(-0.226893f, 0f, 0f);
+        chest.getChild("quiver").setRotation(.025f, 0f, -.44f);
+        if (s.posture==Draugr.ACTIVE) {
+            jaw.xRot=.4f+.04f*(float)Math.sin(s.ageInTicks*.14f);
+            hips.getChild("tabard").xRot+=Math.min(0,Math.min(leftLeg.xRot,rightLeg.xRot))*.55f;
+        } else rest(s);
         hips.getChild("regalia").xRot=hips.getChild("tabard").xRot;
+    }
+
+    // Preserve the burial poses in the original ribcage's coordinate system.
+    // The head and arms are now siblings of the body, as on every humanoid.
+    private void rest(DraugrRenderer.State s) {
+        body.z=leftLeg.z=rightLeg.z=.45f;
+        left.x=right.x=0;
+        boolean buried=s.posture==Draugr.INTERRED;
+        if (buried) {
+            root().setPos(0,19.85f,-19.5f);
+            root().xRot=-1.5708f;
+            root().xScale=root().yScale=root().zScale=.73f;
+            body.y-=24;
+            leftLeg.y-=24;
+            rightLeg.y-=24;
+            leftLeg.yRot=-.10472f;
+            rightLeg.yRot=.10472f;
+            jaw.xRot=.13f;
+        } else {
+            root().y+=11;
+            leftLeg.setRotation(-1.43f,-.31f,-.116937f);
+            rightLeg.setRotation(-1.39f,.16f,.116937f);
+            hips.xRot=-.06f;
+            chest.setRotation(.26f,0,.09f);
+            jaw.xRot=.24f;
+            hips.getChild("tabard").xRot=-1.31f;
+        }
+        var ribcage=new Matrix4f().translation(0,body.y+hips.y,body.z).rotateX(hips.xRot)
+                .translate(0,chest.y,0).rotateZYX(chest.zRot,chest.yRot,chest.xRot);
+        attach(head,ribcage,0,-9.15f,-2.17f,buried ? 0 : .62f,0,buried ? 0 : .36f);
+        float lx=restingSword(s,HumanoidArm.LEFT) ? -1.25f : -.98f;
+        float rx=restingSword(s,HumanoidArm.RIGHT) ? -1.25f : s.noble ? -1.39f : -1.04f;
+        attach(leftArm,ribcage,5.86f,-5.25f,0,buried ? -.24f : lx,-.05236f,buried ? 0 : -.09f);
+        attach(rightArm,ribcage,-5.86f,-5.25f,0,buried ? -.24f : rx,.017453f,buried ? 0 : .03f);
+    }
+
+    private static void attach(ModelPart part,Matrix4f parent,float x,float y,float z,float pitch,float yaw,float roll) {
+        var pos=parent.transformPosition(new Vector3f(x,y,z));
+        var angles=parent.getNormalizedRotation(new Quaternionf()).rotateZYX(roll,yaw,pitch)
+                .getEulerAnglesZYX(new Vector3f());
+        part.setPos(pos.x,pos.y,pos.z);
+        part.setRotation(angles.x,angles.y,angles.z);
     }
 
     // Box UVs and pivots in model pixels. Armour is a separate child of
@@ -175,12 +139,12 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
         var side=Set.of(Direction.WEST);
         var shelf=Set.of(Direction.DOWN);
         var mesh=new MeshDefinition();
-        var root = mesh.getRoot().addOrReplaceChild("root", CubeListBuilder.create(),
-                PartPose.offset(0f, 24f, 0f));
-        var abdomen = root.addOrReplaceChild("abdomen", CubeListBuilder.create()
+        var root=mesh.getRoot();
+        var body=root.addOrReplaceChild("body",CubeListBuilder.create(),PartPose.offset(0,-3,0));
+        var abdomen = body.addOrReplaceChild("abdomen", CubeListBuilder.create()
                 .texOffs(32,24).addBox(-3.5f, -7.4f, -2.5f, 7f, 8f, 5f)
                 .texOffs(33,54).addBox(2.98f, -4.22f, -2.13f, 3f, 0f, 4f, shelf),
-                PartPose.offset(0f, -13f, 0.45f));
+                PartPose.offset(0,14,0));
         abdomen.addOrReplaceChild("armor", CubeListBuilder.create()
                 .texOffs(0,92).addBox(-4f, -3.04f, -3f, 8f, 4f, 6f),
                 PartPose.ZERO);
@@ -191,13 +155,14 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
         thorax.addOrReplaceChild("armor", CubeListBuilder.create()
                 .texOffs(32,64).addBox(-5f, -7.16f, -3f, 10f, 8f, 6f, new CubeDeformation(0.65f)),
                 PartPose.ZERO);
-        var head = thorax.addOrReplaceChild("head", CubeListBuilder.create()
+        var head = root.addOrReplaceChild("head", CubeListBuilder.create()
                 .texOffs(0,0).addBox(-4f, -6f, -6f, 8f, 6f, 8f)
                 .texOffs(32,0).addBox(-4f, -0.04f, -6f, 8f, 1f, 8f, new CubeDeformation(-0.024f))
                 .texOffs(32,10).addBox(-3.5f, -0.077f, -1.5f, 7f, 3f, 2f, new CubeDeformation(-0.065f))
                 .texOffs(10,38).addBox(1f, -4.1f, -7.5f, 4f, 0f, 3f, shelf)
                 .texOffs(28,38).addBox(-5.25f, -3.45f, -7.25f, 3f, 0f, 2f, shelf),
-                PartPose.offset(0f, -9.15f, -2.17f));
+                PartPose.offset(0,-4.9f,-2.17f));
+        head.addOrReplaceChild("hat",CubeListBuilder.create(),PartPose.ZERO);
         // One shared strip of cutout gold around the brow, open on top.
         head.addOrReplaceChild("diadem",CubeListBuilder.create()
                 .texOffs(13,104).addBox(-4.5f,-10f,-6.5f,9f,6f,0f,front)
@@ -225,16 +190,18 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
         pall.addOrReplaceChild("armor", CubeListBuilder.create()
                 .texOffs(32,105).addBox(-4f, 0f, 0f, 8f, 13f, 0f, back),
                 PartPose.ZERO);
-        var leftArm = thorax.addOrReplaceChild("left_arm", CubeListBuilder.create()
+        var leftArm = root.addOrReplaceChild("left_arm",CubeListBuilder.create(),PartPose.offset(5,-1,0))
+                .addOrReplaceChild("limb", CubeListBuilder.create()
                 .texOffs(0,38).addBox(-1f, -1f, -1f, 2f, 20f, 2f),
-                PartPose.offset(5.86f, -5.25f, 0f));
+                PartPose.offset(.86f,0,0));
         leftArm.addOrReplaceChild("armor", CubeListBuilder.create()
                 .texOffs(22,80).addBox(-2.08f, -2.36f, -3f, 5f, 5f, 6f)
                 .texOffs(44,118).addBox(-1.5f, 9.85f, -1.5f, 3f, 6f, 3f),
                 PartPose.ZERO);
-        var rightArm = thorax.addOrReplaceChild("right_arm", CubeListBuilder.create()
+        var rightArm = root.addOrReplaceChild("right_arm",CubeListBuilder.create(),PartPose.offset(-5,-1,0))
+                .addOrReplaceChild("limb", CubeListBuilder.create()
                 .texOffs(0,38).addBox(-1f, -1f, -1f, 2f, 20f, 2f),
-                PartPose.offset(-5.86f, -5.25f, 0f));
+                PartPose.offset(-.86f,0,0));
         rightArm.addOrReplaceChild("armor", CubeListBuilder.create()
                 .texOffs(0,80).addBox(-2.92f, -2.36f, -3f, 5f, 5f, 6f)
                 .texOffs(33,54).addBox(-5.49f, 0.95f, -2.2f, 3f, 0f, 4f, shelf)
@@ -257,13 +224,13 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
                 PartPose.ZERO);
         var leftLeg = root.addOrReplaceChild("left_leg", CubeListBuilder.create()
                 .texOffs(9,47).addBox(-1.5f, -0.31f, -2f, 3f, 13f, 4f),
-                PartPose.offset(1.95f, -13f, 0.45f));
+                PartPose.offset(1.95f,11,0));
         leftLeg.addOrReplaceChild("armor", CubeListBuilder.create()
                 .texOffs(46,92).addBox(-2f, 5.01f, -2.61f, 4f, 8f, 5f),
                 PartPose.ZERO);
         var rightLeg = root.addOrReplaceChild("right_leg", CubeListBuilder.create()
                 .texOffs(9,47).addBox(-1.5f, -0.31f, -2f, 3f, 13f, 4f),
-                PartPose.offset(-1.95f, -13f, 0.45f));
+                PartPose.offset(-1.95f,11,0));
         rightLeg.addOrReplaceChild("armor", CubeListBuilder.create()
                 .texOffs(28,92).addBox(-2f, 5.01f, -2.61f, 4f, 8f, 5f),
                 PartPose.ZERO);

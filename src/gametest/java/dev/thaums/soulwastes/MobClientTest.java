@@ -125,9 +125,9 @@ public class MobClientTest implements FabricClientGameTest {
 
     static void checkRestingSword() {
         var model=new DraugrModel();
-        var state=new WastesRenderer.State();
+        var state=new DraugrRenderer.State();
         state.noble=true;
-        state.pose=Draugr.SLUMPED;
+        state.posture=Draugr.SLUMPED;
         for (var arm : HumanoidArm.values()) {
             state.mainArm=arm;
             boolean right=arm==HumanoidArm.RIGHT;
@@ -563,6 +563,7 @@ public class MobClientTest implements FabricClientGameTest {
             save = world.getWorldSave();
             world.getConnection().waitForChunksDownload();
             context.runOnClient(mc -> {
+                DraugrAnimationChecks.check();
                 checkRestingSword();
                 checkClawSweep(mc.level);
                 checkRegentCuts(mc.level);
@@ -701,8 +702,10 @@ public class MobClientTest implements FabricClientGameTest {
                 if (skeleton==null || draugr==null) return false;
                 var dispatcher=mc.getEntityRenderDispatcher();
                 var bow=(SkeletonRenderState)dispatcher.extractEntity(skeleton,1);
-                var crossbow=(WastesRenderer.State)dispatcher.extractEntity(draugr,1);
-                return bow.getArmPose(bow.mainArm)==ArmPose.BOW_AND_ARROW && crossbow.aim && crossbow.draw>.2f;
+                var crossbow=(DraugrRenderer.State)dispatcher.extractEntity(draugr,1);
+                return bow.getArmPose(bow.mainArm)==ArmPose.BOW_AND_ARROW
+                        && crossbow.getArmPose(crossbow.mainArm)==ArmPose.CROSSBOW_CHARGE
+                        && crossbow.ticksUsingItem>.2f*crossbow.maxCrossbowChargeDuration;
             },80);
             world.getServer().runOnServer(game -> {
                 var level=game.getPlayerList().getPlayers().getFirst().level();
@@ -711,8 +714,9 @@ public class MobClientTest implements FabricClientGameTest {
             context.waitFor(mc -> {
                 var dispatcher=mc.getEntityRenderDispatcher();
                 var bow=(SkeletonRenderState)dispatcher.extractEntity(mc.level.getEntity(archers.getFirst()),1);
-                var crossbow=(WastesRenderer.State)dispatcher.extractEntity(mc.level.getEntity(archers.getLast()),1);
-                return bow.getArmPose(bow.mainArm)!=ArmPose.BOW_AND_ARROW && !crossbow.aim && crossbow.pose==Draugr.SLUMPED;
+                var crossbow=(DraugrRenderer.State)dispatcher.extractEntity(mc.level.getEntity(archers.getLast()),1);
+                return bow.getArmPose(bow.mainArm)!=ArmPose.BOW_AND_ARROW
+                        && crossbow.getArmPose(crossbow.mainArm)==ArmPose.EMPTY && crossbow.posture==Draugr.SLUMPED;
             },40);
         }
     }

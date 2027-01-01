@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
 import org.joml.Quaternionf;
 
 import java.util.Set;
@@ -23,18 +24,11 @@ final class QueenGarb extends RenderLayer<WastesRenderer.State, EntityModel<Wast
     private static final Identifier TEXTURE=SoulWastes.id("textures/entity/"+ATLAS+".png");
     private static final String[] ARMS={"left","right","leftInner","rightInner"};
     private final ModelPart parts;
-    private final boolean draugr;
 
-    QueenGarb(WastesRenderer renderer, boolean elite, boolean draugr) {
+    QueenGarb(WastesRenderer renderer, boolean elite) {
         super(renderer);
-        this.draugr=draugr;
         var mesh=new MeshDefinition();
         var root=mesh.getRoot();
-        if (draugr) {
-            draugrGarb(root);
-            parts=LayerDefinition.create(mesh,128,128).bakeRoot();
-            return;
-        }
         head(root,-4,.35f,elite ? .87f : .79f);
         coat(root,"coat",-.4f,2.4f,elite ? 19 : 12,elite ? 13 : 10,14);
         fabric(root,"stole",0,1,-4.8f,6,14);
@@ -174,7 +168,7 @@ final class QueenGarb extends RenderLayer<WastesRenderer.State, EntityModel<Wast
     }
 
     private void draw(String part,PoseStack pose,SubmitNodeCollector nodes,int light) {
-        nodes.submitModelPart(parts.getChild(part),pose,RenderTypes.entityCutout(draugr ? FITTED_TEXTURE : TEXTURE),
+        nodes.submitModelPart(parts.getChild(part),pose,RenderTypes.entityCutout(TEXTURE),
                 light,OverlayTexture.NO_OVERLAY,null);
     }
 
@@ -186,17 +180,12 @@ final class QueenGarb extends RenderLayer<WastesRenderer.State, EntityModel<Wast
         var parent=getParentModel();
         parent.setupAnim(state);
         pose.pushPose();
-        var base=parent.root().getChild(draugr ? "root" : state.elite ? "regent" : "flight");
+        var base=parent.root().getChild(state.elite ? "regent" : "flight");
         base.translateAndRotate(pose);
-        var anchor=base;
-        if (draugr) {
-            anchor=base.getChild("abdomen");
-            anchor.translateAndRotate(pose);
-        }
-        var body=anchor.getChild(draugr ? "thorax" : "mantle");
+        var body=base.getChild("mantle");
         body.translateAndRotate(pose);
         pose.pushPose();
-        body.getChild(draugr ? "head" : "hood").translateAndRotate(pose);
+        body.getChild("hood").translateAndRotate(pose);
         if (state.queenHood) draw("hood",pose,nodes,light);
         if (state.queenCrown) draw("circlet",pose,nodes,light);
         pose.popPose();
@@ -204,45 +193,96 @@ final class QueenGarb extends RenderLayer<WastesRenderer.State, EntityModel<Wast
             draw("coat",pose,nodes,light);
             draw("stole",pose,nodes,light);
             pose.pushPose();
-            if (draugr) body.getChild("pall").translateAndRotate(pose);
-            else {
-                var back=body.getChild("back");
-                var tail=back.getChild("train");
-                back.translateAndRotate(pose);
-                draw("back",pose,nodes,light);
-                tail.translateAndRotate(pose);
-                draw("tail",pose,nodes,light);
-                tail.getChild("fringe").translateAndRotate(pose);
-                pose.translate(0,-.22f,-.15f);
-                pose.rotate(com.mojang.math.Axis.XP.rotation(Mth.HALF_PI+.08f*Mth.sin(state.stroke)));
-            }
+            var back=body.getChild("back");
+            var tail=back.getChild("train");
+            back.translateAndRotate(pose);
+            draw("back",pose,nodes,light);
+            tail.translateAndRotate(pose);
+            draw("tail",pose,nodes,light);
+            tail.getChild("fringe").translateAndRotate(pose);
+            pose.translate(0,-.22f,-.15f);
+            pose.rotate(com.mojang.math.Axis.XP.rotation(Mth.HALF_PI+.08f*Mth.sin(state.stroke)));
             draw("train",pose,nodes,light);
             pose.popPose();
             for (int i=0;i<(state.elite ? 4 : 2);i++) {
-                int side=i%2==0 ? 1 : -1;
-                var arm=body.getChild(ARMS[i]+(draugr ? "_arm" : ""));
+                var arm=body.getChild(ARMS[i]);
                 pose.pushPose();
                 arm.translateAndRotate(pose);
                 if (i<2) draw("sleeve",pose,nodes,light);
                 var rotation=new Quaternionf().rotationZYX(base.zRot,base.yRot,base.xRot);
-                if (draugr) rotation.rotateZYX(anchor.zRot,anchor.yRot,anchor.xRot);
                 rotation.rotateZYX(body.zRot,body.yRot,body.xRot).rotateZYX(arm.zRot,arm.yRot,arm.xRot);
-                if (!draugr) {
-                    var elbow=arm.getChild("forearm");
-                    elbow.translateAndRotate(pose);
-                    rotation.rotateZYX(elbow.zRot,elbow.yRot,elbow.xRot);
-                }
-                String trim=i<2 ? "cuff" : "inner";
-                var band=parts.getChild(trim);
-                draw(trim,pose,nodes,light);
-                pose.translate(side*.115f,band.y/16,-.10f);
-                pose.rotate(rotation.conjugate().rotateZ(.15f*Mth.sin(state.ageInTicks*.16f+i))
-                        .rotateY(-side*.67f));
-                pose.translate(0,0,-.05f);
-                draw(i<2 ? "loop" : "shortLoop",pose,nodes,light);
+                var elbow=arm.getChild("forearm");
+                elbow.translateAndRotate(pose);
+                rotation.rotateZYX(elbow.zRot,elbow.yRot,elbow.xRot);
+                cuffs(parts,TEXTURE,pose,nodes,light,rotation,state.ageInTicks,i);
                 pose.popPose();
             }
         }
         pose.popPose();
+    }
+
+    private static void cuffs(ModelPart parts,Identifier texture,PoseStack pose,SubmitNodeCollector nodes,
+                              int light,Quaternionf rotation,float age,int i) {
+        int side=i%2==0 ? 1 : -1;
+        var band=parts.getChild(i<2 ? "cuff" : "inner");
+        var material=RenderTypes.entityCutout(texture);
+        nodes.submitModelPart(band,pose,material,light,OverlayTexture.NO_OVERLAY,null);
+        pose.translate(side*.115f,band.y/16,-.10f);
+        pose.rotate(rotation.conjugate().rotateZ(.15f*Mth.sin(age*.16f+i)).rotateY(-side*.67f));
+        pose.translate(0,0,-.05f);
+        nodes.submitModelPart(parts.getChild(i<2 ? "loop" : "shortLoop"),pose,material,light,OverlayTexture.NO_OVERLAY,null);
+    }
+
+    /** Capture each vanilla joint separately so aiming and attacking never rotate the sleeves twice. */
+    static final class DraugrLayer extends RenderLayer<DraugrRenderer.State,DraugrModel> {
+        private final ModelPart parts;
+
+        DraugrLayer(DraugrRenderer renderer) {
+            super(renderer);
+            var mesh=new MeshDefinition();
+            draugrGarb(mesh.getRoot());
+            parts=LayerDefinition.create(mesh,128,128).bakeRoot();
+        }
+
+        private void draw(String part,PoseStack pose,SubmitNodeCollector nodes,int light) {
+            nodes.submitModelPart(parts.getChild(part),pose,RenderTypes.entityCutout(FITTED_TEXTURE),
+                    light,OverlayTexture.NO_OVERLAY,null);
+        }
+
+        @Override public void submit(PoseStack pose,SubmitNodeCollector nodes,int light,
+                                     DraugrRenderer.State state,float yaw,float pitch) {
+            if ((!state.queenCrown && !state.queenMantle) || state.isInvisibleToPlayer) return;
+            var model=getParentModel();
+            model.setupAnim(state);
+            pose.pushPose();
+            var root=model.root();
+            root.translateAndRotate(pose);
+            pose.pushPose();
+            model.head.translateAndRotate(pose);
+            if (state.queenHood) draw("hood",pose,nodes,light);
+            if (state.queenCrown) draw("circlet",pose,nodes,light);
+            pose.popPose();
+            if (state.queenMantle) {
+                pose.pushPose();
+                model.translateToChest(pose);
+                draw("coat",pose,nodes,light);
+                draw("stole",pose,nodes,light);
+                model.body.getChild("abdomen").getChild("thorax").getChild("pall").translateAndRotate(pose);
+                draw("train",pose,nodes,light);
+                pose.popPose();
+                for (int i=0;i<2;i++) {
+                    var side=i==0 ? HumanoidArm.LEFT : HumanoidArm.RIGHT;
+                    var arm=model.getArm(side);
+                    pose.pushPose();
+                    model.translateToShoulder(side,pose);
+                    draw("sleeve",pose,nodes,light);
+                    var rotation=new Quaternionf().rotationZYX(root.zRot,root.yRot,root.xRot)
+                            .rotateZYX(arm.zRot,arm.yRot,arm.xRot);
+                    cuffs(parts,FITTED_TEXTURE,pose,nodes,light,rotation,state.ageInTicks,i);
+                    pose.popPose();
+                }
+            }
+            pose.popPose();
+        }
     }
 }
