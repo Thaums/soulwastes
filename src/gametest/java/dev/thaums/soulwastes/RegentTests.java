@@ -6,6 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -327,26 +328,23 @@ public class RegentTests {
             if (p.damageCooldownTime>0) p.damageCooldownTime--;
             var action=r.action();
             r.customServerAiStep(level);
+            // The duel can cycle through more than one grasp before the
+            // seventh hit. Check the forward strokes of each move separately.
+            moveAge=action==last ? moveAge+1 : 1;
+            last=action;
             int swishes=0;
             for (Object packet;(packet=listener.channel().readOutbound())!=null;) {
                 if (packet instanceof ClientboundSoundEntityPacket sound && sound.getId()==r.getId()
-                        && sound.getSound().value()==RipperSounds.Cue.SWISH.sound) {
+                        && sound.getSound().value()==SoundEvents.PLAYER_ATTACK_SWEEP) {
                     h.assertTrue(sound.getSource()==SoundSource.HOSTILE,"Claw on wrong sound channel");
-                    if (action==Regent.Move.FLURRY) {
-                        float pitch=sound.getPitch();
-                        boolean upper=moveAge<30;
-                        h.assertTrue(upper ? pitch>=.78f && pitch<=.88f : pitch>=.97f && pitch<=1.11f,
-                                "Unexpected flurry pitch "+pitch);
-                    }
+                    boolean lower=action==Regent.Move.GRASP || action==Regent.Move.FLURRY && moveAge>=31;
+                    h.assertTrue(sound.getPitch()==(lower ? .90f : .85f),
+                            "Unexpected Regent sweep pitch "+sound.getPitch()+" for "+action);
                     swishes++;
                 }
             }
             h.assertTrue(swishes<=1 && (swishes==0 || action!=Regent.Move.GUARD && action!=Regent.Move.REST),
                     "Stacked or idle claw sounds");
-            // The duel can cycle through more than one grasp before the
-            // seventh hit. Check the forward strokes of each move separately.
-            moveAge=action==last ? moveAge+1 : 1;
-            last=action;
             if (action==Regent.Move.FLURRY) {
                 boolean cut=moveAge==9 || moveAge==20 || moveAge==31 || moveAge==42;
                 h.assertTrue(swishes==(cut ? 1 : 0),"Mistimed flurry swish at "+moveAge);

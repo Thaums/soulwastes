@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 
@@ -15,11 +16,11 @@ final class ClawSwish {
     static void tick(ClientLevel level) {
         var listener=Minecraft.getInstance().getCameraEntity();
         if (listener==null) return;
-        var cue=RipperSounds.Cue.SWISH;
-        for (var r:level.getEntitiesOfClass(Ripper.class,listener.getBoundingBox().inflate(cue.range),
+        float range=SoundEvents.PLAYER_ATTACK_SWEEP.getRange(1.0f);
+        for (var r:level.getEntitiesOfClass(Ripper.class,listener.getBoundingBox().inflate(range),
                 mob->mob.getAttachedOrElse(WastesMobs.POSE,Ripper.IDLE)==Ripper.RAGE)) {
             if (!r.isAlive() || r.isSilent() || r.isNoAi() || SoulWastes.incorporeal(r)
-                    || r.distanceToSqr(listener)>cue.range*cue.range || r.tickCount<r.getAttachedOrElse(NEXT,0)) continue;
+                    || r.distanceToSqr(listener)>range*range || r.tickCount<r.getAttachedOrElse(NEXT,0)) continue;
             int seed=r.getUUID().hashCode();
             float pitch, volume;
             if (r instanceof Regent q) {
@@ -30,17 +31,17 @@ final class ClawSwish {
                 if (force<.48f) continue;
                 boolean outer=cuts(age,false,1) || cuts(age,false,-1);
                 if (!outer && !cuts(age,true,1) && !cuts(age,true,-1)) continue;
-                pitch=outer ? .85f : 1.13f;
+                pitch=outer ? RipperSounds.REGENT_UPPER_PITCH : RipperSounds.REGENT_LOWER_PITCH;
                 volume=.45f*force;
             } else if (r.getType()==WastesMobs.RIPPER) {
                 float age=r.flight.rageAge(1);
                 if (age<4 || !cuts(age,seed,true) && !cuts(age,seed,false)) continue;
-                pitch=1.08f;
+                pitch=1.0f;
                 volume=.34f;
             } else continue;
             // Treat nearly simultaneous cuts as one gust.
             r.setAttached(NEXT,r.tickCount+4);
-            level.playLocalSound(r,cue.sound,SoundSource.HOSTILE,volume,RipperSounds.swishPitch(pitch));
+            level.playLocalSound(r,SoundEvents.PLAYER_ATTACK_SWEEP,SoundSource.HOSTILE,volume,pitch);
         }
     }
 
@@ -63,6 +64,7 @@ final class ClawSwish {
         if (swing==null || p.isSilent() || p.isSpectator() || p.hasAttached(WastesMobs.ACTION)
                 || !p.getItemInHand(swing.hand()).isEmpty() || p.getSwingAnimation(0)!=0
                 || p.getSwingAnimation(1)<=0) return;
-        p.level().playLocalSound(p,RipperSounds.Cue.SWISH.sound,SoundSource.PLAYERS,.48f,RipperSounds.swishPitch(body.callPitch()));
+        p.level().playLocalSound(p,SoundEvents.PLAYER_ATTACK_SWEEP,SoundSource.PLAYERS,.48f,
+                body instanceof Regent ? RipperSounds.REGENT_UPPER_PITCH : 1.0f);
     }
 }

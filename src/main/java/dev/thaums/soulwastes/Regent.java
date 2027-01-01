@@ -32,8 +32,7 @@ final class Regent extends Ripper {
                 default -> null;
             };
         }
-        // Start the air cut on the forward stroke. The sound peaks about
-        // two ticks later, just before contact. Only the free pair swings
+        // Start the air cut on the forward stroke. Only the free pair swings
         // while carrying a captive.
         boolean swingsAt(int age) {
             return switch (this) {
@@ -333,8 +332,10 @@ final class Regent extends Ripper {
 
     private void fight(ServerLevel level) {
         age++;
-        if (move.swingsAt(age) && (move!=Move.CARRY || procession!=null))
-            RipperSounds.swish(this, move!=Move.GRASP && (move!=Move.FLURRY || age<30));
+        if (move.swingsAt(age) && (move!=Move.CARRY || procession!=null)) {
+            boolean upper = move!=Move.GRASP && (move!=Move.FLURRY || age<30);
+            RipperSounds.swish(this, upper ? RipperSounds.REGENT_UPPER_PITCH : RipperSounds.REGENT_LOWER_PITCH);
+        }
         var rush=move.rush();
         boolean advancing=rush!=null && age<=rush.contact;
         if (advancing) rush.advance(this,age,prey);

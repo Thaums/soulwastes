@@ -1,10 +1,10 @@
 package dev.thaums.soulwastes;
 
-import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -16,7 +16,6 @@ final class RipperSounds {
         FRACTURE("fracture", 24, 0.85f), MANDIBLE("mandible", 20, 0.70f), WHEEZE("wheeze", 16, 0.60f),
         FLUTTER_SHORT("flutter_short", 16, 0.50f), FLUTTER_LONG("flutter_long", 16, 0.55f),
         NOTICE("notice", 24, 0.90f), RAGE("rage", 24, 0.90f), STRIKE("strike", 24, 0.95f),
-        SWISH("swish", 16, 0.65f),
         HURT("hurt", 20, 1.0f), DEATH("death", 24, 1.0f);
 
         final SoundEvent sound;
@@ -47,20 +46,14 @@ final class RipperSounds {
                     mob.callPitch() * (0.96f + random.nextFloat() * 0.08f));
     }
 
-    // Give repeated samples a little variation without touching the mob's AI
-    // random stream. The server picks the pitch once for all listeners.
-    static float swishPitch(float pitch) {
-        return pitch * ThreadLocalRandom.current().nextFloat(.94f, 1.06f);
-    }
+    static final float REGENT_UPPER_PITCH = .85f, REGENT_LOWER_PITCH = .90f;
 
-    // Committed attacks cut the air even if the target dodges. The player
-    // or mob is the source so a moving claw stays audible to nearby players.
-    static void swish(LivingEntity source, boolean heavy) {
-        if (!source.isSilent() && source.level() instanceof ServerLevel level) {
-            var cue=Cue.SWISH;
-            level.playSound(null,source,cue.sound,source instanceof Ripper ? SoundSource.HOSTILE : SoundSource.PLAYERS,
-                    cue.volume, swishPitch(heavy ? .83f : 1.04f));
-        }
+    // Use the player's sweep event so the active resource pack supplies the
+    // sound. Send it on the forward stroke, including when the target dodges.
+    static void swish(LivingEntity source, float pitch) {
+        if (!source.isSilent() && source.level() instanceof ServerLevel level)
+            level.playSound(null, source, SoundEvents.PLAYER_ATTACK_SWEEP,
+                    source instanceof Ripper ? SoundSource.HOSTILE : SoundSource.PLAYERS, .65f, pitch);
     }
 
     private static boolean raging(Ripper mob) {

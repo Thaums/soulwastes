@@ -64,7 +64,7 @@ final class ClawCombat {
     void sweep(ServerPlayer p) {
         // The existing sweep deals damage on use. Skip the AI windup.
         animate(p, Regent.Move.SWEEP);
-        RipperSounds.swish(p,true);
+        RipperSounds.swish(p,RipperSounds.REGENT_UPPER_PITCH);
     }
 
     private void animate(ServerPlayer p, Regent.Move move) {
@@ -79,7 +79,7 @@ final class ClawCombat {
         if (remaining == 0) return;
         if (--remaining == 0) p.removeAttached(WastesMobs.ACTION);
         if (victim!=null && Regent.Move.GRASP.swingsAt(Regent.Move.GRASP.duration-remaining))
-            RipperSounds.swish(p,host instanceof Regent);
+            RipperSounds.swish(p,host instanceof Regent ? RipperSounds.REGENT_LOWER_PITCH : 1.0f);
         if (victim == null || remaining != Regent.Move.GRASP.duration - Ripper.RIP_TICKS) return;
         var e = victim;
         victim = null;

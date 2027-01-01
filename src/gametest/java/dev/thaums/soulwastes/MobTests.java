@@ -7,6 +7,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
@@ -983,10 +984,14 @@ public class MobTests {
         h.assertTrue(ghost(p) && p.distanceToSqr(Spirits.of(p).body) > 36, "no separation or knockback");
         var attacks = new java.util.ArrayList<net.minecraft.sounds.SoundEvent>();
         for (Object packet; (packet = listener.channel().readOutbound()) != null;)
-            if (packet instanceof ClientboundSoundEntityPacket sound && sound.getId() == ripper.getId())
+            if (packet instanceof ClientboundSoundEntityPacket sound && sound.getId() == ripper.getId()) {
+                if (sound.getSound().value() == SoundEvents.PLAYER_ATTACK_SWEEP)
+                    h.assertTrue(sound.getPitch() == 1.0f && sound.getSource() == SoundSource.HOSTILE,
+                            "Ripper sweep changed pitch or channel");
                 attacks.add(sound.getSound().value());
+            }
         h.assertTrue(attacks.equals(java.util.List.of(RipperSounds.Cue.NOTICE.sound,
-                        RipperSounds.Cue.SWISH.sound, RipperSounds.Cue.STRIKE.sound)),
+                        SoundEvents.PLAYER_ATTACK_SWEEP, RipperSounds.Cue.STRIKE.sound)),
                 "Expected recognition, a claw swish and impact, got " + attacks);
         var before = p.getHealth();
         // A second Ripper must detect the exposed player independently.

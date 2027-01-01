@@ -3,7 +3,10 @@ package dev.thaums.soulwastes;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.*;
@@ -237,6 +240,9 @@ public class ClawTests {
 
     @GameTest public void regentGraspAndSweep(GameTestHelper h) {
         var p=possess(h,true);
+        var listener=SpiritTests.connect(h,3.5);
+        listener.player().setGameMode(GameType.SPECTATOR);
+        listener.player().snapTo(p.position().add(2,1,0));
         var zombie=h.spawn(EntityTypes.ZOMBIE,1,1,1);
         zombie.snapTo(p.position().add(0,0,2.5));
         ClawCombat.begin(p);
@@ -256,6 +262,14 @@ public class ClawTests {
         h.assertTrue(useAbility(p),"Missing empty-hand sweep");
         Spirits.ability(p);
         h.assertTrue(zombie.getHealth()<health && Spirits.of(p).abilityDelay==40,"Lost Regent sweep");
+        var pitches=new java.util.ArrayList<Float>();
+        for (Object packet; (packet=listener.channel().readOutbound())!=null;)
+            if (packet instanceof ClientboundSoundEntityPacket sound && sound.getId()==p.getId()
+                    && sound.getSound().value()==SoundEvents.PLAYER_ATTACK_SWEEP) {
+                h.assertTrue(sound.getSource()==SoundSource.PLAYERS,"Wrong channel for possessed claws");
+                pitches.add(sound.getPitch());
+            }
+        h.assertTrue(pitches.equals(java.util.List.of(.90f,.85f)),"Possessed grasp and sweep pitches "+pitches);
         h.succeed();
     }
 
