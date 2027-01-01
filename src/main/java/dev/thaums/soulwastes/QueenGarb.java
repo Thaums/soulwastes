@@ -18,7 +18,8 @@ import java.util.Set;
 
 /** Fit the Queen's own 256x128 fabric, crown and chains to the wearer's joints. */
 final class QueenGarb extends RenderLayer<WastesRenderer.State, EntityModel<WastesRenderer.State>> {
-    static final String ATLAS="ripper_queen";
+    static final String ATLAS="ripper_queen", FITTED="garb/ripper_queen";
+    private static final Identifier FITTED_TEXTURE=SoulWastes.id("textures/entity/"+FITTED+".png");
     private static final Identifier TEXTURE=SoulWastes.id("textures/entity/"+ATLAS+".png");
     private static final String[] ARMS={"left","right","leftInner","rightInner"};
     private final ModelPart parts;
@@ -29,17 +30,19 @@ final class QueenGarb extends RenderLayer<WastesRenderer.State, EntityModel<Wast
         this.draugr=draugr;
         var mesh=new MeshDefinition();
         var root=mesh.getRoot();
-        head(root,draugr ? -2 : -4,draugr ? -3 : .35f,draugr ? .75f : elite ? .87f : .79f);
-        coat(root,"coat",draugr ? -3.7f : -.4f,draugr ? 0 : 2.4f,
-                draugr ? 12 : elite ? 19 : 12,draugr ? 9 : elite ? 13 : 10,draugr ? 7.7f : 14);
-        fabric(root,"stole",0,draugr ? -3 : 1,draugr ? -4.1f : -4.8f,6,14);
-        if (!draugr) {
-            coat(root,"back",0,3.5f,elite ? 14 : 11,elite ? 10.6f : 9,11);
-            coat(root,"tail",0,2.5f,elite ? 13 : 10,elite ? 10 : 8,10);
+        if (draugr) {
+            draugrGarb(root);
+            parts=LayerDefinition.create(mesh,128,128).bakeRoot();
+            return;
         }
-        fabric(root,"train",0,0,0,elite ? 16 : 11.7f,draugr ? 20 : 16);
+        head(root,-4,.35f,elite ? .87f : .79f);
+        coat(root,"coat",-.4f,2.4f,elite ? 19 : 12,elite ? 13 : 10,14);
+        fabric(root,"stole",0,1,-4.8f,6,14);
+        coat(root,"back",0,3.5f,elite ? 14 : 11,elite ? 10.6f : 9,11);
+        coat(root,"tail",0,2.5f,elite ? 13 : 10,elite ? 10 : 8,10);
+        fabric(root,"train",0,0,0,elite ? 16 : 11.7f,16);
         sleeve(root,"sleeve",0,1,elite ? 7 : 5.5f);
-        cuff(root,"cuff",0,draugr ? 13 : elite ? 8 : 7,elite ? 5 : 4);
+        cuff(root,"cuff",0,elite ? 8 : 7,elite ? 5 : 4);
         chain(root,"loop",0,0,0,0);
         if (elite) {
             cuff(root,"inner",0,6,4);
@@ -94,22 +97,53 @@ final class QueenGarb extends RenderLayer<WastesRenderer.State, EntityModel<Wast
                 PartPose.ZERO.scaled(.62f).translated(x,y,z));
     }
 
+    // The fitted nets preserve square pixels on both humanoid skeletons.
+    // Keep the Queen's own atlas and arm attachments for the flying hosts.
+    private static void fittedHead(PartDefinition head,float y,float z) {
+        head.addOrReplaceChild("hood",CubeListBuilder.create()
+                .texOffs(0,0).addBox(-5,-5,-5.5f,10,10,11),PartPose.offset(0,y,z));
+        head.addOrReplaceChild("circlet",CubeListBuilder.create()
+                .texOffs(50,0).addBox(-5.5f,-12,-6,11,9,12),PartPose.offset(0,y,z));
+    }
+
+    private static void draugrGarb(PartDefinition root) {
+        fittedHead(root,-3,-2);
+        root.addOrReplaceChild("coat",CubeListBuilder.create()
+                .texOffs(0,96).addBox(-6,-4.5f,-4,12,9,8),PartPose.offset(0,-3.7f,0));
+        root.addOrReplaceChild("stole",CubeListBuilder.create()
+                .texOffs(42,96).addBox(-3,0,-.5f,6,14,1),PartPose.offset(0,-3,-4.6f));
+        root.addOrReplaceChild("train",CubeListBuilder.create()
+                .texOffs(0,50).addBox(-6,0,-.5f,12,21,1),PartPose.offset(0,0,.83f));
+        root.addOrReplaceChild("sleeve",CubeListBuilder.create()
+                .texOffs(60,96).addBox(-2.5f,-3,-2.5f,5,6,5),PartPose.offset(0,1,0));
+        root.addOrReplaceChild("cuff",CubeListBuilder.create()
+                .texOffs(82,96).addBox(-2,-1.5f,-2,4,3,4),PartPose.offset(0,13,0));
+        root.addOrReplaceChild("loop",CubeListBuilder.create()
+                .texOffs(100,96).addBox(-2,-1.5f,-.5f,4,9,1),PartPose.ZERO);
+    }
+
     static MeshDefinition humanoid(boolean crown) {
         var mesh=new MeshDefinition();
         var root=mesh.getRoot();
         var head=joint(root,"head");
-        head(head,0,-3.45f,.77f);
+        fittedHead(head,-3.45f,0);
         head.clearChild(crown ? "hood" : "circlet");
         if (crown) return mesh;
         var body=joint(root,"body");
-        coat(body,"coat",5.6f,0,10.4f,12.8f,6.4f);
-        fabric(body,"cloak",0,0,3.4f,11.7f,21);
-        fabric(body,"apron",0,6,-3.49f,6,12);
+        body.addOrReplaceChild("coat",CubeListBuilder.create()
+                .texOffs(0,26).addBox(-5,-1,-3,10,13,6),PartPose.ZERO);
+        body.addOrReplaceChild("cloak",CubeListBuilder.create()
+                .texOffs(0,50).addBox(-6,0,-.5f,12,21,1),PartPose.offset(0,0,3.55f));
+        body.addOrReplaceChild("apron",CubeListBuilder.create()
+                .texOffs(30,50).addBox(-3,0,-.5f,6,12,1),PartPose.offset(0,6,-3.55f));
         for (int side : new int[]{-1,1}) {
             var arm=joint(root,side>0 ? "left_arm" : "right_arm");
-            sleeve(arm,"sleeve",side,.2f,5.6f);
-            cuff(arm,"cuff",side,7.4f,4.85f);
-            chain(arm,"loop",side*2,8,-2.2f,1);
+            arm.addOrReplaceChild("sleeve",CubeListBuilder.create()
+                    .texOffs(50,50).addBox(-3,-3,-3,6,6,6),PartPose.offset(side,.2f,0));
+            arm.addOrReplaceChild("cuff",CubeListBuilder.create()
+                    .texOffs(76,50).addBox(-2.5f,-1.5f,-2.5f,5,3,5),PartPose.offset(side,7.4f,0));
+            arm.addOrReplaceChild("loop",CubeListBuilder.create()
+                    .texOffs(98,50).addBox(-2,-1.5f,-.5f,4,8,1),PartPose.offset(side*2,8,-2.2f));
         }
         return mesh;
     }
@@ -140,7 +174,8 @@ final class QueenGarb extends RenderLayer<WastesRenderer.State, EntityModel<Wast
     }
 
     private void draw(String part,PoseStack pose,SubmitNodeCollector nodes,int light) {
-        draw(parts.getChild(part),pose,nodes,light);
+        nodes.submitModelPart(parts.getChild(part),pose,RenderTypes.entityCutout(draugr ? FITTED_TEXTURE : TEXTURE),
+                light,OverlayTexture.NO_OVERLAY,null);
     }
 
     @Override public void submit(PoseStack pose,SubmitNodeCollector nodes,int light,
@@ -197,8 +232,9 @@ final class QueenGarb extends RenderLayer<WastesRenderer.State, EntityModel<Wast
                     elbow.translateAndRotate(pose);
                     rotation.rotateZYX(elbow.zRot,elbow.yRot,elbow.xRot);
                 }
-                var band=parts.getChild(i<2 ? "cuff" : "inner");
-                draw(band,pose,nodes,light);
+                String trim=i<2 ? "cuff" : "inner";
+                var band=parts.getChild(trim);
+                draw(trim,pose,nodes,light);
                 pose.translate(side*.115f,band.y/16,-.10f);
                 pose.rotate(rotation.conjugate().rotateZ(.15f*Mth.sin(state.ageInTicks*.16f+i))
                         .rotateY(-side*.67f));

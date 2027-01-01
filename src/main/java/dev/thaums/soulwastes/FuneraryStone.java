@@ -13,11 +13,16 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Common horizontal placement and rotation for funeral carvings. */
 class FuneraryStone extends Block {
-    private final VoxelShape shape;
+    private final VoxelShape northSouth, eastWest;
 
     FuneraryStone(Properties p,int inset,int height) {
+        this(p,inset,height,inset);
+    }
+
+    FuneraryStone(Properties p,int inset,int height,double depthInset) {
         super(p.noOcclusion());
-        shape=box(inset,0,inset,16-inset,height,16-inset);
+        northSouth=box(inset,0,depthInset,16-inset,height,16-depthInset);
+        eastWest=depthInset==inset ? northSouth : box(depthInset,0,inset,16-depthInset,height,16-inset);
         registerDefaultState(facing(Direction.NORTH));
     }
 
@@ -30,7 +35,7 @@ class FuneraryStone extends Block {
     }
 
     @Override protected VoxelShape getShape(BlockState s,BlockGetter level,BlockPos p,CollisionContext ctx) {
-        return shape;
+        return s.getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis()==Direction.Axis.Z ? northSouth : eastWest;
     }
 
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {

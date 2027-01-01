@@ -20,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.Set;
 
-/** Fitted versions of the original mobs' equipment, sampling their entity atlases directly. */
+/** Humanoid outfits use separate box nets with one texel per model unit. */
 final class WastesArmorModel extends Model<HumanoidRenderState> implements ArmorRenderer {
     private static final Set<Direction> FRONT=Set.of(Direction.NORTH);
     private final Identifier texture;
@@ -42,7 +42,7 @@ final class WastesArmorModel extends Model<HumanoidRenderState> implements Armor
     }
 
     private static WastesArmorModel royal(boolean crown) {
-        return new WastesArmorModel(QueenGarb.humanoid(crown),256,QueenGarb.ATLAS,false);
+        return new WastesArmorModel(QueenGarb.humanoid(crown),128,QueenGarb.FITTED,false);
     }
 
     private WastesArmorModel(MeshDefinition mesh,int width,String atlas,boolean bottles) {
@@ -68,10 +68,8 @@ final class WastesArmorModel extends Model<HumanoidRenderState> implements Armor
         wearer.body.translateAndRotate(pose);
         for (int s=-1;s<=1;s+=2) {
             pose.pushPose();
-            var belt=root.getChild("body").getChild("belt"+s);
-            belt.translateAndRotate(pose);
-            CollectorKit.translateBundle(pose,belt.getChild("goods"));
-            CollectorBottles.draw(pose,collector,light,state.ageInTicks,s);
+            root.getChild("body").getChild("belt"+s).translateAndRotate(pose);
+            CollectorBottles.drawWorn(pose,collector,light,state.ageInTicks,s);
             pose.popPose();
         }
         pose.popPose();
@@ -153,69 +151,68 @@ final class WastesArmorModel extends Model<HumanoidRenderState> implements Armor
         var mesh=new MeshDefinition();
         var root=mesh.getRoot();
         var hood=joint(root,"head").addOrReplaceChild("hood",CubeListBuilder.create()
-                .texOffs(38,0).addBox(-5,-9,-5,10,11,10),PartPose.ZERO);
+                .texOffs(0,0).addBox(-5,-9,-5,10,11,10),PartPose.ZERO);
         var body=joint(root,"body");
         body.addOrReplaceChild("coat",CubeListBuilder.create()
-                .texOffs(80,0).addBox(-5,-.5f,-6,10,8,12),PartPose.ZERO.scaled(1,1.45f,.52f));
-        var cloak=body.addOrReplaceChild("cloak",CubeListBuilder.create(),PartPose.offset(0,.2f,3.12f));
-        // UP samples the far Y face, so offset each box by its full height.
-        // Its rendered face must pass through the pivot before the quarter turn.
-        cloak.addOrReplaceChild("train",CubeListBuilder.create()
-                .texOffs(40,23).addBox(-5,-10,-9,10,10,9,Set.of(Direction.UP))
-                .texOffs(0,42).addBox(-5,-10,-21,10,10,12,Set.of(Direction.UP)),
-                PartPose.rotation((float)Math.PI/2,0,0));
+                .texOffs(0,26).addBox(-5,-.5f,-3,10,12,6),PartPose.ZERO);
+        // The hinge sits on the top edge of the fabric.
+        body.addOrReplaceChild("cloak",CubeListBuilder.create()
+                .texOffs(0,50).addBox(-5,0,0,10,21,0,FRONT),PartPose.offset(0,.2f,3.12f));
         if (noble) {
             hood.addOrReplaceChild("diadem",CubeListBuilder.create()
-                    .texOffs(80,22).addBox(-5.5f,-10.5f,-5.5f,11,4,11),PartPose.ZERO);
+                    .texOffs(50,0).addBox(-5.5f,-10.5f,-5.5f,11,4,11),PartPose.ZERO);
             body.addOrReplaceChild("apron",CubeListBuilder.create()
-                    .texOffs(54,70).addBox(-3,0,0,6,17,0,FRONT),PartPose.offset(0,.1f,-3.3f));
-            for (var side : new String[]{"left_arm","right_arm"}) {
-                joint(root,side).addOrReplaceChild("finery",CubeListBuilder.create()
-                        .texOffs(24,113).addBox(-2.5f,-2.4f,-2.5f,5,5,5)
-                        .texOffs(46,113).addBox(-2,6.3f,-2,4,3,4,new CubeDeformation(.35f)),
-                        PartPose.offset(side.equals("left_arm") ? 1 : -1,0,0));
+                    .texOffs(30,50).addBox(-3,0,0,6,17,0,FRONT),PartPose.offset(0,.1f,-3.3f));
+            for (int side : new int[]{-1,1}) {
+                joint(root,side<0 ? "right_arm" : "left_arm").addOrReplaceChild("finery",CubeListBuilder.create()
+                        .texOffs(50,50).addBox(-2.5f,-2.4f,-2.5f,5,5,5)
+                        .texOffs(76,50).addBox(-2.5f,6.3f,-2.5f,5,3,5),
+                        PartPose.offset(side,0,0));
             }
         }
-        return new WastesArmorModel(mesh,128,noble ? "noble_ripper" : "ripper",false);
+        return new WastesArmorModel(mesh,128,noble ? "garb/noble_ripper" : "garb/ripper",false);
     }
 
     private static WastesArmorModel robe(Regalia.Robe robe,String atlas) {
         var mesh=new MeshDefinition();
         var root=mesh.getRoot();
         joint(root,"head").addOrReplaceChild("hood",CubeListBuilder.create()
-                .texOffs(38,0).addBox(-5.5f,-9.5f,-5,11,13,10),PartPose.ZERO.scaled(1,.95f,1));
+                .texOffs(0,0).addBox(-5.5f,-9.5f,-5,11,12,10),PartPose.ZERO);
         var body=joint(root,"body");
         body.addOrReplaceChild("coat",CubeListBuilder.create()
-                .texOffs(0,24).addBox(-8,0,-7,16,11,14)
-                .texOffs(62,24).addBox(-9,-1,-6.5f,18,6,13),PartPose.ZERO.scaled(.6f,1.13f,.44f));
+                .texOffs(0,26).addBox(-5,0,-3,10,12,6)
+                .texOffs(34,26).addBox(-5.5f,-1,-3.5f,11,7,7),PartPose.ZERO);
         body.addOrReplaceChild("apron",CubeListBuilder.create()
-                .texOffs(60,74).addBox(-4,0,0,8,15,0,FRONT),PartPose.ZERO.scaled(.74f,.79f,1).translated(0,9,-3.3f));
-        var cloak=body.addOrReplaceChild("cloak",CubeListBuilder.create(),PartPose.offset(0,1,3.08f));
-        // The flyer's trailing hem is horizontal. Turn its upper face down the wearer's back.
-        cloak.addOrReplaceChild("hem",CubeListBuilder.create()
-                .texOffs(0,73).addBox(-8,-12,-13,16,12,13,Set.of(Direction.UP)),
-                PartPose.rotation((float)Math.PI/2,0,0).scaled(.68f,1,1.58f));
-        for (int s:new int[]{-1,1}) {
-            var arm=joint(root,s<0?"right_arm":"left_arm");
+                .texOffs(30,50).addBox(-3,0,0,6,12,0,FRONT),PartPose.offset(0,9,-3.3f));
+        var cloak=body.addOrReplaceChild("cloak",CubeListBuilder.create()
+                .texOffs(0,50).addBox(-5.5f,0,0,11,21,0,FRONT),PartPose.offset(0,1,3.55f));
+        for (int side:new int[]{-1,1}) {
+            var arm=joint(root,side<0?"right_arm":"left_arm");
             arm.addOrReplaceChild("sleeve",CubeListBuilder.create()
-                    .texOffs(98,48).addBox(-3.5f,-3.5f,-3.5f,7,7,7),PartPose.ZERO.scaled(.85f).translated(s*1.15f,0,0));
+                    .texOffs(50,50).addBox(-3,-3,-3,6,6,6),PartPose.offset(side,0,0));
             arm.addOrReplaceChild("cuff",CubeListBuilder.create()
-                    .texOffs(60,108).addBox(-2.5f,5,-2.5f,5,4,5),PartPose.offset(s,0,0));
-            if (robe!=Regalia.Robe.MANTLE) {
-                var belt=body.addOrReplaceChild("belt"+s,CubeListBuilder.create(),
-                        PartPose.ZERO.scaled(.56f).translated(s*3.67f,7.75f,-4.94f));
-                CollectorKit.pack(belt,"goods",0,0,0,-s*.15f);
-                belt.addOrReplaceChild("charm",CubeListBuilder.create()
-                        .texOffs(54,98).addBox(-2.5f,0,0,5,8,0,FRONT),PartPose.offset(-s*3.5f,-5,.82f));
-            }
+                    .texOffs(76,50).addBox(-2.5f,5,-2.5f,5,4,5),PartPose.offset(side,0,0));
+            if (robe!=Regalia.Robe.MANTLE) accessories(body,side,robe==Regalia.Robe.TRAVELLER);
         }
         if (robe==Regalia.Robe.TRAVELLER) cloak.addOrReplaceChild("roll",CubeListBuilder.create()
-                .texOffs(60,44).addBox(-6.5f,-1.5f,-1.5f,13,3,3),PartPose.offset(0,1,1.24f));
-        var model=new WastesArmorModel(mesh,128,atlas,robe==Regalia.Robe.TATTERED);
-        if (robe!=Regalia.Robe.MANTLE) for (int s:new int[]{-1,1}) {
-            var goods=model.root.getChild("body").getChild("belt"+s).getChild("goods");
-            CollectorKit.showPouch(goods,robe==Regalia.Robe.TRAVELLER);
+                .texOffs(0,80).addBox(-6.5f,-1.5f,-1.5f,13,3,3),PartPose.offset(0,1,1.24f));
+        return new WastesArmorModel(mesh,128,"garb/"+atlas,robe==Regalia.Robe.TATTERED);
+    }
+
+    // Keep the belt ornaments at player scale without shrinking the flyer's
+    // pouch or glass model. The bottle pass reuses this exact belt joint.
+    private static void accessories(PartDefinition body,int side,boolean leather) {
+        var kit=CubeListBuilder.create().texOffs(50,80).addBox(-1,2,-1,2,1,2);
+        if (leather) {
+            kit.texOffs(34,80).addBox(-1.5f,3,-1.5f,3,3,3)
+                    .texOffs(64,80).addBox(-1.5f,1,0,3,1,0,FRONT)
+                    .texOffs(64,77).addBox(0,1,-1.5f,0,1,3,Set.of(Direction.WEST));
+        } else {
+            kit.texOffs(80,80).addBox(-.5f,0,-.5f,1,2,1);
         }
-        return model;
+        body.addOrReplaceChild("belt"+side,kit,
+                PartPose.offsetAndRotation(side*3.67f,7.75f,-4.65f,0,-side*.15f,0));
+        body.addOrReplaceChild("charm"+side,CubeListBuilder.create()
+                .texOffs(70,80).addBox(-1.5f,0,0,3,4,0,FRONT),PartPose.offset(side*1.7f,5,-4.15f));
     }
 }

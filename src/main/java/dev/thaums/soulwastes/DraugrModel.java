@@ -68,8 +68,29 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
                 && state.getMainHandItemStack().is(ItemTags.SWORDS);
     }
 
+    // Bake an upright rig. Apply the hunch and asymmetric stance after each
+    // reset, before posture, locomotion or weapon animations modify the joints.
+    private void stance() {
+        hips.setRotation(0.05236f, 0f, 0f);
+        chest.setRotation(0.139626f, 0f, -0.017453f);
+        head.setRotation(-0.15708f, 0f, 0.18326f);
+        jaw.setRotation(0.4f, 0f, 0f);
+        left.setRotation(-0.715585f, -0.05236f, -0.261799f);
+        right.setRotation(-0.523599f, 0.017453f, 0.244346f);
+        leftLeg.setRotation(-0.10472f, -0.10472f, -0.116937f);
+        rightLeg.setRotation(0.10472f, 0.10472f, 0.116937f);
+        head.getChild("crown").setRotation(0f, -0.32f, 0.08f);
+        chest.getChild("spine_caps").setRotation(-0.558505f, 0.314159f, 0.506145f);
+        chest.getChild("pall").setRotation(0f, 0f, -0.034907f);
+        right.getChild("shoulder_spouls").setRotation(0.122173f, 0.349066f, -0.261799f);
+        hips.getChild("back_sprout").setRotation(-1.029744f, -0.10472f, -0.279253f);
+        hips.getChild("tabard").setRotation(-0.226893f, 0f, 0f);
+        chest.getChild("quiver").setRotation(.025f, 0f, -.44f);
+    }
+
     @Override public void setupAnim(WastesRenderer.State s) {
         super.setupAnim(s);
+        stance();
         head.getChild("armor").visible=s.helmet;
         head.getChild("diadem").visible=s.crowned && !s.helmet;
         head.getChild("crown").visible=!s.crowned && !s.queenCrown && !s.queenHood;
@@ -159,14 +180,14 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
         var abdomen = root.addOrReplaceChild("abdomen", CubeListBuilder.create()
                 .texOffs(32,24).addBox(-3.5f, -7.4f, -2.5f, 7f, 8f, 5f)
                 .texOffs(33,54).addBox(2.98f, -4.22f, -2.13f, 3f, 0f, 4f, shelf),
-                PartPose.offsetAndRotation(0f, -13f, 0.45f, 0.05236f, 0f, 0f));
+                PartPose.offset(0f, -13f, 0.45f));
         abdomen.addOrReplaceChild("armor", CubeListBuilder.create()
                 .texOffs(0,92).addBox(-4f, -3.04f, -3f, 8f, 4f, 6f),
                 PartPose.ZERO);
         var thorax = abdomen.addOrReplaceChild("thorax", CubeListBuilder.create()
                 .texOffs(0,24).addBox(-5f, -7.25f, -3f, 10f, 8f, 6f)
                 .texOffs(0,112).addBox(-5f, -7.25f, -3f, 10f, 8f, 6f, new CubeDeformation(0.46f)),
-                PartPose.offsetAndRotation(0f, -6.75f, 0f, 0.139626f, 0f, -0.017453f));
+                PartPose.offset(0f, -6.75f, 0f));
         thorax.addOrReplaceChild("armor", CubeListBuilder.create()
                 .texOffs(32,64).addBox(-5f, -7.16f, -3f, 10f, 8f, 6f, new CubeDeformation(0.65f)),
                 PartPose.ZERO);
@@ -176,7 +197,7 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
                 .texOffs(32,10).addBox(-3.5f, -0.077f, -1.5f, 7f, 3f, 2f, new CubeDeformation(-0.065f))
                 .texOffs(10,38).addBox(1f, -4.1f, -7.5f, 4f, 0f, 3f, shelf)
                 .texOffs(28,38).addBox(-5.25f, -3.45f, -7.25f, 3f, 0f, 2f, shelf),
-                PartPose.offsetAndRotation(0f, -9.15f, -2.17f, -0.15708f, 0f, 0.18326f));
+                PartPose.offset(0f, -9.15f, -2.17f));
         // One shared strip of cutout gold around the brow, open on top.
         head.addOrReplaceChild("diadem",CubeListBuilder.create()
                 .texOffs(13,104).addBox(-4.5f,-10f,-6.5f,9f,6f,0f,front)
@@ -190,37 +211,37 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
         head.addOrReplaceChild("jaw", CubeListBuilder.create()
                 .texOffs(0,15).addBox(-3.5f, 1f, -7f, 7f, 1f, 7f)
                 .texOffs(30,15).addBox(-3.5f, 0.04f, -7f, 7f, 1f, 7f, new CubeDeformation(-0.024f)),
-                PartPose.offsetAndRotation(0f, 0.3f, 1f, 0.4f, 0f, 0f));
+                PartPose.offset(0f, 0.3f, 1f));
         head.addOrReplaceChild("crown", CubeListBuilder.create()
                 .texOffs(12,42).addBox(-2.5f, -5f, 0f, 5f, 5f, 0f, front)
                 .texOffs(24,43).addBox(0f, -5f, -2.5f, 0f, 5f, 5f, side),
-                PartPose.offsetAndRotation(-1.85f, -5.9f, -2.8f, 0f, -0.32f, 0.08f));
+                PartPose.offset(-1.85f, -5.9f, -2.8f));
         thorax.addOrReplaceChild("spine_caps", CubeListBuilder.create()
                 .texOffs(12,42).addBox(-2.5f, -5f, 0f, 5f, 5f, 0f, front)
                 .texOffs(24,43).addBox(0f, -5f, -2.5f, 0f, 5f, 5f, side),
-                PartPose.offsetAndRotation(3.25f, -6.69f, 1.54f, -0.558505f, 0.314159f, 0.506145f));
+                PartPose.offset(3.25f, -6.69f, 1.54f));
         var pall = thorax.addOrReplaceChild("pall", CubeListBuilder.create(),
-                PartPose.offsetAndRotation(0f, -6.9f, 3.68f, 0f, 0f, -0.034907f));
+                PartPose.offset(0f, -6.9f, 3.68f));
         pall.addOrReplaceChild("armor", CubeListBuilder.create()
                 .texOffs(32,105).addBox(-4f, 0f, 0f, 8f, 13f, 0f, back),
                 PartPose.ZERO);
         var leftArm = thorax.addOrReplaceChild("left_arm", CubeListBuilder.create()
                 .texOffs(0,38).addBox(-1f, -1f, -1f, 2f, 20f, 2f),
-                PartPose.offsetAndRotation(5.86f, -5.25f, 0f, -0.715585f, -0.05236f, -0.261799f));
+                PartPose.offset(5.86f, -5.25f, 0f));
         leftArm.addOrReplaceChild("armor", CubeListBuilder.create()
                 .texOffs(22,80).addBox(-2.08f, -2.36f, -3f, 5f, 5f, 6f)
                 .texOffs(44,118).addBox(-1.5f, 9.85f, -1.5f, 3f, 6f, 3f),
                 PartPose.ZERO);
         var rightArm = thorax.addOrReplaceChild("right_arm", CubeListBuilder.create()
                 .texOffs(0,38).addBox(-1f, -1f, -1f, 2f, 20f, 2f),
-                PartPose.offsetAndRotation(-5.86f, -5.25f, 0f, -0.523599f, 0.017453f, 0.244346f));
+                PartPose.offset(-5.86f, -5.25f, 0f));
         rightArm.addOrReplaceChild("armor", CubeListBuilder.create()
                 .texOffs(0,80).addBox(-2.92f, -2.36f, -3f, 5f, 5f, 6f)
                 .texOffs(33,54).addBox(-5.49f, 0.95f, -2.2f, 3f, 0f, 4f, shelf)
                 .texOffs(32,118).addBox(-1.5f, 9.85f, -1.5f, 3f, 6f, 3f),
                 PartPose.ZERO);
         var shoulderSpouls = rightArm.addOrReplaceChild("shoulder_spouls", CubeListBuilder.create(),
-                PartPose.offsetAndRotation(-1.23f, -2.11f, 0.33f, 0.122173f, 0.349066f, -0.261799f));
+                PartPose.offset(-1.23f, -2.11f, 0.33f));
         shoulderSpouls.addOrReplaceChild("armor", CubeListBuilder.create()
                 .texOffs(36,43).addBox(-2.5f, -4f, 0f, 5f, 4f, 0f, front)
                 .texOffs(48,43).addBox(0f, -4f, -2.5f, 0f, 4f, 5f, side),
@@ -228,21 +249,21 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
         abdomen.addOrReplaceChild("back_sprout", CubeListBuilder.create()
                 .texOffs(36,43).addBox(-2.5f, -4f, 0f, 5f, 4f, 0f, front)
                 .texOffs(48,43).addBox(0f, -4f, -2.5f, 0f, 4f, 5f, side),
-                PartPose.offsetAndRotation(-1.85f, -4.04f, 2.12f, -1.029744f, -0.10472f, -0.279253f));
+                PartPose.offset(-1.85f, -4.04f, 2.12f));
         var tabard = abdomen.addOrReplaceChild("tabard", CubeListBuilder.create(),
-                PartPose.offsetAndRotation(0f, 0.55f, -3.18f, -0.226893f, 0f, 0f));
+                PartPose.offset(0f, 0.55f, -3.18f));
         tabard.addOrReplaceChild("armor", CubeListBuilder.create()
                 .texOffs(0,103).addBox(-3f, 0f, 0f, 6f, 8f, 0f, front),
                 PartPose.ZERO);
         var leftLeg = root.addOrReplaceChild("left_leg", CubeListBuilder.create()
                 .texOffs(9,47).addBox(-1.5f, -0.31f, -2f, 3f, 13f, 4f),
-                PartPose.offsetAndRotation(1.95f, -13f, 0.45f, -0.10472f, -0.10472f, -0.116937f));
+                PartPose.offset(1.95f, -13f, 0.45f));
         leftLeg.addOrReplaceChild("armor", CubeListBuilder.create()
                 .texOffs(46,92).addBox(-2f, 5.01f, -2.61f, 4f, 8f, 5f),
                 PartPose.ZERO);
         var rightLeg = root.addOrReplaceChild("right_leg", CubeListBuilder.create()
                 .texOffs(9,47).addBox(-1.5f, -0.31f, -2f, 3f, 13f, 4f),
-                PartPose.offsetAndRotation(-1.95f, -13f, 0.45f, 0.10472f, 0.10472f, 0.116937f));
+                PartPose.offset(-1.95f, -13f, 0.45f));
         rightLeg.addOrReplaceChild("armor", CubeListBuilder.create()
                 .texOffs(28,92).addBox(-2f, 5.01f, -2.61f, 4f, 8f, 5f),
                 PartPose.ZERO);
@@ -257,7 +278,7 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
                 .texOffs(48,38).addBox(-2f,0f,-2f,4f,11f,4f)
                 .texOffs(48,54).addBox(-3f,-6f,0f,6f,6f,0f,front)
                 .texOffs(42,54).addBox(0f,-6f,-3f,0f,6f,6f,side),
-                PartPose.offsetAndRotation(-2.5f,-8.5f,5.52f,.025f,0f,-.44f));
+                PartPose.offset(-2.5f, -8.5f, 5.52f));
         return LayerDefinition.create(mesh,64,128).bakeRoot();
     }
 }

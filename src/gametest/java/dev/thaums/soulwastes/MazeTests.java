@@ -306,6 +306,17 @@ public class MazeTests {
                 h.assertTrue(RipperSteering.clear(level,queen,flight),"Blocked arch "+v+" to "+exit);
             }
         }
+        // Check the finished rooms after the passage, decay and trap passes.
+        for (var room : List.of(Room.CRYPT,Room.VAULT)) {
+            int weathered=0;
+            for (var site : plan.sites.values()) if (site.room()==room) {
+                var center=base.offset(site.at());
+                int r=room.radius-1;
+                for (var p : BlockPos.betweenClosed(center.offset(-r,1,-r),center.offset(r,4,r)))
+                    if (level.getBlockState(p).is(SoulBlocks.SKULL)) weathered++;
+            }
+            h.assertTrue(weathered>0,"Missing weathered skulls in "+room);
+        }
         for (var s : plan.sites.values()) if (s.room()==Room.VAULT) {
             var p=base.offset(s.at()).above();
             h.assertTrue(spawns.stream().filter(e->e.getType()==WastesMobs.RIPPER && e.blockPosition().distSqr(p)<=25

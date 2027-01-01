@@ -24,7 +24,8 @@ final class CollectorKit {
                 .texOffs(120,90).addBox(0,-7,-3.5f,0,7,7,SIDE);
     }
 
-    static void pack(PartDefinition joint,String name,float x,float y,float z,float yaw) {
+    private static void pack(PartDefinition joint,String name,float x,float y,float z,float yaw,
+                             float expansion,float bandExpansion) {
         // Swing in the torso's frame before turning the bundle to face out.
         // Otherwise the rear pair tilts into the coat when the spine curls.
         var pivot=joint.addOrReplaceChild(name,CubeListBuilder.create(),PartPose.offset(x,y,z));
@@ -38,16 +39,22 @@ final class CollectorKit {
         bundle.addOrReplaceChild("cork",CubeListBuilder.create()
                 .texOffs(106,83).addBox(-2,4,-2,4,2,4)
                 .texOffs(92,43).addBox(-1,2,-1,2,2,2),PartPose.ZERO);
-        // Center the new four-pixel bag on the cord. The body uses a six-texel
-        // box net and the band keeps its original four-texel sides.
+        // The belt, hip and back bags grow around the same centers. Convert
+        // the bind model's margins to the local space of the swinging bundle.
+        float margin=expansion*6/5, band=bandExpansion*6/5;
         bundle.addOrReplaceChild("pouch",CubeListBuilder.create()
-                .texOffs(106,83).addBox(-2,4,-2,4,2,4,new CubeDeformation(-.6f,0,-.6f))
-                .texOffs(46,24).addBox(-3,5.4f,-3,6,6,6,new CubeDeformation(-.6f)),PartPose.ZERO);
-        // Scale the crossed folds around their base to keep both edges on the band.
-        bundle.addOrReplaceChild("folds",CubeListBuilder.create()
-                .texOffs(89,118).addBox(-3.5f,-3,0,7,3,0,FRONT)
-                .texOffs(89,115).addBox(0,-3,-3.5f,0,3,7,SIDE),
-                PartPose.rotation(0,.57f,0).scaled(4.6f/7,.6f,4.6f/7).translated(-.05f,4,.048f));
+                .texOffs(106,83).addBox(-2,4,-2,4,2,4,new CubeDeformation(band-.6f,band,band-.6f))
+                .texOffs(46,24).addBox(-3,5.4f,-3,6,6,6,new CubeDeformation(margin-.6f)),PartPose.ZERO);
+        float width=(4.6f+2*margin)/7, height=(1.8f+2*margin)/3;
+        var folds=CubeListBuilder.create();
+        // The expanded folds have two parallel faces with mirrored UVs.
+        for (int i=0;i<(expansion==0 ? 1 : 2);i++) {
+            float offset=(2*i-1)*margin/width, top=-3+margin/height;
+            folds.texOffs(89,118).addBox(-3.5f,top,offset,7,3,0,FRONT)
+                    .texOffs(89,115).addBox(offset,top,-3.5f,0,3,7,SIDE);
+        }
+        bundle.addOrReplaceChild("folds",folds,
+                PartPose.rotation(0,.57f,0).scaled(width,height,width).translated(-.05f,4,.048f));
     }
 
     static CubeListBuilder container() {
@@ -55,7 +62,9 @@ final class CollectorKit {
     }
 
     static void showPouch(ModelPart pivot,boolean merchant) {
-        var bundle=pivot.getChild("strap").getChild("bundle");
+        var strap=pivot.getChild("strap");
+        strap.skipDraw=merchant; // Preserve the swing joint and the bottle cords.
+        var bundle=strap.getChild("bundle");
         bundle.getChild("folds").visible=bundle.getChild("pouch").visible=merchant;
         bundle.getChild("cork").visible=!merchant;
     }
@@ -70,11 +79,11 @@ final class CollectorKit {
         body.addOrReplaceChild("bloom",tuft(),PartPose.offsetAndRotation(6,-4.7f,2.3f,-.18f,.58f,.48f));
         train.addOrReplaceChild("colony",tuft(),PartPose.offsetAndRotation(-3,-2.8f,3,-.29f,.52f,-.15f));
         back.addOrReplaceChild("roll",CubeListBuilder.create().texOffs(60,44)
-                .addBox(-6.5f,-3,-1.5f,13,3,3),PartPose.offsetAndRotation(0,-4.8f,5,.14f,.06f,0));
+                .addBox(-6.5f,-3,-1.5f,13,3,3,new CubeDeformation(.5f/1.35f,.5f/1.6f,.5f/1.6f)),PartPose.offsetAndRotation(0,-4.8f,5,.14f,.06f,0));
         for (int s:new int[]{-1,1}) {
-            pack(body,"belt"+s,s*8.65f,4.25f,-6.25f,s*-.28f);
-            pack(body,"hip"+s,s*10.65f,2.65f,3.7f,s*-1.06f);
-            pack(back,"pack"+s,s*9.4f,.7f,6.8f,s*-1.32f);
+            pack(body,"belt"+s,s*8.65f,4.25f,-6.25f,s*-.28f,0,0);
+            pack(body,"hip"+s,s*10.65f,2.65f,3.7f,s*-1.06f,.5f,.1f);
+            pack(back,"pack"+s,s*9.4f,.7f,6.8f,s*-1.32f,1,.5f);
             body.addOrReplaceChild("charm"+s,CubeListBuilder.create()
                     .texOffs(20,18).addBox(-.5f,-.5f,0,1,1,4)
                     .texOffs(54,98).addBox(-2.5f,0,0,5,8,0,FRONT),
