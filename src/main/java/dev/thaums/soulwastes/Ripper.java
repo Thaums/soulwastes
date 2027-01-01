@@ -47,7 +47,10 @@ class Ripper extends Monster {
     private Vec3 lastSeen;
     private int provoked;
     private Vec3 roam;
-    private int windup, cooldown;
+    private int windup, cooldown, cutAt;
+    private Vec3 cutDirection;
+    static final int CUT_TICKS = 4, FOLLOW_THROUGH = 6;
+    static final double CLAW_REACH = 2.6;
     static final Component GUARD_NAME = Component.translatable("entity.soulwastes.ripper_guard");
     GuardPatrol patrol;
     NobleRipper noble;
@@ -380,6 +383,12 @@ class Ripper extends Monster {
             // Empty hosts keep NoAI even when a Lost Soul takes over. Check
             // occupancy separately, including after a save or a pilot exit.
             if (hasAttached(SoulWastes.EMPTY)) pose(SoulWastes.occupied(this) ? IDLE : STUNNED);
+            if (getType()==WastesMobs.RIPPER && windup==0 && hasAttached(WastesMobs.ACTION)) {
+                int action=getAttachedOrThrow(WastesMobs.ACTION);
+                int age=((int)server.getGameTime()-(action>>>4)) & 0xffffff;
+                if ((action&15)!=Regent.Move.SWEEP.ordinal() || age>=CUT_TICKS+FOLLOW_THROUGH
+                        || stunTicks>0 || fleeing>0 || soothed>0) removeAttached(WastesMobs.ACTION);
+            }
             if (stunTicks==0) sounds.tick(server, this);
         }
     }
@@ -497,7 +506,11 @@ class Ripper extends Monster {
         if (quiet>0) quiet--;
         if (cooldown > 0) cooldown--;
         trackAttacker();
-        boolean committed=windup>0 && prey!=null && prey.isAlive() && prey.level()==level && hasSoul(prey);
+        // A missed lunge may leave the claws ready during a visible pursuit.
+        // Once the flight ends, cover or leaving detection range breaks that hold.
+        if (windup>0 && (prey==null || !prey.isAlive() || prey.level()!=level || !hasSoul(prey)
+                || windup>=RIP_TICKS && cutAt==0 && !sees(prey))) windup=0;
+        boolean committed=windup>0;
         boolean searching = !committed && !sees(prey);
         if (!committed && aggressor!=null && sees(aggressor)) {
             prey=aggressor;
@@ -545,7 +558,7 @@ class Ripper extends Monster {
                 }
                 cooldown = 12;
             }
-        } else if (cooldown>0 || windup==0 && (prey instanceof LostSoul ? distance>2.6*2.6
+        } else if (cooldown>0 || windup==0 && (prey instanceof LostSoul ? distance>CLAW_REACH*CLAW_REACH
                 : distance>RipperRush.RIP.range*RipperRush.RIP.range)) {
             glide(approach(level,aim,false),prey==aggressor ? .48 : .32);
             pose(DETECTED);
@@ -558,23 +571,51 @@ class Ripper extends Monster {
             cooldown = 20;
             prey = null;
         } else {
-            if (++windup==1) {
-                rushAim=null;
-                int start=(int)level.getGameTime() & 0xffffff;
-                setAttached(WastesMobs.ACTION,(start<<4)|Regent.Move.GRASP.ordinal());
-            }
-            pose(WINDUP);
-            if (windup==RipperRush.RIP.launch) RipperSounds.swish(this,1.0f);
-            RipperRush.RIP.advance(this,windup,prey);
-            if (windup>=RIP_TICKS) {
-                if (distance<=2.6*2.6 && hasLineOfSight(prey)) strike(level);
-                else pose(DETECTED);
-                cooldown = RIP_RECOVERY;
-                windup = 0;
-            }
+            readyClaws(level,aim,distance);
         }
         // An immediate hit takes precedence over a simultaneous recognition call.
         if (searching && prey != null) sounds.notice(level, this);
+    }
+
+    private void readyClaws(ServerLevel level, Vec3 aim, double distanceSqr) {
+        if (++windup==1) {
+            rushAim=null;
+            cutAt=0;
+            clawAction(level,Regent.Move.GRASP);
+        }
+        pose(WINDUP);
+        boolean inReach=distanceSqr<=CLAW_REACH*CLAW_REACH && hasLineOfSight(prey);
+        // Launching commits the flight line, not the blades. Only the server
+        // releases the hooks, so even a long pursuit cannot play a phantom cut.
+        if (cutAt==0 && windup>=RIP_TICKS-CUT_TICKS && inReach) {
+            cutAt=windup;
+            cutDirection=aim.subtract(position());
+            clawAction(level,Regent.Move.SWEEP);
+            RipperSounds.swish(this,1.0f);
+        }
+        if (cutAt==0) {
+            if (windup<=RIP_TICKS) RipperRush.RIP.advance(this,windup,prey);
+            else glide(approach(level,aim,false),.44);
+            return;
+        }
+        // Ease out of the lunge along the original cut. Leave room for the
+        // curved blades to cross the target instead of flying through it.
+        int remaining=CUT_TICKS-(windup-cutAt);
+        double travel=Math.max(0,cutDirection.length()-1.72);
+        double step=travel*2*remaining/(CUT_TICKS*(CUT_TICKS+1));
+        setDeltaMovement(cutDirection.normalize().scale(step));
+        WastesMobs.face(this,cutDirection);
+        if (remaining>0) return;
+        // The victim can still dodge away, pass behind us or duck behind cover.
+        if (inReach && cutDirection.horizontal().dot(aim.subtract(position()))>=0) strike(level);
+        else pose(DETECTED);
+        cooldown=RIP_RECOVERY;
+        windup=0;
+    }
+
+    private void clawAction(ServerLevel level, Regent.Move phase) {
+        int start=(int)level.getGameTime() & 0xffffff;
+        setAttached(WastesMobs.ACTION,(start<<4)|phase.ordinal());
     }
 
     void idle(ServerLevel level) {

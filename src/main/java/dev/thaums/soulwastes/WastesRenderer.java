@@ -97,7 +97,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             mantled = robe != Regalia.Robe.NONE;
         }
         Regent.Move move=Regent.Move.REST;
-        float elapsed, gather, thrust, pursuit;
+        float elapsed, gather, thrust, pursuit, cutAge;
         int motionSeed;
         NobleRipper.Sift gesture=NobleRipper.Sift.RAKE;
         int lead=-1;
@@ -189,7 +189,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         state.pursuit = ripper instanceof Regent regent ? regent.pursuitWeight(delta) : 0;
         state.dress(ripper);
         state.pose=ripper.getAttachedOrElse(WastesMobs.POSE,0);
-        state.gather=state.thrust=0;
+        state.gather=state.thrust=state.cutAge=0;
         state.move=Regent.Move.REST;
         int action=ripper.getAttachedOrElse(WastesMobs.ACTION,0);
         if (state.elite) {
@@ -203,16 +203,21 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         if (flight.initialized() && !(state.elite && state.move!=Regent.Move.REST && state.move!=Regent.Move.DIVE))
             state.bodyRot = flight.heading(delta);
         sampleFlight(flight,state,delta);
-        float age=elapsed(ripper,action,delta);
-        // Let the claws follow through after the server resolves contact.
-        boolean recovery=(action&15)==Regent.Move.GRASP.ordinal()
-                && age>=Ripper.RIP_TICKS-1 && age<Ripper.RIP_TICKS+4;
-        var rush=state.elite ? state.move.rush()
-                : ripper.getType()==WastesMobs.RIPPER && (state.pose==Ripper.WINDUP || recovery) ? RipperRush.RIP : null;
-        if (rush!=null && state.pose!=Ripper.STUNNED && !state.looseRipper) {
-            state.gather=rush.gather(age);
-            state.thrust=rush.thrust(age);
-            if (!state.elite) state.windup=state.gather;
+        if (state.pose!=Ripper.STUNNED && !state.looseRipper) {
+            if (state.elite && state.move.rush()!=null) {
+                state.gather=state.move.rush().gather(state.elapsed);
+                state.thrust=state.move.rush().thrust(state.elapsed);
+            } else if (ripper.getType()==WastesMobs.RIPPER) {
+                float age=elapsed(ripper,action,delta);
+                if ((action&15)==Regent.Move.SWEEP.ordinal() && age<Ripper.CUT_TICKS+Ripper.FOLLOW_THROUGH) {
+                    state.cutAge=age;
+                    state.windup=1-RipperRush.smooth((age-Ripper.CUT_TICKS)/Ripper.FOLLOW_THROUGH);
+                    state.thrust=state.windup*RipperRush.smooth(age/Ripper.CUT_TICKS);
+                    state.gather=state.windup-state.thrust;
+                } else if (state.pose==Ripper.WINDUP) {
+                    state.windup=state.gather=RipperRush.smooth(age/10);
+                }
+            }
         }
         if (!state.elite) NobleJewelry.sample(ripper,state,delta);
         if (state.rummage>0) {

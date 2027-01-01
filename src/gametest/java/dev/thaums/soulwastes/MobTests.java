@@ -959,6 +959,56 @@ public class MobTests {
         h.succeed();
     }
 
+    @GameTest public void ripperWaitsForReach(GameTestHelper h) {
+        var level=h.getLevel();
+        var listener=SpiritTests.connect(h,1.5);
+        var player=listener.player();
+        var post=arena(h).above(202);
+        var start=Vec3.atBottomCenterOf(post);
+        // Hold the hunter in place so the target alone controls the gap.
+        for (int trial=0;trial<4;trial++) {
+            var r=h.spawn(WastesMobs.RIPPER,1,2,1);
+            r.snapTo(start);
+            r.setNoAi(false);
+            r.setSilent(false);
+            if ((trial&1)==0) r.guard(post,java.util.List.of(post));
+            r.tickCount=5;
+            player.snapTo(start.add(0,0,5));
+            var wall=post.south();
+            int sounds=0;
+            for (int t=1;t<=44;t++) {
+                if (t==18 && trial==3) {
+                    player.snapTo(start.add(0,0,2.3));
+                    for (int y=0;y<4;y++) level.setBlockAndUpdate(wall.above(y),Blocks.STONE.defaultBlockState());
+                }
+                if (t==40 && trial!=3) player.snapTo(start.add(0,0,2.3));
+                if (t==42 && trial==0) player.snapTo(start.add(0,0,4));
+                if (t==42 && trial==1) player.snapTo(start.add(0,0,-2));
+                r.customServerAiStep(level);
+                for (Object packet;(packet=listener.channel().readOutbound())!=null;)
+                    if (packet instanceof ClientboundSoundEntityPacket sound && sound.getId()==r.getId()
+                            && sound.getSound().value()==SoundEvents.PLAYER_ATTACK_SWEEP) sounds++;
+                boolean cut=trial!=3 && t>=40;
+                h.assertTrue(sounds==(cut ? 1 : 0),"Premature, missing or repeated sweep "+trial+" at "+t);
+                if (trial!=3 && t<44) {
+                    var action=r.getAttachedOrElse(WastesMobs.ACTION,0)&15;
+                    h.assertTrue(action==(cut ? Regent.Move.SWEEP : Regent.Move.GRASP).ordinal()
+                            && r.getAttached(WastesMobs.POSE)==Ripper.WINDUP,"Incorrect claw phase at "+t);
+                    if (t==32) h.assertTrue(r.getDeltaMovement().z>0,"Paused while holding a ready attack");
+                }
+                h.assertTrue(ghost(player)==(trial==2 && t==44),"Incorrect contact "+trial+" at "+t);
+            }
+            r.discard();
+            if (trial==2) {
+                Spirits.disconnect(player);
+                listener=SpiritTests.connect(h,1.5);
+                player=listener.player();
+            }
+        }
+        Spirits.disconnect(player);
+        h.succeed();
+    }
+
     @GameTest public void ripperHunt(GameTestHelper h) {
         var listener = SpiritTests.connect(h, 1.5);
         var p = listener.player();
@@ -977,7 +1027,8 @@ public class MobTests {
         ripper.setPos(p.position().add(0, 0, 6));
         ripper.customServerAiStep(p.level());
         h.assertTrue(ripper.getAttached(WastesMobs.POSE)==Ripper.WINDUP,"Crouch hid a nearby soul");
-        for (int i=1;i<Ripper.RIP_TICKS;i++) {
+        // A distant target can require a few more ticks to reach the cut.
+        for (int i=1;i<Ripper.RIP_TICKS+Ripper.CUT_TICKS && !ghost(p);i++) {
             ripper.customServerAiStep(p.level());
             ripper.move(MoverType.SELF,ripper.getDeltaMovement());
         }

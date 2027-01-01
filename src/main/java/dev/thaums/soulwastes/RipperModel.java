@@ -274,7 +274,7 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
     // Throw both arms up at the sight of a soul, then lash with alternating
     // hooks. Use time since recognition so even a short chase gets the recoil.
     private void frenzy(WastesRenderer.State state) {
-        float w=state.rage*(1-state.stun)*(1-state.rummage)*(1-Math.max(state.gather,state.thrust));
+        float w=state.rage*(1-state.stun)*(1-state.rummage)*(1-state.gather-state.thrust);
         float age=state.rageAge;
         float flare=1-ease((age-2.8f)/3.5f);
         float offset=(state.motionSeed & 255)*.02454f;
@@ -467,6 +467,26 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
             blade.yRot-=w*side*(.25f+.46f*sin(beat-.66f));
         }
 
+        // Lift the elbows out to the sides. The shoulder sweeps first, then
+        // the wrist rolls the blade onto its edge and draws it across the
+        // midline. Stagger the heights to pass one hook above the other.
+        void reap(WastesRenderer.State state) {
+            float w=state.gather+state.thrust;
+            float t=state.cutAge;
+            float arc=ease(t/(Ripper.CUT_TICKS+.5f));
+            float close=ease((t-.65f)/Ripper.CUT_TICKS);
+            float pass=ease((t-Ripper.CUT_TICKS)/2.5f);
+            float ready=1-arc;
+            float height=side*.105f*arc;
+            upper.xRot=Mth.lerp(w,upper.xRot,-1.15f-.35f*ready+height+.15f*pass-.26f*state.hover*arc);
+            upper.yRot=Mth.lerp(w,upper.yRot,-side*(1.39f-1.42f*arc-.21f*pass));
+            upper.zRot=Mth.lerp(w,upper.zRot,-side*(.12f*ready+.03f*arc));
+            forearm.xRot=Mth.lerp(w,forearm.xRot,-.83f+.90f*arc+.10f*pass);
+            wrist.xRot=Mth.lerp(w,wrist.xRot,1.33f-1.51f*close+.18f*pass);
+            blade.zRot=Mth.lerp(w,blade.zRot,side*(.28f+.48f*close+.35f*pass));
+            blade.yRot=Mth.lerp(w,blade.yRot,-side*(.36f+.92f*arc-.56f*pass));
+        }
+
         void animate(WastesRenderer.State state) {
             float t = state.stroke + side * 0.32f;
             float draw = state.windup;
@@ -474,10 +494,7 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
             upper.xRot = 0.32f - 0.19f * state.hover + 0.1f * sin(t) + 0.32f * state.speed - 0.78f * draw;
             forearm.xRot = -1.78f - 0.19f * state.hover - 0.25f * draw - 0.16f * state.speed + 0.07f * sin(t - 0.75f);
             wrist.xRot = 1.42f + 0.12f * sin(t - 1.5f) - 0.42f * draw;
-            upper.zRot-=side*.45f*state.gather;
-            upper.xRot+=.88f*state.gather;
-            forearm.xRot-=.27f*state.gather;
-            float hit = swing(state,side)+state.thrust;
+            float hit = swing(state,side);
             if (state.move == Regent.Move.GRASP) hit += Math.max(0,1-Math.abs(state.elapsed-24)/7);
             upper.xRot -= .76f*hit;
             upper.zRot += side*.32f*hit;
@@ -488,6 +505,7 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
             wrist.xRot -= 0.72f * state.stun;
             blade.zRot = side * (0.36f + 0.4f * draw);
             blade.yRot = -side * (0.29f + 0.06f * sin(t - 1.9f));
+            if (state.gather+state.thrust>0) reap(state);
         }
     }
 }

@@ -4,7 +4,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
-/** The renderer and both hunters use the same launch and contact frames. */
+/** Flight timing. The Ripper can hold its claws ready beyond the end of the lunge. */
 enum RipperRush {
     RIP(9,14,Ripper.RIP_TICKS), GRASP(11,14,24), SWEEP(11,10,18), FLURRY(11,6,13);
 
@@ -61,11 +61,17 @@ enum RipperRush {
             mob.rushAim=null;
             return;
         }
-        double travel=Math.max(0,gap.length()-1.35);
-        // Accelerate into the blow, covering the remaining distance exactly
-        // on the contact frame for unobstructed targets within range.
-        double remaining=contact-age;
-        double speed=Math.min(1.42,travel/remaining*(1-.55*(remaining-1)/(contact-launch)));
+        // Bring a Ripper into blade reach before contact. If the prey
+        // dodges, finish the remaining flight along the original line.
+        int arrive=contact;
+        double standOff=1.35;
+        if (this==RIP && age<contact-Ripper.CUT_TICKS) {
+            arrive-=Ripper.CUT_TICKS;
+            standOff=2.05;
+        }
+        double travel=Math.max(0,gap.length()-standOff);
+        double remaining=arrive-age;
+        double speed=Math.min(1.42,travel/remaining*(1-.55*(remaining-1)/(arrive-launch)));
         mob.setDeltaMovement(gap.normalize().scale(speed));
     }
 
@@ -77,7 +83,7 @@ enum RipperRush {
         return smooth((age-launch+1)/3)-smooth((age-contact+1)/5);
     }
 
-    private static float smooth(float t) {
+    static float smooth(float t) {
         t=Math.clamp(t,0,1);
         return t*t*(3-2*t);
     }

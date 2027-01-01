@@ -12,6 +12,8 @@ While a **player** controls a mob or a stolen body, ordinary attacks damage that
 
 New catacombs span **173 × 173 blocks**. The entrance and the Regent’s Grand Burial Shaft each generate on a random side of the Queen’s sanctum. All 16 combinations are possible, including both on the same side. The stairs descend to the upper gallery 32 blocks to either side of its midpoint. The Queen occupies the middle of nine great chambers, surrounded by three to five floors of crypts. Each floor takes a different route through the burial shafts. The highest and lowest floors carry the long Ripper patrols.
 
+**Alpha.100** separates the Ripper’s lunge from its claw sweep. It spreads both hooks while closing and holds them ready until it can see its target within 2.6 blocks. The sweep sound marks the start of the cut. You have four ticks to get out of reach, slip behind the Ripper or break line of sight before the hooks cross.
+
 **Alpha.99** uses Minecraft’s sweeping attack sound for claw swings. Rippers use the normal pitch. The Regent’s upper claws play at 0.85× and the lower pair at 0.90×, including during possession. The sound follows your resource pack and uses Minecraft’s sweep subtitle.
 
 **Alpha.98** replaces the claw sounds with four softer rushes of air. Each swing varies slightly in pitch, keeping the upper claws deeper than the lower pair. The timing of the attacks is unchanged.

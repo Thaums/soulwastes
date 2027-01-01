@@ -210,6 +210,41 @@ public class MobClientTest implements FabricClientGameTest {
                 && SoulWastes.form(mc.crosshairPickEntity)==SoulWastes.BODY,60);
     }
 
+    private static Vector3f hookTip(RipperModel model,String arm) {
+        var pose=new PoseStack();
+        var part=model.root();
+        for (var joint : new String[]{"flight","mantle",arm,"forearm","wrist","blade"}) {
+            part=part.getChild(joint);
+            part.translateAndRotate(pose);
+        }
+        return pose.last().pose().transformPosition(new Vector3f(0,16,-2).div(16)).mul(16);
+    }
+
+    private static void checkClawSweep(net.minecraft.client.multiplayer.ClientLevel level) {
+        var r=WastesMobs.RIPPER.create(level,EntitySpawnReason.TRIGGERED);
+        var model=new RipperModel();
+        var s=new WastesRenderer.State();
+        int now=(int)level.getGameTime();
+        r.pose(Ripper.WINDUP);
+        // Simulate a late observer joining after the lunge has already ended.
+        r.setAttached(WastesMobs.ACTION,((now-60)<<4)|Regent.Move.GRASP.ordinal());
+        WastesRenderer.flightPose(r,s,0);
+        model.setupAnim(s);
+        if (s.thrust!=0 || hookTip(model,"left").x<24 || hookTip(model,"right").x>-24)
+            throw new AssertionError("Out-of-reach Ripper released its hooks");
+        r.setAttached(WastesMobs.ACTION,((now-Ripper.CUT_TICKS)<<4)|Regent.Move.SWEEP.ordinal());
+        r.pose(Ripper.IDLE);
+        WastesRenderer.flightPose(r,s,0);
+        model.setupAnim(s);
+        var left=hookTip(model,"left");
+        var right=hookTip(model,"right");
+        if (left.x>=0 || right.x<=0 || Math.abs(left.y-right.y)<3 || left.z>-24 || right.z>-24)
+            throw new AssertionError("Claws must cross in front at different heights "+left+" "+right);
+        r.setAttached(WastesMobs.ACTION,((now-14)<<4)|Regent.Move.SWEEP.ordinal());
+        WastesRenderer.flightPose(r,s,0);
+        if (s.gather!=0 || s.thrust!=0) throw new AssertionError("Claw recovery persisted");
+    }
+
     private static void checkRage(RipperModel model) {
         var flight=new FlightMotion();
         var s=new WastesRenderer.State();
@@ -482,7 +517,10 @@ public class MobClientTest implements FabricClientGameTest {
         try (var world = context.worldBuilder().create()) {
             save = world.getWorldSave();
             world.getConnection().waitForChunksDownload();
-            context.runOnClient(mc -> checkRestingSword());
+            context.runOnClient(mc -> {
+                checkRestingSword();
+                checkClawSweep(mc.level);
+            });
             var server = world.getServer();
             var origin = server.computeOnServer(game -> {
                 var p = game.getPlayerList().getPlayers().getFirst();
