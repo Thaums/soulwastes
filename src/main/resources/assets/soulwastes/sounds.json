@@ -88,6 +88,10 @@
       {
         "name": "soulwastes:ripper/swish_3",
         "attenuation_distance": 16
+      },
+      {
+        "name": "soulwastes:ripper/swish_4",
+        "attenuation_distance": 16
       }
     ]
   },

@@ -40,7 +40,7 @@ final class ClawSwish {
             } else continue;
             // Treat nearly simultaneous cuts as one gust.
             r.setAttached(NEXT,r.tickCount+4);
-            level.playLocalSound(r,cue.sound,SoundSource.HOSTILE,volume,pitch);
+            level.playLocalSound(r,cue.sound,SoundSource.HOSTILE,volume,RipperSounds.swishPitch(pitch));
         }
     }
 
@@ -63,6 +63,6 @@ final class ClawSwish {
         if (swing==null || p.isSilent() || p.isSpectator() || p.hasAttached(WastesMobs.ACTION)
                 || !p.getItemInHand(swing.hand()).isEmpty() || p.getSwingAnimation(0)!=0
                 || p.getSwingAnimation(1)<=0) return;
-        p.level().playLocalSound(p,RipperSounds.Cue.SWISH.sound,SoundSource.PLAYERS,.48f,body.callPitch());
+        p.level().playLocalSound(p,RipperSounds.Cue.SWISH.sound,SoundSource.PLAYERS,.48f,RipperSounds.swishPitch(body.callPitch()));
     }
 }

@@ -332,6 +332,12 @@ public class RegentTests {
                 if (packet instanceof ClientboundSoundEntityPacket sound && sound.getId()==r.getId()
                         && sound.getSound().value()==RipperSounds.Cue.SWISH.sound) {
                     h.assertTrue(sound.getSource()==SoundSource.HOSTILE,"Claw on wrong sound channel");
+                    if (action==Regent.Move.FLURRY) {
+                        float pitch=sound.getPitch();
+                        boolean upper=moveAge<30;
+                        h.assertTrue(upper ? pitch>=.78f && pitch<=.88f : pitch>=.97f && pitch<=1.11f,
+                                "Unexpected flurry pitch "+pitch);
+                    }
                     swishes++;
                 }
             }

@@ -1,5 +1,6 @@
 package dev.thaums.soulwastes;
 
+import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -46,13 +47,19 @@ final class RipperSounds {
                     mob.callPitch() * (0.96f + random.nextFloat() * 0.08f));
     }
 
+    // Give repeated samples a little variation without touching the mob's AI
+    // random stream. The server picks the pitch once for all listeners.
+    static float swishPitch(float pitch) {
+        return pitch * ThreadLocalRandom.current().nextFloat(.94f, 1.06f);
+    }
+
     // Committed attacks cut the air even if the target dodges. The player
     // or mob is the source so a moving claw stays audible to nearby players.
     static void swish(LivingEntity source, boolean heavy) {
         if (!source.isSilent() && source.level() instanceof ServerLevel level) {
             var cue=Cue.SWISH;
             level.playSound(null,source,cue.sound,source instanceof Ripper ? SoundSource.HOSTILE : SoundSource.PLAYERS,
-                    cue.volume,heavy ? .83f : 1.04f);
+                    cue.volume, swishPitch(heavy ? .83f : 1.04f));
         }
     }
 
