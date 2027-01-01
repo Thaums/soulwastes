@@ -77,6 +77,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     }
 
     static final class State extends ArmedEntityRenderState {
+        boolean noble,marksman;
         int pose;
         boolean clinging;
         boolean helmet, cuirass, belt, boots, aim;
@@ -118,9 +119,11 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
                 state.lightCoords=LightCoordsUtil.lightCoordsWithEmission(state.lightCoords,ripper.isVehicle() ? 11 : 9);
             }
         } else if (mob instanceof Draugr d) {
+            state.noble=d.noble();
+            state.marksman=d.marksman();
             DraugrModel.extract(d,state,d.posture(),delta);
-            if (state.pose==Draugr.ACTIVE) ArmedEntityRenderState.extractArmedEntityRenderState(mob,state,items,delta);
-            else state.bodyRot=d.getYRot();
+            if (state.pose==Draugr.ACTIVE || d.noble() && state.pose==Draugr.SLUMPED) ArmedEntityRenderState.extractArmedEntityRenderState(mob,state,items,delta);
+            if (state.pose!=Draugr.ACTIVE) state.bodyRot=d.getYRot();
         } else if (mob instanceof SpoulGhoul ghoul) {
             state.depth = ghoul.depth(delta);
             state.burial = ghoul.burial(delta);
@@ -258,7 +261,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             case QUEEN -> "ripper_queen";
             case SOUL -> "lost_soul_" + (state.pose == LostSoul.PASSING ? "kind" : state.pose == LostSoul.SCARE ? "scare" : state.pose == LostSoul.FADE
                     ? "angry" : LostSouls.Nature.values()[state.pose].name().toLowerCase(Locale.ROOT));
-            case DRAUGR -> "draugr";
+            case DRAUGR -> state.noble ? "noble_draugr" : "draugr";
             case GHOUL -> "spoul_ghoul";
             case RIPPER -> state.wild ? "wild_ripper" : "ripper";
             case REGENT, COLLECTOR, INFESTED_COLLECTOR -> switch (state.robe) {

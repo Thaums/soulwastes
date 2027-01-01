@@ -28,6 +28,23 @@ public class DraugrTests {
         wearer.setItemSlot(EquipmentSlot.FEET,new ItemStack(Draugr.BOOTS));
     }
 
+    @GameTest public void royalArcher(GameTestHelper h) {
+        var p=SpiritTests.player(h,1);
+        var d=WastesMobs.DRAUGR.create(h.getLevel(),EntitySpawnReason.TRIGGERED);
+        d.arm(h.getLevel().getRandom(),Draugr.MARKSMAN);
+        d.snapTo(p.position(),0,0);
+        h.getLevel().addFreshEntity(d);
+        var kit=new HostKit(d);
+        kit.equip(false);
+        h.assertTrue(d.getMainHandItem().is(SoulWastes.CEREMONIAL_SWORD) && kit.equip(true),"Missing royal sidearm or bow");
+        Spirits.separate(p,false);
+        Spirits.enter(p,d);
+        h.assertTrue(p.getAttachedOrThrow(SoulWastes.LOOK).getIntOr(Draugr.WARD_LOOK,0)==Draugr.MARKSMAN,"Lost quiver when possessed");
+        Spirits.exitHost(p);
+        h.assertTrue(d.marksman() && d.posture()==Draugr.SLUMPED,"Lost regalia when vacated");
+        h.succeed();
+    }
+
     @GameTest public void burialEquipment(GameTestHelper h) {
         var random=net.minecraft.util.RandomSource.create(81);
         var d=WastesMobs.DRAUGR.create(h.getLevel(),EntitySpawnReason.TRIGGERED);
@@ -394,7 +411,9 @@ public class DraugrTests {
 
     @GameTest public void sentryBays(GameTestHelper h) {
         var level=h.getLevel();
-        var center=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(135);
+        // Keep this clipped hallway below the full route tests. Its north edge
+        // intentionally cuts across a two-block tomb in the next bay.
+        var center=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(22);
         var origin=center.north(16);
         var bounds=new BoundingBox(center).inflatedBy(7,0,7).encapsulate(center.above(9));
         new DeepCatacomb(new RuinBuilder(level,bounds,origin,7),7,4).build();

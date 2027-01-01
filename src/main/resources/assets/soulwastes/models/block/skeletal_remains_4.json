@@ -1,0 +1,403 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "soulwastes:block/crypt/weathered_draugr",
+    "bones": "soulwastes:block/crypt/weathered_draugr"
+  },
+  "elements": [
+    {
+      "from": [
+        1.5,
+        0,
+        1
+      ],
+      "to": [
+        11.5,
+        6,
+        9
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            1.5,
+            11,
+            4,
+            15
+          ],
+          "texture": "#bones"
+        },
+        "down": {
+          "uv": [
+            5.5,
+            11,
+            8,
+            15
+          ],
+          "texture": "#bones",
+          "rotation": 180
+        },
+        "north": {
+          "uv": [
+            1.5,
+            8,
+            4,
+            11
+          ],
+          "texture": "#bones"
+        },
+        "south": {
+          "uv": [
+            4,
+            11,
+            6.5,
+            8
+          ],
+          "texture": "#bones"
+        },
+        "east": {
+          "uv": [
+            4,
+            11,
+            5.5,
+            15
+          ],
+          "texture": "#bones",
+          "rotation": 90
+        },
+        "west": {
+          "uv": [
+            0,
+            11,
+            1.5,
+            15
+          ],
+          "texture": "#bones",
+          "rotation": 270
+        }
+      },
+      "rotation": {
+        "origin": [
+          6.5,
+          0,
+          5
+        ],
+        "angle": 22.5,
+        "axis": "y"
+      }
+    },
+    {
+      "from": [
+        11.7,
+        0,
+        1
+      ],
+      "to": [
+        13.7,
+        2,
+        12
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            8.5,
+            9,
+            9,
+            14.5
+          ],
+          "texture": "#bones"
+        },
+        "down": {
+          "uv": [
+            9.5,
+            9,
+            10,
+            14.5
+          ],
+          "texture": "#bones",
+          "rotation": 180
+        },
+        "north": {
+          "uv": [
+            8.5,
+            8,
+            9,
+            9
+          ],
+          "texture": "#bones"
+        },
+        "south": {
+          "uv": [
+            9,
+            9,
+            9.5,
+            8
+          ],
+          "texture": "#bones"
+        },
+        "east": {
+          "uv": [
+            9,
+            9,
+            9.5,
+            14.5
+          ],
+          "texture": "#bones",
+          "rotation": 90
+        },
+        "west": {
+          "uv": [
+            8,
+            9,
+            8.5,
+            14.5
+          ],
+          "texture": "#bones",
+          "rotation": 270
+        }
+      },
+      "rotation": {
+        "origin": [
+          12.7,
+          0,
+          6.5
+        ],
+        "angle": -22.5,
+        "axis": "y"
+      }
+    },
+    {
+      "from": [
+        5,
+        0,
+        7
+      ],
+      "to": [
+        7,
+        2,
+        17
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            8.5,
+            9,
+            9,
+            14
+          ],
+          "texture": "#bones"
+        },
+        "down": {
+          "uv": [
+            9.5,
+            9,
+            10,
+            14
+          ],
+          "texture": "#bones",
+          "rotation": 180
+        },
+        "north": {
+          "uv": [
+            8.5,
+            8,
+            9,
+            9
+          ],
+          "texture": "#bones"
+        },
+        "south": {
+          "uv": [
+            9,
+            9,
+            9.5,
+            8
+          ],
+          "texture": "#bones"
+        },
+        "east": {
+          "uv": [
+            9,
+            9,
+            9.5,
+            14
+          ],
+          "texture": "#bones",
+          "rotation": 90
+        },
+        "west": {
+          "uv": [
+            8,
+            9,
+            8.5,
+            14
+          ],
+          "texture": "#bones",
+          "rotation": 270
+        }
+      },
+      "rotation": {
+        "origin": [
+          6,
+          0,
+          12
+        ],
+        "angle": 45,
+        "axis": "y"
+      }
+    },
+    {
+      "from": [
+        6.5,
+        1,
+        6.4
+      ],
+      "to": [
+        14.5,
+        7,
+        14.4
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            4,
+            4,
+            7
+          ],
+          "texture": "#bones"
+        },
+        "south": {
+          "uv": [
+            6,
+            4,
+            8,
+            7
+          ],
+          "texture": "#bones"
+        },
+        "west": {
+          "uv": [
+            0,
+            4,
+            2,
+            7
+          ],
+          "texture": "#bones"
+        },
+        "east": {
+          "uv": [
+            4,
+            4,
+            6,
+            7
+          ],
+          "texture": "#bones"
+        },
+        "up": {
+          "uv": [
+            2,
+            0,
+            4,
+            4
+          ],
+          "texture": "#bones"
+        },
+        "down": {
+          "uv": [
+            4,
+            4,
+            6,
+            0
+          ],
+          "texture": "#bones"
+        }
+      },
+      "rotation": {
+        "origin": [
+          10.5,
+          0,
+          10.4
+        ],
+        "angle": 22.5,
+        "axis": "y"
+      }
+    },
+    {
+      "from": [
+        6.5,
+        0,
+        6.4
+      ],
+      "to": [
+        14.5,
+        1,
+        14.4
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            4,
+            12,
+            4.5
+          ],
+          "texture": "#bones"
+        },
+        "south": {
+          "uv": [
+            14,
+            4,
+            16,
+            4.5
+          ],
+          "texture": "#bones"
+        },
+        "west": {
+          "uv": [
+            8,
+            4,
+            10,
+            4.5
+          ],
+          "texture": "#bones"
+        },
+        "east": {
+          "uv": [
+            12,
+            4,
+            14,
+            4.5
+          ],
+          "texture": "#bones"
+        },
+        "up": {
+          "uv": [
+            10,
+            0,
+            12,
+            4
+          ],
+          "texture": "#bones"
+        },
+        "down": {
+          "uv": [
+            12,
+            4,
+            14,
+            0
+          ],
+          "texture": "#bones"
+        }
+      },
+      "rotation": {
+        "origin": [
+          10.5,
+          0,
+          10.4
+        ],
+        "angle": 22.5,
+        "axis": "y"
+      }
+    }
+  ]
+}

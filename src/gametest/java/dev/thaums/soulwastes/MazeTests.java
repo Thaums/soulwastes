@@ -195,7 +195,7 @@ public class MazeTests {
         while (!open.isEmpty()) {
             var p=open.removeFirst();
             var rel=p.subtract(base);
-            if (Math.max(Math.abs(rel.getX()),Math.abs(rel.getZ()))>40 || rel.getY()<0 || rel.getY()>21)
+            if (Math.max(Math.abs(rel.getX()),Math.abs(rel.getZ()))>40 || rel.getY()<-4 || rel.getY()>21)
                 h.fail("Gap in royal lining "+rel);
             for (var d : net.minecraft.core.Direction.values()) {
                 var q=p.relative(d);
@@ -219,26 +219,46 @@ public class MazeTests {
         h.assertTrue(loose>=10,"Too few crumbling tiles "+loose);
         for (var v : QueenWing.Vault.SANCTUM) {
             var center=base.offset(v.x,0,v.z);
-            int guards=0,marksmen=0,piles=0;
+            int guards=0,marksmen=0,skulls=0;
             for (var e:spawns) if (e instanceof Draugr d && d.blockPosition().distManhattan(center)<24
                     && Math.abs(d.getX()-center.getX())<9 && Math.abs(d.getZ()-center.getZ())<9) {
                 var at=d.blockPosition();
                 h.assertTrue(d.posture()==Draugr.SLUMPED && !level.getBlockState(at).is(SoulBlocks.EGG)
                         && level.getBlockState(at.below()).isCollisionShapeFullBlock(level,at.below()),"Bad post at "+at);
-                if (at.getY()==center.getY()+1) guards++;
-                else if (d.getMainHandItem().is(net.minecraft.world.item.Items.BOW)
-                        || d.getMainHandItem().is(net.minecraft.world.item.Items.CROSSBOW)) marksmen++;
+                h.assertTrue(d.noble(),"Ordinary Draugr in the ward");
+                for (var slot:net.minecraft.world.entity.EquipmentSlot.values())
+                    if (slot.isArmor()) h.assertTrue(d.getItemBySlot(slot).isEmpty(),"Armored noble");
+                if (!d.marksman()) {
+                    h.assertTrue(at.getY()<=center.getY()+3 && d.getMainHandItem().is(SoulWastes.CEREMONIAL_SWORD),"Bad noble weapon");
+                    guards++;
+                } else if (at.getY()>=center.getY()+6 && (d.getMainHandItem().is(net.minecraft.world.item.Items.BOW)
+                        || d.getMainHandItem().is(net.minecraft.world.item.Items.CROSSBOW))) marksmen++;
             }
             h.assertTrue(guards==8 && marksmen==3,"Ward hosts in "+v+" "+guards+" / "+marksmen);
+            int low=3,peak=-2,thin=5,thick=0;
+            for (int x=-7;x<=7;x++) for (int z=-7;z<=7;z++) {
+                if (Math.abs(x)+Math.abs(z)>12) continue;
+                var tile=center.offset(x,-5,z);
+                h.assertTrue(level.getBlockState(tile).is(SoulBlocks.WARD_STONE),"Unlined hoard "+tile);
+                int bones=0,gold=0;
+                while (level.getBlockState(tile.above(1+bones)).is(SoulBlocks.BONE_PILE)) bones++;
+                while (level.getBlockState(tile.above(1+bones+gold)).is(SoulBlocks.COINS)) gold++;
+                h.assertTrue(bones>=2 && gold>=2,"Thin layer in "+v+" "+tile+" "+bones+"/"+gold);
+                thin=Math.min(thin,bones);
+                thick=Math.max(thick,bones);
+                low=Math.min(low,bones+gold-5);
+                peak=Math.max(peak,bones+gold-5);
+            }
+            h.assertTrue(low<0 && peak>0 && thin<thick,"Flat hoard in "+v);
             int eggs=0;
             for (var pos : BlockPos.betweenClosed(center.offset(-10,0,-10),center.offset(10,21,10))) {
                 var state=level.getBlockState(pos);
-                if (state.is(SoulBlocks.COINS) || state.is(SoulBlocks.BONE_PILE)) piles++;
+                if (state.is(SoulBlocks.GOLDEN_SKULL)) skulls++;
                 if (!state.is(SoulBlocks.EGG)) continue;
                 h.assertTrue(state.canSurvive(level,pos),"Unsupported clutch in "+v+" at "+pos.subtract(center));
                 eggs++;
             }
-            h.assertTrue(piles>=20,"Bare paving "+v);
+            h.assertTrue(skulls>0,"Missing golden skulls "+v);
             h.assertTrue(eggs>=65,"Bare vault "+v);
             for (var exit : v.exits()) {
                 var start=v.lane(queen.position(),exit);

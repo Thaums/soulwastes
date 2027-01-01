@@ -22,6 +22,9 @@ final class Draugr extends PathfinderMob {
     // Pilots steer NoAI hosts in blocks per tick, bypassing vanilla navigation.
     static final double PACE = .14;
     static final int SLUMPED=0, INTERRED=1, ACTIVE=2;
+    static final String WARD_LOOK="WardRegalia";
+    static final int NOBLE=1, MARKSMAN=2;
+    private static final EntityDataAccessor<Integer> REGALIA = SynchedEntityData.defineId(Draugr.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> POSTURE = SynchedEntityData.defineId(Draugr.class,EntityDataSerializers.INT);
     private static final ArmorMaterial IRON = ArmorMaterials.IRON;
     private static final ArmorMaterial MATERIAL = new ArmorMaterial(IRON.durability(),IRON.defense(),
@@ -50,8 +53,12 @@ final class Draugr extends PathfinderMob {
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
+        builder.define(REGALIA,0);
         builder.define(POSTURE,SLUMPED);
     }
+
+    boolean noble() { return entityData.get(REGALIA)!=0; }
+    boolean marksman() { return entityData.get(REGALIA)==MARKSMAN; }
 
     int posture() { return entityData.get(POSTURE); }
     void posture(int value) { entityData.set(POSTURE,value); }
@@ -84,11 +91,13 @@ final class Draugr extends PathfinderMob {
 
     @Override protected void addAdditionalSaveData(ValueOutput out) {
         super.addAdditionalSaveData(out);
+        out.putInt(WARD_LOOK,entityData.get(REGALIA));
         out.putBoolean("Interred",posture()==INTERRED);
     }
 
     @Override protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
+        entityData.set(REGALIA,in.getIntOr(WARD_LOOK,0));
         posture(in.getBooleanOr("Interred",false) ? INTERRED : SLUMPED);
         refreshDimensions();
     }
@@ -101,11 +110,13 @@ final class Draugr extends PathfinderMob {
     }
 
     void arm(RandomSource random) {
-        arm(random,false);
+        arm(random,0);
     }
 
-    void arm(RandomSource random,boolean marksman) {
-        armWeapon(random.nextInt(marksman ? 2 : 10));
+    void arm(RandomSource random,int regalia) {
+        entityData.set(REGALIA,regalia);
+        armWeapon(marksman() ? random.nextInt(2) : noble() ? 4 : random.nextInt(10));
+        if (noble()) return;
         int roll=random.nextInt(10);
         if (roll<6) return;
         int first=random.nextInt(ARMOR.size());
@@ -124,13 +135,13 @@ final class Draugr extends PathfinderMob {
             case 0 -> Items.BOW;
             case 1 -> Items.CROSSBOW;
             case 2,3 -> Items.IRON_AXE;
-            default -> Items.IRON_SWORD;
+            default -> noble() ? SoulWastes.CEREMONIAL_SWORD : Items.IRON_SWORD;
         }));
         for (var slot : Possessions.GEAR) setGuaranteedDrop(slot);
         setAttached(SELECTED,0);
         setAttached(CARGO,ItemContainerContents.fromItems(List.of(ItemStack.EMPTY,
                 roll<2 ? new ItemStack(Items.ARROW,8) : ItemStack.EMPTY,
-                roll<2 ? new ItemStack(Items.STONE_SWORD) : ItemStack.EMPTY,
+                roll<2 ? new ItemStack(noble() ? SoulWastes.CEREMONIAL_SWORD : Items.STONE_SWORD) : ItemStack.EMPTY,
                 PotionContents.createItemStack(Items.POTION,Potions.HARMING))));
         refreshDimensions();
     }

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "soulwastes:block/crypt/gilded_ossuary",
+    "end": "soulwastes:block/smooth_soul_sandstone"
+  }
+}

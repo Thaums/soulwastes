@@ -122,6 +122,8 @@ public final class SoulWastes implements ModInitializer {
                     return result;
                 }
             });
+    static final Item CEREMONIAL_SWORD = item("ceremonial_gold_sword", new Item.Properties()
+            .sword(ToolMaterial.GOLD,3,-2.4f), Item::new);
     static final Item SCYTHE = item("soul_scythe", new Item.Properties()
             .sword(ToolMaterial.STONE, 3, -2.4f).durability(384), SoulScythe::new);
     static final Item AMULET = item("amulet_of_preservation", new Item.Properties()
@@ -152,6 +154,7 @@ public final class SoulWastes implements ModInitializer {
             output.accept(WastesMobs.CLAW);
             output.accept(PhaseEffect.PASTE);
             output.accept(SCYTHE);
+            output.accept(CEREMONIAL_SWORD);
             output.accept(Regalia.CLAW);
             output.accept(Regalia.MANTLE);
             output.accept(Regalia.TRAVELLER);

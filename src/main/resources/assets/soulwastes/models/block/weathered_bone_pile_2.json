@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "soulwastes:block/weathered_bone_pile_side",
+    "end": "soulwastes:block/weathered_bone_pile_2"
+  }
+}

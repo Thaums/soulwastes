@@ -12,7 +12,9 @@ While a **player** controls a mob or a stolen body, ordinary attacks damage that
 
 New catacombs span **173 × 173 blocks**. The entrance and the Regent’s Grand Burial Shaft each generate on a random side of the Queen’s sanctum. All 16 combinations are possible, including both on the same side. The stairs descend to the upper gallery 32 blocks to either side of its midpoint. The Queen occupies the middle of nine great chambers, surrounded by three to five floors of crypts. Each floor takes a different route through the burial shafts. The highest and lowest floors carry the long Ripper patrols.
 
-**Alpha.84** adds eight slumped Draugr to the floor of each Queen’s Ward chamber, with three more carrying bows or crossbows on the wall ledges. They stay dormant until a spirit takes control. Maggots can use their weapons and ammunition. The weathered bone piles and gold coin piles are full blocks set into the paving, so eggs can attach to either surface.
+**Alpha.85** lowers the foundations in all nine chambers of newly generated Queen’s Wards. The beds of weathered bones run two or three blocks deep. Uneven banks of gold coins cover them, at least two blocks thick even at the lowest point. Phantasmal eggs cling to the new surface. Look for ruby-eyed golden skulls in the wall niches.
+
+Each chamber holds eight slumped nobles with Ceremonial Gold Swords and three marksmen on the ledges. Marksmen carry bows or crossbows, arrows and a ceremonial sidearm. Their quivers and the nobles’ robes and jewelry stay with the body during possession. These ornaments leave all four armor slots free and give no armor bonus.
 
 ## Draugr and hall sentries
 
@@ -26,7 +28,7 @@ Most Draugr carry a sword or axe. Maggots can switch between melee weapons, bows
 
 Angry and retaliating Neutral Lost Souls can swing the host’s weapon, draw a bow or load a crossbow. They use what the host is holding. Maggots can also search the host’s inventory, switch weapons, heal and raise the alarm. Breaking line of sight interrupts the shot without spending ammunition. Draugr controlled by a maggot or Lost Soul move at up to 2.8 blocks per second on level ground. Player possession keeps the usual walking speed.
 
-The Draugr helmet, chestplate, leggings and boots are four separate pieces with iron armor values. Possess a Draugr to take or replace its gear. New Draugr in ruins and from spawn eggs have a 60% chance of no armor, a 30% chance of one random piece and a 10% chance of two distinct pieces. Existing bodies keep their equipment. Players and other humanoids wear fitted versions of the Draugr pieces, the Regent’s Mantle and both Collector robes. For a quick test, use a Draugr spawn egg or summon an unequipped body with `/summon soulwastes:draugr`.
+The Draugr helmet, chestplate, leggings and boots are four separate pieces with iron armor values. Possess a Draugr to take or replace its gear. Outside the Queen’s Ward, new Draugr in ruins and from spawn eggs have a 60% chance of no armor, a 30% chance of one random piece and a 10% chance of two distinct pieces. Existing bodies keep their equipment. Players and other humanoids wear fitted versions of the Draugr pieces, the Regent’s Mantle and both Collector robes. For a quick test, use a Draugr spawn egg or summon an unequipped body with `/summon soulwastes:draugr`.
 
 ## The Queen’s chambers
 
@@ -54,7 +56,7 @@ The Queen wears a gold crown set with a ruby. Her ragged plum hood wraps around 
 
 The Queen leads turns with her head. Her collar, shoulders and waist flex in sequence, each carrying a pair of claws. The abdomen trails behind in forward flight and settles under her as she slows or retreats. The middle claws pivot at the painted sockets on her thorax. In **Alpha.60**, each Queen has her own pattern of larvae. They inch along their plates and pause at different times. Each larva remembers its spot, so the others stay put when one detaches. Queens from saves older than Alpha.59 hatch 12 additional larvae once. Reloading the area won’t replace casualties.
 
-A loose larva can bite a free spirit, a separated mob soul or a Lost Soul. To fight a physical intruder it must first occupy a vacant body. Two armed skeletons wait in the chamber for just that purpose. An occupied body cannot be taken by another larva, and responding Rippers leave these defenders alone. Driving out a larva restores the host. After the danger passes, survivors can cling to vacant patches on the Queen. While defending her or when her shell is full, some larvae weave around her at different heights and speeds. Most swim in schools across the vault, keeping apart and sometimes inspecting empty bodies. Each larva kicks and glides at its own pace, banking through turns as a ripple travels down its body to the tip of its tail. They break away to hunt exposed souls or claim hosts when the Queen needs help.
+A loose larva can bite a free spirit, a separated mob soul or a Lost Soul. To fight a physical intruder it must first occupy a vacant body. The dormant nobles and marksmen give the brood plenty of hosts. An occupied body cannot be taken by another larva, and responding Rippers leave these defenders alone. Driving out a larva restores the host. After the danger passes, survivors can cling to vacant patches on the Queen. While defending her or when her shell is full, some larvae weave around her at different heights and speeds. Most swim in schools across the vault, keeping apart and sometimes inspecting empty bodies. Each larva kicks and glides at its own pace, banking through turns as a ripple travels down its body to the tip of its tail. They break away to hunt exposed souls or claim hosts when the Queen needs help.
 
 For testing, use `/summon soulwastes:ripper_queen` or `/summon soulwastes:soul_larva`. Both have spawn eggs. Use `/give @s soulwastes:phantasmal_egg` to place a clutch of your own. To find the full encounter, run `/locate structure soulwastes:catacombs` in a fresh Nether.
 
@@ -174,7 +176,7 @@ At **48 health or less**, the Regent shrieks, spreads its lower arms and chains 
 - Wear the **Regent’s Mantle** in the chest slot to muffle steps, swimming, flapping and landings. Combat and opening chests can still give you away.
 - Right-click an ordinary Ripper with the **Regent’s Seal** to pacify it for 12 seconds. The seal takes 30 seconds to recharge.
 
-Weathered Skulls and Skeletal Remains are fragile Draugr relics. Mine them with **Silk Touch**. A bare hit, a projectile or a footstep turns them to dust. Ossuaries are ordinary full blocks.
+Weathered Skulls and Skeletal Remains are fragile Draugr relics. Skeletal Remains appear in four scattered arrangements. Mine them with **Silk Touch**. A bare hit, a projectile or a footstep turns them to dust. Ossuaries are ordinary full blocks.
 
 Newly generated closed sarcophagi contain burial offerings. Opening either end reveals the same loot. Expect bones, gold, occasional Soul Paste or a rare piece of Draugr armor. Sarcophagi placed by players start empty.
 

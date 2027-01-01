@@ -97,7 +97,61 @@ final class QueenWing {
         return d==5 && t==3 || a==3 && t==3 || garden(v) && d==6 && t>=4;
     }
 
+    // Four blocks of fill at the shallowest point. Both interfaces are
+    // reconstructed from the room seed even when a chunk clips a mound.
+    private static final class Hoard {
+        final int[][] surface=new int[15][15];
+        final int[][] bones=new int[15][15];
+
+        Hoard(RuinBuilder room,Vault v) {
+            var random=room.random(0x484f415244L);
+            for (int[] row : surface) java.util.Arrays.fill(row,-1);
+            for (int[] row : bones) java.util.Arrays.fill(row,-3);
+            for (int sx : new int[]{-1,1}) for (int sz : new int[]{-1,1}) {
+                mound(bones,sx*(2+random.nextInt(4)),sz*(2+random.nextInt(4)),-2,2+random.nextDouble());
+                mound(surface,sx*(3+random.nextInt(4)),sz*(3+random.nextInt(4)),2,1.5+random.nextDouble()*.6);
+            }
+            for (int x=-7;x<=7;x++) for (int z=-7;z<=7;z++) {
+                int a=Math.max(Math.abs(x),Math.abs(z)), t=Math.min(Math.abs(x),Math.abs(z));
+                // Leave a shallow, sunken landing between the four banks.
+                if (a<=1) {
+                    bones[x+7][z+7]=-3;
+                    surface[x+7][z+7]=-1;
+                    continue;
+                }
+                int top=Math.max(top(x,z),bones[x+7][z+7]+2);
+                // Keep the low flights clear and seats level beneath fixed furnishings.
+                if (t<=2) top=Math.min(top,0);
+                if (a==7 && t==5 || garden(v) && a+t>=10
+                        || reliquary(v) && Math.abs(z)>=6 && (Math.abs(x)==2 || Math.abs(x)==4)) top=0;
+                surface[x+7][z+7]=top;
+            }
+        }
+
+        private static void mound(int[][] heights,int cx,int cz,int peak,double width) {
+            for (int x=-7;x<=7;x++) for (int z=-7;z<=7;z++) {
+                int h=peak-(int)(Math.hypot(x-cx,z-cz)/width);
+                heights[x+7][z+7]=Math.max(heights[x+7][z+7],h);
+            }
+        }
+
+        int top(int x,int z) { return surface[x+7][z+7]; }
+
+        void column(RuinBuilder room,int x,int z,int d) {
+            // Continue the unbroken Queen's seal under and around the lowered bed.
+            room.put(x,-5,z,WARD_STONE);
+            if (d==8) {
+                for (int y=-4;y<-1;y++) room.put(x,y,z,WARD_STONE);
+                return;
+            }
+            for (int y=-4;y<=top(x,z);y++)
+                room.put(x,y,z,y<=bones[x+7][z+7] ? BONE_PILE : COINS);
+            if (top(x,z)<0) room.put(x,0,z,CAVE_AIR);
+        }
+    }
+
     private static void vault(RuinBuilder room,Vault v,int floor,int crown,Direction shaft) {
+        var hoard=v.central() ? new Hoard(room,v) : null;
         for (int x=-RADIUS;x<=RADIUS;x++) for (int z=-RADIUS;z<=RADIUS;z++) {
             if (!room.intersects(x,z,0)) continue;
             int a=Math.max(Math.abs(x),Math.abs(z)), t=Math.min(Math.abs(x),Math.abs(z));
@@ -114,12 +168,14 @@ final class QueenWing {
                 else if (y==roof || d==9 && (rib || h%5==0))
                     room.put(x,y,z,rib && h%5==1 ? CHISELED : rib || d==9 ? CUT : SMOOTH);
                 else if (d==9 && (h%5==2 || h%5==4))
-                    room.put(x,y,z,reliquary(v) || h%5==2 ? OSSUARY.defaultBlockState() : BONES.facing(face));
+                    room.put(x,y,z,v.central() ? (h%5==2 ? GILDED_OSSUARY.defaultBlockState() : GOLDEN_SKULL.facing(face))
+                            : reliquary(v) || h%5==2 ? OSSUARY.defaultBlockState() : BONES.facing(face));
                 else if (d==9) room.put(x,y,z,NETHER_BRICKS);
                 else if (d==8 && t==5) room.put(x,y,z,h%5==1 ? CHISELED : CUT);
                 else if (d==8 && h%5==0 && (choir(v) || t>=3)) room.put(x,y,z,CUT);
                 else room.put(x,y,z,CAVE_AIR);
             }
+            if (hoard!=null && d<=8) hoard.column(room,x,z,d);
             if (d==8 && t==3) {
                 for (int y=floor+5;y<roof;y+=5) {
                     room.put(x,y-1,z,SpoulVine.link());
@@ -162,58 +218,38 @@ final class QueenWing {
                     room.put(x,cap,z,CAP);
                     if (u+w==10) room.put(x,cap-1,z,fringe(true));
                     if ((u+w)%2==1) room.put(x,cap+1,z,SHROOM);
-                    room.put(x,floor,z,ROOTED);
+                    if (!v.central()) room.put(x,floor,z,ROOTED);
                     if (u+w==11 || u==4) room.put(x,floor+1,z,SHROOM);
                 }
             }
         }
-        if (v.central()) {
-            // Carved dais and four clusters of mourners distinguish the royal
-            // roost from the gardens and glazed outer ossuaries.
-            for (int i=-4;i<=4;i++) for (int j=-4;j<=4;j++) {
-                int r=Math.abs(i)+Math.abs(j);
-                if (v==Vault.HEART && (r==4 || r==2 || r==0))
-                    room.put(i,0,j,r==4 ? CUT : CHISELED);
-                if ((v==Vault.NORTH || v==Vault.SOUTH) && r==5)
-                    room.put(i,0,j,v==Vault.NORTH ? ROOTED : SoulBlocks.GLASS);
-            }
-            if (v==Vault.HEART) for (int i : new int[]{-1,1}) for (int j : new int[]{-1,1}) {
-                for (int h : new int[]{6,11}) {
-                    room.put(i*6,h,j*6,CHISELED);
-                    room.statue(i*6,h+1,j*6,REGENT_STATUE,j<0 ? Direction.SOUTH : Direction.NORTH);
-                    room.put(i*6,h+4,j*6,CAP);
-                }
+        if (v==Vault.HEART) for (int i : new int[]{-1,1}) for (int j : new int[]{-1,1}) {
+            for (int h : new int[]{6,11}) {
+                room.put(i*6,h,j*6,CHISELED);
+                room.statue(i*6,h+1,j*6,REGENT_STATUE,j<0 ? Direction.SOUTH : Direction.NORTH);
+                room.put(i*6,h+4,j*6,CAP);
             }
         }
-        var bodies=v.central() ? garrison(room,v,shaft) : Set.<BlockPos>of();
-        clutches(room,v,floor,crown,shaft,bodies);
+        var bodies=v.central() ? garrison(room,hoard,v,shaft) : Set.<BlockPos>of();
+        clutches(room,hoard,v,floor,crown,shaft,bodies);
     }
 
     private static boolean gateWall(Vault v,Direction outward) {
         return v.x==outward.getStepX()*SPAN && v.z==outward.getStepZ()*SPAN;
     }
 
-    private static Set<BlockPos> garrison(RuinBuilder room,Vault v,Direction shaft) {
+    private static Set<BlockPos> garrison(RuinBuilder room,Hoard hoard,Vault v,Direction shaft) {
         var random=room.random(0x42555249414cL);
         var bodies=new HashSet<BlockPos>();
-        boolean richDiagonal=random.nextBoolean();
         // Two hosts per quadrant. Rebuild this same layout in every chunk
         // clip so the egg and host reservations agree across boundaries.
         for (int sx : new int[]{-1,1}) for (int sz : new int[]{-1,1}) {
-            int cx=3+random.nextInt(3), cz=3+random.nextInt(3);
-            boolean riches=(sx==sz)==richDiagonal;
-            for (int x=1;x<=6;x++) for (int z=1;z<=6;z++) {
-                int d=(x-cx)*(x-cx)+(z-cz)*(z-cz);
-                if (d>3+random.nextInt(5) || x+z>=10 || v==Vault.HEART && x+z<=4) continue;
-                room.put(x*sx,0,z*sz,riches ? COINS : BONE_PILE);
-            }
             for (int side=0;side<2;side++) {
                 int x=(side==0 ? 4+random.nextInt(2) : 2+random.nextInt(2))*sx;
                 int z=(side==0 ? 2+random.nextInt(2) : 4+random.nextInt(2))*sz;
-                if (x==-2 && Math.abs(z)==5) z=4*sz;
-                var at=new BlockPos(x,1,z);
+                var at=new BlockPos(x,hoard.top(x,z)+1,z);
                 bodies.add(at);
-                room.sentry(at,side==0 ? sx<0 ? Direction.EAST : Direction.WEST
+                room.royalSentry(at,side==0 ? sx<0 ? Direction.EAST : Direction.WEST
                         : sz<0 ? Direction.SOUTH : Direction.NORTH,false);
             }
         }
@@ -233,12 +269,12 @@ final class QueenWing {
                 room.put(p.getX(),height,p.getZ(),t==3 ? CHISELED : CUT);
                 if (t==4) room.put(p.getX(),height-1,p.getZ(),CUT);
             }
-            room.sentry(anchor.relative(along,3*side).above(),wall.getOpposite(),false,true);
+            room.royalSentry(anchor.relative(along,3*side).above(),wall.getOpposite(),true);
         }
         return bodies;
     }
 
-    private static void clutches(RuinBuilder room,Vault v,int floor,int crown,Direction shaft,Set<BlockPos> bodies) {
+    private static void clutches(RuinBuilder room,Hoard hoard,Vault v,int floor,int crown,Direction shaft,Set<BlockPos> bodies) {
         // Rebuild the same list in every chunk clip. Only put() is clipped,
         // so a clutch can spread straight across a chunk boundary.
         var random=room.random(0x5048414e5441534dL);
@@ -250,13 +286,13 @@ final class QueenWing {
             if (d>6) continue;
             if (!lamp(v,a,t,d)) ceiling.add(new BlockPos(x,crown-2,z));
             // Keep a landing, a route in from the seal and room around the sentinels.
-            if (a<3 || v==Vault.HEART && x==-2 && Math.abs(z)==5 || v==Vault.NURSERY && (x<0 && Math.abs(z)<=1 || x==-2 && Math.abs(z)==5)) continue;
+            if (a<3 || v==Vault.NURSERY && (x<0 && Math.abs(z)<=1 || x==-2 && Math.abs(z)==5)) continue;
             if (reliquary(v) && Math.abs(z)==6 && (Math.abs(x)==2 || Math.abs(x)==4)) continue;
             if (garden(v) && Math.abs(x)+Math.abs(z)>=10) continue;
-            var tile=new BlockPos(x,floor+1,z);
+            var tile=new BlockPos(x,(hoard==null ? floor : hoard.top(x,z))+1,z);
             if (!bodies.contains(tile)) ground.add(tile);
         }
-        spread(room,random,ground,Direction.UP,3+random.nextInt(2));
+        spread(room,random,ground,Direction.UP,(v.central() ? 4 : 3)+random.nextInt(2));
         spread(room,random,ceiling,Direction.DOWN,2+random.nextInt(2));
 
         if (v.central()) {
@@ -274,7 +310,7 @@ final class QueenWing {
                 for (int h=2;h<=crown-floor-5;h++) for (int t=-4;t<=4;t++) {
                     if (h>=sill-1 && h<=sill+10) continue;
                     if (h%5==0 && (choir(v) || Math.abs(t)>=3)) continue;
-                    if (h%5==4 && t!=0 && !reliquary(v) || Math.abs(t)==3 && h%5>=3) continue;
+                    if (h%5==4 && t!=0 || Math.abs(t)==3 && h%5>=3) continue;
                     wall.add(BlockPos.ZERO.relative(outward,8).relative(face.getClockWise(),t).above(h+floor));
                 }
                 spread(room,random,wall,face,1+random.nextInt(2));
@@ -311,6 +347,10 @@ final class QueenWing {
                     if (step.getAxis()==face.getAxis()) continue;
                     var next=p.relative(step);
                     if (free.remove(next)) edge.add(next);
+                    else if (face==Direction.UP) {
+                        if (free.remove(next.above())) edge.add(next.above());
+                        else if (free.remove(next.below())) edge.add(next.below());
+                    }
                 }
             }
             // Leave a ragged gap between neighbouring patches.

@@ -1,6 +1,7 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube_column",
   "textures": {
-    "all": "soulwastes:block/gold_coin_pile"
+    "side": "soulwastes:block/gold_coin_pile_side",
+    "end": "soulwastes:block/gold_coin_pile"
   }
 }

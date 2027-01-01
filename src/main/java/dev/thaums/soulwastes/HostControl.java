@@ -163,7 +163,7 @@ final class HostControl {
             var look = new CompoundTag();
             var data = p.getAttachedOrThrow(STOWED);
             for (String key : List.of("Age", "IsBaby", "Variant", "variant", "Color", "color", "Sheared", "Size",
-                    "VillagerData", "ShowArms", "Small", "Pose", "NoBasePlate", "CollarColor", "Pattern", "Type")) {
+                    "VillagerData", "ShowArms", "Small", "Pose", "NoBasePlate", "CollarColor", "Pattern", "Type", Draugr.WARD_LOOK)) {
                 var value = data.get(key);
                 if (value != null) look.put(key, value.copy());
             }

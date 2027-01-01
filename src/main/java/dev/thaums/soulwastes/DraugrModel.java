@@ -58,7 +58,11 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
         head.getChild("armor").visible=s.helmet;
         chest.getChild("armor").visible=chest.getChild("pall").visible=s.cuirass;
         left.getChild("armor").visible=right.getChild("armor").visible=s.cuirass;
-        right.getChild("shoulder_spouls").visible=s.cuirass;
+        right.getChild("shoulder_spouls").visible=s.cuirass && !s.noble;
+        left.getChild("sleeve").visible=right.getChild("sleeve").visible=s.noble && !s.cuirass;
+        chest.getChild("quiver").visible=s.marksman;
+        hips.getChild("back_sprout").visible=chest.getChild("spine_caps").visible=!s.noble;
+        hips.getChild("regalia").visible=s.noble && !s.belt;
         hips.getChild("armor").visible=hips.getChild("tabard").visible=s.belt;
         leftLeg.getChild("armor").visible=rightLeg.getChild("armor").visible=s.boots;
         if (s.pose==Draugr.INTERRED) {
@@ -85,7 +89,7 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
             head.zRot=.36f;
             jaw.xRot=.24f;
             left.xRot=-.98f;
-            right.xRot=-1.04f;
+            right.xRot=s.noble ? -1.39f : -1.04f;
             left.zRot=-.09f;
             right.zRot=.03f;
             hips.getChild("tabard").xRot=-1.31f;
@@ -118,6 +122,7 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
                 arm.xRot-=1.75f*(float)Math.sin(Math.sqrt(s.swingAnimation)*Math.PI);
             }
         }
+        hips.getChild("regalia").xRot=hips.getChild("tabard").xRot;
     }
 
     // Box UVs and pivots in model pixels. Armour is a separate child of
@@ -215,6 +220,18 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
         rightLeg.addOrReplaceChild("armor", CubeListBuilder.create()
                 .texOffs(28,92).addBox(-2f, 5.01f, -2.61f, 4f, 8f, 5f),
                 PartPose.ZERO);
+        // The Ward livery follows the host. None of these pieces occupies a gear slot.
+        for (var arm : new PartDefinition[]{leftArm,rightArm})
+            arm.addOrReplaceChild("sleeve",CubeListBuilder.create()
+                    .texOffs(32,40).addBox(-2f,-1.7f,-2f,4f,10f,4f),PartPose.ZERO);
+        abdomen.addOrReplaceChild("regalia",CubeListBuilder.create()
+                .texOffs(24,52).addBox(-3.5f,0f,0f,7f,11f,0f,front),
+                PartPose.offset(0f,-.5f,-3.26f));
+        thorax.addOrReplaceChild("quiver",CubeListBuilder.create()
+                .texOffs(48,38).addBox(-2f,0f,-2f,4f,11f,4f)
+                .texOffs(48,54).addBox(-3f,-6f,0f,6f,6f,0f,front)
+                .texOffs(42,54).addBox(0f,-6f,-3f,0f,6f,6f,side),
+                PartPose.offsetAndRotation(-2.5f,-8.5f,5.52f,.025f,0f,-.44f));
         return LayerDefinition.create(mesh,64,128).bakeRoot();
     }
 }

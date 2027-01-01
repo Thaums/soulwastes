@@ -57,6 +57,9 @@ public final class SoulBlocks {
     static final FuneraryStone SKULL = block("weathered_skull",BUILDING,Blocks.BONE_BLOCK,
             p -> new BrittleRemains(p,4));
     static final CrumblingSandstone CRUMBLING = block("crumbling_soul_sandstone", BUILDING, Blocks.SANDSTONE, CrumblingSandstone::new);
+    static final FuneraryStone GOLDEN_SKULL = block("golden_draugr_skull",BUILDING,Blocks.GOLD_BLOCK,
+            p -> new FuneraryStone(p,4,7));
+    static final Block GILDED_OSSUARY = block("gilded_ossuary",BUILDING,Blocks.SANDSTONE,Block::new);
     static final Block BONE_PILE = block("weathered_bone_pile",BUILDING,Blocks.BONE_BLOCK,Block::new);
     static final Block COINS = block("gold_coin_pile",BUILDING,Blocks.GOLD_BLOCK,Block::new);
     static final Block ROOTED = block("rooted_soul_sandstone", BUILDING, Blocks.SANDSTONE, Block::new);

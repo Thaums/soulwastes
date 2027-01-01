@@ -83,10 +83,14 @@ final class RuinBuilder {
     }
 
     void sentry(BlockPos pos,Direction face,boolean buried) {
-        sentry(pos,face,buried,false);
+        sentry(pos,face,buried,0);
     }
 
-    void sentry(BlockPos pos,Direction face,boolean buried,boolean marksman) {
+    void royalSentry(BlockPos pos,Direction face,boolean marksman) {
+        sentry(pos,face,false,marksman ? Draugr.MARKSMAN : Draugr.NOBLE);
+    }
+
+    private void sentry(BlockPos pos,Direction face,boolean buried,int regalia) {
         int x=pos.getX(),y=pos.getY(),z=pos.getZ();
         if (buried) tomb(x,y,z,OPEN,face);
         else put(x,y,z,CAVE_AIR);
@@ -95,7 +99,7 @@ final class RuinBuilder {
         if (!inside(x,y,z)) return;
         var body=WastesMobs.DRAUGR.create(level.getLevel(),EntitySpawnReason.STRUCTURE);
         if (body==null) return;
-        body.arm(RandomSource.create(seed ^ pos.asLong()),marksman);
+        body.arm(RandomSource.create(seed ^ pos.asLong()),regalia);
         if (buried) body.posture(Draugr.INTERRED);
         float yaw=rotation.rotate(face).toYRot();
         body.snapTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(world(x,y,z)).add(0,buried ? 3/16.0 : 0,0),yaw,0);
@@ -158,6 +162,7 @@ final class RuinBuilder {
                 level.addFreshEntity(queen);
             }
         }
+        if (gate!=null) return; // The nine-room ward has its own Draugr garrison.
         for (int sign : new int[]{-1,1}) {
             var pos=nest.offset(-2,-1,sign*5);
             if (!clip.isInside(pos)) continue;
