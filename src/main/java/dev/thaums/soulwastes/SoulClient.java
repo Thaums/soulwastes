@@ -61,10 +61,12 @@ public final class SoulClient implements ClientModInitializer {
             for (var p : level.players())
                 if (claws(p) && model(p) instanceof Ripper r) {
                     r.flight.tickPilot(p.position(), p.getYRot());
+                    ClawSwish.pilot(p,r);
                     if (r.getType()==WastesMobs.RIPPER && Regalia.Robe.worn(p)==Regalia.Robe.NOBLE) NobleJewelry.tick(p,r);
                 } else if (GhoulClimb.possessed(p) && model(p) instanceof SpoulGhoul ghoul) {
                     ghoul.pilotClimb(p);
                 }
+            ClawSwish.tick(level);
             NobleJewelry.tick(level);
             BottleWisps.tick(level);
         });

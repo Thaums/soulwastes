@@ -4,7 +4,9 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.MoverType;
@@ -310,7 +312,11 @@ public class RegentTests {
         var p=a.player;
         var start=r.position();
         var moves=java.util.EnumSet.noneOf(Regent.Move.class);
-        int guarding=0, hits=0, graspAge=0;
+        var listener=SpiritTests.connect(h,1.5);
+        listener.player().setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        listener.player().snapTo(start.add(0,4,0));
+        int guarding=0, hits=0, graspAge=0, moveAge=0;
+        Regent.Move last=null;
         float blocked=0;
         for(int t=0;t<400;t++) {
             // Step across the line of the committed grasp after launch.
@@ -319,7 +325,28 @@ public class RegentTests {
             p.setHealth(20);
             // This loop advances AI manually, so advance the victim’s vanilla hurt cooldown as well.
             if (p.damageCooldownTime>0) p.damageCooldownTime--;
+            var action=r.action();
             r.customServerAiStep(level);
+            int swishes=0;
+            for (Object packet;(packet=listener.channel().readOutbound())!=null;) {
+                if (packet instanceof ClientboundSoundEntityPacket sound && sound.getId()==r.getId()
+                        && sound.getSound().value()==RipperSounds.Cue.SWISH.sound) {
+                    h.assertTrue(sound.getSource()==SoundSource.HOSTILE,"Claw on wrong sound channel");
+                    swishes++;
+                }
+            }
+            h.assertTrue(swishes<=1 && (swishes==0 || action!=Regent.Move.GUARD && action!=Regent.Move.REST),
+                    "Stacked or idle claw sounds");
+            // The duel can cycle through more than one grasp before the
+            // seventh hit. Check the forward strokes of each move separately.
+            moveAge=action==last ? moveAge+1 : 1;
+            last=action;
+            if (action==Regent.Move.FLURRY) {
+                boolean cut=moveAge==9 || moveAge==20 || moveAge==31 || moveAge==42;
+                h.assertTrue(swishes==(cut ? 1 : 0),"Mistimed flurry swish at "+moveAge);
+            }
+            if (action==Regent.Move.GRASP)
+                h.assertTrue(swishes==(moveAge==20 ? 1 : 0),"Mistimed grasp swish at "+moveAge);
             moves.add(r.action());
             if (r.action()==Regent.Move.GUARD && ++guarding==10) {
                 float hp=r.getHealth();

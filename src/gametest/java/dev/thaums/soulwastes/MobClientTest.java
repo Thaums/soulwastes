@@ -33,6 +33,7 @@ public class MobClientTest implements FabricClientGameTest {
                 throw new AssertionError("Missing sound or subtitle for " + id);
             int variants = switch (cue) {
                 case FRACTURE, MANDIBLE, WHEEZE, RAGE -> 2;
+                case SWISH -> 3;
                 case HURT -> 4;
                 default -> 1;
             };
@@ -54,7 +55,7 @@ public class MobClientTest implements FabricClientGameTest {
         for (int i = 1; i <= 4; i++)
             if (!files.contains(SoulWastes.id("sounds/ripper/hurt_" + i + ".ogg")))
                 throw new AssertionError("Missing Ripper hurt recording " + i);
-        if (files.size() != 17) throw new AssertionError("Expected seventeen distinct Ripper sounds");
+        if (files.size() != 20) throw new AssertionError("Expected twenty distinct Ripper sounds");
         var alarm = mc.getSoundManager().getSoundEvent(Regalia.SCREECH.location());
         if (alarm == null || alarm.getSubtitle() == null) throw new AssertionError("Missing Queen alarm");
         var scream = alarm.getSound(random);

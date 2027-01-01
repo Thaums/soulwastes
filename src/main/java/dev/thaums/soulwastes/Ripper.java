@@ -564,6 +564,7 @@ class Ripper extends Monster {
                 setAttached(WastesMobs.ACTION,(start<<4)|Regent.Move.GRASP.ordinal());
             }
             pose(WINDUP);
+            if (windup==RipperRush.RIP.launch) RipperSounds.swish(this,false);
             RipperRush.RIP.advance(this,windup,prey);
             if (windup>=RIP_TICKS) {
                 if (distance<=2.6*2.6 && hasLineOfSight(prey)) strike(level);

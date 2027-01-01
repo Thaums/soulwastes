@@ -262,6 +262,15 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
         }
     }
 
+    static float beat(float age,float offset) {
+        return (age-4)*.59f+.48f*sin(age*.37f+offset)+.23f*sin(age*.81f);
+    }
+
+    static float armBeat(float age,float offset,float beat,float lead,boolean left) {
+        return left ? beat+(lead<0 ? Mth.PI : 0)
+                : beat+(lead>0 ? Mth.PI : 0)+.52f*sin(age*.46f+offset);
+    }
+
     // Throw both arms up at the sight of a soul, then lash with alternating
     // hooks. Use time since recognition so even a short chase gets the recoil.
     private void frenzy(WastesRenderer.State state) {
@@ -269,7 +278,7 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
         float age=state.rageAge;
         float flare=1-ease((age-2.8f)/3.5f);
         float offset=(state.motionSeed & 255)*.02454f;
-        float beat=(age-4)*.59f+.48f*sin(age*.37f+offset)+.23f*sin(age*.81f);
+        float beat=beat(age,offset);
         float lead=(state.motionSeed & 256)==0 ? 1 : -1;
         float twist=lead*(1-flare)*sin(beat);
         flight.y-=w*(2.4f*flare+.85f*sin(2*beat-.6f));
@@ -283,8 +292,8 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
         back.yRot-=w*lead*.18f*sin(beat+.5f);
         train.yRot-=w*lead*.19f*sin(beat-.35f);
         fringe.yRot-=w*lead*.25f*sin(beat-1.35f);
-        left.flail(w,flare,beat+(lead<0 ? Mth.PI : 0));
-        right.flail(w,flare,beat+(lead>0 ? Mth.PI : 0)+.52f*sin(age*.46f+offset));
+        left.flail(w,flare,armBeat(age,offset,beat,lead,true));
+        right.flail(w,flare,armBeat(age,offset,beat,lead,false));
     }
 
     // Return to the same poised hover between gestures. The look leads the

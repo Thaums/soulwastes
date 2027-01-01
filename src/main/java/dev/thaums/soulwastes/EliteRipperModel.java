@@ -154,8 +154,7 @@ final class EliteRipperModel {
         if (state.rage>0 && cradle==null && state.move!=Regent.Move.STUN) {
             // The roar happens once. Break a prolonged chase into short
             // flurries, then leave just a restless curl on patrol.
-            float burst=pulse((age+5*sin(.09f*age))%42,18,16);
-            float chase=state.pursuit*(.34f+.55f*burst);
+            float chase=state.pursuit*chaseFury(age);
             fury=state.rage*Mth.lerp(weight,chase,state.move==Regent.Move.ROAR ? 1 : 0);
             float twist=fury*sin(.49f*age);
             flight.y-=fury*.94f*sin(.86f*age);
@@ -188,6 +187,16 @@ final class EliteRipperModel {
         return u*u*(3-2*u);
     }
 
+    static float chaseFury(float age) {
+        return .34f+.55f*pulse((age+5*sin(.09f*age))%42,18,16);
+    }
+
+    static float beat(float time,boolean inner,int side) {
+        float rate=inner ? (side>0 ? .66f : .57f) : (side>0 ? .45f : .51f);
+        float phase=inner ? (side>0 ? 1.3f : 4.6f) : (side>0 ? 0 : 2.7f);
+        return time*rate+phase+.47f*sin(time*rate*.59f+phase);
+    }
+
     private final class Arm {
         final boolean inner;
         final int side;
@@ -214,9 +223,7 @@ final class EliteRipperModel {
         // The outer arms rake overhead. The shorter hooks jab forward below
         // them. Each shoulder has its own cadence and drives a delayed wrist.
         void flail(float time,float strength,float flare) {
-            float rate=inner ? (side>0 ? .66f : .57f) : (side>0 ? .45f : .51f);
-            float phase=inner ? (side>0 ? 1.3f : 4.6f) : (side>0 ? 0 : 2.7f);
-            float beat=time*rate+phase+.47f*sin(time*rate*.59f+phase);
+            float beat=beat(time,inner,side);
             float reach=sin(beat), lift=sin(beat+Mth.HALF_PI);
             float spread=inner ? .65f+.44f*lift : 1.67f+.72f*lift;
             float pitch=inner ? -.42f-.72f*reach : -.12f-.78f*reach;

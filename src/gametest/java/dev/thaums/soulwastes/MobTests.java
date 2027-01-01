@@ -985,8 +985,9 @@ public class MobTests {
         for (Object packet; (packet = listener.channel().readOutbound()) != null;)
             if (packet instanceof ClientboundSoundEntityPacket sound && sound.getId() == ripper.getId())
                 attacks.add(sound.getSound().value());
-        h.assertTrue(attacks.equals(java.util.List.of(RipperSounds.Cue.NOTICE.sound, RipperSounds.Cue.STRIKE.sound)),
-                "Expected one recognition and one attack sound, got " + attacks);
+        h.assertTrue(attacks.equals(java.util.List.of(RipperSounds.Cue.NOTICE.sound,
+                        RipperSounds.Cue.SWISH.sound, RipperSounds.Cue.STRIKE.sound)),
+                "Expected recognition, a claw swish and impact, got " + attacks);
         var before = p.getHealth();
         // A second Ripper must detect the exposed player independently.
         ripper.discard();

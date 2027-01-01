@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /** Ripper sound events and the timing of calls that follow the flying mob. */
@@ -14,6 +15,7 @@ final class RipperSounds {
         FRACTURE("fracture", 24, 0.85f), MANDIBLE("mandible", 20, 0.70f), WHEEZE("wheeze", 16, 0.60f),
         FLUTTER_SHORT("flutter_short", 16, 0.50f), FLUTTER_LONG("flutter_long", 16, 0.55f),
         NOTICE("notice", 24, 0.90f), RAGE("rage", 24, 0.90f), STRIKE("strike", 24, 0.95f),
+        SWISH("swish", 16, 0.65f),
         HURT("hurt", 20, 1.0f), DEATH("death", 24, 1.0f);
 
         final SoundEvent sound;
@@ -42,6 +44,16 @@ final class RipperSounds {
         if (!mob.isSilent())
             level.playSound(null, mob, cue.sound, SoundSource.HOSTILE, cue.volume,
                     mob.callPitch() * (0.96f + random.nextFloat() * 0.08f));
+    }
+
+    // Committed attacks cut the air even if the target dodges. The player
+    // or mob is the source so a moving claw stays audible to nearby players.
+    static void swish(LivingEntity source, boolean heavy) {
+        if (!source.isSilent() && source.level() instanceof ServerLevel level) {
+            var cue=Cue.SWISH;
+            level.playSound(null,source,cue.sound,source instanceof Ripper ? SoundSource.HOSTILE : SoundSource.PLAYERS,
+                    cue.volume,heavy ? .83f : 1.04f);
+        }
     }
 
     private static boolean raging(Ripper mob) {

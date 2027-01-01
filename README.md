@@ -12,6 +12,8 @@ While a **player** controls a mob or a stolen body, ordinary attacks damage that
 
 New catacombs span **173 × 173 blocks**. The entrance and the Regent’s Grand Burial Shaft each generate on a random side of the Queen’s sanctum. All 16 combinations are possible, including both on the same side. The stairs descend to the upper gallery 32 blocks to either side of its midpoint. The Queen occupies the middle of nine great chambers, surrounded by three to five floors of crypts. Each floor takes a different route through the burial shafts. The highest and lowest floors carry the long Ripper patrols.
 
+**Alpha.97** adds three positional claw swishes. The Regent’s upper claws sound heavier than the lower pair. Each cut in a flurry makes its own sound, even if you dodge. During a frenzy, nearby swings blend into a single swish and the small movements on patrol stay silent. Ordinary Rippers and players using bare claws get the same sounds. Turn on subtitles to see “Claws swish”.
+
 **Alpha.96** gives the Regent a four-arm frenzy. At **40% health** it roars once and throws all four hooks into motion. Each has its own rhythm. As it pursues a target the frenzy comes in bursts, leaving the attacking arms free to signal a strike. The Regent stays enraged after losing its target, but on patrol it only flexes its claws. A stun stops the flailing, and a captive still rests in the lower arms.
 
 Red-eyed Rippers now shriek when chasing exposed souls. Listen for two variations of the call within 24 blocks. A sustained chase can draw another call after 3.4 to 4.5 seconds. A successful soul rip plays its impact first.
