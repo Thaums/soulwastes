@@ -32,15 +32,20 @@ final class Regent extends Ripper {
                 default -> null;
             };
         }
-        // Start the air cut on the forward stroke. Only the free pair swings
-        // while carrying a captive.
+        // Each cut has four ticks of committed travel before contact.
+        // The next cut cannot begin until the server releases that arm.
+        int cutFrame(int index) {
+            return rush().contact-CUT_TICKS+11*index;
+        }
+
+        int cuts() { return this==FLURRY ? 4 : 1; }
+
         boolean swingsAt(int age) {
+            if (rush()!=null) {
+                for (int i=0;i<cuts();i++) if (age==cutFrame(i)) return true;
+                return false;
+            }
             return switch (this) {
-                case GRASP, SWEEP -> age==rush().contact-4;
-                case FLURRY -> {
-                    int offset=age-(rush().contact-4);
-                    yield offset>=0 && offset<=33 && offset%11==0;
-                }
                 case DIVE -> age==18;
                 case CARRY -> age%36==22;
                 default -> false;
@@ -58,6 +63,9 @@ final class Regent extends Ripper {
     FuneralProcession procession;
     private Move move=Move.REST;
     private int age, delay, nextCommand, combo, respite;
+    private int released, flightAge;
+    private Vec3 stroke;
+    private static final double SWEEP_REACH=4.35, FLURRY_REACH=3.7;
     private boolean furious, chained;
     private float pursuitWeight, oldPursuitWeight;
     private Vec3 dive, pursuit;
@@ -130,22 +138,28 @@ final class Regent extends Ripper {
     }
 
     private void change(Move next) {
-        age=0;
+        age=released=flightAge=0;
+        stroke=null;
         move=next;
         rushAim=null;
         if (next==Move.STUN || next==Move.CARRY || prey==null) {
             pursuit=null;
             chained=false;
         }
-        // One update per transition. Evaluate the animation on each client
-        // against the shared world clock rather than sending each frame.
-        int start=(int)level().getGameTime() & 0xffffff;
-        setAttached(WastesMobs.ACTION,(start<<4)|next.ordinal());
+        syncAction();
         pose(furious ? RAGE : switch(next) {
             case REST, STUN -> IDLE;
             case GRASP -> WINDUP;
             default -> DETECTED;
         });
+    }
+
+    // ACTION uses four bits for the move, 24 for the world clock and the
+    // remaining four for released cuts. A listener joining during a hold
+    // sees the same loaded pose without a stream of per-tick packets.
+    private void syncAction() {
+        int start=((int)level().getGameTime()-age) & 0xffffff;
+        setAttached(WastesMobs.ACTION,(released<<28)|(start<<4)|move.ordinal());
     }
 
     Move action() { return move; }
@@ -276,7 +290,7 @@ final class Regent extends Ripper {
         return 13;
     }
 
-    private void start(Move next) {
+    void start(Move next) {
         change(next);
         if (next==Move.DIVE) dive=null;
         var cue=switch(next) {
@@ -289,19 +303,28 @@ final class Regent extends Ripper {
         playSound(cue.sound,1.2f,.72f);
     }
 
+    private boolean inArc(LivingEntity victim,double reach,double arc) {
+        return getBoundingBox().getCenter().distanceToSqr(victim.getBoundingBox().getCenter())<=reach*reach
+                && front(victim.position())>=arc && hasLineOfSight(victim);
+    }
+
     private void strike(ServerLevel level,double reach,float damage,double arc) {
-        var center=getBoundingBox().getCenter();
+        boolean hit=false;
         for (var victim:level.getEntitiesOfClass(LivingEntity.class,getBoundingBox().inflate(reach),Ripper::hasSoul)) {
-            if (victim==this || center.distanceToSqr(victim.getBoundingBox().getCenter())>reach*reach
-                    || front(victim.position())<arc || !hasLineOfSight(victim)) continue;
+            if (victim==this || !inArc(victim,reach,arc)) continue;
             if (SoulWastes.form(victim)==SoulWastes.LOOSE) LooseSouls.consume(victim);
             else victim.hurtServer(level,damageSources().mobAttack(this),damage);
+            hit=true;
         }
-        sounds.strike(level,this);
+        if (hit) sounds.strike(level,this);
+    }
+
+    private boolean canGrasp() {
+        return detects(prey) && prey.distanceToSqr(this)<=10 && front(prey.position())>=-.05;
     }
 
     private void grasp(ServerLevel level) {
-        if (!detects(prey) || prey.distanceToSqr(this)>10 || front(prey.position())<-.05) return;
+        if (!canGrasp()) return;
         if (prey instanceof ServerPlayer p) {
             boolean original=Spirits.of(p)==null;
             if (!Spirits.tearOut(p)) return;
@@ -330,18 +353,80 @@ final class Regent extends Ripper {
         WastesMobs.face(this,gap);
     }
 
-    private void fight(ServerLevel level) {
-        age++;
-        if (move.swingsAt(age) && (move!=Move.CARRY || procession!=null)) {
-            boolean upper = move!=Move.GRASP && (move!=Move.FLURRY || age<30);
-            RipperSounds.swish(this, upper ? RipperSounds.REGENT_UPPER_PITCH : RipperSounds.REGENT_LOWER_PITCH);
+    private boolean readyToCut() {
+        return switch (move) {
+            case GRASP -> canGrasp();
+            case SWEEP -> inArc(prey,SWEEP_REACH,-.25);
+            case FLURRY -> inArc(prey,FLURRY_REACH,.05);
+            default -> false;
+        };
+    }
+
+    private void closeForCut(RipperRush rush) {
+        if (released==0 && flightAge+1<rush.contact && (flightAge<rush.launch || rushAim!=null))
+            rush.advance(this,++flightAge,prey);
+        else if (detects(prey)) press(furious ? .64 : .54);
+        else brake();
+    }
+
+    private boolean lowerLeads(int index) {
+        return move==Move.GRASP || move==Move.FLURRY && index>=2;
+    }
+
+    private void claws(ServerLevel level,RipperRush rush) {
+        // The flight clock continues while the arm clock is held. Recheck
+        // each individual flurry cut, even if a previous one connected.
+        if (move.swingsAt(age+1)) {
+            if (!detects(prey)) {
+                change(Move.REST);
+                delay=4;
+                return;
+            }
+            if (!readyToCut()) {
+                closeForCut(rush);
+                return;
+            }
+            stroke=prey.position().add(0,.18,0).subtract(position());
+            RipperSounds.swish(this,lowerLeads(released) ? RipperSounds.REGENT_LOWER_PITCH : RipperSounds.REGENT_UPPER_PITCH);
+            age++;
+            released++;
+            syncAction();
+        } else age++;
+
+        if (released==0) {
+            closeForCut(rush);
+            return;
         }
+        int remaining=move.cutFrame(released-1)+CUT_TICKS-age;
+        if (remaining<0) {
+            if (detects(prey) && (move==Move.FLURRY || remaining < -3)) press(move==Move.FLURRY ? .48 : .32);
+            else brake();
+            return;
+        }
+        // Commit to the original line. A side-step can evade the grasp and
+        // a missed sweep still covers its original arc, never a new heading.
+        advanceCut(stroke,remaining,lowerLeads(released-1) ? 1.72 : 2.04);
+        if (remaining>0) return;
+        switch (move) {
+            case GRASP -> grasp(level);
+            case SWEEP -> strike(level,SWEEP_REACH,8,-.25);
+            case FLURRY -> strike(level,FLURRY_REACH,4,.05);
+            default -> {}
+        }
+    }
+
+    private void fight(ServerLevel level) {
         var rush=move.rush();
-        boolean advancing=rush!=null && age<=rush.contact;
-        if (advancing) rush.advance(this,age,prey);
-        else if ((move==Move.GUARD || move==Move.FLURRY || rush!=null && age>rush.contact+3)
-                && detects(prey)) press(move==Move.FLURRY ? .48 : .32);
-        else if (move!=Move.CARRY) brake();
+        if (rush!=null) {
+            claws(level,rush);
+            if (move==Move.REST || move==Move.CARRY) return;
+        } else {
+            age++;
+            if (move.swingsAt(age) && (move!=Move.CARRY || procession!=null))
+                RipperSounds.swish(this,RipperSounds.REGENT_UPPER_PITCH);
+            if (move==Move.GUARD && detects(prey)) press(.32);
+            else if (move!=Move.CARRY) brake();
+        }
         if (move==Move.STUN || move==Move.ROAR) {
             if (move==Move.STUN && age%4==0)
                 level.sendParticles(ParticleTypes.END_ROD,getX(),getY()+2.5,getZ(),4,.68,.12,.68,.01);
@@ -355,15 +440,9 @@ final class Regent extends Ripper {
             if (age%72==12) playSound(RipperSounds.Cue.FLUTTER_SHORT.sound,1,.7f);
             return;
         }
-        if (!advancing && prey!=null && prey.isAlive() && (age<9 || move==Move.FLURRY || move==Move.GUARD))
+        if (rush==null && prey!=null && prey.isAlive() && (age<9 || move==Move.GUARD))
             WastesMobs.face(this,prey.position().subtract(position()));
         switch(move) {
-            case SWEEP -> { if (age==rush.contact) strike(level,4.35,8,-.25); }
-            case FLURRY -> {
-                // The opening mandible rattle already spans all four impacts.
-                if (age>=rush.contact && age<=46 && (age-rush.contact)%11==0) strike(level,3.7,4,.05);
-            }
-            case GRASP -> { if (age==rush.contact) grasp(level); }
             case DIVE -> {
                 if (age<20) {
                     var toward=detects(prey) ? prey.position().subtract(position()).horizontal() : Vec3.ZERO;

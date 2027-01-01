@@ -61,26 +61,24 @@ enum RipperRush {
             mob.rushAim=null;
             return;
         }
-        // Bring a Ripper into blade reach before contact. If the prey
-        // dodges, finish the remaining flight along the original line.
+        // Arrive inside each move's reach in time to start the cut. Leave
+        // the last four ticks for the swing itself. If the target retreats,
+        // finish the approach on the old line before resuming pursuit.
         int arrive=contact;
         double standOff=1.35;
-        if (this==RIP && age<contact-Ripper.CUT_TICKS) {
+        if (age<contact-Ripper.CUT_TICKS) {
             arrive-=Ripper.CUT_TICKS;
-            standOff=2.05;
+            standOff=switch (this) {
+                case RIP -> 2.05;
+                case GRASP -> 2.55;
+                case SWEEP -> 3.65;
+                case FLURRY -> 3.05;
+            };
         }
         double travel=Math.max(0,gap.length()-standOff);
         double remaining=arrive-age;
         double speed=Math.min(1.42,travel/remaining*(1-.55*(remaining-1)/(arrive-launch)));
         mob.setDeltaMovement(gap.normalize().scale(speed));
-    }
-
-    float gather(float age) {
-        return smooth(age/(launch*.7f))-smooth((age-launch+1)/3);
-    }
-
-    float thrust(float age) {
-        return smooth((age-launch+1)/3)-smooth((age-contact+1)/5);
     }
 
     static float smooth(float t) {

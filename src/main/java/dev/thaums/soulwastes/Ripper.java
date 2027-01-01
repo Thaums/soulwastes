@@ -601,16 +601,20 @@ class Ripper extends Monster {
         // Ease out of the lunge along the original cut. Leave room for the
         // curved blades to cross the target instead of flying through it.
         int remaining=CUT_TICKS-(windup-cutAt);
-        double travel=Math.max(0,cutDirection.length()-1.72);
-        double step=travel*2*remaining/(CUT_TICKS*(CUT_TICKS+1));
-        setDeltaMovement(cutDirection.normalize().scale(step));
-        WastesMobs.face(this,cutDirection);
+        advanceCut(cutDirection,remaining,1.72);
         if (remaining>0) return;
         // The victim can still dodge away, pass behind us or duck behind cover.
         if (inReach && cutDirection.horizontal().dot(aim.subtract(position()))>=0) strike(level);
         else pose(DETECTED);
         cooldown=RIP_RECOVERY;
         windup=0;
+    }
+
+    void advanceCut(Vec3 direction,int remaining,double standOff) {
+        double travel=Math.max(0,direction.length()-standOff);
+        double step=travel*2*remaining/(CUT_TICKS*(CUT_TICKS+1));
+        setDeltaMovement(direction.normalize().scale(step));
+        WastesMobs.face(this,direction);
     }
 
     private void clawAction(ServerLevel level, Regent.Move phase) {

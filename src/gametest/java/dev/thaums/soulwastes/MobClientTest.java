@@ -211,13 +211,17 @@ public class MobClientTest implements FabricClientGameTest {
     }
 
     private static Vector3f hookTip(RipperModel model,String arm) {
+        return hookTip(model,"flight",arm,16);
+    }
+
+    private static Vector3f hookTip(RipperModel model,String root,String arm,int length) {
         var pose=new PoseStack();
         var part=model.root();
-        for (var joint : new String[]{"flight","mantle",arm,"forearm","wrist","blade"}) {
+        for (var joint : new String[]{root,"mantle",arm,"forearm","wrist","blade"}) {
             part=part.getChild(joint);
             part.translateAndRotate(pose);
         }
-        return pose.last().pose().transformPosition(new Vector3f(0,16,-2).div(16)).mul(16);
+        return pose.last().pose().transformPosition(new Vector3f(0,length,-2).div(16)).mul(16);
     }
 
     private static void checkClawSweep(net.minecraft.client.multiplayer.ClientLevel level) {
@@ -243,6 +247,47 @@ public class MobClientTest implements FabricClientGameTest {
         r.setAttached(WastesMobs.ACTION,((now-14)<<4)|Regent.Move.SWEEP.ordinal());
         WastesRenderer.flightPose(r,s,0);
         if (s.gather!=0 || s.thrust!=0) throw new AssertionError("Claw recovery persisted");
+    }
+
+    private static void checkRegentCuts(net.minecraft.client.multiplayer.ClientLevel level) {
+        var r=WastesMobs.REGENT.create(level,EntitySpawnReason.TRIGGERED);
+        var model=new RipperModel();
+        var s=new WastesRenderer.State();
+        String[] arms={"left","right","leftInner","rightInner"};
+        int now=(int)level.getGameTime();
+        r.pose(Ripper.RAGE);
+        r.setAttached(WastesMobs.ACTION,(((now+1)&0xffffff)<<4)|Regent.Move.SWEEP.ordinal());
+        WastesRenderer.flightPose(r,s,0);
+        if (s.gather!=0 || s.thrust!=0) throw new AssertionError("Early action packet skipped the draw");
+        for (var move:java.util.List.of(Regent.Move.GRASP,Regent.Move.SWEEP,Regent.Move.FLURRY)) {
+            for (int cut=0;cut<move.cuts();cut++) {
+                for (boolean held:new boolean[]{true,false}) {
+                    // Even a late observer between flurry blows must see
+                    // the four claws open until the next release arrives.
+                    int age=held ? 90 : move.cutFrame(cut)+Ripper.CUT_TICKS;
+                    int released=held ? cut : cut+1;
+                    r.setAttached(WastesMobs.ACTION,(released<<28)|(((now-age)&0xffffff)<<4)|move.ordinal());
+                    WastesRenderer.flightPose(r,s,0);
+                    s.rage=s.pursuit=1;
+                    model.setupAnim(s);
+                    if (s.thrust!=(held ? 0 : 1)) throw new AssertionError("Wrong Regent beat "+move+" "+cut);
+                    var tips=new Vector3f[4];
+                    for (int i=0;i<4;i++) {
+                        var tip=tips[i]=hookTip(model,"regent",arms[i],i<2 ? 18 : 14);
+                        boolean active=!held && (move!=Regent.Move.FLURRY || cut==i);
+                        float spread=i%2==0 ? tip.x : -tip.x;
+                        if (active ? spread>=0 || tip.z>-22 : spread<21)
+                            throw new AssertionError("Wrong claw path "+move+" #"+cut+" "+arms[i]+" "+tip);
+                    }
+                    if (!held && move!=Regent.Move.FLURRY) {
+                        for (int i=0;i<4;i+=2) if (Math.abs(tips[i].y-tips[i+1].y)<3)
+                            throw new AssertionError("Claws overlapped "+move+" "+arms[i]);
+                        for (int i=0;i<2;i++) if (tips[i].y+4>tips[i+2].y)
+                            throw new AssertionError("Lower hooks missed their lane "+move+" "+arms[i]);
+                    }
+                }
+            }
+        }
     }
 
     private static void checkRage(RipperModel model) {
@@ -520,6 +565,7 @@ public class MobClientTest implements FabricClientGameTest {
             context.runOnClient(mc -> {
                 checkRestingSword();
                 checkClawSweep(mc.level);
+                checkRegentCuts(mc.level);
             });
             var server = world.getServer();
             var origin = server.computeOnServer(game -> {

@@ -236,6 +236,40 @@ final class EliteRipperModel {
             blade.yRot+=strength*side*(.33f+.36f*sin(beat-.72f));
         }
 
+        // Four lanes across the target. The long arms cut high and the
+        // short hooks scoop underneath. Let one pair lead by a fraction of
+        // the stroke so the grasp and the broad sweep read differently.
+        void reap(WastesRenderer.State state,float weight) {
+            boolean grasp=state.move==Regent.Move.GRASP;
+            boolean flurry=state.move==Regent.Move.FLURRY;
+            float t=state.elapsed-state.move.cutFrame(flurry ? strikeIndex() : 0);
+            float lag=flurry || inner==grasp ? 0 : .68f;
+            float arc=RipperRush.smooth((t-lag)/(Ripper.CUT_TICKS+.38f-lag));
+            float curl=RipperRush.smooth((t-.54f-lag)/(Ripper.CUT_TICKS-lag));
+            float pass=RipperRush.smooth((t-Ripper.CUT_TICKS)/2.5f);
+            // A spent arm trails the next cut, then fans out again. The
+            // waiting arms stay open, even during the permanent rage phase.
+            if (flurry) {
+                float recover=RipperRush.smooth((t-5.5f)/5.5f);
+                arc*=1-recover;
+                curl*=1-recover;
+                pass*=1-recover;
+            }
+            float lift=inner ? (grasp ? -.82f : -.66f) : (grasp ? -1.77f : -1.52f);
+            float open=inner ? (grasp ? 1.08f : .90f) : (grasp ? 1.23f : 1.49f);
+            float plane=(inner ? -1.09f : -1.33f)+side*(inner ? .078f : .085f)-.28f*state.hover;
+            float pitch=Mth.lerp(arc,lift,plane)+pass*(inner ? -.16f : .21f);
+            float yaw=-side*(Mth.lerp(arc,open,-.025f)-.19f*pass);
+            upper.xRot=Mth.lerp(weight,upper.xRot,pitch);
+            upper.yRot=Mth.lerp(weight,upper.yRot,yaw);
+            upper.zRot=Mth.lerp(weight,upper.zRot,-side*(.18f-.15f*arc));
+            forearm.xRot=Mth.lerp(weight,forearm.xRot,Mth.lerp(arc,inner ? -.82f : -.76f,.08f));
+            forearm.yRot=Mth.lerp(weight,forearm.yRot,side*.05f*arc);
+            wrist.xRot=Mth.lerp(weight,wrist.xRot,Mth.lerp(curl,inner ? .53f : 1.37f,inner ? -.39f : -.12f));
+            blade.zRot=Mth.lerp(weight,blade.zRot,side*(.26f+.48f*curl+.40f*pass));
+            blade.yRot=Mth.lerp(weight,blade.yRot,-side*(.53f+.74f*arc-.48f*pass));
+        }
+
         void animate(WastesRenderer.State state,float weight,float fury,float time) {
             float t=state.stroke+side*.26f-(inner ? 1.37f : 0);
             float draw=state.windup, rest=state.hover;
@@ -277,12 +311,10 @@ final class EliteRipperModel {
                 if (strength>0) flail(time,strength,flare);
             }
             if (state.move==Regent.Move.REST) return;
-            // The upper pair fans out. The lower hooks load underneath, then
-            // reach first on a grasp, leaving the two attack poses distinct.
-            upper.xRot+=(inner ? .44f : .73f)*state.gather;
-            upper.zRot-=side*(inner ? .36f : .21f)*state.gather;
-            wrist.xRot-=(inner ? .26f : .46f)*state.gather;
-            upper.xRot-=(inner ? .34f : .24f)*state.thrust;
+            if (state.royalAttack) {
+                reap(state,state.gather+state.thrust);
+                return;
+            }
             float strike=0;
             switch(state.move) {
                 case GUARD -> {

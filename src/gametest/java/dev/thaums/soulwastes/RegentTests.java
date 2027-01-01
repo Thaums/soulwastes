@@ -306,6 +306,59 @@ public class RegentTests {
         h.succeed();
     }
 
+    @GameTest public void holdEachCut(GameTestHelper h) {
+        var level=h.getLevel();
+        var session=SpiritTests.connect(h,1.5);
+        var p=session.player();
+        var base=h.absolutePos(BlockPos.ZERO).above(251);
+        var start=Vec3.atBottomCenterOf(base);
+        var r=h.spawn(WastesMobs.REGENT,1,2,1);
+        r.setNoAi(false);
+        r.setSilent(false);
+        r.bind(base.below(2));
+        r.snapTo(start,0,0);
+        r.prey=p;
+        for (var move:List.of(Regent.Move.GRASP,Regent.Move.SWEEP,Regent.Move.FLURRY)) {
+            r.start(move);
+            for (int cut=0;cut<move.cuts();cut++) {
+                // Withhold travel to keep the same gap beyond the normal
+                // impact time, including between the four separate blows.
+                p.snapTo(start.add(0,0,7));
+                for (int i=0;i<36;i++) r.customServerAiStep(level);
+                h.assertTrue(r.action()==move && (r.getAttachedOrElse(WastesMobs.ACTION,0)>>>28)==cut
+                        && r.getDeltaMovement().z>0,"Did not pursue with claws ready "+move+" #"+cut);
+                h.assertTrue(swishes(session,r)==0,"Played a sweep too early "+move+" #"+cut);
+                p.snapTo(start.add(0,0,2));
+                r.customServerAiStep(level);
+                h.assertTrue((r.getAttachedOrElse(WastesMobs.ACTION,0)>>>28)==cut+1 && swishes(session,r)==1,
+                        "Failed to release in reach "+move+" #"+cut);
+                // Step through the original line. A released attack must
+                // neither turn around nor hurt the player behind the boss.
+                p.snapTo(start.add(0,0,-2));
+                for (int i=0;i<Ripper.CUT_TICKS;i++) r.customServerAiStep(level);
+                h.assertTrue(!SoulWastes.ghost(p) && p.getHealth()==20 && r.getForward().z>0,
+                        "Could not dodge "+move+" #"+cut);
+            }
+        }
+        p.snapTo(start.add(0,0,2));
+        r.start(Regent.Move.SWEEP);
+        for (int i=0;i<4;i++) level.setBlock(base.south().above(i),Blocks.STONE.defaultBlockState(),3);
+        for (int i=0;i<Regent.Move.SWEEP.cutFrame(0);i++) r.customServerAiStep(level);
+        h.assertTrue(r.action()==Regent.Move.REST && swishes(session,r)==0,"Swung through cover");
+        for (int i=0;i<4;i++) level.setBlock(base.south().above(i),Blocks.AIR.defaultBlockState(),3);
+        r.discard();
+        p.discard();
+        h.succeed();
+    }
+
+    private static int swishes(SpiritTests.Session session,Regent r) {
+        int count=0;
+        for (Object packet;(packet=session.channel().readOutbound())!=null;)
+            if (packet instanceof ClientboundSoundEntityPacket sound && sound.getId()==r.getId()
+                    && sound.getSound().value()==SoundEvents.PLAYER_ATTACK_SWEEP) count++;
+        return count;
+    }
+
     @GameTest public void duel(GameTestHelper h) {
         var a=arena(h,195);
         var level=h.getLevel();
@@ -316,12 +369,12 @@ public class RegentTests {
         var listener=SpiritTests.connect(h,1.5);
         listener.player().setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
         listener.player().snapTo(start.add(0,4,0));
-        int guarding=0, hits=0, graspAge=0, moveAge=0;
+        int guarding=0, hits=0, moveAge=0;
         Regent.Move last=null;
         float blocked=0;
         for(int t=0;t<400;t++) {
-            // Step across the line of the committed grasp after launch.
-            boolean dodge=r.action()==Regent.Move.GRASP && ++graspAge>RipperRush.GRASP.launch;
+            // Step across the line of the committed grasp only after its claws release.
+            boolean dodge=r.action()==Regent.Move.GRASP && (r.getAttachedOrElse(WastesMobs.ACTION,0)>>>28)>0;
             p.snapTo(start.add(dodge ? 5 : 0,0,2));
             p.setHealth(20);
             // This loop advances AI manually, so advance the victim’s vanilla hurt cooldown as well.

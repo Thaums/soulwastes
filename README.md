@@ -12,6 +12,8 @@ While a **player** controls a mob or a stolen body, ordinary attacks damage that
 
 New catacombs span **173 × 173 blocks**. The entrance and the Regent’s Grand Burial Shaft each generate on a random side of the Queen’s sanctum. All 16 combinations are possible, including both on the same side. The stairs descend to the upper gallery 32 blocks to either side of its midpoint. The Queen occupies the middle of nine great chambers, surrounded by three to five floors of crypts. Each floor takes a different route through the burial shafts. The highest and lowest floors carry the long Ripper patrols.
 
+**Alpha.101** gives the Regent a four-armed version of the Ripper’s claw sweep. It spreads all four hooks as it closes in and holds them until it can see you in the attack’s reach and arc. Each swish gives you four ticks to dodge. The Regent can follow you between cuts, even in permanent rage, but commits to one direction during each swing.
+
 **Alpha.100** separates the Ripper’s lunge from its claw sweep. It spreads both hooks while closing and holds them ready until it can see its target within 2.6 blocks. The sweep sound marks the start of the cut. You have four ticks to get out of reach, slip behind the Ripper or break line of sight before the hooks cross.
 
 **Alpha.99** uses Minecraft’s sweeping attack sound for claw swings. Rippers use the normal pitch. The Regent’s upper claws play at 0.85× and the lower pair at 0.90×, including during possession. The sound follows your resource pack and uses Minecraft’s sweep subtitle.
@@ -198,10 +200,10 @@ The Regent has 120 health and 10 armour. It circles the graves and listens withi
 
 | Move | What to watch for |
 | --- | --- |
-| Soul Grasp | The lower claws reach forward. Sidestep the lunge or get behind cover before the claws close. A missed grasp can lead straight into a sweep. |
-| Royal Sweep | Both upper claws open wide. Get behind the Regent or move out of reach. |
+| Soul Grasp | The lower hooks scoop in first and the upper pair closes over them. Slip behind the Regent or into cover as the claws swing. A missed grasp can lead straight into a sweep. |
+| Royal Sweep | The long upper arms spread wide and scythe inward, followed by the lower hooks. Get behind the Regent or move out of reach. |
 | Crossed Guard | Crossed blades absorb most frontal damage. A frontal hit can trigger an immediate flurry. Strike the back. |
-| Reaping Flurry | Four alternating cuts. Break sight or back away from the first cut. |
+| Reaping Flurry | Four cuts, one per arm, starting with the upper pair. Back away and it holds the next cut while pursuing you. Break sight before the next swing to interrupt the sequence. |
 | Execution Dive | It rises and commits to a landing spot. Move sideways once it starts down. |
 
 **Funeral Procession.** After tearing you out of your own body, the Regent cradles it face up across its lower arms and carries it up the central shaft. Watch for swipes from the free upper claws. As a free spirit, fly behind it and right-click the glowing mark on its back. A stun or killing the Regent also frees the body. If it reaches the top, look for your body in an open sarcophagus on the highest balcony. Right-click the released body to recover your inventory. The usual preservation timer still applies. If you were possessing another host, the Regent ejects you without moving your original body.

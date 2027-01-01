@@ -84,7 +84,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         float draw, crawl;
         org.joml.Quaternionf grip;
         QueenPose queenPose;
-        boolean wild, elite, mantled, looseRipper;
+        boolean wild, elite, mantled, looseRipper, royalAttack;
         Regalia.Robe robe = Regalia.Robe.NONE;
         void dress(net.minecraft.world.entity.LivingEntity wearer) {
             // Each rig accepts only the clothing fitted to its own frame.
@@ -190,6 +190,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         state.dress(ripper);
         state.pose=ripper.getAttachedOrElse(WastesMobs.POSE,0);
         state.gather=state.thrust=state.cutAge=0;
+        state.royalAttack=false;
         state.move=Regent.Move.REST;
         int action=ripper.getAttachedOrElse(WastesMobs.ACTION,0);
         if (state.elite) {
@@ -205,8 +206,19 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         sampleFlight(flight,state,delta);
         if (state.pose!=Ripper.STUNNED && !state.looseRipper) {
             if (state.elite && state.move.rush()!=null) {
-                state.gather=state.move.rush().gather(state.elapsed);
-                state.thrust=state.move.rush().thrust(state.elapsed);
+                state.royalAttack=true;
+                int released=action>>>28;
+                // The clock alone must never predict a swing. Clamp to the
+                // next ready pose until the release arrives from the server.
+                if (released<state.move.cuts())
+                    state.elapsed=Math.min(state.elapsed,state.move.cutFrame(released));
+                float ready=RipperRush.smooth(state.elapsed/(state.move.rush().launch*.72f));
+                float cut=released==0 ? 0 : state.elapsed-state.move.cutFrame(released-1);
+                state.thrust=RipperRush.smooth(cut/Ripper.CUT_TICKS)
+                        *(1-RipperRush.smooth((cut-Ripper.CUT_TICKS)/Ripper.FOLLOW_THROUGH));
+                state.gather=released==state.move.cuts() && cut>=Ripper.CUT_TICKS
+                        ? 0 : ready*(1-state.thrust);
+                state.windup=state.gather;
             } else if (ripper.getType()==WastesMobs.RIPPER) {
                 float age=elapsed(ripper,action,delta);
                 if ((action&15)==Regent.Move.SWEEP.ordinal() && age<Ripper.CUT_TICKS+Ripper.FOLLOW_THROUGH) {
@@ -262,11 +274,15 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     }
 
     static float elapsed(Entity entity,int action,float delta) {
-        return (((int)entity.level().getGameTime()-(action>>>4)) & 0xffffff)+delta;
+        int age=((int)entity.level().getGameTime()-(action>>>4)) & 0xffffff;
+        // An action packet may arrive just ahead of the local world clock.
+        // Start at rest instead of jumping straight to the fully drawn pose.
+        return age>0xffffff-20 ? 0 : age+delta;
     }
 
     static void pilot(Player player, State state, float delta) {
         state.gather=state.thrust=0;
+        state.royalAttack=false;
         state.dress(player);
         // Aim relative to the banked torso. Keep a little of the natural
         // head lead and avoid applying the flight incline a second time.
