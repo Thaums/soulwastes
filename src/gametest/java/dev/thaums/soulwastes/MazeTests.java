@@ -219,6 +219,14 @@ public class MazeTests {
         h.assertTrue(loose>=10,"Too few crumbling tiles "+loose);
         for (var v : QueenWing.Vault.SANCTUM) {
             var center=base.offset(v.x,0,v.z);
+            var nobles=spawns.stream().filter(e->e instanceof Ripper r && r.noble!=null
+                    && r.blockPosition().distSqr(center)<100).map(Ripper.class::cast).toList();
+            h.assertTrue(nobles.size()==1,"Expected one Noble Ripper in "+v);
+            var noble=nobles.getFirst();
+            noble.customServerAiStep(level);
+            h.assertTrue(noble.getAttachedOrElse(WastesMobs.POSE,-1)==Ripper.RUMMAGE
+                    && Regalia.Robe.worn(noble)==Regalia.Robe.NOBLE && level.noCollision(noble,noble.getBoundingBox()),
+                    "No clear gold to rummage through in "+v);
             int guards=0,marksmen=0,skulls=0,crowns=0;
             for (var e:spawns) if (e instanceof Draugr d && d.blockPosition().distManhattan(center)<24
                     && Math.abs(d.getX()-center.getX())<9 && Math.abs(d.getZ()-center.getZ())<9) {

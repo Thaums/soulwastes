@@ -21,7 +21,7 @@ public final class RipperAlarm {
     // In increasing priority. A distant summons can cross several shafts,
     // but spends the same per-tick search budget as an ordinary bell.
     enum Kind {
-        NOISE(240,900,42), BELL(240,900,42), ALARM(900,6000,150), BROOD(3600,54000,540);
+        NOISE(240,900,42), BELL(240,900,42), ALARM(900,6000,150), THEFT(360,3000,80), BROOD(3600,54000,540);
         final int travel, nodes, steps;
         Kind(int travel,int nodes,int steps) {
             this.travel=travel;
@@ -109,6 +109,7 @@ public final class RipperAlarm {
         remaining = switch (kind) {
             case NOISE -> 80;
             case BELL -> 160;
+            case THEFT -> 140;
             case BROOD -> 420;
             case ALARM -> 400+mob.getRandom().nextInt(401);
         };

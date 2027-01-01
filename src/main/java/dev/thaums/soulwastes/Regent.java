@@ -207,7 +207,7 @@ final class Regent extends Ripper {
         nextCommand=furious ? 155 : 245;
         clearOrders();
         var guards=level.getEntitiesOfClass(Ripper.class,getBoundingBox().inflate(56),
-                r->r.isAlive() && !(r instanceof Regent) && r.isGuard() && !r.isNoAi());
+                r->r.isAlive() && !(r instanceof Regent) && r.isGuard() && r.noble==null && !r.isNoAi());
         guards.sort(Comparator.comparingDouble(this::distanceToSqr));
         if (guards.isEmpty()) return;
         playSound(Regalia.COMMAND,1.5f,callPitch());

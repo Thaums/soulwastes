@@ -304,5 +304,7 @@ final class GuardPatrol {
 
     private Vec3 point(int i) { return Vec3.atBottomCenterOf(route.get(i)); }
 
+    boolean retracing() { return !trail.isEmpty(); }
+
     Vec3 fixedPost() { return route.size()==1 ? point(0) : null; }
 }

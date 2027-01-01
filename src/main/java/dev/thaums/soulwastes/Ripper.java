@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.function.BiConsumer;
 
 class Ripper extends Monster {
-    static final int IDLE = 0, DETECTED = 1, WINDUP = 2, RAGE = 3, INSPECT = 4, STUNNED = 5;
+    static final int IDLE = 0, DETECTED = 1, WINDUP = 2, RAGE = 3, INSPECT = 4, STUNNED = 5, RUMMAGE = 6;
     static final int RIP_TICKS = 24, RIP_RECOVERY = 18;
     static final int STUN_TICKS = 55, BELL_COOLDOWN = 160, STUN_RADIUS = 6;
     int bellProtection;
@@ -47,6 +47,7 @@ class Ripper extends Monster {
     private int windup, cooldown;
     static final Component GUARD_NAME = Component.translatable("entity.soulwastes.ripper_guard");
     GuardPatrol patrol;
+    NobleRipper noble;
     RipperAlarm alarm;
     Vec3 alarmPost;
     int quiet;
@@ -139,6 +140,14 @@ class Ripper extends Monster {
         entityData.set(GUARD, true);
     }
 
+    // Keep the clean guard silhouette and the return route independent of equipment.
+    void noble(BlockPos post,BlockPos heart) {
+        guard(post,List.of(post));
+        noble=new NobleRipper(heart);
+        equipCloak();
+        setPersistenceRequired();
+    }
+
     // Vanilla tripwire and pressure plates both consult this per occupant.
     @Override public boolean isIgnoringBlockTriggers() { return true; }
 
@@ -148,7 +157,7 @@ class Ripper extends Monster {
 
     boolean patrolling() { return patrol!=null && patrol.fixedPost()==null; }
     boolean listening() {
-        return isAlive() && !isNoAi() && soothed==0 && stunTicks==0 && fleeing==0 && prey==null && quiet==0
+        return noble==null && isAlive() && !isNoAi() && soothed==0 && stunTicks==0 && fleeing==0 && prey==null && quiet==0
                 && (alarm==null || alarm.kind==RipperAlarm.Kind.NOISE);
     }
 
@@ -177,6 +186,7 @@ class Ripper extends Monster {
         alarmPost=null;
         prey=null;
         stopFleeing();
+        if (noble!=null) noble.forget();
         stunTicks=windup=0;
         brake();
         pose(IDLE);
@@ -216,6 +226,7 @@ class Ripper extends Monster {
         if (alarm!=null) endInvestigation();
         prey=null;
         windup=0;
+        if (noble!=null) noble.forget();
         soothed=ticks;
         brake();
         if (stunTicks==0) pose(IDLE);
@@ -223,7 +234,7 @@ class Ripper extends Monster {
 
     void order(Regent leader,BlockPos post,RipperAlarm.Group group) {
         if (alarm!=null && alarm.kind==RipperAlarm.Kind.BROOD) return;
-        if (!isGuard() || this instanceof Regent || stunTicks>0 || isNoAi() || !isAlive() || soothed>0) return;
+        if (noble!=null || !isGuard() || this instanceof Regent || stunTicks>0 || isNoAi() || !isAlive() || soothed>0) return;
         if (commander!=null && !commander.equals(leader.getUUID())) return;
         if (alarm!=null) endInvestigation();
         hear(post,RipperAlarm.Kind.ALARM,group);
@@ -238,6 +249,7 @@ class Ripper extends Monster {
 
     void hear(BlockPos source, RipperAlarm.Kind kind, RipperAlarm.Group group) {
         if (!isAlive() || isNoAi() || fleeing>0 || soothed>0 && kind!=RipperAlarm.Kind.BROOD) return;
+        if (noble!=null && kind!=RipperAlarm.Kind.BROOD && kind!=RipperAlarm.Kind.THEFT) return;
         if (kind==RipperAlarm.Kind.BROOD) soothed=0;
         if (alarm!=null) {
             if (alarm.kind.compareTo(kind)>0 || alarm.kind==kind && alarm.source.equals(source)) return;
@@ -285,18 +297,23 @@ class Ripper extends Monster {
         super.addAdditionalSaveData(out);
         if (issuedCloak()!=null) out.putBoolean("MantleIssued",true);
         if (patrol != null) patrol.save(out);
+        if (noble!=null) noble.save(out);
         if (bellProtection>0) out.putInt("BellProtection",bellProtection);
         if (stunTicks>0) out.putInt("BellStun",stunTicks);
     }
 
     @Override protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
+        patrol = GuardPatrol.load(in);
+        if (getType()==WastesMobs.RIPPER && !level().isClientSide()) {
+            noble=NobleRipper.load(in);
+            if (noble!=null && patrol==null) guard(blockPosition(),List.of(blockPosition()));
+        }
         // An empty slot on a saved or stowed body can be intentional. Only
         // outfit older bodies once, and never issue a second cloak to a soul.
         if (!level().isClientSide() && !in.getBooleanOr("MantleIssued",false)
                 && getItemBySlot(EquipmentSlot.CHEST).isEmpty() && SoulWastes.form(this)!=SoulWastes.LOOSE)
             equipCloak();
-        patrol = GuardPatrol.load(in);
         bellProtection=Math.clamp(in.getIntOr("BellProtection",0),0,BELL_COOLDOWN);
         stunTicks=Math.clamp(in.getIntOr("BellStun",0),0,STUN_TICKS);
         if (stunTicks>0) pose(STUNNED);
@@ -316,7 +333,7 @@ class Ripper extends Monster {
 
     // Queens and Collectors share this base class but have their own outfits.
     final Item issuedCloak() {
-        if (getType()==WastesMobs.RIPPER) return Regalia.RIPPER_CLOAK;
+        if (getType()==WastesMobs.RIPPER) return noble!=null ? Regalia.NOBLE_CLOAK : Regalia.RIPPER_CLOAK;
         if (getType()==WastesMobs.REGENT) return Regalia.MANTLE;
         return null;
     }
@@ -379,10 +396,11 @@ class Ripper extends Monster {
         return e instanceof Mob mob && !(mob instanceof Ripper) && LooseSouls.hasSoul(mob);
     }
 
-    boolean hunts() { return true; }
+    boolean hunts() { return noble==null || noble.alert(this); }
 
     boolean sees(LivingEntity e) {
         if (e==null || e==this || !e.isAlive() || e.level()!=level() || !hasSoul(e)) return false;
+        if (noble!=null) return noble.sees(this,e);
         // Check the actual soul in sight. Changing pose never creates sound
         // or erases an existing chase. Cover still breaks visual contact.
         double distance = distanceToSqr(e);
@@ -404,6 +422,7 @@ class Ripper extends Monster {
 
     @Override protected void customServerAiStep(ServerLevel level) {
         if (bellProtection>0) bellProtection--;
+        if (noble!=null) noble.tick();
         // Keep the shared alarm and its reserved landing positions. Resume
         // the investigation after recovery instead of losing the patrol.
         if (stunTicks>0) {
@@ -492,6 +511,7 @@ class Ripper extends Monster {
     }
 
     void idle(ServerLevel level) {
+        if (noble!=null && !patrol.retracing()) { noble.rummage(level,this); return; }
         pose(IDLE);
         if (patrol != null) { patrol.tick(level, this); return; }
         if (roam == null || tickCount % 65 == 0 || horizontalCollision || verticalCollision)

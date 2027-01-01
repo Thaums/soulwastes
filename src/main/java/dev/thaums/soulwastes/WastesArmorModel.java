@@ -30,7 +30,8 @@ final class WastesArmorModel extends Model<HumanoidRenderState> implements Armor
         ArmorRenderer.register(ctx -> draugr(EquipmentSlot.CHEST),Draugr.CHEST);
         ArmorRenderer.register(ctx -> draugr(EquipmentSlot.LEGS),Draugr.LEGS);
         ArmorRenderer.register(ctx -> draugr(EquipmentSlot.FEET),Draugr.BOOTS);
-        ArmorRenderer.register(ctx -> ripperCloak(),Regalia.RIPPER_CLOAK);
+        ArmorRenderer.register(ctx -> ripperCloak(false),Regalia.RIPPER_CLOAK);
+        ArmorRenderer.register(ctx -> ripperCloak(true),Regalia.NOBLE_CLOAK);
         ArmorRenderer.register(ctx -> robe(Regalia.Robe.MANTLE,"elite_ripper"),Regalia.MANTLE);
         ArmorRenderer.register(ctx -> robe(Regalia.Robe.TRAVELLER,"traveller_ripper"),Regalia.TRAVELLER);
         ArmorRenderer.register(ctx -> robe(Regalia.Robe.TATTERED,"tattered_ripper"),Regalia.TATTERED);
@@ -76,7 +77,7 @@ final class WastesArmorModel extends Model<HumanoidRenderState> implements Armor
         if (apron!=null) {
             // The robe already has its own hanging stole over the Draugr belt.
             var chest=state.chestEquipment;
-            apron.visible=hood!=null || !(chest.is(Regalia.MANTLE) || chest.is(Regalia.TRAVELLER) || chest.is(Regalia.TATTERED));
+            apron.visible=hood!=null || !(chest.is(Regalia.NOBLE_CLOAK) || chest.is(Regalia.MANTLE) || chest.is(Regalia.TRAVELLER) || chest.is(Regalia.TATTERED));
             apron.xRot=state.isPassenger ? -1.35f : -.13f-1.1f*swing-root.getChild("body").xRot;
         }
     }
@@ -128,10 +129,10 @@ final class WastesArmorModel extends Model<HumanoidRenderState> implements Armor
         return new WastesArmorModel(mesh,64,"draugr",false);
     }
 
-    private static WastesArmorModel ripperCloak() {
+    private static WastesArmorModel ripperCloak(boolean noble) {
         var mesh=new MeshDefinition();
         var root=mesh.getRoot();
-        joint(root,"head").addOrReplaceChild("hood",CubeListBuilder.create()
+        var hood=joint(root,"head").addOrReplaceChild("hood",CubeListBuilder.create()
                 .texOffs(38,0).addBox(-5,-9,-5,10,11,10),PartPose.ZERO);
         var body=joint(root,"body");
         body.addOrReplaceChild("coat",CubeListBuilder.create()
@@ -142,7 +143,19 @@ final class WastesArmorModel extends Model<HumanoidRenderState> implements Armor
                 .texOffs(40,23).addBox(-5,0,-9,10,10,9,Set.of(Direction.UP))
                 .texOffs(0,42).addBox(-5,0,-21,10,10,12,Set.of(Direction.UP)),
                 PartPose.rotation((float)Math.PI/2,0,0));
-        return new WastesArmorModel(mesh,128,"ripper",false);
+        if (noble) {
+            hood.addOrReplaceChild("diadem",CubeListBuilder.create()
+                    .texOffs(80,22).addBox(-5.5f,-10.5f,-5.5f,11,4,11),PartPose.ZERO);
+            body.addOrReplaceChild("apron",CubeListBuilder.create()
+                    .texOffs(48,70).addBox(-3,0,0,6,17,0,FRONT),PartPose.offset(0,.1f,-3.3f));
+            for (var side : new String[]{"left_arm","right_arm"}) {
+                joint(root,side).addOrReplaceChild("finery",CubeListBuilder.create()
+                        .texOffs(24,113).addBox(-2.5f,-2.4f,-2.5f,5,5,5)
+                        .texOffs(46,113).addBox(-2,6.3f,-2,4,3,4,new CubeDeformation(.35f)),
+                        PartPose.offset(side.equals("left_arm") ? 1 : -1,0,0));
+            }
+        }
+        return new WastesArmorModel(mesh,128,noble ? "noble_ripper" : "ripper",false);
     }
 
     private static WastesArmorModel robe(Regalia.Robe robe,String atlas) {

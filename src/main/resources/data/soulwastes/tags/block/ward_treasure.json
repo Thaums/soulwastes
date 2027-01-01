@@ -1,0 +1,16 @@
+{
+  "values": [
+    "soulwastes:gold_coin_pile",
+    "soulwastes:golden_draugr_skull",
+    "soulwastes:gilded_ossuary",
+    "soulwastes:golden_ripper_statue",
+    "soulwastes:golden_regent_statue",
+    "#c:storage_blocks/gold",
+    "#c:storage_blocks/raw_gold",
+    "#c:ores/gold",
+    "minecraft:gilded_blackstone",
+    "minecraft:light_weighted_pressure_plate",
+    "minecraft:powered_rail",
+    "minecraft:bell"
+  ]
+}

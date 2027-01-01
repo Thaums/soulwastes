@@ -12,7 +12,7 @@ final class FlightMotion {
     private Vec3 velocity = Vec3.ZERO;
     private float heading, oldHeading, pitch, oldPitch, bank, oldBank;
     private float stroke, oldStroke, speed, oldSpeed, windup, oldWindup, rage, oldRage;
-    private float drive, oldDrive;
+    private float drive, oldDrive, rummage, oldRummage;
     private float hover = 1, oldHover = 1, stun, oldStun;
 
     void tick(Vec3 position, float yaw, int pose) {
@@ -55,6 +55,7 @@ final class FlightMotion {
         oldWindup = windup;
         oldRage = rage;
         oldStun = stun;
+        oldRummage = rummage;
         if (!reset) velocity = velocity.lerp(step, 0.52);
         double horizontal = velocity.horizontalDistance();
         double magnitude = velocity.length();
@@ -86,7 +87,7 @@ final class FlightMotion {
         } else if (horizontal > Math.max(0.012, magnitude * 0.09)) {
             float target = (float)Math.toDegrees(Math.atan2(-velocity.x, velocity.z));
             turn = Math.clamp(0.28f * Mth.wrapDegrees(target - heading), -12, 12);
-        } else if ((pose==Ripper.INSPECT || steering==Steering.TURN_AT_REST) && magnitude<0.012)
+        } else if ((pose==Ripper.INSPECT || pose==Ripper.RUMMAGE || steering==Steering.TURN_AT_REST) && magnitude<0.012)
             turn=Math.clamp(0.15f*Mth.wrapDegrees(yaw-heading),-5,5);
         heading += turn;
         float incline = magnitude < 0.012 ? 0 : (float)-Math.atan2(velocity.y, horizontal);
@@ -95,6 +96,7 @@ final class FlightMotion {
         spine.tick(step, heading * Mth.DEG_TO_RAD, pitch, bank, turn * Mth.DEG_TO_RAD, pitch - oldPitch, reset);
         stroke += 0.105f + 0.16f * speed;
         windup = Mth.approach(windup, pose == Ripper.WINDUP ? 1 : 0, pose == Ripper.WINDUP ? 0.05f : 0.22f);
+        rummage = Mth.approach(rummage,pose==Ripper.RUMMAGE ? 1 : 0,pose==Ripper.RUMMAGE ? .09f : .18f);
         stun = Mth.approach(stun, pose == Ripper.STUNNED ? 1 : 0, 0.18f);
         rage = Mth.approach(rage, pose == Ripper.RAGE ? 1 : 0, 0.16f);
     }
@@ -108,6 +110,7 @@ final class FlightMotion {
     float hover(float delta) { return Mth.lerp(delta, oldHover, hover); }
     float stroke(float delta) { return Mth.lerp(delta, oldStroke, stroke); }
     float windup(float delta) { return Mth.lerp(delta, oldWindup, windup); }
+    float rummage(float delta) { return Mth.lerp(delta,oldRummage,rummage); }
     float stun(float delta) { return Mth.lerp(delta, oldStun, stun); }
     float rage(float delta) { return Mth.lerp(delta, oldRage, rage); }
 }

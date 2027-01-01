@@ -73,6 +73,12 @@ final class ClosedSarcophagus extends Sarcophagus implements EntityBlock {
         return head ? new Pair(here,there) : new Pair(there,here);
     }
 
+    boolean hasLoot(BlockState state,Level level,BlockPos at) {
+        var ends=pair(state,level,at);
+        return ends!=null && (ends.head.getLootTable()!=null || ends.foot!=null && ends.foot.getLootTable()!=null
+                || !ends.inventory().isEmpty());
+    }
+
     @Override protected MenuProvider getMenuProvider(BlockState s,Level level,BlockPos p) {
         var pair=pair(s,level,p);
         if (pair==null) return null;

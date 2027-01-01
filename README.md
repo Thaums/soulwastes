@@ -16,6 +16,10 @@ New catacombs span **173 × 173 blocks**. The entrance and the Regent’s Grand 
 
 Each chamber holds eight slumped nobles with Ceremonial Gold Swords and three marksmen on the ledges. Starting in **Alpha.86**, two of the eight nobles in each new chamber wear cosmetic crowns. Seated nobles turn their curved ceremonial blades inward and rest the tips on the floor in front of their feet. Marksmen carry bows or crossbows, arrows and a ceremonial sidearm. Their quivers and the nobles’ robes and jewelry stay with the body during possession. These ornaments leave all four armor slots free and give no armor bonus.
 
+**Alpha.89** adds one **Noble Ripper** to each of the nine chambers in newly generated Queen’s Wards. Watch it rake the coins with alternating claws, lift one for inspection and glide to a different patch. Its Noble Ripper Cloak occupies the chest slot and can also be worn by humanoids.
+
+Nobles ignore passing players, free spirits, ordinary noises and patrol alarms. You can inspect a chest or a closed sarcophagus, put items in it or stop mining partway through a block. Finishing a break on a coin pile or other gold block, taking loot or breaking a container with loot in it alerts nobles within 24 blocks. The block tag `soulwastes:ward_treasure` lists the protected gold. Each noble remembers the thief for 20 seconds after the last offense and keeps pursuing a visible target. The Queen’s screech calls them all to her defense. Once the danger passes, they return to the coins.
+
 ## Draugr and hall sentries
 
 **Alpha.70** adds Draugr to newly generated catacombs and mausoleums. Look in open sarcophagi and along the walls. A vacant Draugr stays where it fell. A free player can right-click it to take control and use its inventory. A Lost Soul brings its own temperament. Rippers ignore empty Draugr and their own brood, but can detect a player or Lost Soul inside.
@@ -186,7 +190,7 @@ Sarcophagi are full-width and two blocks long. Place one with a clear block ahea
 
 The three-block statues depict the crypt’s defenders. As of **Alpha.79**, the Draugr stands upright as a human sentry in intact armor, before the fungal growth took hold. The Ripper leans forward in a hover and the Regent raises four claws beneath its gilded mantle. Give each statue three blocks of headroom. Leave a block of space around the figure for its claws and cloak. Breaking any section recovers one statue.
 
-Both stone and golden Ripper statues wear the ceremonial cloak in **Alpha.88**. A circlet frames the eyes, and matching bands on the shoulders and wrists flank a long embroidered stole. The golden statue has ruby inlays. This outfit appears only on statues, including those already placed in existing worlds.
+Both stone and golden Ripper statues wear the ceremonial cloak in **Alpha.88**. A circlet frames the eyes, and matching bands on the shoulders and wrists flank a long embroidered stole. The golden statue has ruby inlays. The statues in existing worlds also wear the cloak.
 
 In **Alpha.87**, the Queen’s Ward generates Golden Ripper and Golden Regent Statues with inset ruby eyes. The Regent also wears rubies in its regalia. These figures keep their finish when collected and placed elsewhere. Statues outside the ward and those already placed in existing chunks keep their original materials.
 

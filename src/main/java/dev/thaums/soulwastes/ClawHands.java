@@ -21,6 +21,7 @@ public final class ClawHands {
     private static final Frame NONE = new Frame(null,0,0,0,0);
     private static final ClawHands WILD = new ClawHands("wild_ripper",false,true);
     private static final ClawHands GUARD = new ClawHands("ripper",false,false);
+    private static final ClawHands NOBLE = new ClawHands("noble_ripper",false,false);
     private static final ClawHands REGENT = new ClawHands("elite_ripper",true,false);
     private static final ClawHands TRAVELLER = new ClawHands("traveller_ripper",true,false);
     private static final ClawHands TATTERED = new ClawHands("tattered_ripper",true,false);
@@ -34,8 +35,7 @@ public final class ClawHands {
         var body = new RipperModel().root().getChild(elite ? "regent" : "flight").getChild("mantle");
         right = arm(body,"right",1,wild);
         left = arm(body,"left",-1,wild);
-        // The two-armed rig only has cuffs in the sculpted noble pose.
-        if (!elite) right.getChild("cuff").visible = left.getChild("cuff").visible = false;
+        if (!elite && !name.equals("noble_ripper")) right.getChild("cuff").visible = left.getChild("cuff").visible = false;
         innerRight = elite ? arm(body,"rightInner",1,false) : null;
         innerLeft = elite ? arm(body,"leftInner",-1,false) : null;
     }
@@ -60,6 +60,7 @@ public final class ClawHands {
         if (!(camera instanceof Player p) || !SoulWastes.claws(p) || p.isInvisible() || p.isSpectator()) return;
         var look = p.getAttached(SoulWastes.LOOK);
         var model = p.getAttached(SoulWastes.HOST)==WastesMobs.RIPPER ?
+                Regalia.Robe.worn(p)==Regalia.Robe.NOBLE ? NOBLE :
                 (look!=null && look.getBooleanOr(Ripper.GUARD_LOOK,false) ? GUARD : WILD) :
                 switch (Regalia.Robe.worn(p)) {
                     case MANTLE -> REGENT;

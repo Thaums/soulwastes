@@ -102,6 +102,7 @@ final class QueenWing {
     // Four blocks of fill at the shallowest point. Both interfaces are
     // reconstructed from the room seed even when a chunk clips a mound.
     private static final class Hoard {
+        final Direction bank;
         final List<Seat> nobles=new ArrayList<>(8);
         final Set<BlockPos> reserved=new HashSet<>();
         final int[][] surface=new int[15][15];
@@ -129,6 +130,15 @@ final class QueenWing {
                 if (a==7 && t==5 || garden(v) && a+t>=10
                         || reliquary(v) && Math.abs(z)>=6 && (Math.abs(x)==2 || Math.abs(x)==4)) top=0;
                 surface[x+7][z+7]=top;
+            }
+
+            // Level a small patch on the shoulder of one bank. It stays
+            // between the seats, outside the Queen's central landing.
+            bank=Direction.from2DDataValue(room.random(0x4e4f424c45L).nextInt(4));
+            for (int x=-1;x<=1;x++) for (int z=-1;z<=1;z++) {
+                var tile=BlockPos.ZERO.relative(bank,4).offset(x,0,z);
+                surface[tile.getX()+7][tile.getZ()+7]=0;
+                reserved.add(tile.above());
             }
 
             // Plan before writing any columns so seats crossing a chunk boundary
@@ -279,6 +289,7 @@ final class QueenWing {
 
     private static void garrison(RuinBuilder room,Hoard hoard,Vault v,Direction shaft) {
         for (var seat : hoard.nobles) room.royalSentry(seat.at,seat.facing,seat.regalia);
+        room.nobleRipper(BlockPos.ZERO.relative(hoard.bank,4).above(),hoard.bank.getOpposite(),new BlockPos(-v.x,0,-v.z));
         var random=room.random(0x4c45444745L);
         // Bracket the periphery, inside the tunnel cuts (radius eight).
         // The end of each ledge keys into the vertical rib at offset five.

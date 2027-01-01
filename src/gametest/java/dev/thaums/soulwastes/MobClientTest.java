@@ -177,6 +177,20 @@ public class MobClientTest implements FabricClientGameTest {
                     || body.getChild("left").getChild("forearm").getChild("cuff").visible!=noble)
                 throw new AssertionError("Statue regalia leaked between poses");
         }
+        state.robe=Regalia.Robe.NOBLE;
+        state.hover=1;
+        state.rummage=1;
+        for (int tick:new int[]{12,37}) {
+            state.sift=tick;
+            model.setupAnim(state);
+            var working=body.getChild(tick==12 ? "right" : "left");
+            var resting=body.getChild(tick==12 ? "left" : "right");
+            if (working.xRot>=resting.xRot-.35f || working.getChild("forearm").xRot<=resting.getChild("forearm").xRot+.65f)
+                throw new AssertionError("Ripper did not alternate claws at coin contact "+tick);
+        }
+        state.rummage=state.sift=state.hover=0;
+        model.setupAnim(state);
+        if (Math.abs(body.zRot)>.001f) throw new AssertionError("Rummaging leaked into flight");
         // Reuse one model across outfit changes, just as the renderer does.
         state.elite=true;
         state.mantled=true;

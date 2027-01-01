@@ -108,6 +108,19 @@ final class RuinBuilder {
         level.addFreshEntity(body);
     }
 
+    void nobleRipper(BlockPos post,Direction face,BlockPos heart) {
+        var at=world(post.getX(),post.getY(),post.getZ());
+        if (!clip.isInside(at)) return;
+        var noble=WastesMobs.RIPPER.create(level.getLevel(),EntitySpawnReason.STRUCTURE);
+        if (noble==null) return;
+        float yaw=rotation.rotate(face).toYRot();
+        noble.snapTo(at,yaw,0);
+        noble.setYHeadRot(yaw);
+        noble.setYBodyRot(yaw);
+        noble.noble(at,origin.offset(heart.rotate(rotation)));
+        level.addFreshEntity(noble);
+    }
+
     void hallLarva(BlockPos pos) {
         int x=pos.getX(),y=pos.getY(),z=pos.getZ();
         if (!inside(x,y,z)) return;

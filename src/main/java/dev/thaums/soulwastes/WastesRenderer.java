@@ -91,7 +91,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             var worn = Regalia.Robe.worn(wearer);
             robe = looseRipper ? Regalia.Robe.NONE : switch (worn) {
                 case MANTLE, TRAVELLER, TATTERED -> elite ? worn : Regalia.Robe.NONE;
-                case RIPPER -> elite ? Regalia.Robe.NONE : worn;
+                case RIPPER, NOBLE -> elite ? Regalia.Robe.NONE : worn;
                 default -> Regalia.Robe.NONE;
             };
             mantled = robe != Regalia.Robe.NONE;
@@ -99,7 +99,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         Regent.Move move=Regent.Move.REST;
         float elapsed;
         int motionSeed;
-        float pitch, bank, stroke, speed, hover, windup, rage, stun;
+        float pitch, bank, stroke, speed, hover, windup, rage, stun, rummage, sift;
         float hoodYaw, hoodPitch, backYaw, backPitch, trainYaw, trainPitch, fringeYaw, fringePitch;
         float depth, reach, bite, swayPhase, trailingYaw, burial, emerging, slump;
     }
@@ -180,6 +180,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         if (flight.initialized() && !(state.elite && state.move!=Regent.Move.REST && state.move!=Regent.Move.DIVE))
             state.bodyRot = flight.heading(delta);
         sampleFlight(flight,state,delta);
+        state.sift=NobleRipper.phase(ripper)+delta;
         if (ripper instanceof Regent && state.pose==Ripper.STUNNED) {
             // A living Regent uses a timed STUN action. Hold the fully bowed
             // part of that action on the vacant body while its sway continues.
@@ -198,6 +199,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         state.windup = flight.windup(delta);
         state.rage = flight.rage(delta);
         state.stun = flight.stun(delta);
+        state.rummage = flight.rummage(delta);
         var spine = flight.spine;
         state.hoodYaw = spine.head.yaw(delta);
         state.hoodPitch = spine.head.pitch(delta);

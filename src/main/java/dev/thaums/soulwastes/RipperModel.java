@@ -93,7 +93,6 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
                 new CubeDeformation(-.02f,-.02f,0)));
 
         // Ceremonial pieces share the animated joints with the plain cloak.
-        // Only the statue pose selects this outfit.
         hood.addOrReplaceChild("diadem",CubeListBuilder.create()
                 .texOffs(80,22).addBox(-5.5f,-6,-9.5f,11,4,11),PartPose.ZERO);
         body.addOrReplaceChild("collar",CubeListBuilder.create()
@@ -220,10 +219,34 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
             skirt.x += .8f;
         }
         if (state.wild) feral(state,head,body,back,crown,sprouts,bloom,spine,left.upper,right.upper);
+        if (state.rummage>0) rummage(state);
         // Let the head and claws droop while the mantle rocks back to rest.
         flight.y += state.stun*1.3f;
         head.xRot += state.stun*.78f;
         body.zRot += state.stun*.19f*sin(t*1.8f);
+    }
+
+    // A reach, two rakes through the loose coins and a pause to inspect
+    // the second claw. Weight is independent of phase so interruptions blend out.
+    private void rummage(WastesRenderer.State state) {
+        float weight=ease(state.rummage);
+        float t=state.sift;
+        float first=ease(t/11)-ease((t-13)/10);
+        float second=ease((t-24)/11)-ease((t-38)/9);
+        float inspect=ease((t-40)/10)-ease((t-53)/10);
+        float dip=first+second;
+        float lean=first-second;
+        flight.y+=weight*(1.5f+1.8f*dip-1.3f*inspect-1.1f*sin(state.stroke));
+        body.xRot+=weight*(-.02f+.13f*dip-.14f*inspect);
+        body.zRot-=weight*.115f*lean;
+        head.xRot+=weight*(.30f+.10f*dip-.14f*inspect);
+        head.yRot+=weight*(.26f*lean-.2f*inspect);
+        head.zRot+=weight*(.15f*inspect-.08f*lean);
+        back.xRot+=weight*(.13f+.12f*dip);
+        train.yRot+=weight*.13f*sin(state.stroke-.6f);
+        stole.xRot-=weight*(.28f+.13f*dip-.14f*inspect);
+        right.rake(weight,t,0,state.stroke);
+        left.rake(weight,t-25,inspect,state.stroke);
     }
 
     private static float ease(float t) {
@@ -283,6 +306,22 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
             forearm = upper.getChild("forearm");
             wrist = forearm.getChild("wrist");
             blade = wrist.getChild("blade");
+        }
+
+        void rake(float weight,float t,float inspect,float stroke) {
+            stroke+=side*.32f;
+            float reach=ease(t/8)-ease((t-10)/9);
+            float scoop=ease((t-6)/6)-ease((t-15)/8);
+            float lift=ease((t-15)/6)-ease((t-21)/9);
+            float draw=ease((t-10)/8)-ease((t-20)/9);
+            // Reduce flight sway during contact so both hooks skim the surface
+            // one block ahead of the body, even at the top of the hover cycle.
+            upper.xRot+=weight*(-.31f-.56f*reach-.23f*lift-.05f*inspect-.07f*sin(stroke));
+            upper.zRot+=weight*side*(.145f-.04f*reach+.06f*draw+.02f*inspect);
+            forearm.xRot+=weight*(.06f+.68f*reach+.32f*scoop-.28f*lift-.36f*inspect-.045f*sin(stroke-.75f));
+            wrist.xRot+=weight*(-.07f-.42f*reach-.22f*scoop+.14f*draw-.23f*inspect-.08f*sin(stroke-1.5f));
+            blade.zRot+=weight*side*(-.08f+.05f*reach+.17f*draw-.1f*inspect);
+            blade.yRot+=weight*side*(.6f*reach-.37f*draw-.66f*inspect);
         }
 
         void animate(WastesRenderer.State state) {
