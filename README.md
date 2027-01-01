@@ -387,11 +387,13 @@ Smelt soul sand to make Soul Glass. Recover it with Silk Touch.
 - Walk straight into a single layer or hold sneak on top of it to pass through. Leave enough space for your body on the other side.
 - Against two layers, keep pressing to build momentum and release to launch backwards. For a vertical launch, stand on a two-layer floor, hold sneak and release. The charge caps after about two seconds. Ordinary solid blocks in the path prevent passage.
 
-### [Possessed Soul Sand](https://imgur.com/a/tOrXBUc)
+### [Possessed Soul Sand](https://imgur.com/a/possessed-soul-sand-tOrXBUc)
 
-Use any bottled soul on ordinary soul sand, or combine them in a crafting grid. The bottle is returned. Watch for moving faces and listen for whispers in natural patches.
+Use any bottled soul on ordinary soul sand, or combine them in a crafting grid. The bottle is returned. Listen for whispers in natural patches.
 
-Standing on the block slows you and transfers up to four XP points every five ticks. Each block holds 1,395 points, the cost of levels 0 through 30. The eyes brighten as it fills. Stored XP survives a reload. Mining the block releases the XP as orbs and yields ordinary soul sand, even with Silk Touch. Creative players and free spirits do not deposit XP.
+**Alpha.102** recreates the shifting faces from Endergy’s animation on a 16 × 16 grid. Watch the mouths on an empty block for a second to spot the movement. The ten frames play for two ticks each. As the sand takes XP, the eyes brighten from brown to a pulsing amber.
+
+Standing on the block slows you and transfers up to four XP points every five ticks. Each block holds 1,395 points, the cost of levels 0 through 30. Stored XP survives a reload. Mining the block releases the XP as orbs and yields ordinary soul sand, even with Silk Touch. Creative players and free spirits do not deposit XP.
 
 ### [Cursed Chests](https://imgur.com/a/NVh1wIf)
 
