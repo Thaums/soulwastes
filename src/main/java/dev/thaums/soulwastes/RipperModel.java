@@ -233,12 +233,14 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
         boolean clothed = noble || state.robe == Regalia.Robe.RIPPER;
         for (var part : cloak) part.visible = clothed;
         for (var part : finery) part.visible = noble;
+        if (state.queenCrown) head.getChild("diadem").visible=false;
         if (noble) {
             head.y -= .7f;
             head.xRot -= .09f;
             stole.xRot = -.16f - .38f*rest + .06f*sin(t-.4f);
         }
         for (var part : growths) part.visible = state.wild;
+        if (state.queenCrown || state.queenHood) crown.visible=sprouts.visible=false;
         // Keep fungi rooted in the narrower carapace after removing the cloth.
         if (state.wild && !clothed) {
             brackets.x += .5f;

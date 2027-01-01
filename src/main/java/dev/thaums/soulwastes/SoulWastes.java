@@ -179,6 +179,8 @@ public final class SoulWastes implements ModInitializer {
             output.accept(Regalia.RIPPER_CLOAK);
             output.accept(Regalia.NOBLE_CLOAK);
             output.accept(Regalia.MANTLE);
+            output.accept(Regalia.QUEEN_CROWN);
+            output.accept(Regalia.QUEEN_MANTLE);
             output.accept(Regalia.TRAVELLER);
             output.accept(Regalia.TATTERED);
             output.accept(Regalia.SEAL);

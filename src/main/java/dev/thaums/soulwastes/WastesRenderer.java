@@ -65,6 +65,8 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             if (kind!=Kind.RIPPER) addLayer(new CollectorBottles(this,ripper));
         }
         if (model instanceof DraugrModel draugr) hands(draugr);
+        if (model instanceof RipperModel || model instanceof DraugrModel)
+            addLayer(new QueenGarb(this,model instanceof RipperModel && kind!=Kind.RIPPER,kind==Kind.DRAUGR));
     }
 
     private <M extends EntityModel<State> & net.minecraft.client.model.ArmedModel<State>> void hands(M armed) {
@@ -88,7 +90,17 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         float queenDeath;
         boolean wild, elite, mantled, looseRipper, royalAttack;
         Regalia.Robe robe = Regalia.Robe.NONE;
+        boolean queenCrown, queenMantle, queenHood;
+
+        void royalDress(net.minecraft.world.entity.LivingEntity wearer) {
+            var head=wearer.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
+            queenCrown=head.is(Regalia.QUEEN_CROWN);
+            queenMantle=wearer.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(Regalia.QUEEN_MANTLE);
+            queenHood=queenMantle && (head.isEmpty() || queenCrown);
+        }
+
         void dress(net.minecraft.world.entity.LivingEntity wearer) {
+            royalDress(wearer);
             // Each rig accepts only the clothing fitted to its own frame.
             var worn = Regalia.Robe.worn(wearer);
             robe = looseRipper ? Regalia.Robe.NONE : switch (worn) {

@@ -48,6 +48,27 @@ public class ClawTests {
         }
     }
 
+    @GameTest public void royalGearStaysWithClawedHost(GameTestHelper h) {
+        for (boolean elite : new boolean[]{false,true}) {
+            var p=possess(h,elite);
+            var body=Spirits.of(p).host.target;
+            p.getInventory().setItem(20,p.getItemBySlot(EquipmentSlot.CHEST));
+            p.setItemSlot(EquipmentSlot.HEAD,new ItemStack(Regalia.QUEEN_CROWN));
+            p.setItemSlot(EquipmentSlot.CHEST,new ItemStack(Regalia.QUEEN_MANTLE));
+            Spirits.exitHost(p);
+            h.assertTrue(body.getItemBySlot(EquipmentSlot.HEAD).is(Regalia.QUEEN_CROWN)
+                    && body.getItemBySlot(EquipmentSlot.CHEST).is(Regalia.QUEEN_MANTLE)
+                    && p.getInventory().isEmpty(),"Regalia did not stay on "+body.getType());
+            Spirits.enter(p,body);
+            h.assertTrue(p.getItemBySlot(EquipmentSlot.HEAD).is(Regalia.QUEEN_CROWN)
+                    && p.getItemBySlot(EquipmentSlot.CHEST).is(Regalia.QUEEN_MANTLE)
+                    && p.getInventory().getItem(20).is(elite ? Regalia.MANTLE : Regalia.RIPPER_CLOAK),
+                    "Regalia or original cloak lost on re-entry");
+            Spirits.exitHost(p);
+        }
+        h.succeed();
+    }
+
     @GameTest public void regentKeepsOneMantle(GameTestHelper h) {
         var p=possess(h,true);
         var r=(Regent)Spirits.of(p).host.target;

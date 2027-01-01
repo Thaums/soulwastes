@@ -1,0 +1,70 @@
+{
+  "gui_light": "front",
+  "textures": {
+    "silk": "soulwastes:item/queen_regalia",
+    "particle": "#silk"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        21,
+        24,
+        0
+      ],
+      "scale": [
+        0.96,
+        0.96,
+        0.96
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.48,
+        0.48,
+        0.48
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -57,
+        19
+      ],
+      "translation": [
+        1,
+        2,
+        1
+      ],
+      "scale": [
+        0.62,
+        0.62,
+        0.62
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        1
+      ],
+      "scale": [
+        0.54,
+        0.54,
+        0.54
+      ]
+    }
+  },
+  "elements": [
+    {"from": [1.5, 3, 1.5], "to": [14.5, 14, 14.5], "faces": {"west": {"uv": [8.0, 1.5, 8.75, 2.875], "texture": "#silk"}, "south": {"uv": [8.75, 1.5, 9.4375, 2.875], "texture": "#silk"}, "east": {"uv": [9.4375, 1.5, 10.1875, 2.875], "texture": "#silk"}, "north": {"uv": [10.1875, 1.5, 10.875, 2.875], "texture": "#silk"}}}
+  ]
+}

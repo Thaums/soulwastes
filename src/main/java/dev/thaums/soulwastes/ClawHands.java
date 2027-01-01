@@ -20,8 +20,11 @@ import org.joml.Quaternionf;
 public final class ClawHands {
     private static final RenderStateDataKey<Frame> FRAME = RenderStateDataKey.create();
     private static final RenderStateDataKey<Boolean> DISEMBODIED = RenderStateDataKey.create();
-    private record Frame(ClawHands model, float pull, float reach, float innerReach, float sway) {}
-    private static final Frame NONE = new Frame(null,0,0,0,0);
+    private record Frame(ClawHands model, float pull, float reach, float innerReach, float sway, boolean royal) {}
+    private static final Frame NONE = new Frame(null,0,0,0,0,false);
+    private static final ModelPart WRIST=QueenGarb.wrist(false,false);
+    private static final ModelPart OUTER=QueenGarb.wrist(false,true);
+    private static final ModelPart INNER=QueenGarb.wrist(true,true);
     private static final ClawHands WILD = new ClawHands("wild_ripper",false,true);
     private static final ClawHands GUARD = new ClawHands("ripper",false,false);
     private static final ClawHands NOBLE = new ClawHands("noble_ripper",false,false);
@@ -77,7 +80,8 @@ public final class ClawHands {
         boolean grasp = (action & 15)==Regent.Move.GRASP.ordinal();
         float pull = grasp ? Math.clamp(Math.min(t/15,(24-t)/5),0,1) : 0;
         float reach = action==0 ? 0 : Math.clamp(1-Math.abs(t-(grasp ? 24 : 18))/8,0,1);
-        state.setData(FRAME,new Frame(model,pull,reach,grasp ? reach : 0,(float)Math.sin((p.tickCount+delta)*.11f)));
+        state.setData(FRAME,new Frame(model,pull,reach,grasp ? reach : 0,(float)Math.sin((p.tickCount+delta)*.11f),
+                p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(Regalia.QUEEN_MANTLE)));
     }
 
     public static boolean disembodied(PlayerRenderState player) {
@@ -115,6 +119,7 @@ public final class ClawHands {
                     .rotateX((float)Math.PI-.20f*strike).rotateY(side*.4f));
         }
         model.submit(forearm,stack,nodes,light);
+        if (frame.royal) QueenGarb.wrist(model.innerRight==null ? WRIST : OUTER,forearm,stack,nodes,light,side,roll,pitch);
         stack.popPose();
     }
 
@@ -124,10 +129,14 @@ public final class ClawHands {
         for (int side=-1;side<=1;side+=2) {
             stack.pushPose();
             stack.translate(side*(.36f+.05f*f.pull-.18f*f.innerReach),-.53f-.012f*f.sway+.1f*f.pull+.16f*f.innerReach,-.84f-.3f*f.innerReach);
-            stack.rotateDegrees(Axis.ZP,side*(24+22*f.innerReach));
-            stack.rotateDegrees(Axis.XP,-80-23*f.innerReach);
+            float roll=side*(24+22*f.innerReach), pitch=-80-23*f.innerReach;
+            stack.rotateDegrees(Axis.ZP,roll);
+            stack.rotateDegrees(Axis.XP,pitch);
             stack.scale(.38f,.38f,.38f);
-            f.model.submit(side>0 ? f.model.innerRight : f.model.innerLeft,stack,nodes,player.avatarRenderState.lightCoords);
+            var arm=side>0 ? f.model.innerRight : f.model.innerLeft;
+            int light=player.avatarRenderState.lightCoords;
+            f.model.submit(arm,stack,nodes,light);
+            if (f.royal) QueenGarb.wrist(INNER,arm,stack,nodes,light,side,roll,pitch);
             stack.popPose();
         }
     }

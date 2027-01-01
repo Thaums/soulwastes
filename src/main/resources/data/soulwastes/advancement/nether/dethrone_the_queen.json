@@ -1,0 +1,29 @@
+{
+  "parent": "minecraft:nether/root",
+  "display": {
+    "icon": {
+      "id": "soulwastes:queens_crown"
+    },
+    "title": {
+      "translate": "advancements.soulwastes.dethrone_the_queen.title"
+    },
+    "description": {
+      "translate": "advancements.soulwastes.dethrone_the_queen.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "defeat_queen": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:entity_type": "soulwastes:ripper_queen"
+          }
+        }
+      }
+    }
+  }
+}

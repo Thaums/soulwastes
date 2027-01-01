@@ -1,0 +1,9 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "soulwastes:entity/ripper_queen",
+      "sprite": "soulwastes:item/queen_regalia"
+    }
+  ]
+}

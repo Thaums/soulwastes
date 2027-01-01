@@ -41,6 +41,7 @@ final class RipperQueen extends Ripper {
 
     RipperQueen(EntityType<? extends RipperQueen> type, Level level) {
         super(type,level);
+        xpReward=1500;
         setPersistenceRequired();
         bar=level.isClientSide() ? null : new ServerBossEvent(getUUID(),getDisplayName(),
                 BossEvent.BossBarColor.PURPLE,BossEvent.BossBarOverlay.NOTCHED_20);

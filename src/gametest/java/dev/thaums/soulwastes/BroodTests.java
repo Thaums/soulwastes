@@ -29,6 +29,41 @@ public class BroodTests {
         return ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(y);
     }
 
+    @GameTest public void dethroneTheQueen(GameTestHelper h) {
+        var level=h.getLevel();
+        var p=SpiritTests.player(h,1.5);
+        var advancement=level.getServer().getAdvancements().get(SoulWastes.id("nether/dethrone_the_queen"));
+        h.assertTrue(advancement!=null,"Missing Queen challenge");
+        var at=Vec3.atBottomCenterOf(stage(h,221));
+        p.snapTo(at.add(0,0,3));
+        var hit=p.damageSources().playerAttack(p);
+        var guard=h.spawn(WastesMobs.RIPPER,1,2,2);
+        guard.hurtServer(level,hit,1000);
+        h.assertTrue(!p.getAdvancements().getOrStartProgress(advancement).isDone(),"Ordinary Ripper awarded the challenge");
+        var q=h.spawn(WastesMobs.QUEEN,2,2,2);
+        q.snapTo(at);
+        q.hurtServer(level,hit,1000);
+        h.assertTrue(q.isDeadOrDying() && p.getAdvancements().getOrStartProgress(advancement).isDone(),
+                "Killing the Queen missed her advancement");
+        for (int i=0;i<QueenEffects.END;i++) q.tickDeath();
+        var area=new AABB(at,at).inflate(4);
+        var drops=level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,area);
+        for (var piece : java.util.List.of(Regalia.QUEEN_CROWN,Regalia.QUEEN_MANTLE)) {
+            int amount=drops.stream().map(e->e.getItem()).filter(s->s.is(piece)).mapToInt(ItemStack::getCount).sum();
+            h.assertTrue(amount==1,"Expected one "+piece+" but found "+amount);
+            var slot=piece==Regalia.QUEEN_CROWN ? EquipmentSlot.HEAD : EquipmentSlot.CHEST;
+            h.assertTrue(p.getEquipmentSlotForItem(new ItemStack(piece))==slot,"Wrong slot for "+piece);
+        }
+        int xp=0;
+        for (var orb : level.getEntitiesOfClass(ExperienceOrb.class,area)) {
+            var data=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+            orb.saveWithoutId(data);
+            xp+=orb.getValue()*data.buildResult().getIntOr("Count",1);
+        }
+        h.assertTrue(xp==1500,"Expected 1500 Queen XP, got "+xp);
+        h.succeed();
+    }
+
     @GameTest public void wardBoundaries(GameTestHelper h) {
         var q=h.spawn(WastesMobs.QUEEN,2,2,2);
         var p=stage(h,240);

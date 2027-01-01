@@ -32,11 +32,17 @@ final class WastesArmorModel extends Model<HumanoidRenderState> implements Armor
         ArmorRenderer.register(ctx -> draugr(EquipmentSlot.CHEST),Draugr.CHEST);
         ArmorRenderer.register(ctx -> draugr(EquipmentSlot.LEGS),Draugr.LEGS);
         ArmorRenderer.register(ctx -> draugr(EquipmentSlot.FEET),Draugr.BOOTS);
+        ArmorRenderer.register(ctx -> royal(true),Regalia.QUEEN_CROWN);
+        ArmorRenderer.register(ctx -> royal(false),Regalia.QUEEN_MANTLE);
         ArmorRenderer.register(ctx -> ripperCloak(false),Regalia.RIPPER_CLOAK);
         ArmorRenderer.register(ctx -> ripperCloak(true),Regalia.NOBLE_CLOAK);
         ArmorRenderer.register(ctx -> robe(Regalia.Robe.MANTLE,"elite_ripper"),Regalia.MANTLE);
         ArmorRenderer.register(ctx -> robe(Regalia.Robe.TRAVELLER,"traveller_ripper"),Regalia.TRAVELLER);
         ArmorRenderer.register(ctx -> robe(Regalia.Robe.TATTERED,"tattered_ripper"),Regalia.TATTERED);
+    }
+
+    private static WastesArmorModel royal(boolean crown) {
+        return new WastesArmorModel(QueenGarb.humanoid(crown),256,QueenGarb.ATLAS,false);
     }
 
     private WastesArmorModel(MeshDefinition mesh,int width,String atlas,boolean bottles) {
@@ -73,7 +79,8 @@ final class WastesArmorModel extends Model<HumanoidRenderState> implements Armor
 
     @Override public void setupAnim(HumanoidRenderState state) {
         // Fabric has already posed the named humanoid joints. Only move their cloth children.
-        if (hood!=null) hood.visible=state.headEquipment.isEmpty();
+        if (hood!=null) hood.visible=state.headEquipment.isEmpty()
+                || (state.chestEquipment.is(Regalia.QUEEN_MANTLE) && state.headEquipment.is(Regalia.QUEEN_CROWN));
         float swing=state.walkAnimationSpeed*Math.abs((float)Math.cos(state.walkAnimationPos*.6662f));
         if (cloak!=null) {
             // Use the player's interpolated cape lag, including jumps and sideways
@@ -90,7 +97,7 @@ final class WastesArmorModel extends Model<HumanoidRenderState> implements Armor
         if (apron!=null) {
             // The robe already has its own hanging stole over the Draugr belt.
             var chest=state.chestEquipment;
-            apron.visible=hood!=null || !(chest.is(Regalia.NOBLE_CLOAK) || chest.is(Regalia.MANTLE) || chest.is(Regalia.TRAVELLER) || chest.is(Regalia.TATTERED));
+            apron.visible=hood!=null || !(chest.is(Regalia.QUEEN_MANTLE) || chest.is(Regalia.NOBLE_CLOAK) || chest.is(Regalia.MANTLE) || chest.is(Regalia.TRAVELLER) || chest.is(Regalia.TATTERED));
             apron.xRot=state.isPassenger ? -1.35f : -.13f-1.1f*swing-root.getChild("body").xRot;
         }
     }

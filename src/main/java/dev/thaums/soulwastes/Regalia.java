@@ -24,9 +24,16 @@ final class Regalia {
     static final Item TRAVELLER = robe("travellers_robe", "travellers_robe");
     static final Item TATTERED = robe("tattered_robe", "tattered_robe");
 
+    static final Item QUEEN_MANTLE = robe("queens_mantle", "queens_mantle");
+    static final Item QUEEN_CROWN = apparel("queens_crown", "queens_crown", EquipmentSlot.HEAD);
+
     private static Item robe(String name, String texture) {
+        return apparel(name,texture,EquipmentSlot.CHEST);
+    }
+
+    private static Item apparel(String name,String texture,EquipmentSlot slot) {
         return item(name, new Item.Properties().fireResistant().stacksTo(1)
-                .component(DataComponents.EQUIPPABLE, Equippable.builder(EquipmentSlot.CHEST)
+                .component(DataComponents.EQUIPPABLE, Equippable.builder(slot)
                         .setAsset(ResourceKey.create(EquipmentAssets.ROOT_ID,id(texture))).build()),Item::new);
     }
 

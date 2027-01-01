@@ -32,6 +32,7 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
 
     static void extract(LivingEntity entity,WastesRenderer.State state,int posture,float delta) {
         state.pose=posture;
+        state.royalDress(entity);
         var headgear=entity.getItemBySlot(EquipmentSlot.HEAD);
         state.helmet=headgear.is(Draugr.HELMET);
         state.crowned=state.crowned && headgear.isEmpty();
@@ -71,11 +72,11 @@ final class DraugrModel extends EntityModel<WastesRenderer.State> implements Arm
         super.setupAnim(s);
         head.getChild("armor").visible=s.helmet;
         head.getChild("diadem").visible=s.crowned && !s.helmet;
-        head.getChild("crown").visible=!s.crowned;
+        head.getChild("crown").visible=!s.crowned && !s.queenCrown && !s.queenHood;
         chest.getChild("armor").visible=chest.getChild("pall").visible=s.cuirass;
         left.getChild("armor").visible=right.getChild("armor").visible=s.cuirass;
         right.getChild("shoulder_spouls").visible=s.cuirass && !s.noble;
-        left.getChild("sleeve").visible=right.getChild("sleeve").visible=s.noble && !s.cuirass;
+        left.getChild("sleeve").visible=right.getChild("sleeve").visible=s.noble && !s.cuirass && !s.queenMantle;
         chest.getChild("quiver").visible=s.marksman;
         hips.getChild("back_sprout").visible=chest.getChild("spine_caps").visible=!s.noble;
         hips.getChild("regalia").visible=s.noble && !s.belt;
