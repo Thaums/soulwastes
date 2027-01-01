@@ -59,6 +59,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         items = context.getItemModelResolver();
         if (model instanceof RipperModel || model instanceof QueenModel)
             addLayer(new RipperEyesLayer(this, kind == Kind.QUEEN));
+        if (model instanceof QueenModel) addLayer(new QueenFractures(this));
         if (model instanceof RipperModel ripper) {
             hands(ripper);
             if (kind!=Kind.RIPPER) addLayer(new CollectorBottles(this,ripper));

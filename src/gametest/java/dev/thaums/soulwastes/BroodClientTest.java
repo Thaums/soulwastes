@@ -41,6 +41,24 @@ public class BroodClientTest implements FabricClientGameTest {
         if (phases.size()<12) throw new AssertionError("Eggs pulse in unison");
     }
 
+    static void checkQueenDeath() {
+        var model=new QueenModel();
+        var state=new WastesRenderer.State();
+        state.queenPose=QueenPose.sample(new FlightMotion(),1,QueenLaying.Motion.sample(false,0));
+        var body=model.root().getChild("body");
+        var crown=body.getChild("collar").getChild("head").getChild("crown");
+        var mounted=crown.storePose();
+        // Include the last fractional frame before the burst and a second, living Queen.
+        for (float tick : new float[]{0,14,34,55,69,QueenEffects.BURST-.01f,QueenEffects.BURST,0}) {
+            state.queenDeath=tick;
+            model.setupAnim(state);
+            if (body.visible!=(tick<QueenEffects.BURST) || body.xScale!=1 || body.yScale!=1 || body.zScale!=1)
+                throw new AssertionError("Queen must stay full size until the burst at "+tick);
+            if (!mounted.equals(crown.storePose()))
+                throw new AssertionError("Crown moved off the Queen's head at "+tick);
+        }
+    }
+
     private static void checkQueenModel() {
         var model=new QueenModel();
         var state=new WastesRenderer.State();
@@ -204,7 +222,7 @@ public class BroodClientTest implements FabricClientGameTest {
     }
 
     @Override public void runTest(ClientGameTestContext ctx) {
-        ctx.runOnClient(mc->{ checkQueenModel(); checkEggPulse(); checkLarvaMotion(); });
+        ctx.runOnClient(mc->{ checkQueenModel(); checkQueenDeath(); checkEggPulse(); checkLarvaMotion(); });
         try (var world=ctx.worldBuilder().adjustSettings(s -> s.setGenerateStructures(true)).create()) {
             world.getConnection().waitForChunksDownload();
             var server=world.getServer();

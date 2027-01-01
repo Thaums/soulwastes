@@ -70,7 +70,7 @@ The Draugr helmet, chestplate, leggings and boots are four separate pieces with 
 
 Find the Grand Burial Shaft midway along one of the four sides of the sanctum. Look for the four-eyed mural on the wall facing the Queen at the first gallery above the lowest crossing. Defeat the Regent and use its **Regent’s Seal** on any of the nine panels. A circle of soul fire and pale sparks breaks across the mural. The doorway stays open. Opening it consumes one seal in Survival, so finish any business with the guards first.
 
-The Queen’s purple health bar follows her between chambers. When she dies, the brood scatters, her crown lifts and the six arms fold into a spiral of souls. Her death immediately releases the seals and Warded Soul Sandstone in that Catacomb, including rooms you visit later. You can then break the panels and mine the lining with a pickaxe for ordinary Soul Sandstone. Other Catacombs keep their own protection.
+The Queen’s purple health bar follows her between chambers. When she dies, the brood scatters. Glowing cracks spread across her shell and face, spilling shafts of light before she bursts into souls. Her death immediately releases the seals and Warded Soul Sandstone in that Catacomb, including rooms you visit later. You can then break the panels and mine the lining with a pickaxe for ordinary Soul Sandstone. Other Catacombs keep their own protection.
 
 The gate leads into the nearest outer chamber. Four passages meet at the Queen’s central roost. Eight more connect the surrounding chambers in a loop through the fungal gardens, choirs and reliquaries. The tunnels meet the towers at different heights, so look above and below you for an escape route. Catacombs that started generating before Alpha.76 keep their original layout.
 

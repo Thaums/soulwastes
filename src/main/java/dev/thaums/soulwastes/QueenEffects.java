@@ -52,8 +52,8 @@ final class QueenEffects {
                 double a=i*Math.PI*2/3+t*(7+8*t);
                 double dx=radius*Math.cos(a), dz=radius*Math.sin(a);
                 double h=.5+2.5*t+Math.sin(a*1.8)*.6*(1-t);
-                level.addParticle(ParticleTypes.SOUL_FIRE_FLAME,x+dx,y+h,z+dz,-.025*dx,.03,-.025*dz);
-                if (age%3==0) level.addParticle(ParticleTypes.END_ROD,x+dx,y+h,z+dz,-.035*dz,.064,.035*dx);
+                if (age%2==0) level.addParticle(ParticleTypes.SOUL_FIRE_FLAME,x+dx,y+h,z+dz,-.025*dx,.03,-.025*dz);
+                if (age%5==0) level.addParticle(ParticleTypes.END_ROD,x+dx,y+h,z+dz,-.035*dz,.064,.035*dx);
             }
             if (age%2==0) level.addParticle(ParticleTypes.SOUL,x,y+3,z,
                     .12*Math.cos(age),.14,.12*Math.sin(age));

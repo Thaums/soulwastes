@@ -274,7 +274,7 @@ final class RipperQueen extends Ripper {
         setDeltaMovement(Vec3.ZERO);
         QueenEffects.death(this,++deathTime);
         // Keep vanilla's final removal event, XP and loot path. The vanilla
-        // 20-tick timer would remove the model before the crown breaks free.
+        // 20-tick timer would remove the model before the fractures burst.
         if (deathTime>=QueenEffects.END && !isRemoved()) super.tickDeath();
     }
 
