@@ -1264,6 +1264,79 @@ public class MobTests {
         h.succeed();
     }
 
+    @GameTest public void ghoulPullsOverLedge(GameTestHelper h) {
+        var level=h.getLevel();
+        var step=arena(h).above(233);
+        for (int x=-4;x<=6;x++) level.setBlockAndUpdate(step.east(x).below(x<0 ? 1 : 0),Blocks.STONE.defaultBlockState());
+        var p=SpiritTests.player(h,1);
+        p.snapTo(Vec3.atBottomCenterOf(step.east(5).above()));
+        var g=h.spawn(WastesMobs.GHOUL,1,1,1);
+        g.snapTo(Vec3.atBottomCenterOf(step.west(3)));
+        g.setOnGround(true);
+        g.setNoAi(false);
+        g.jumpFromGround();
+        h.assertTrue(g.getDeltaMovement().y==0,"Ghoul used a standing jump");
+        int rising=0;
+        for (int i=0;i<88;i++) {
+            double old=g.getY();
+            g.tick();
+            if (g.getY()>old+.001) rising++;
+            h.assertTrue(g.getY()-old<.21 && g.getY()<=step.getY()+1.001 && level.noBlockCollision(g,g.getBoundingBox().deflate(.001)),
+                    "Ghoul jumped, overshot or entered the step");
+        }
+        h.assertTrue(rising>=7 && g.getX()>step.getX() && g.getY()==step.getY()+1,"Failed to crawl up step at "+g.position());
+        g.discard();
+        p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        h.succeed();
+    }
+
+    @GameTest public void ghoulRespectsHeadroom(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=arena(h).above(244);
+        var g=h.spawn(WastesMobs.GHOUL,1,1,1);
+        g.snapTo(Vec3.atBottomCenterOf(at));
+        g.setOnGround(true);
+        level.setBlockAndUpdate(at.below(),Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(at.east(),Blocks.STONE.defaultBlockState());
+        var east=new Vec3(.08,0,0);
+        for (var obstruction:java.util.List.of(at.above(),at.east().above())) {
+            level.setBlockAndUpdate(obstruction,Blocks.STONE.defaultBlockState());
+            h.assertTrue(GhoulClimb.find(g,east)==null,"Ghoul started up an obstructed ledge");
+            level.removeBlock(obstruction,false);
+        }
+        var pull=GhoulClimb.find(g,east);
+        h.assertTrue(pull!=null,"Ghoul ignored open ledge");
+        for (int i=0;i<9;i++) pull.pull(g);
+        level.removeBlock(at.east(),false);
+        h.assertTrue(!pull.pull(g),"Ghoul kept climbing after the step broke");
+        g.discard();
+        h.succeed();
+    }
+
+    @GameTest public void ghoulHoldsMovingPlayer(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=arena(h).above(254);
+        var p=SpiritTests.player(h,1);
+        p.snapTo(Vec3.atBottomCenterOf(at));
+        var g=h.spawn(WastesMobs.GHOUL,1,1,1);
+        g.snapTo(p.position().add(1.4,0,0));
+        g.setNoAi(false);
+        g.customServerAiStep(level);
+        h.assertTrue(g.held()==p && !g.isPushable() && !p.isVehicle(),"Missed grapple");
+        var before=g.position().subtract(p.position());
+        p.setPos(p.position().add(1,.4,1));
+        p.setYBodyRot(p.yBodyRot+90);
+        SpoulGhoul.checkGrip(p);
+        var after=g.position().subtract(p.position());
+        h.assertTrue(Math.abs(after.horizontalDistance()-.7)<.01 && Math.abs(after.horizontal().dot(before.horizontal()))<.01
+                && Math.abs(after.y-before.y)<.01,"Clinging ghoul drifted as the player turned");
+        g.kill(level);
+        SpoulGhoul.checkGrip(p);
+        h.assertTrue(!g.holding(),"Dead ghoul retained its grip");
+        p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        h.succeed();
+    }
+
     @GameTest public void ghoulStruggle(GameTestHelper h) {
         var p = SpiritTests.player(h, 1.5);
         var floor = arena(h).above(34);
@@ -1280,7 +1353,8 @@ public class MobTests {
             ghoul.customServerAiStep(p.level());
             if (i < 6) h.assertTrue(p.getY() < at.y - 1, "released early");
         }
-        h.assertTrue(p.position().distanceToSqr(at) < 0.001, "jump taps did not free player");
+        h.assertTrue(p.position().distanceToSqr(at) < 0.001 && !ghoul.holding() && ghoul.getY()>=at.y,
+                "jump taps did not free player and surface the ghoul");
         h.succeed();
     }
 

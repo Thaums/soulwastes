@@ -1,6 +1,7 @@
 package dev.thaums.soulwastes.mixin;
 
 import dev.thaums.soulwastes.SoulWastes;
+import dev.thaums.soulwastes.GhoulClimb;
 import dev.thaums.soulwastes.PhaseEffect;
 import net.minecraft.world.level.block.SoulSandBlock;
 import net.minecraft.world.phys.Vec3;
@@ -53,6 +54,16 @@ abstract class LivingMixin {
     }
 
     @Invoker("travelInAir") abstract void soulwastes$air(Vec3 movement);
+
+    @Inject(method = "jumpFromGround", at = @At("HEAD"), cancellable = true)
+    private void soulwastes$grounded(CallbackInfo ci) {
+        if (GhoulClimb.possessed((LivingEntity)(Object)this)) ci.cancel();
+    }
+
+    @Inject(method = "travelInAir", at = @At("HEAD"), cancellable = true)
+    private void soulwastes$climb(Vec3 input,CallbackInfo ci) {
+        if (GhoulClimb.travel((LivingEntity)(Object)this,input)) ci.cancel();
+    }
 
     @Inject(method = "travelInWater", at = @At("HEAD"), cancellable = true)
     private void soulwastes$sink(Vec3 move, double gravity, boolean falling, double y, CallbackInfo ci) {

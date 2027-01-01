@@ -19,6 +19,7 @@ import static dev.thaums.soulwastes.SoulWastes.*;
 final class MaggotPilot {
     private final LivingEntity host;
     private final HostCombat combat;
+    private final boolean marksman;
     private int age, remedy, idle, alarmTicks;
     private boolean checked, ranged;
     private BlockPos bell;
@@ -27,6 +28,7 @@ final class MaggotPilot {
     MaggotPilot(LivingEntity host, HostCombat combat) {
         this.host=host;
         this.combat=combat;
+        marksman=host instanceof Draugr d && d.marksman();
     }
 
     static boolean enemy(ServerPlayer p) { return WastesMobs.prey(p) && !ghost(p); }
@@ -56,10 +58,12 @@ final class MaggotPilot {
             LostSouls.release(host);
             return null;
         }
+        boolean above=marksman && goal!=null && host.getY()-goal.getY()>1.25;
         if (!checked && goal!=null) {
             checked=true;
-            findBell(level);
+            findBell(level,above);
         }
+        if (above && bell!=null && host.distanceToSqr(Vec3.atCenterOf(bell))>9) bell=null;
         if (bell!=null && alarm(level)) return goal;
         if (goal==null) {
             stop();
@@ -75,12 +79,17 @@ final class MaggotPilot {
         }
         double distance=host.distanceToSqr(goal);
         if ((age-1)%10==0) {
-            boolean next=new HostKit(host).equip(distance>16);
+            boolean next=new HostKit(host).equip(distance>16 || above && distance>4.5);
             if (ranged!=next) combat.cancel();
             ranged=next;
         }
         if (combat.engage(level,goal)) halt();
-        else {
+        else if (above) {
+            // Edge up for a steep shot, never follow a path down to the victim.
+            route=null;
+            walk(goal.position());
+            combat.face(goal.getEyePosition());
+        } else {
             if (host instanceof Mob mob && (age%12==1 || route==null && age%6==0))
                 route=mob.getNavigation().createPath(goal,1);
             walk(goal.position());
@@ -94,12 +103,13 @@ final class MaggotPilot {
         return hit.getType()==HitResult.Type.MISS || hit.getBlockPos().equals(pos);
     }
 
-    private void findBell(ServerLevel level) {
+    private void findBell(ServerLevel level,boolean above) {
         var here=host.blockPosition();
         // Bound the search to loaded sections of this floor, once per pilot.
         for (var pos : BlockPos.withinManhattan(here,12)) {
             if (Math.abs(here.getY()-pos.getY())>3 || !level.hasChunkAt(pos) || !level.getBlockState(pos).is(Blocks.BELL)) continue;
             var at=pos.immutable();
+            if (above && (host.distanceToSqr(Vec3.atCenterOf(at))>9 || !clear(level,at))) continue;
             if (!clear(level,at) || host.onGround() && host.distanceToSqr(Vec3.atCenterOf(at))>9) {
                 if (host instanceof Mob m) {
                     route=m.getNavigation().createPath(at,2);
@@ -118,8 +128,11 @@ final class MaggotPilot {
         if (++alarmTicks<=90 && level.hasChunkAt(bell) && level.getBlockState(bell).is(Blocks.BELL)) {
             var at=Vec3.atCenterOf(bell);
             if (host.distanceToSqr(at)>9 || !clear(level,bell)) {
-                walk(at);
-                return true;
+                if (walk(at)) return true;
+                // An alarm across open air is not worth abandoning the post.
+                bell=null;
+                halt();
+                return false;
             }
             combat.face(at);
             host.swing(InteractionHand.MAIN_HAND,host.getMainHandItem().getAttackAnimation(),true);
@@ -140,15 +153,27 @@ final class MaggotPilot {
         route=null;
     }
 
-    private void walk(Vec3 to) {
+    private boolean walk(Vec3 to) {
         if (route!=null) {
             while (!route.isDone() && route.getNextEntityPos(host).subtract(host.position()).horizontalDistanceSqr()<.36)
                 route.advance();
             if (!route.isDone()) to=route.getNextEntityPos(host);
         }
         var step=to.subtract(host.position()).horizontal().normalize().scale(host instanceof Draugr ? Draugr.PACE : .24);
-        double dy=host.horizontalCollision && host.onGround() ? .42 : host.getDeltaMovement().y;
+        // The actual royal ledge is only two tiles wide. Check under the next
+        // footfall, even for a partial path or a straight-line fallback.
+        if (marksman && step.horizontalDistanceSqr()>0) {
+            var next=host.position().add(step);
+            var foot=new AABB(next.x-.04,next.y-.49,next.z-.04,next.x+.04,next.y+.01,next.z+.04);
+            if (!host.onGround() || host.level().noBlockCollision(host,foot)) {
+                halt();
+                return false;
+            }
+        }
+        double dy=host.horizontalCollision && host.onGround() && !(host instanceof SpoulGhoul)
+                ? .42 : host.getDeltaMovement().y;
         host.setDeltaMovement(step.x,dy,step.z);
         combat.face(to.add(0,host.getEyeHeight(),0));
+        return true;
     }
 }

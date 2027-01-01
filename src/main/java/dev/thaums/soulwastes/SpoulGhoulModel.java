@@ -4,6 +4,7 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.*;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 final class SpoulGhoulModel extends EntityModel<WastesRenderer.State> {
     private static final float ARM_LENGTH = 19; // One pixel of the arm sits behind the shoulder pivot.
@@ -12,7 +13,7 @@ final class SpoulGhoulModel extends EntityModel<WastesRenderer.State> {
     private static final float HALF_HEIGHT = 2.5f;
     private static final float CORNER_RADIUS = (float)Math.hypot(REAR_LENGTH, HALF_HEIGHT);
     private static final float CORNER_ANGLE = (float)Math.atan2(HALF_HEIGHT, REAR_LENGTH);
-    private final ModelPart body, lower, head, jaw, left, right;
+    private final ModelPart body, lower, head, jaw, left, right, embrace;
 
     SpoulGhoulModel() {
         super(make());
@@ -22,6 +23,7 @@ final class SpoulGhoulModel extends EntityModel<WastesRenderer.State> {
         jaw = head.getChild("jaw");
         left = body.getChild("left");
         right = body.getChild("right");
+        embrace=body.getChild("embrace");
     }
 
     private static ModelPart make() {
@@ -53,10 +55,17 @@ final class SpoulGhoulModel extends EntityModel<WastesRenderer.State> {
                 .texOffs(36,43).addBox(-2.5f,-4,0,5,4,0)
                 .texOffs(48,43).addBox(0,-4,-2.5f,0,4,5),
                 PartPose.offsetAndRotation(0.55f,-2.1f,1.9f,-0.2f,0.3f,0.28f));
+        // Use the same strip of arm texture on either side of the elbow.
+        var embrace=body.addOrReplaceChild("embrace",CubeListBuilder.create(),PartPose.ZERO);
         for (int side : new int[]{-1,1}) {
             body.addOrReplaceChild(side == 1 ? "left" : "right", CubeListBuilder.create()
                     .texOffs(0,38).addBox(-1,-1,-1,2,ARM_LENGTH+1,2),
                     PartPose.offset(4.8f*side,0,0));
+            String name=side==1 ? "left" : "right";
+            embrace.addOrReplaceChild(name,CubeListBuilder.create().texOffs(0,38)
+                    .addBox(-1,-1,-1,2,10,2),PartPose.offset(4.8f*side,0,0));
+            embrace.addOrReplaceChild(name+"Forearm",CubeListBuilder.create().texOffs(0,47)
+                    .addBox(-1,-.6f,-1,2,10.6f,2),PartPose.ZERO);
         }
         return LayerDefinition.create(mesh,64,64).bakeRoot();
     }
@@ -103,11 +112,98 @@ final class SpoulGhoulModel extends EntityModel<WastesRenderer.State> {
         jaw.xRot = 0.40f + 0.055f * sway + 0.05f * stride * lift + 0.17f * reach - 0.51f * bite;
         arm(left, 1, stride, pull, lift, sand, reach, bite);
         arm(right, -1, stride, pull, lift, sand, reach, bite);
+        embrace.visible=false;
+        if (state.climb>0) climb(state.climb);
+        if (state.clinging && reach>0) cling(reach,bite,sway);
         if (state.slump > 0) slump(smooth(state.slump));
         if (state.burial > 0) burrow(state.burial,state.emerging);
     }
 
     private static float smooth(float t) { return t*t*(3-2*t); }
+
+    private void climb(float frame) {
+        float plant=smooth(Math.clamp(frame/GhoulClimb.PLANT,0,1));
+        float lift=smooth(Math.clamp((frame-GhoulClimb.PLANT)/(GhoulClimb.LIFT-GhoulClimb.PLANT),0,1));
+        float crest=smooth(Math.clamp((frame-GhoulClimb.LIFT)/(GhoulClimb.END-GhoulClimb.LIFT),0,1));
+        float weight=plant*(1-crest);
+        // The chest leads. The rear stays below the lip until the box
+        // advances across it, then unfolds onto the new floor.
+        body.xRot=-weight*(.96f-.64f*lift);
+        body.y-=weight*(1.1f+2.1f*lift);
+        body.z+=weight*(1.2f-2.5f*lift);
+        lower.xRot=Mth.lerp(weight,lower.xRot,-.13f-.68f*lift);
+        lower.yRot*=1-weight;
+        head.xRot=Mth.lerp(weight,head.xRot,-body.xRot*.68f);
+        head.zRot*=1-weight;
+        // The client interpolates the physical movement one tick behind
+        // the pose. Follow the lip until the shoulders cross it.
+        float height=smooth(Math.clamp((frame-GhoulClimb.PLANT-1)/(GhoulClimb.LIFT-GhoulClimb.PLANT),0,1));
+        float drop=22.6f-body.y-16*(1-height);
+        left.visible=right.visible=false;
+        embrace.visible=true;
+        embrace.xRot=-body.xRot;
+        brace("left",left,1,drop,smooth(Math.clamp(frame/5,0,1))*(1-crest));
+        brace("right",right,-1,drop,smooth(Math.clamp((frame-.8f)/5,0,1))*(1-crest));
+    }
+
+    private void brace(String name,ModelPart arm,int side,float drop,float t) {
+        // Solve a nine-pixel upper arm and a ten-pixel forearm to a hand
+        // on the shelf. Bend up and out so the elbow clears the corner.
+        var hand=new Vec3(side*3,drop,-11.5-body.z);
+        double length=Math.min(18.99,hand.length());
+        var axis=hand.normalize();
+        var bend=new Vec3(side*.65,-1,0);
+        var outward=bend.subtract(axis.scale(bend.dot(axis))).normalize();
+        double along=(length*length+9*9-10*10)/(2*length);
+        var elbow=axis.scale(along).add(outward.scale(Math.sqrt(81-along*along)));
+        var upper=embrace.getChild(name);
+        var fore=embrace.getChild(name+"Forearm");
+        aim(upper,arm,elbow,t);
+        aim(fore,arm,hand.subtract(elbow),t);
+        connect(upper,fore);
+    }
+
+    private static void aim(ModelPart segment,ModelPart free,Vec3 to,float t) {
+        segment.xRot=Mth.lerp(t,free.xRot,-Mth.HALF_PI+(float)Math.atan2(to.y,to.horizontalDistance()));
+        segment.yRot=Mth.lerp(t,free.yRot,(float)Math.atan2(-to.x,-to.z));
+    }
+
+    private static void connect(ModelPart upper,ModelPart fore) {
+        float z=9*Mth.sin(upper.xRot);
+        fore.x=upper.x+z*Mth.sin(upper.yRot);
+        fore.y=9*Mth.cos(upper.xRot);
+        fore.z=z*Mth.cos(upper.yRot);
+    }
+
+    private void cling(float t,float bite,float sway) {
+        body.xRot=-t*(.92f+.06f*sway);
+        body.y=Mth.lerp(t,body.y,17.6f+.35f*sway);
+        body.z=Mth.lerp(t,body.z,1.15f-.6f*bite);
+        lower.xRot=Mth.lerp(t,lower.xRot,-.47f+.08f*sway);
+        lower.yRot*=1-t;
+        head.yRot*=1-t;
+        head.xRot=Mth.lerp(t,head.xRot,.79f+.14f*bite);
+        head.zRot=Mth.lerp(t,head.zRot,-.24f+.07f*sway);
+        // The upper arms spread past the ribs. Both forearms hook back
+        // in behind the waist, tightening with each bite.
+        left.visible=right.visible=false;
+        embrace.visible=true;
+        embrace.xRot=-body.xRot;
+        wrap("left",1,t,bite);
+        wrap("right",-1,t,bite);
+    }
+
+    private void wrap(String name,int side,float t,float bite) {
+        var upper=embrace.getChild(name);
+        var fore=embrace.getChild(name+"Forearm");
+        float spread=.34f+.52f*(1-t);
+        float slope=Mth.lerp(t,.24f,-.12f*side-.08f);
+        upper.xRot=-Mth.HALF_PI+slope;
+        upper.yRot=-side*spread;
+        connect(upper,fore);
+        fore.xRot=-Mth.HALF_PI+.09f*side+.05f;
+        fore.yRot=side*Mth.lerp(t,-.08f,.59f+.08f*bite);
+    }
 
     private void slump(float weight) {
         body.y = Mth.lerp(weight,body.y,21.6f);

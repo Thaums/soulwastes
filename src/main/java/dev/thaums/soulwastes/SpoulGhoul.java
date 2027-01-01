@@ -34,8 +34,19 @@ final class SpoulGhoul extends Monster {
     // A short, reversible stroke. A newly tracking client also gets the exact depth.
     private static final EntityDataAccessor<Byte> BURIAL =
             SynchedEntityData.defineId(SpoulGhoul.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Byte> CLIMB =
+            SynchedEntityData.defineId(SpoulGhoul.class,EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Integer> HELD =
+            SynchedEntityData.defineId(SpoulGhoul.class,EntityDataSerializers.INT);
+    private GhoulClimb climb;
+    private float oldClimbFrame,climbFrame;
+    private boolean embracing;
+    private static final EntityDataAccessor<Float> GRIP_ANGLE =
+            SynchedEntityData.defineId(SpoulGhoul.class,EntityDataSerializers.FLOAT);
     private boolean grave;
     private int idle;
+    private Vec3 lastSeen;
+    private int pursuit;
     private float burial, oldBurial, emerging, oldEmerging, slump, oldSlump;
     private static final AttachmentType<SpoulGhoul> GRIP = AttachmentRegistry.create(SoulWastes.id("grip"));
     private ServerPlayer victim;
@@ -56,6 +67,9 @@ final class SpoulGhoul extends Monster {
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(BURIAL, (byte)0);
+        builder.define(CLIMB,(byte)0);
+        builder.define(HELD,-1);
+        builder.define(GRIP_ANGLE,0f);
     }
 
     private int dug() { return entityData.get(BURIAL); }
@@ -73,8 +87,30 @@ final class SpoulGhoul extends Monster {
         return super.getDefaultDimensions(pose).scale(1, 1 - 0.60f * t*t*(3-2*t));
     }
 
-    @Override public boolean isPushable() { return dug() == 0 && super.isPushable(); }
-    @Override protected void pushEntities() { if (dug() == 0) super.pushEntities(); }
+    boolean holding() { return entityData.get(HELD)!=-1; }
+    @Override public boolean isPushable() { return !holding() && dug()==0 && super.isPushable(); }
+    @Override protected void pushEntities() { if (!holding() && dug()==0) super.pushEntities(); }
+    @Override public void jumpFromGround() { }
+
+    @Override public void travel(Vec3 input) {
+        if (holding()) {
+            setDeltaMovement(Vec3.ZERO);
+            return;
+        }
+        if (!level().isClientSide() && dug()==0 && !grave && dive==0) {
+            if (climb==null) {
+                var motion=getDeltaMovement();
+                if (motion.horizontalDistanceSqr()<1e-6) motion=input.yRot(-getYRot()*Mth.DEG_TO_RAD);
+                climb=GhoulClimb.find(this,motion);
+            }
+            if (climb!=null) {
+                if (!climb.pull(this)) climb=null;
+                entityData.set(CLIMB,(byte)(climb==null ? 0 : climb.tick()));
+                return;
+            }
+        }
+        super.travel(input);
+    }
 
     private void conceal() {
         pose(BURROW);
@@ -98,8 +134,10 @@ final class SpoulGhoul extends Monster {
 
     void onPossessed() {
         if (victim != null) release(victim);
+        climb=null;
+        entityData.set(CLIMB,(byte)0);
         grave = false;
-        idle = dive = 0;
+        idle = dive = pursuit = 0;
         getNavigation().stop();
         entityData.set(BURIAL, (byte)0);
         pose(CRAWL);
@@ -125,6 +163,7 @@ final class SpoulGhoul extends Monster {
     @Override public void tick() {
         super.tick();
         if (!level().isClientSide()) return;
+        animateClimb(entityData.get(CLIMB));
         int pose = getAttachedOrElse(WastesMobs.POSE, CRAWL);
         oldBurial = burial;
         oldEmerging = emerging;
@@ -151,8 +190,32 @@ final class SpoulGhoul extends Monster {
         }
         gripTicks = pose == GRAB ? gripTicks + 1 : 0;
         reach = Mth.approach(reach, pose == GRAB ? 1 : 0, 0.22f);
+        // Keep the bent arms through the short release, but never treat a
+        // Lost Soul's ordinary melee animation as a player grapple.
+        embracing=holding() || embracing && reach>0;
     }
 
+    private void animateClimb(int frame) {
+        oldClimbFrame=climbFrame;
+        if (frame==0) {
+            if (climbFrame>0 && climbFrame<GhoulClimb.END) climbFrame=Math.min(GhoulClimb.END,climbFrame+2);
+            else oldClimbFrame=climbFrame=0;
+        } else {
+            if (frame<climbFrame) oldClimbFrame=0;
+            climbFrame=frame;
+        }
+    }
+
+    void pilotClimb(net.minecraft.world.entity.player.Player player) {
+        int frame=GhoulClimb.pilotFrame(player);
+        // Other players are interpolated from their movement packets.
+        if (!player.isLocalInstanceAuthoritative() && player.getY()-player.yo>.015)
+            frame=Math.clamp((int)climbFrame+1,GhoulClimb.PLANT,GhoulClimb.LIFT);
+        animateClimb(frame);
+    }
+
+    float climbing(float delta) { return Mth.lerp(delta,oldClimbFrame,climbFrame); }
+    boolean embracing() { return embracing; }
     float depth(float delta) { return Mth.lerp(delta, oldDepth, depth); }
     float burial(float delta) { return tickCount == 0 ? (float)dug()/DIG_TICKS : Mth.lerp(delta, oldBurial, burial); }
     float emerging(float delta) { return Mth.lerp(delta, oldEmerging, emerging); }
@@ -187,13 +250,15 @@ final class SpoulGhoul extends Monster {
     @Override protected float getBlockSpeedFactor() { return inSand() ? 1 : super.getBlockSpeedFactor(); }
 
     @Override public void knockback(double strength, double x, double z, DamageSource source, float factor, boolean force) {
-        if (!inSand()) super.knockback(strength, x, z, source, factor, force);
+        if (!holding() && !inSand()) super.knockback(strength, x, z, source, factor, force);
     }
 
     @Override public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (dive > 0 && inSand() && source.getEntity() != null) return false;
         boolean hit = super.hurtServer(level, source, amount);
         if (hit) {
+            climb=null;
+            entityData.set(CLIMB,(byte)0);
             idle = 0;
             getNavigation().stop();
             if (grave || dug() > 0) wake();
@@ -207,7 +272,43 @@ final class SpoulGhoul extends Monster {
         if (ghoul != null && (!ghoul.isAlive() || ghoul.isNoAi() || ghoul.level() != player.level()
                 || SoulWastes.ghost(player) || !WastesMobs.prey(player) || player.distanceToSqr(ghoul) > 25))
             release(player);
+        else if (ghoul!=null) ghoul.followGrip();
     }
+
+    LivingEntity held() {
+        if (!holding()) return null;
+        return level().getEntity(entityData.get(HELD)) instanceof LivingEntity e ? e : null;
+    }
+
+    float gripYaw(LivingEntity target,float delta) {
+        return Mth.rotLerp(delta,target.yBodyRotO,target.yBodyRot)+entityData.get(GRIP_ANGLE);
+    }
+
+    static Vec3 anchor(LivingEntity target,Vec3 feet,float yaw) {
+        return feet.add(0,Math.max(0,target.getBbHeight()*.57-.60),0)
+                .subtract(Vec3.directionFromRotation(0,yaw).scale(target.getBbWidth()*.5+.40));
+    }
+
+    // Preserve the side that made contact. Slide around a corner if the
+    // player turns against a wall. Never enlist the player as a vehicle.
+    private static final int[] SIDES={0,45,-45,90,-90,135,-135,180};
+    private void followGrip() {
+        float yaw=gripYaw(victim,1);
+        for (int side:SIDES) {
+            var pos=anchor(victim,victim.position(),yaw+side);
+            var box=getBoundingBox().move(pos.subtract(position())).deflate(.001);
+            if (surface==null && !level().noBlockCollision(this,box)) continue;
+            if (side!=0) entityData.set(GRIP_ANGLE,Mth.wrapDegrees(yaw+side-victim.yBodyRot));
+            setPos(pos);
+            WastesMobs.face(this,victim.position().subtract(pos));
+            setDeltaMovement(Vec3.ZERO);
+            resetFallDistance();
+            return;
+        }
+        release(victim);
+    }
+
+    @Override public boolean isInWall() { return !holding() && super.isInWall(); }
 
     static void release(ServerPlayer p) {
         var ghoul = p.removeAttached(GRIP);
@@ -217,6 +318,19 @@ final class SpoulGhoul extends Monster {
             if (p.level().noCollision(p, p.getBoundingBox().move(top.subtract(p.position())).deflate(0.001)))
                 p.teleportTo(top.x, top.y, top.z);
         }
+        if (ghoul.surface!=null && ghoul.isAlive()) {
+            var top=ghoul.surface;
+            for (int side:SIDES) {
+                var pos=top.subtract(Vec3.directionFromRotation(0,ghoul.getYRot()+side).scale(.8)).add(0,.125,0);
+                if (!ghoul.level().noBlockCollision(ghoul,ghoul.getBoundingBox().move(pos.subtract(ghoul.position())))) continue;
+                ghoul.setPos(pos);
+                break;
+            }
+            if (ghoul.getY()<top.y) ghoul.setPos(top);
+        }
+        ghoul.entityData.set(HELD,-1);
+        ghoul.pose(CRAWL);
+        ghoul.setDeltaMovement(Vec3.ZERO);
         ghoul.victim = null;
         ghoul.cooldown = 60;
         ghoul.surface = null;
@@ -254,7 +368,6 @@ final class SpoulGhoul extends Monster {
         if (jump && !jumping && ++taps >= 4) { release(p); return; }
         jumping = jump;
         pose(GRAB);
-        WastesMobs.face(this, p.position().subtract(position()));
         if (++locked % BITE_PERIOD == 0) {
             p.hurtServer(level, damageSources().mobAttack(this), 2);
             if (!p.isAlive()) { release(p); return; }
@@ -272,7 +385,7 @@ final class SpoulGhoul extends Monster {
             var step = diff.normalize().scale(0.105);
             if (level.noCollision(p, p.getBoundingBox().move(step).deflate(0.001))) {
                 p.teleportTo(p.getX() + step.x, p.getY(), p.getZ() + step.z);
-                setDeltaMovement(step.x, getDeltaMovement().y, step.z);
+                followGrip();
             }
             return;
         }
@@ -289,6 +402,7 @@ final class SpoulGhoul extends Monster {
         p.setDeltaMovement(Vec3.ZERO);
         p.resetFallDistance();
         p.teleportTo(top.x, y, top.z);
+        followGrip();
     }
 
     private ServerPlayer prey(ServerLevel level, double radius) {
@@ -380,27 +494,39 @@ final class SpoulGhoul extends Monster {
             return;
         }
         if (victim != null) { drag(level); return; }
+        if (climb!=null) return;
         if (cooldown > 0) cooldown--;
         boolean digging = inSand();
         if (dive > 0) dive--;
         pose(digging ? dive > 0 ? DIVE : SAND : CRAWL);
         if (cooldown > 0) return;
         var p = prey(level,14);
-        if (p == null) {
+        // With eyes below the rim the last block of an approach can hide
+        // a player standing on the shelf. Finish that approach by memory.
+        if (p!=null) {
+            lastSeen=p.position();
+            pursuit=lastSeen.y>getY()+.5 ? 36 : 0;
+        } else if (pursuit==0 || lastSeen.y<=getY()+.5) {
             idle++;
             seekBed(level);
             return;
-        }
+        } else pursuit--;
         idle = 0;
         getNavigation().stop();
-        var dir = p.position().subtract(position()).horizontal().normalize();
+        var dir = lastSeen.subtract(position()).horizontal().normalize();
         WastesMobs.face(this, dir);
-        if (distanceToSqr(p) < 2.4 && dive == 0) {
+        if (p!=null && distanceToSqr(p) < 2.4 && Math.abs(p.getY()-getY())<.85 && dive == 0) {
+            pursuit=0;
             victim = p;
             p.setAttached(GRIP, this);
+            entityData.set(GRIP_ANGLE,Mth.wrapDegrees(getYRot()-p.yBodyRot));
+            entityData.set(HELD,p.getId());
+            followGrip();
+            if (victim==null) return;
             jumping = p.getLastClientInput().jump();
             sand = nearestSand(p);
             p.hurtServer(level, damageSources().mobAttack(this), 3);
+            if (!p.isAlive() || !isAlive()) { release(p); return; }
             p.sendOverlayMessage(Component.translatable("soulwastes.struggle"));
             playSound(SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 0.35f, 1.45f);
             setDeltaMovement(Vec3.ZERO);
@@ -408,7 +534,7 @@ final class SpoulGhoul extends Monster {
         } else {
             if (digging && dive == 0 && random.nextInt(90) == 0) dive = 14;
             double speed = digging ? 0.24 : 0.065;
-            setDeltaMovement(dir.x * speed, horizontalCollision && onGround() ? 0.42 : getDeltaMovement().y, dir.z * speed);
+            setDeltaMovement(dir.x * speed, getDeltaMovement().y, dir.z * speed);
         }
     }
 }

@@ -12,6 +12,8 @@ While a **player** controls a mob or a stolen body, ordinary attacks damage that
 
 New catacombs span **173 × 173 blocks**. The entrance and the Regent’s Grand Burial Shaft each generate on a random side of the Queen’s sanctum. All 16 combinations are possible, including both on the same side. The stairs descend to the upper gallery 32 blocks to either side of its midpoint. The Queen occupies the middle of nine great chambers, surrounded by three to five floors of crypts. Each floor takes a different route through the burial shafts. The highest and lowest floors carry the long Ripper patrols.
 
+**Alpha.93** lets maggot-possessed Marksdraugr cover their full 24-block targeting range with a bow or crossbow. They hold the high ground, edge forward for a steep shot and ignore bells they would have to leave their perch to reach. Breaking sight still interrupts a shot.
+
 **Alpha.92** stops random mob spawns inside a catacomb while its Queen lives. The original garrison, spawners, trap ambushes and hatching larvae still work. Defeating her restores normal spawning in that catacomb, even after reloading the world. If you killed her in an older version, visit the center so the server can check the entire ward for her.
 
 Player cloaks now hinge at the back of the armor and follow Minecraft’s cape movement while you sprint, turn, jump and crouch. This includes both Ripper cloaks, the Regent’s Mantle and both Collector robes.
@@ -255,7 +257,9 @@ After four quiet seconds, a Ghoul on stone looks for a short route back to Soul 
 
 Spoul Ghouls are undead. Sleeping and awake Ghouls alike start without a soul, so you can possess one without using the Soul Scythe first. A Ripper will hunt a Ghoul only while a player or Lost Soul occupies it.
 
-On stone, a Ghoul plants one long arm at a time and drags itself forward. In soul sand it sinks lower and spreads its arms wide. When both arms reach for you at once, watch the jaw. It snaps shut with each bite.
+On stone, a Ghoul plants one long arm at a time and drags itself forward. In soul sand it sinks lower and spreads its arms wide. Ghouls cannot jump. To climb a one-block ledge while possessing one, keep moving into the step. The Ghoul plants its arms, tilts up and pulls its trailing body over the edge. It needs clear space overhead.
+
+When a Ghoul catches you, it hooks both arms around your waist and hangs on as you turn and move. Watch the jaw. It snaps shut with each bite.
 
 Head for Soul Sandstone to slow down a pursuing Ghoul. In soul sand it resists knockback, dives to evade hits and can pull you two blocks under while biting. On hard ground it has to drag you back to sand first. **Tap jump four times** to break its grip. Holding jump counts once. Killing the Ghoul also releases you.
 

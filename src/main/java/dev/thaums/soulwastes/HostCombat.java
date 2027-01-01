@@ -42,7 +42,9 @@ final class HostCombat {
         boolean crossbow=stack.getItem() instanceof CrossbowItem;
         boolean ranged=(crossbow || stack.getItem() instanceof BowItem)
                 && (host.isUsingItem() || crossbow && CrossbowItem.isCharged(stack) || !new HostKit(host).arrow().isEmpty());
-        if (host.distanceToSqr(goal)>(ranged ? 196 : 4.5)) {
+        // A posted archer can cover the full extent of its pilot's sight.
+        int range=host instanceof Draugr d && d.marksman() && LostSouls.brood(d) ? 24 : 14;
+        if (host.distanceToSqr(goal)>(ranged ? range*range : 4.5)) {
             cancel();
             return false;
         }

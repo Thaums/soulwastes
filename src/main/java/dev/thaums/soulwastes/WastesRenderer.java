@@ -104,7 +104,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         float leftSway,leftTrail,rightSway,rightTrail;
         float pitch, bank, stroke, speed, hover, windup, rage, stun, rummage, sift;
         float hoodYaw, hoodPitch, backYaw, backPitch, trainYaw, trainPitch, fringeYaw, fringePitch;
-        float depth, reach, bite, swayPhase, trailingYaw, burial, emerging, slump;
+        float depth, reach, bite, swayPhase, trailingYaw, burial, emerging, slump, climb;
     }
 
     @Override public State createRenderState() { return new State(); }
@@ -143,6 +143,22 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
             state.bite = ghoul.bite(delta);
             state.swayPhase = (ghoul.getId() & 255) * 2.4f;
             state.trailingYaw = ghoul.trailingYaw(delta);
+            state.climb = ghoul.climbing(delta);
+            var victim=ghoul.held();
+            state.clinging=victim!=null || ghoul.embracing();
+            if (victim!=null) {
+                // Sample both models at the same render time, even for the local
+                // player who moves before the server sends the ghoul's position.
+                float yaw=ghoul.gripYaw(victim,delta);
+                var pos=SpoulGhoul.anchor(victim,victim.getPosition(delta),yaw);
+                float t=state.reach*state.reach*(3-2*state.reach);
+                state.x=Mth.lerp(t,state.x,pos.x);
+                state.y=Mth.lerp(t,state.y,pos.y);
+                state.z=Mth.lerp(t,state.z,pos.z);
+                state.bodyRot=Mth.rotLerp(t,state.bodyRot,yaw);
+                state.shadowRadius*=1-t;
+                if (t==1) state.shadowPieces.clear();
+            }
         } else {
             state.swayPhase = (mob.getId() & 255) * 2.4f;
             state.lightCoords = 0x00f000f0;

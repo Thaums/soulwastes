@@ -316,7 +316,7 @@ final class LostSouls {
     }
 
     private void move(Vec3 direction) {
-        double dy=host.horizontalCollision && host.onGround() ? .42 : host.getDeltaMovement().y;
+        double dy=host.horizontalCollision && host.onGround() && !(host instanceof SpoulGhoul) ? .42 : host.getDeltaMovement().y;
         host.setDeltaMovement(direction.x,dy,direction.z);
         host.setYRot((float)Math.toDegrees(Math.atan2(-direction.x,direction.z)));
         host.setYHeadRot(host.getYRot());

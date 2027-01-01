@@ -58,6 +58,45 @@ public class DraugrTests {
         h.succeed();
     }
 
+    @GameTest public void maggotGuardsPerch(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=stage(h,298).above(11);
+        level.setBlockAndUpdate(at.below(),Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(at.north().below(),Blocks.STONE.defaultBlockState());
+        // A visible bell on the opposite side of a gap used to lure the
+        // sentry off before its first shot, even with a clear target.
+        level.setBlockAndUpdate(at.east(5).below(),Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(at.east(5),Blocks.BELL.defaultBlockState());
+        var p=SpiritTests.player(h,1);
+        p.snapTo(Vec3.atBottomCenterOf(at.below(11).east(12)));
+        var d=WastesMobs.DRAUGR.create(level,EntitySpawnReason.TRIGGERED);
+        d.arm(level.getRandom(),Draugr.MARKSMAN);
+        d.snapTo(Vec3.atBottomCenterOf(at));
+        d.setOnGround(true);
+        level.addFreshEntity(d);
+        var m=maggot(h,at);
+        m.enemy=p;
+        LostSouls.invade(m,d,null);
+        for (int i=0;i<38;i++) {
+            d.commonTick();
+            d.tick();
+            LostSouls.tick();
+        }
+        h.assertTrue(d.blockPosition().equals(at) && d.onGround() && new HostKit(d).arrow().getCount()==7,
+                "Marksman abandoned the ledge or failed to fire at range");
+        p.snapTo(Vec3.atBottomCenterOf(at.below(11)));
+        for (int i=0;i<40;i++) {
+            d.commonTick();
+            d.tick();
+            LostSouls.tick();
+        }
+        h.assertTrue(d.getY()==at.getY() && d.onGround(),"Marksman pursued beneath its ledge");
+        LostSouls.unload(d);
+        d.discard();
+        p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        h.succeed();
+    }
+
     @GameTest public void burialEquipment(GameTestHelper h) {
         var random=net.minecraft.util.RandomSource.create(81);
         var d=WastesMobs.DRAUGR.create(h.getLevel(),EntitySpawnReason.TRIGGERED);
