@@ -132,7 +132,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
                 if (state.queenDeath>0) {
                     state.hasRedOverlay=state.queenDeath<4;
                     state.windup=0;
-                    state.pose=state.queenDeath<QueenEffects.FRACTURE ? Ripper.WINDUP : Ripper.IDLE;
+                    state.pose=state.queenDeath<QueenEffects.SLUMP ? Ripper.WINDUP : Ripper.IDLE;
                 }
                 // A faint residual glow remains after the luminous brood launches.
                 int glow=ripper.isVehicle() ? 11 : 9;

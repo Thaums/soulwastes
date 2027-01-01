@@ -9,10 +9,14 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 final class QueenEffects {
-    static final int FRACTURE=36, FLARE=54, BURST=110, END=BURST+5;
+    static final int SLUMP=36, FLARE=54, BURST=110, END=BURST+5;
 
     static float fractureProgress(float age) {
-        return Math.clamp((age-FRACTURE)/(BURST-FRACTURE),0,1);
+        if (age<=0) return 0;
+        // The mask tops out at 233/255. Open the first cracks and four rays
+        // on impact, then let the light build faster as the struggle subsides.
+        float t=Math.min(age/BURST,1);
+        return .125f+t*(.175f+.7f*t);
     }
 
     // Draw in the mural's plane, wherever on the nine panels the seal was used.
@@ -37,8 +41,8 @@ final class QueenEffects {
     static void death(RipperQueen queen, int age) {
         var level=queen.level();
         if (level instanceof ServerLevel server) {
-            if (age==FRACTURE || age==FLARE || age==82)
-                queen.playSound(SoundEvents.SCULK_CATALYST_BLOOM,1.2f,.46f+age*.009f);
+            if (age==1 || age==FLARE || age==82)
+                queen.playSound(SoundEvents.SCULK_CATALYST_BLOOM,1.2f,age==1 ? .78f : .46f+age*.009f);
             if (age==BURST) {
                 queen.playSound(SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(),2,.66f);
                 queen.playSound(SoundEvents.SOUL_ESCAPE.value(),1.8f,1.24f);
@@ -49,17 +53,19 @@ final class QueenEffects {
         }
         // Generate the moving strands locally, without streaming per-particle packets.
         double x=queen.getX(), y=queen.getY(), z=queen.getZ();
-        if (age>=FRACTURE && age<BURST) {
-            double t=fractureProgress(age);
+        if (age>0 && age<BURST) {
+            // tickDeath starts at one. Emit every strand on the first tick.
+            int elapsed=age-1;
+            double t=elapsed/(double)(BURST-1);
             double radius=(1.35+Math.sin(Math.PI*t))*(1-t*t*t);
             for (int i=0;i<3;i++) {
                 double a=i*Math.PI*2/3+t*(7+8*t);
                 double dx=radius*Math.cos(a), dz=radius*Math.sin(a);
                 double h=.5+2.5*t+Math.sin(a*1.8)*.6*(1-t);
-                if (age%2==0) level.addParticle(ParticleTypes.SOUL_FIRE_FLAME,x+dx,y+h,z+dz,-.025*dx,.03,-.025*dz);
-                if (age%5==0) level.addParticle(ParticleTypes.END_ROD,x+dx,y+h,z+dz,-.035*dz,.064,.035*dx);
+                if (elapsed%2==0) level.addParticle(ParticleTypes.SOUL_FIRE_FLAME,x+dx,y+h,z+dz,-.025*dx,.03,-.025*dz);
+                if (elapsed%5==0) level.addParticle(ParticleTypes.END_ROD,x+dx,y+h,z+dz,-.035*dz,.064,.035*dx);
             }
-            if (age%2==0) level.addParticle(ParticleTypes.SOUL,x,y+3,z,
+            if (elapsed%2==0) level.addParticle(ParticleTypes.SOUL,x,y+3,z,
                     .12*Math.cos(age),.14,.12*Math.sin(age));
         } else if (age==BURST) {
             for (int i=0;i<48;i++) {

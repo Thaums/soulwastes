@@ -231,21 +231,33 @@ final class QueenModel extends EntityModel<WastesRenderer.State> {
         return ease(t,45,QueenEffects.FLARE)-.23f*ease(t,QueenEffects.FLARE,62)+.23f*ease(t,67,QueenEffects.BURST);
     }
 
+    // The body and the ray layer are submitted separately. Derive both from
+    // the same fractional tick without reading last frame's mutable model.
+    record Struggle(float lean,float kick,float fold,float rear) {
+        static Struggle at(float tick) {
+            return new Struggle(sway(tick),recoil(tick),slump(tick),rise(tick));
+        }
+        float x() { return 9*lean; }
+        float y() { return -9*kick+7*fold-13*rear; }
+        float z() { return 4*kick-5*fold+2*rear; }
+    }
+
     private void struggle(float tick) {
-        float lean=sway(tick), lead=sway(tick+1.5f), drag=sway(tick-3);
-        float kick=recoil(tick), fold=slump(tick), rear=rise(tick);
+        var motion=Struggle.at(tick);
+        float lean=motion.lean(), lead=sway(tick+1.5f), drag=sway(tick-3);
+        float kick=motion.kick(), fold=motion.fold(), rear=motion.rear();
         float shiver=ease(tick,1,5)*(1-ease(tick,33,40))+.55f*rear;
         // Keep the last, slower roll centred over the source of the rays.
         float roll=.22f*(ease(tick,52,62)-2*ease(tick,62,76)+ease(tick,76,93));
-        body.x+=9*lean;
-        body.y+=-9*kick+7*fold-13*rear;
-        body.z+=4*kick-5*fold+2*rear;
+        body.x+=motion.x();
+        body.y+=motion.y();
+        body.z+=motion.z();
         body.xRot+=-.29f*kick+.46f*fold-.34f*rear;
         body.zRot+=roll+.56f*lean+.055f*Mth.sin(1.37f*tick)*shiver;
         body.yRot-=.31f*lead+1.3f*roll;
         collar.zRot+=.21f*lead;
         collar.xRot+=-.18f*kick+.24f*fold-.18f*rear;
-        head.xRot+=-.34f*recoil(tick)+.21f*fold-.24f*rear+.065f*Mth.sin(1.11f*tick)*shiver;
+        head.xRot+=-.34f*kick+.21f*fold-.24f*rear+.065f*Mth.sin(1.11f*tick)*shiver;
         head.yRot-=.42f*lead;
         head.zRot+=.26f*(lead-drag);
         for (int side : new int[]{-1,1})

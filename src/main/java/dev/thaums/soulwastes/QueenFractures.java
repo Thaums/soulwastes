@@ -39,9 +39,14 @@ final class QueenFractures extends RenderLayer<WastesRenderer.State,EntityModel<
         float t=QueenEffects.fractureProgress(state.queenDeath);
         if (t<=0 || t>=1 || state.isInvisibleToPlayer) return;
         stack.pushPose();
-        // EntityModel's origin is 1.5 blocks above the feet, with Y pointing down.
-        // This puts the common apex at the same height as the soul explosion.
-        stack.translate(0,-1.5f,0);
+        // Follow the thorax through the opening swings. As the Queen rears,
+        // settle at the burst centre, three blocks above her feet (model Y down).
+        var motion=QueenModel.Struggle.at(state.queenDeath);
+        float release=Math.clamp((state.queenDeath-QueenEffects.SLUMP)/(QueenEffects.FLARE-QueenEffects.SLUMP),0,1);
+        float follow=(1-release*release*(3-2*release))/16;
+        stack.translate(motion.x()*follow,
+                Mth.lerp(16*follow,-1.5f,(QueenPose.Y+state.queenPose.lift()+motion.y())/16),
+                (QueenPose.Z+state.queenPose.shift()+motion.z())*follow);
         nodes.order(2).submitCustomGeometry(stack,RenderTypes.dragonRays(),
                 (pose,out)->rays(pose,out,t));
         stack.popPose();

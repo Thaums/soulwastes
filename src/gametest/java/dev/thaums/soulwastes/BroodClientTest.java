@@ -56,10 +56,12 @@ public class BroodClientTest implements FabricClientGameTest {
                 for (int y=21;y<53;y++) for (int x=21;x<45;x++)
                     if ((mask.getPixel(x,y)>>>24)>threshold) current++;
                 int count=QueenFractures.rayCount(QueenEffects.fractureProgress(tick));
-                if (current<holes || count<rays || (tick<=QueenEffects.FRACTURE && (current!=0 || count!=0)))
+                if (current<holes || count<rays || (tick==0 && (current!=0 || count!=0)))
                     throw new AssertionError("Queen dissolve ran backwards or started early");
-                if (tick==QueenEffects.BURST/2 && (current==0 || current==24*32 || count==0))
-                    throw new AssertionError("Expected a partially dissolved shell and visible rays");
+                if ((tick==1 || tick==QueenEffects.BURST/2) && (current==0 || current==24*32 || count==0))
+                    throw new AssertionError("Expected a partially dissolved shell and visible rays at tick "+tick);
+                if (tick==1 && (current>=24*32/10 || count>=10))
+                    throw new AssertionError("Opening effects obscured the Queen's recoil");
                 holes=current;
                 rays=count;
             }
