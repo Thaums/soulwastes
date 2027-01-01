@@ -57,7 +57,7 @@ public class ClawClientTest implements FabricClientGameTest {
         var server = world.getServer();
         ctx.runOnClient(mc -> {
             var state = pose(mc);
-            if (!mc.player.getAbilities().flying || state.hover<.85f || state.mantled!=elite)
+            if (!mc.player.getAbilities().flying || state.hover<.85f || !state.mantled)
                 throw new AssertionError("Wrong initial flight or mantle on "+name);
             mc.options.fov().set(44);
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
@@ -66,9 +66,9 @@ public class ClawClientTest implements FabricClientGameTest {
         input.lookAt(0,0);
         ctx.waitTicks(8);
         ctx.takeScreenshot(name+"-hover");
+        mantle(ctx,world,false);
+        ctx.takeScreenshot(name+"-unrobed");
         if (elite) {
-            mantle(ctx,world,false);
-            ctx.takeScreenshot(name+"-unrobed");
             input.pressKey(o -> o.keyToggleGui);
             ctx.runOnClient(mc -> {
                 mc.options.fov().set(70);
@@ -122,7 +122,7 @@ public class ClawClientTest implements FabricClientGameTest {
             p.setDeltaMovement(Vec3.ZERO);
             p.teleportTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5);
         });
-        if (elite) mantle(ctx,world,true);
+        mantle(ctx,world,true);
         ctx.waitTicks(12);
     }
 
@@ -135,7 +135,11 @@ public class ClawClientTest implements FabricClientGameTest {
             inv.setItem(20,chest);
             p.inventoryMenu.broadcastFullState();
         });
-        ctx.waitFor(mc -> Regalia.mantled(mc.player)==wear && pose(mc).mantled==wear,60);
+        ctx.waitFor(mc -> {
+            var expected = mc.player.getAttached(HOST)==WastesMobs.RIPPER ? Regalia.Robe.RIPPER : Regalia.Robe.MANTLE;
+            var outfit = wear ? expected : Regalia.Robe.NONE;
+            return Regalia.Robe.worn(mc.player)==outfit && pose(mc).robe==outfit && pose(mc).mantled==wear;
+        },60);
         ctx.waitTicks(6);
     }
 
@@ -178,7 +182,7 @@ public class ClawClientTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> {
             var p = mc.player;
             var state = (WastesRenderer.State)SpiritRenderer.appearance(p,1,mc.getEntityRenderDispatcher().extractEntity(p,1));
-            if (state.elite!=elite || state.mantled!=elite || state.wild!=(!guard && !elite)
+            if (state.elite!=elite || !state.mantled || state.wild!=(!guard && !elite)
                     || !state.getMainHandItemStack().is(Items.DIAMOND_PICKAXE) || state.leftHandItemState.isEmpty())
                 throw new AssertionError("Wrong equipment or appearance for "+name);
             mc.options.fov().set(36);

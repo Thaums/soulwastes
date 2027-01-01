@@ -75,7 +75,7 @@ public class DraugrClientTest implements FabricClientGameTest {
             ctx.getInput().lookAt(0,9);
             ctx.waitTicks(10);
             ctx.takeScreenshot("draugr-armor");
-            for (var robe:java.util.List.of(Regalia.MANTLE,Regalia.TRAVELLER,Regalia.TATTERED)) {
+            for (var robe:java.util.List.of(Regalia.RIPPER_CLOAK,Regalia.MANTLE,Regalia.TRAVELLER,Regalia.TATTERED)) {
                 world.getServer().runOnServer(game -> {
                     mannequin.setItemSlot(EquipmentSlot.HEAD,ItemStack.EMPTY);
                     mannequin.setItemSlot(EquipmentSlot.CHEST,new ItemStack(robe));

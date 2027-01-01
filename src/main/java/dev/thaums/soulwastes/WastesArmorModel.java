@@ -30,6 +30,7 @@ final class WastesArmorModel extends Model<HumanoidRenderState> implements Armor
         ArmorRenderer.register(ctx -> draugr(EquipmentSlot.CHEST),Draugr.CHEST);
         ArmorRenderer.register(ctx -> draugr(EquipmentSlot.LEGS),Draugr.LEGS);
         ArmorRenderer.register(ctx -> draugr(EquipmentSlot.FEET),Draugr.BOOTS);
+        ArmorRenderer.register(ctx -> ripperCloak(),Regalia.RIPPER_CLOAK);
         ArmorRenderer.register(ctx -> robe(Regalia.Robe.MANTLE,"elite_ripper"),Regalia.MANTLE);
         ArmorRenderer.register(ctx -> robe(Regalia.Robe.TRAVELLER,"traveller_ripper"),Regalia.TRAVELLER);
         ArmorRenderer.register(ctx -> robe(Regalia.Robe.TATTERED,"tattered_ripper"),Regalia.TATTERED);
@@ -125,6 +126,23 @@ final class WastesArmorModel extends Model<HumanoidRenderState> implements Armor
             default -> throw new IllegalArgumentException(slot.toString());
         }
         return new WastesArmorModel(mesh,64,"draugr",false);
+    }
+
+    private static WastesArmorModel ripperCloak() {
+        var mesh=new MeshDefinition();
+        var root=mesh.getRoot();
+        joint(root,"head").addOrReplaceChild("hood",CubeListBuilder.create()
+                .texOffs(38,0).addBox(-5,-9,-5,10,11,10),PartPose.ZERO);
+        var body=joint(root,"body");
+        body.addOrReplaceChild("coat",CubeListBuilder.create()
+                .texOffs(80,0).addBox(-5,-.5f,-6,10,8,12),PartPose.ZERO.scaled(1,1.45f,.52f));
+        var cloak=body.addOrReplaceChild("cloak",CubeListBuilder.create(),PartPose.offset(0,.2f,3.19f));
+        // Turn the upper faces down the back, keeping the ragged hem at the bottom.
+        cloak.addOrReplaceChild("train",CubeListBuilder.create()
+                .texOffs(40,23).addBox(-5,0,-9,10,10,9,Set.of(Direction.UP))
+                .texOffs(0,42).addBox(-5,0,-21,10,10,12,Set.of(Direction.UP)),
+                PartPose.rotation((float)Math.PI/2,0,0));
+        return new WastesArmorModel(mesh,128,"ripper",false);
     }
 
     private static WastesArmorModel robe(Regalia.Robe robe,String atlas) {

@@ -18,6 +18,7 @@ import static dev.thaums.soulwastes.SoulWastes.*;
 
 final class Regalia {
     static final Item CLAW=item("regent_claw",new Item.Properties().fireResistant(),Item::new);
+    static final Item RIPPER_CLOAK = robe("ripper_cloak", "ripper_cloak");
     static final Item MANTLE = robe("regent_mantle", "regent");
     static final Item TRAVELLER = robe("travellers_robe", "travellers_robe");
     static final Item TATTERED = robe("tattered_robe", "tattered_robe");
@@ -29,9 +30,11 @@ final class Regalia {
     }
 
     enum Robe {
-        NONE, MANTLE, TRAVELLER, TATTERED;
+        // NOBLE is a sculptor's outfit only. No item maps to it.
+        NONE, MANTLE, TRAVELLER, TATTERED, RIPPER, NOBLE;
         static Robe worn(LivingEntity wearer) {
             var stack = wearer.getItemBySlot(EquipmentSlot.CHEST);
+            if (stack.is(Regalia.RIPPER_CLOAK)) return RIPPER;
             if (stack.is(Regalia.MANTLE)) return MANTLE;
             if (stack.is(Regalia.TRAVELLER)) return TRAVELLER;
             if (stack.is(Regalia.TATTERED)) return TATTERED;

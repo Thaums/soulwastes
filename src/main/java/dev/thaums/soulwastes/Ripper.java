@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -64,8 +65,7 @@ class Ripper extends Monster {
     void copySpiritAppearance(Ripper soul) {
         // The spirit keeps the guard's silhouette, never its patrol or equipment.
         soul.entityData.set(GUARD,isGuard());
-        if (soul instanceof Regent)
-            soul.setItemSlot(EquipmentSlot.CHEST,ItemStack.EMPTY);
+        soul.setItemSlot(EquipmentSlot.CHEST,ItemStack.EMPTY);
     }
 
     @Override public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
@@ -283,6 +283,7 @@ class Ripper extends Monster {
 
     @Override protected void addAdditionalSaveData(ValueOutput out) {
         super.addAdditionalSaveData(out);
+        if (issuedCloak()!=null) out.putBoolean("MantleIssued",true);
         if (patrol != null) patrol.save(out);
         if (bellProtection>0) out.putInt("BellProtection",bellProtection);
         if (stunTicks>0) out.putInt("BellStun",stunTicks);
@@ -290,6 +291,11 @@ class Ripper extends Monster {
 
     @Override protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
+        // An empty slot on a saved or stowed body can be intentional. Only
+        // outfit older bodies once, and never issue a second cloak to a soul.
+        if (!level().isClientSide() && !in.getBooleanOr("MantleIssued",false)
+                && getItemBySlot(EquipmentSlot.CHEST).isEmpty() && SoulWastes.form(this)!=SoulWastes.LOOSE)
+            equipCloak();
         patrol = GuardPatrol.load(in);
         bellProtection=Math.clamp(in.getIntOr("BellProtection",0),0,BELL_COOLDOWN);
         stunTicks=Math.clamp(in.getIntOr("BellStun",0),0,STUN_TICKS);
@@ -305,6 +311,21 @@ class Ripper extends Monster {
         hearing = level.isClientSide() ? null : new DynamicGameEventListener<>(new RipperHearing(this));
         setNoGravity(true);
         xpReward = 15;
+        if (!level.isClientSide()) equipCloak();
+    }
+
+    // Queens and Collectors share this base class but have their own outfits.
+    final Item issuedCloak() {
+        if (getType()==WastesMobs.RIPPER) return Regalia.RIPPER_CLOAK;
+        if (getType()==WastesMobs.REGENT) return Regalia.MANTLE;
+        return null;
+    }
+
+    private void equipCloak() {
+        var cloak=issuedCloak();
+        if (cloak==null) return;
+        setItemSlot(EquipmentSlot.CHEST,new ItemStack(cloak));
+        setGuaranteedDrop(EquipmentSlot.CHEST);
     }
 
     boolean inCombat() { return prey != null; }

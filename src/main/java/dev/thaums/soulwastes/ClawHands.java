@@ -34,6 +34,8 @@ public final class ClawHands {
         var body = new RipperModel().root().getChild(elite ? "regent" : "flight").getChild("mantle");
         right = arm(body,"right",1,wild);
         left = arm(body,"left",-1,wild);
+        // The two-armed rig only has cuffs in the sculpted noble pose.
+        if (!elite) right.getChild("cuff").visible = left.getChild("cuff").visible = false;
         innerRight = elite ? arm(body,"rightInner",1,false) : null;
         innerLeft = elite ? arm(body,"leftInner",-1,false) : null;
     }
@@ -63,7 +65,7 @@ public final class ClawHands {
                     case MANTLE -> REGENT;
                     case TRAVELLER -> TRAVELLER;
                     case TATTERED -> TATTERED;
-                    case NONE -> UNROBED;
+                    case NONE, RIPPER, NOBLE -> UNROBED;
                 };
         int action = p.getAttachedOrElse(WastesMobs.ACTION,0);
         float t = (((int)p.level().getGameTime() - (action >>> 4)) & 0xffffff) + delta;

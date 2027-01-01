@@ -223,8 +223,10 @@ public class MobTests {
             h.assertTrue(!SoulScythe.charged(p) && r.hasAttached(EMPTY) && r.isNoAi()
                     && !r.investigating() && r.getHealth()==r.getMaxHealth(),"Full-health capture failed");
             h.assertTrue(r.getAttached(WastesMobs.POSE)==Ripper.STUNNED && !r.vulnerable(),"Empty hunter woke up");
+            var loose=level.getEntitiesOfClass(Ripper.class,r.getBoundingBox().inflate(1),e->form(e)==LOOSE).getFirst();
+            h.assertTrue(Regalia.Robe.worn(r)==Regalia.Robe.RIPPER && Regalia.Robe.worn(loose)==Regalia.Robe.NONE,
+                    "The cloak must stay on the Ripper's body");
             if (guard) {
-                var loose=level.getEntitiesOfClass(Ripper.class,r.getBoundingBox().inflate(1),e->form(e)==LOOSE).getFirst();
                 h.assertTrue(loose.isGuard() && loose.patrol==null,"Detached guard grew wild fungi or inherited its route");
                 loose.hurtServer(level,hit,2);
                 h.assertTrue(loose.isRemoved(),"Failed to destroy guard's loose soul");

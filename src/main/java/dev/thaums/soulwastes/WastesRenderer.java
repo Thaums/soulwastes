@@ -87,7 +87,13 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         boolean wild, elite, mantled, looseRipper;
         Regalia.Robe robe = Regalia.Robe.NONE;
         void dress(net.minecraft.world.entity.LivingEntity wearer) {
-            robe = Regalia.Robe.worn(wearer);
+            // Each rig accepts only the clothing fitted to its own frame.
+            var worn = Regalia.Robe.worn(wearer);
+            robe = looseRipper ? Regalia.Robe.NONE : switch (worn) {
+                case MANTLE, TRAVELLER, TATTERED -> elite ? worn : Regalia.Robe.NONE;
+                case RIPPER -> elite ? Regalia.Robe.NONE : worn;
+                default -> Regalia.Robe.NONE;
+            };
             mantled = robe != Regalia.Robe.NONE;
         }
         Regent.Move move=Regent.Move.REST;
@@ -161,8 +167,8 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
                 && SoulWastes.form(ripper)==SoulWastes.LOOSE;
         if (state.looseRipper) state.lightCoords=LightCoordsUtil.FULL_BRIGHT;
         state.elite = ripper instanceof Regent || ripper instanceof Collector;
+        state.dress(ripper);
         if (state.elite) {
-            state.dress(ripper);
             int action=ripper.getAttachedOrElse(WastesMobs.ACTION,0);
             state.move=Regent.Move.ALL[action&15];
             state.elapsed=elapsed(ripper,action,delta);
@@ -212,7 +218,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
     }
 
     static void pilot(Player player, State state, float delta) {
-        if (state.elite) state.dress(player);
+        state.dress(player);
         // Aim relative to the banked torso. Keep a little of the natural
         // head lead and avoid applying the flight incline a second time.
         float yaw = Mth.wrapDegrees(player.getViewYRot(delta) - state.bodyRot) * Mth.DEG_TO_RAD;
@@ -264,7 +270,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
                     ? "angry" : LostSouls.Nature.values()[state.pose].name().toLowerCase(Locale.ROOT));
             case DRAUGR -> state.noble ? "noble_draugr" : "draugr";
             case GHOUL -> "spoul_ghoul";
-            case RIPPER -> state.wild ? "wild_ripper" : "ripper";
+            case RIPPER -> state.robe == Regalia.Robe.NOBLE ? "noble_ripper" : state.wild ? "wild_ripper" : "ripper";
             case REGENT, COLLECTOR, INFESTED_COLLECTOR -> switch (state.robe) {
                 case TRAVELLER -> "traveller_ripper";
                 case TATTERED -> "tattered_ripper";

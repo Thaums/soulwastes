@@ -8,6 +8,7 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -109,6 +110,51 @@ public class ClawTests {
         data.remove("MantleIssued");
         r.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
         h.assertTrue(Regalia.mantled(r),"Missing legacy mantle");
+        h.succeed();
+    }
+
+    @GameTest public void ripperKeepsOneCloak(GameTestHelper h) {
+        var p=possess(h,false);
+        var r=(Ripper)Spirits.of(p).host.target;
+        var chest=EquipmentSlot.CHEST;
+        h.assertTrue(p.getItemBySlot(chest).is(Regalia.RIPPER_CLOAK) && r.getItemBySlot(chest).isEmpty(),
+                "Ripper did not lend its cloak");
+        h.assertTrue(HostControl.restore(p,p.getAttachedOrThrow(STOWED)).target.getItemBySlot(chest).isEmpty(),
+                "Stowed Ripper duplicated its cloak");
+        p.getInventory().setItem(20,p.getItemBySlot(chest));
+        p.setItemSlot(chest,ItemStack.EMPTY);
+        Spirits.exitHost(p);
+        h.assertTrue(r.getItemBySlot(chest).isEmpty(),"Removed cloak came back");
+        Spirits.enter(p,r);
+        h.assertTrue(p.getItemBySlot(chest).isEmpty() && p.getInventory().getItem(20).is(Regalia.RIPPER_CLOAK),
+                "Unequipped cloak lost or duplicated");
+        p.setItemSlot(chest,p.getInventory().removeItemNoUpdate(20));
+        Spirits.exitHost(p);
+        h.assertTrue(r.getItemBySlot(chest).is(Regalia.RIPPER_CLOAK),"Missing cloak on release");
+        var level=h.getLevel();
+        r.hurtServer(level,level.damageSources().genericKill(),1000);
+        var drops=level.getEntitiesOfClass(ItemEntity.class,r.getBoundingBox().inflate(3));
+        h.assertTrue(drops.stream().filter(e->e.getItem().is(Regalia.RIPPER_CLOAK)).count()==1,
+                "Expected one cloak from an equipped Ripper");
+        h.succeed();
+    }
+
+    @GameTest public void legacyRipperCloak(GameTestHelper h) {
+        var p=possess(h,false);
+        Spirits.disconnect(p);
+        var legacy=p.getAttachedOrThrow(STOWED).copy();
+        legacy.remove("MantleIssued");
+        p.setAttached(STOWED,legacy);
+        p.setItemSlot(EquipmentSlot.CHEST,ItemStack.EMPTY);
+        Spirits.recover(p);
+        h.assertTrue(Regalia.Robe.worn(p)==Regalia.Robe.RIPPER && Spirits.of(p).host.target.getItemBySlot(EquipmentSlot.CHEST).isEmpty(),
+                "An older possessed Ripper should migrate the cloak to its pilot");
+        p.getInventory().setItem(20,p.getItemBySlot(EquipmentSlot.CHEST));
+        p.setItemSlot(EquipmentSlot.CHEST,ItemStack.EMPTY);
+        Spirits.disconnect(p);
+        Spirits.recover(p);
+        h.assertTrue(p.getItemBySlot(EquipmentSlot.CHEST).isEmpty() && p.getInventory().getItem(20).is(Regalia.RIPPER_CLOAK),
+                "Reconnecting duplicated a Ripper cloak");
         h.succeed();
     }
 

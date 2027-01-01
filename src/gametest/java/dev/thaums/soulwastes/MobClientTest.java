@@ -159,6 +159,24 @@ public class MobClientTest implements FabricClientGameTest {
             if (model.renderType(texture) != RenderTypes.entityCutout(texture))
                 throw new AssertionError("Ripper bypassed the standard entity renderer");
         }
+        // The same renderer draws equipped bodies, bare spirits and both guard types.
+        var body = model.root().getChild("flight").getChild("mantle");
+        var back = body.getChild("back");
+        var train = back.getChild("train");
+        for (var outfit : java.util.List.of(Regalia.Robe.RIPPER,Regalia.Robe.NONE,Regalia.Robe.NOBLE,
+                Regalia.Robe.RIPPER,Regalia.Robe.NONE)) {
+            state.robe = outfit;
+            model.setupAnim(state);
+            boolean noble = outfit == Regalia.Robe.NOBLE;
+            for (var joint : java.util.List.of(hood,body,back,train,train.getChild("fringe"))) {
+                if (joint.isEmpty() || !joint.visible || joint.getChild("robe").visible != (outfit != Regalia.Robe.NONE))
+                    throw new AssertionError("Ripper lost its body or kept the wrong cloak in "+outfit);
+            }
+            if (body.getChild("stole").visible!=noble || hood.getChild("diadem").visible!=noble
+                    || body.getChild("right").getChild("sleeve").visible!=noble
+                    || body.getChild("left").getChild("forearm").getChild("cuff").visible!=noble)
+                throw new AssertionError("Statue regalia leaked between poses");
+        }
         // Reuse one model across outfit changes, just as the renderer does.
         state.elite=true;
         state.mantled=true;
@@ -448,7 +466,7 @@ public class MobClientTest implements FabricClientGameTest {
                     throw new AssertionError("Wrong rendering on ejected spirit");
             } else {
                 if (state.pose!=Ripper.STUNNED || state.rage!=0 || state.stun<.99f ||
-                        state.mantled!=state.elite || state.looseRipper || type!=RenderTypes.entityCutout(texture))
+                        !state.mantled || state.looseRipper || type!=RenderTypes.entityCutout(texture))
                     throw new AssertionError("Incorrect vacant appearance");
                 model.setupAnim(state);
                 var hood=model.root().getChild(state.elite ? "regent" : "flight").getChild("mantle").getChild("hood");

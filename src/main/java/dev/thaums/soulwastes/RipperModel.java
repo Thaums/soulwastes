@@ -19,7 +19,8 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
     private final Arm left, right;
     final EliteRipperModel regent;
     private final ModelPart crown, bloom, sprouts, brackets, spine, skirt, armGrowth;
-    private final ModelPart[] growths;
+    private final ModelPart[] growths, cloak, finery;
+    private final ModelPart stole;
 
     RipperModel() {
         super(make());
@@ -40,6 +41,12 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
         skirt = train.getChild("buds");
         armGrowth = left.forearm.getChild("armGrowth");
         growths = new ModelPart[]{crown, sprouts, brackets, bloom, spine, skirt, armGrowth};
+        cloak = new ModelPart[]{head.getChild("robe"),body.getChild("robe"),back.getChild("robe"),
+                train.getChild("robe"),fringe.getChild("robe")};
+        stole = body.getChild("stole");
+        finery = new ModelPart[]{stole,body.getChild("collar"),head.getChild("diadem"),
+                left.upper.getChild("sleeve"),right.upper.getChild("sleeve"),
+                left.forearm.getChild("cuff"),right.forearm.getChild("cuff")};
     }
 
     // entityCutout draws both sides of each quad. A zero-thickness box with
@@ -55,26 +62,44 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
                 .texOffs(u+2*size,55).addBox(0,-height,-size/2f,0,height,size,SIDE);
     }
 
+    private static void robe(PartDefinition joint, CubeListBuilder fabric) {
+        joint.addOrReplaceChild("robe",fabric,PartPose.ZERO);
+    }
+
     private static ModelPart make() {
         var mesh = new MeshDefinition();
         EliteRipperModel.define(mesh.getRoot());
         var flight = mesh.getRoot().addOrReplaceChild("flight", CubeListBuilder.create(), PartPose.offset(0,-8,0));
         var body = flight.addOrReplaceChild("mantle", CubeListBuilder.create()
-                .texOffs(80,0).addBox(-5,-5,-3,10,8,12), PartPose.ZERO);
+                .texOffs(0,94).addBox(-5,-5,-3,10,8,12,new CubeDeformation(-.19f)), PartPose.ZERO);
+        robe(body,CubeListBuilder.create().texOffs(80,0).addBox(-5,-5,-3,10,8,12));
         // The cutout hood is half a pixel proud of the face. Both layers turn together.
         var hood = body.addOrReplaceChild("hood", CubeListBuilder.create()
                 .texOffs(0,0).addBox(-4.5f,-4,-8.5f,9,8,9)
-                .texOffs(0,18).addBox(-4.5f,4,-8.5f,9,2,0)
-                .texOffs(38,0).addBox(-5,-4.5f,-9,10,11,10), PartPose.offset(0,0,-2.8f));
+                .texOffs(0,18).addBox(-4.5f,4,-8.5f,9,2,0,FRONT), PartPose.offset(0,0,-2.8f));
+        robe(hood,CubeListBuilder.create().texOffs(38,0).addBox(-5,-4.5f,-9,10,11,10));
 
         // Keep the overlapping sections on the existing spine and drape the torn hem around the last joint.
         var back = body.addOrReplaceChild("back", CubeListBuilder.create()
-                .texOffs(0,23).addBox(-4.5f,-4.5f,-2,9,7,10), PartPose.offset(0,0,RipperSpine.SHOULDERS));
+                .texOffs(44,94).addBox(-4.5f,-4.5f,-2,9,7,10,new CubeDeformation(-.19f)),
+                PartPose.offset(0,0,RipperSpine.SHOULDERS));
+        robe(back,CubeListBuilder.create().texOffs(0,23).addBox(-4.5f,-4.5f,-2,9,7,10));
         var train = back.addOrReplaceChild("train", CubeListBuilder.create()
-                .texOffs(40,23).addBox(-5,-5,-2,10,10,9), PartPose.offset(0,0,RipperSpine.BACK));
-        // An open-ended sleeve overlaps the train even as the hem swings out of line.
-        train.addOrReplaceChild("fringe", CubeListBuilder.create()
-                .texOffs(0,42).addBox(-5,-5,-3,10,10,12, new CubeDeformation(-0.02f, -0.02f, 0)), PartPose.offset(0,0,RipperSpine.TRAIN));
+                .texOffs(84,94).addBox(-3.5f,-3,-2,7,6,9), PartPose.offset(0,0,RipperSpine.BACK));
+        robe(train,CubeListBuilder.create().texOffs(40,23).addBox(-5,-5,-2,10,10,9));
+        var fringe = train.addOrReplaceChild("fringe", CubeListBuilder.create()
+                .texOffs(0,115).addBox(-2,-2,-2,4,4,7), PartPose.offset(0,0,RipperSpine.TRAIN));
+        robe(fringe,CubeListBuilder.create().texOffs(0,42).addBox(-5,-5,-3,10,10,12,
+                new CubeDeformation(-.02f,-.02f,0)));
+
+        // Ceremonial pieces share the animated joints with the plain cloak.
+        // Only the statue pose selects this outfit.
+        hood.addOrReplaceChild("diadem",CubeListBuilder.create()
+                .texOffs(80,22).addBox(-5.5f,-6,-9.5f,11,4,11),PartPose.ZERO);
+        body.addOrReplaceChild("collar",CubeListBuilder.create()
+                .texOffs(66,70).addBox(-7,-5.8f,-3.75f,14,7,10),PartPose.ZERO);
+        body.addOrReplaceChild("stole",CubeListBuilder.create()
+                .texOffs(48,70).addBox(-3,0,0,6,17,0,FRONT),PartPose.offset(0,1.5f,-3.45f));
 
         hood.addOrReplaceChild("crown",patch(52,7,7),
                 PartPose.offsetAndRotation(-2.7f,-4.15f,-5.2f,-0.10f,0.29f,-0.18f));
@@ -99,6 +124,10 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
                     .texOffs(0,64).addBox(-1,-1,-1,2,12,2), PartPose.offset(5.75f*side,0,-1.8f));
             var forearm = arm.addOrReplaceChild("forearm", CubeListBuilder.create()
                     .texOffs(14,64).addBox(-1.5f,-1.5f,-1.5f,3,11,3), PartPose.offset(0,10.5f,0));
+            arm.addOrReplaceChild("sleeve",CubeListBuilder.create()
+                    .texOffs(24,113).addBox(-2.5f,-2,-2.5f,5,5,5,new CubeDeformation(.45f)),PartPose.ZERO);
+            forearm.addOrReplaceChild("cuff",CubeListBuilder.create()
+                    .texOffs(46,113).addBox(-2,5,-2,4,3,4),PartPose.ZERO);
             var wrist = forearm.addOrReplaceChild("wrist", CubeListBuilder.create(), PartPose.offset(0,9.5f,0));
             if (side==1) forearm.addOrReplaceChild("armGrowth",patch(102,5,4),
                     PartPose.offsetAndRotation(0.5f,2,-1.32f,1.43f,0.35f,0.16f));
@@ -171,7 +200,25 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
         fringe.yRot = state.fringeYaw + 0.06f * sin(t - 2.8f);
         left.animate(state);
         right.animate(state);
+        boolean noble = state.robe == Regalia.Robe.NOBLE;
+        boolean clothed = noble || state.robe == Regalia.Robe.RIPPER;
+        for (var part : cloak) part.visible = clothed;
+        for (var part : finery) part.visible = noble;
+        if (noble) {
+            head.y -= .7f;
+            head.xRot -= .09f;
+            stole.xRot = -.16f - .38f*rest + .06f*sin(t-.4f);
+        }
         for (var part : growths) part.visible = state.wild;
+        // Keep fungi rooted in the narrower carapace after removing the cloth.
+        if (state.wild && !clothed) {
+            brackets.x += .5f;
+            crown.y += .45f;
+            sprouts.y += .45f;
+            bloom.y += .25f;
+            skirt.y += 1.95f;
+            skirt.x += .8f;
+        }
         if (state.wild) feral(state,head,body,back,crown,sprouts,bloom,spine,left.upper,right.upper);
         // Let the head and claws droop while the mantle rocks back to rest.
         flight.y += state.stun*1.3f;

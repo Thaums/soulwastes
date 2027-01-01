@@ -186,6 +186,8 @@ Sarcophagi are full-width and two blocks long. Place one with a clear block ahea
 
 The three-block statues depict the crypt’s defenders. As of **Alpha.79**, the Draugr stands upright as a human sentry in intact armor, before the fungal growth took hold. The Ripper leans forward in a hover and the Regent raises four claws beneath its gilded mantle. Give each statue three blocks of headroom. Leave a block of space around the figure for its claws and cloak. Breaking any section recovers one statue.
 
+Both stone and golden Ripper statues wear the ceremonial cloak in **Alpha.88**. A circlet frames the eyes, and matching bands on the shoulders and wrists flank a long embroidered stole. The golden statue has ruby inlays. This outfit appears only on statues, including those already placed in existing worlds.
+
 In **Alpha.87**, the Queen’s Ward generates Golden Ripper and Golden Regent Statues with inset ruby eyes. The Regent also wears rubies in its regalia. These figures keep their finish when collected and placed elsewhere. Statues outside the ward and those already placed in existing chunks keep their original materials.
 
 Older saves map cracked sarcophagi to open ones and overgrown sarcophagi to closed ones. Legacy one-block stones retain their footprint and have 27 slots when closed. Existing hooded mourners become Draugr busts. Existing two-block statues keep their original carvings. Break and place one again to get the larger figure.
@@ -269,7 +271,7 @@ All Angry Souls share a five-minute scare cooldown per player.
 
 In **Alpha.69**, a hit sends a wild Ripper fleeing from its attacker for **five seconds**. A ranged hit sends it away from the shooter. It ignores distractions during the retreat. A close bell can still stun it. Red-eyed Rippers in a rage, catacomb guards and the Regent stand their ground.
 
-When you extract a Ripper or Regent, its body hangs limp with its eyes closed until a soul takes control. The loose spirit glows like a Lost Soul and has no glowing eyes. The Regent's mantle stays on its body.
+When you extract a Ripper or Regent, its body hangs limp with its eyes closed until a soul takes control. The loose spirit glows like a Lost Soul and has no glowing eyes. Both creatures leave their clothing on their physical bodies.
 
 In **Alpha.45**, ring a bell within **six blocks** of a wild Ripper, patrolling guard or vault sentry to interrupt its attack. Measure from the bell itself, even when a tripwire triggers it. Its head and claws droop and pale sparks appear for **2.75 seconds**. The Ripper can investigate the alarm once it recovers. Ringing again within eight seconds of the first stun cannot extend or restart it.
 
@@ -397,6 +399,8 @@ If the displaced owner dies, the invader keeps playing. When the invader eventua
 In **Alpha.46**, wild Rippers, Ripper Guards and the Regent can use tools, build, mine and carry an inventory. The Regent holds equipment in its upper pair. The lower pair performs Soul Grasp.
 
 In **Alpha.48**, possessed Rippers and Regents stay in flight even when you touch the floor or double-tap Jump. Hold **Jump** (Space) to climb or **Sneak** (Left Shift) to descend. Release both to hover. The body banks when you turn, stretches out in flight and hunches when you stop.
+
+In **Alpha.88**, wild and guard Rippers wear a **Ripper Cloak** in their chest slot. Removing it exposes the segmented body underneath. Wild Rippers keep their fungal growths. A humanoid can wear the cloak, and a helmet hides the hood. Like the Regent’s Mantle, the cloak stays with the physical body during soul extraction. It has no sound-muffling effect.
 
 The Regent starts with the **Regent’s Mantle** in its chest slot. While possessing it, move the Mantle to your inventory to reveal the body underneath, or equip it again to restore the robes and gold cuffs. The item stays with the body when you leave. Its death rewards include only the Mantle it actually carries.
 

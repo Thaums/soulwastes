@@ -146,9 +146,10 @@ final class HostControl {
     void apply(ServerPlayer p) {
         p.setAttached(FORM, form);
         p.setAttached(HOST, target.getType());
-        // An old save can already have the player inside the Regent. The
-        // pilot owns the inventory until release, including migrated gear.
-        if (target instanceof Regent && Regalia.mantled(target)) {
+        // A legacy save can already have a pilot inside a Ripper or Regent.
+        // The pilot owns the inventory until release, including migrated gear.
+        if (target instanceof Ripper r && r.issuedCloak()!=null
+                && target.getItemBySlot(EquipmentSlot.CHEST).is(r.issuedCloak())) {
             if (p.getItemBySlot(EquipmentSlot.CHEST).isEmpty())
                 p.setItemSlot(EquipmentSlot.CHEST, target.getItemBySlot(EquipmentSlot.CHEST));
             target.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
