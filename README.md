@@ -74,6 +74,8 @@ The Draugr helmet, chestplate, leggings and boots are four separate pieces with 
 
 ## The Queen’s chambers
 
+**Alpha.124** brings back the three original gold pile tops from Alpha.122. Only the borders have changed so adjacent piles meet without a dark line.
+
 **Alpha.123** increases the Ward’s dust density by 2.5× while preserving the size and speed of each grain. Golden Draugr Skulls have their lower jaws back in the same single cuboid. The three coin surfaces share a continuous pattern at the edges. Warded Soul Sandstone now carries a carved amber eye in the same courses as Cut Soul Sandstone.
 
 **Alpha.122** fills the living Queen’s chambers and connecting passages with fine, pale cyan dust in place of biome particles. These motes of ectoplasm drift less than one twentieth of a block per second. The effect ends at the walls. When the Queen dies, normal biome particles return as the remaining motes fade. Torches, attacks and spell effects continue throughout.
