@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -800,14 +801,130 @@ public class RegentTests {
         var victim=h.spawn(EntityTypes.VILLAGER,2,2,2);
         victim.snapTo(a.boss.position().add(0,0,2));
         a.boss.prey=victim;
-        carryToTomb(h,a.boss,victim);
-        h.assertTrue(victim.hasAttached(SoulWastes.EMPTY) && victim.isAlive() && victim.isNoAi(),
-                "Grasp failed to bury its own victim");
+        for (int i=0;i<50 && a.boss.procession==null;i++) {
+            a.boss.tickCount++;
+            a.boss.customServerAiStep(h.getLevel());
+            a.boss.move(MoverType.SELF,a.boss.getDeltaMovement());
+        }
+        h.assertTrue(a.boss.procession!=null && !a.boss.hasAttached(WastesMobs.FEEDING),
+                "Extraction counted as a kill or failed to lift the host");
         var loose=h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class,
                 new AABB(a.base).inflate(12),e->SoulWastes.form(e)==SoulWastes.LOOSE && e.getType()==victim.getType());
-        h.assertTrue(loose.size()==1 && LooseSouls.consume(loose.getFirst()),"Grasp lost the villager's soul");
+        h.assertTrue(loose.size()==1,"Grasp lost the villager's soul");
+        var spirit=loose.getFirst();
+        // Stay in the central vertical lane. At X=-2 the spirit's eyes
+        // would be embedded in the first bridge, out of line of sight.
+        spirit.snapTo(a.boss.position().add(0,.5,-1.65));
+        h.assertTrue(a.boss.hasLineOfSight(spirit),"Villager spirit spawned behind cover");
+        carryToTomb(h,a.boss,victim);
+        h.assertTrue(victim.hasAttached(SoulWastes.EMPTY) && victim.isAlive() && victim.isNoAi()
+                && spirit.isRemoved() && a.boss.hasAttached(WastesMobs.FEEDING),
+                "Regent did not eat the nearby loose soul and finish the burial");
         victim.discard();
         a.boss.discard();
+        h.succeed();
+    }
+
+    private static int bursts(SpiritTests.Session session) {
+        int count=0;
+        for (Object packet;(packet=session.channel().readOutbound())!=null;)
+            if (packet instanceof ClientboundLevelParticlesPacket particles
+                    && particles.particle()==SoulWastes.ECTOPLASM) count++;
+        return count;
+    }
+
+    @GameTest public void spiritSwatAndFeeding(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(235);
+        var r=h.spawn(WastesMobs.REGENT,1,2,1);
+        r.setNoAi(false);
+        r.bind(at.below(2));
+        r.snapTo(Vec3.atBottomCenterOf(at),0,0);
+        var head=at.east(6);
+        level.setBlockAndUpdate(head,OPEN.part(Direction.NORTH,Sarcophagus.Section.HEAD));
+        level.setBlockAndUpdate(head.north(),OPEN.part(Direction.NORTH,Sarcophagus.Section.FOOT));
+        var body=h.spawn(WastesMobs.DRAUGR,1,2,2);
+        body.snapTo(r.position().add(0,0,1.5));
+        r.procession=FuneralProcession.begin(r,body);
+        h.assertTrue(r.procession!=null,"No pickup");
+        r.start(Regent.Move.CARRY);
+        int action=r.getAttachedOrThrow(WastesMobs.ACTION);
+        var witness=SpiritTests.connect(h,2);
+        witness.player().setGameMode(GameType.SPECTATOR);
+        witness.player().snapTo(r.position().add(4,0,0));
+        var larva=h.spawn(WastesMobs.LARVA,1,1,1);
+        larva.snapTo(r.getEyePosition());
+        for (int i=0;i<10;i++) r.customServerAiStep(level);
+        h.assertTrue(!r.hasAttached(WastesMobs.SWAT) && larva.isAlive(),"Swatted a maggot");
+        var soul=h.spawn(WastesMobs.SOUL,1,1,1);
+        soul.snapTo(r.position().add(0,1.6,-2));
+        for (int i=0;i<2;i++) r.customServerAiStep(level);
+        h.assertTrue(r.hasAttached(WastesMobs.SWAT),"Ignored a spirit behind the cradle");
+        // Cover between release and impact must still block contact.
+        for (int i=0;i<4;i++) r.customServerAiStep(level);
+        var wall=at.north().above();
+        level.setBlockAndUpdate(wall,Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(wall.above(),Blocks.STONE.defaultBlockState());
+        for (int i=0;i<14;i++) r.customServerAiStep(level);
+        h.assertTrue(soul.isAlive() && bursts(witness)==0 && !r.hasAttached(WastesMobs.FEEDING),
+                "Connected through cover or fed on a miss");
+        level.removeBlock(wall,false);
+        level.removeBlock(wall.above(),false);
+        for (int i=0;i<15 && soul.isAlive();i++) {
+            r.customServerAiStep(level);
+            r.move(MoverType.SELF,r.getDeltaMovement());
+            r.procession.follow();
+        }
+        h.assertTrue(soul.isRemoved() && bursts(witness)==1 && larva.isAlive() && r.hasAttached(WastesMobs.FEEDING),
+                "Expected one burst on a successful swat");
+        h.assertTrue(r.getX()>at.getX()+.5 && r.action()==Regent.Move.CARRY
+                && r.getAttachedOrThrow(WastesMobs.ACTION)==action && Spirits.carried(body),
+                "Swat reset transport or stopped the Regent");
+        r.setAttached(WastesMobs.FEEDING,(int)level.getGameTime()-SoulFeast.DURATION);
+        SoulFeast.expire(r);
+        h.assertTrue(!r.hasAttached(WastesMobs.FEEDING),"Mouth effect never expired");
+        carryToTomb(h,r,body);
+        r.discard();
+        larva.discard();
+        body.discard();
+        h.succeed();
+    }
+
+    @GameTest public void patrolHuntsSpiritsAndSparesMaggots(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(261);
+        var r=h.spawn(WastesMobs.REGENT,1,2,1);
+        r.setNoAi(false);
+        r.bind(at.below(2));
+        r.snapTo(Vec3.atBottomCenterOf(at),0,0);
+        var larva=h.spawn(WastesMobs.LARVA,1,1,1);
+        larva.snapTo(r.getEyePosition());
+        var lost=h.spawn(WastesMobs.SOUL,1,2,1);
+        lost.snapTo(r.position().add(0,1,2));
+        r.tickCount=5;
+        r.customServerAiStep(level);
+        h.assertTrue(r.prey==lost,"Patrolling Regent ignored a Lost Soul");
+        for (int i=0;i<36 && lost.isAlive();i++) r.customServerAiStep(level);
+        h.assertTrue(lost.isRemoved() && larva.isAlive() && r.hasAttached(WastesMobs.FEEDING),"Wrong spirit caught");
+        r.discard();
+        larva.discard();
+        h.succeed();
+    }
+
+    @GameTest public void onlyLethalSpiritHitsFeed(GameTestHelper h) {
+        var player=SpiritTests.player(h,1.5);
+        var r=h.spawn(WastesMobs.RIPPER,1,2,2);
+        var pos=Vec3.atBottomCenterOf(h.absolutePos(BlockPos.ZERO).above(260));
+        player.snapTo(pos);
+        r.snapTo(pos.add(1,0,0));
+        h.assertTrue(Spirits.separate(player,false),"Cannot separate the player");
+        h.assertTrue(r.hitSpirit(h.getLevel(),player,4) && !r.hasAttached(WastesMobs.FEEDING),
+                "Fed on a surviving player");
+        player.setInvulnerableTime(0);
+        player.setHealth(1);
+        r.hitSpirit(h.getLevel(),player,5);
+        h.assertTrue(player.isDeadOrDying() && r.hasAttached(WastesMobs.FEEDING),"Missed player spirit death");
+        r.discard();
         h.succeed();
     }
 

@@ -56,7 +56,6 @@ final class Regent extends Ripper {
             }
             return switch (this) {
                 case DIVE -> age==18;
-                case CARRY -> age%36==22;
                 default -> false;
             };
         }
@@ -77,6 +76,11 @@ final class Regent extends Ripper {
     private Move move=Move.REST;
     private int age, delay, nextCommand, combo, respite;
     private int released, flightAge;
+    private LivingEntity swatTarget;
+    private int swatAge;
+    private Vec3 swatDirection;
+    static final int SWAT_CONTACT=7, SWAT_END=14;
+    private static final double SWAT_REACH=3.25;
     private Vec3 stroke;
     private static final double SWEEP_REACH=4.35, FLURRY_REACH=3.7;
     private boolean furious, chained;
@@ -153,6 +157,7 @@ final class Regent extends Ripper {
     private void change(Move next) {
         age=released=flightAge=0;
         stroke=null;
+        if (move==Move.CARRY) stopSwat();
         move=next;
         rushAim=null;
         if (next!=Move.REST) collection=null;
@@ -328,11 +333,69 @@ final class Regent extends Ripper {
         boolean hit=false;
         for (var victim:level.getEntitiesOfClass(LivingEntity.class,getBoundingBox().inflate(reach),this::targetable)) {
             if (victim==this || Spirits.carried(victim) || !inArc(victim,reach,arc)) continue;
-            if (SoulWastes.form(victim)==SoulWastes.LOOSE) LooseSouls.consume(victim);
+            if (exposedSpirit(victim)) hitSpirit(level,victim,damage);
             else victim.hurtServer(level,damageSources().mobAttack(this),damage);
             hit=true;
         }
         if (hit) sounds.strike(level,this);
+    }
+
+    void stopSwat() {
+        swatTarget=null;
+        swatAge=0;
+        swatDirection=null;
+        removeAttached(WastesMobs.SWAT);
+    }
+
+    private boolean withinReach(LivingEntity e) {
+        return e!=this && e.isAlive() && e.level()==level() && targetable(e) && !Spirits.carried(e)
+                && inArc(e,SWAT_REACH,exposedSpirit(e) ? -1.001 : .15);
+    }
+
+    // Attack with one free arm. Neither aiming nor recovery changes the
+    // procession clock, heading, lower arms, velocity or destination.
+    private void defendCaptive(ServerLevel level) {
+        if (swatTarget==null) {
+            // Keep the old forward defense against physical threats. A
+            // visible spirit on either flank or behind us takes priority.
+            boolean physical=age%36==SWAT_CONTACT;
+            if (!physical && age%2!=0) return;
+            swatTarget=level.getEntitiesOfClass(LivingEntity.class,getBoundingBox().inflate(SWAT_REACH),
+                    e->(physical || exposedSpirit(e)) && withinReach(e)).stream()
+                    .min(Comparator.comparingDouble(e->distanceToSqr(e)+(exposedSpirit(e) ? 0 : 64))).orElse(null);
+            if (swatTarget==null) return;
+            var gap=swatTarget.getBoundingBox().getCenter().subtract(getBoundingBox().getCenter());
+            swatDirection=gap.normalize();
+            var local=gap.yRot((float)Math.toRadians(getYRot()));
+            // Low byte encodes 32 bearings and eight elevations. Separate
+            // from ACTION so a new swing never restarts the pickup animation.
+            int yaw=(int)Math.floor(Math.atan2(local.x,local.z)*16/Math.PI)&31;
+            int pitch=Math.clamp((int)Math.round(Math.atan2(gap.y-.55,gap.horizontalDistance())*3)+4,0,7);
+            setAttached(WastesMobs.SWAT,((int)level.getGameTime()<<8)|(pitch<<5)|yaw);
+            return;
+        }
+        if (++swatAge==SWAT_CONTACT-CUT_TICKS) {
+            if (!withinReach(swatTarget)) { stopSwat(); return; }
+            RipperSounds.swish(this,RipperSounds.REGENT_UPPER_PITCH);
+        }
+        if (swatAge==SWAT_CONTACT && withinReach(swatTarget)) {
+            var gap=swatTarget.getBoundingBox().getCenter().subtract(getBoundingBox().getCenter());
+            if (swatDirection.dot(gap.normalize())>=.35 || gap.lengthSqr()<1) {
+                if (exposedSpirit(swatTarget)) {
+                    if (hitSpirit(level,swatTarget,4)) {
+                        if (swatTarget instanceof ServerPlayer p && p.isAlive()) {
+                            var shove=gap.horizontal().normalize().scale(.65);
+                            p.push(shove.x,.15,shove.z);
+                            p.syncVelocity=true;
+                        }
+                        sounds.strike(level,this);
+                    }
+                } else if (swatTarget.hurtServer(level,damageSources().mobAttack(this),4)) {
+                    sounds.strike(level,this);
+                }
+            }
+        }
+        if (swatAge>=SWAT_END) stopSwat();
     }
 
     private boolean canGrasp() {
@@ -441,7 +504,7 @@ final class Regent extends Ripper {
             if (move==Move.REST || move==Move.CARRY) return;
         } else {
             age++;
-            if (move.swingsAt(age) && (move!=Move.CARRY || procession!=null))
+            if (move.swingsAt(age))
                 RipperSounds.swish(this,RipperSounds.REGENT_UPPER_PITCH);
             if (move==Move.GUARD && detects(prey)) press(.32);
             else if (move!=Move.CARRY) brake();
@@ -455,7 +518,7 @@ final class Regent extends Ripper {
         if (move==Move.CARRY) {
             if (procession==null) { change(Move.REST); searchDelay=60; delay=60; return; }
             procession.tick();
-            if (age%36==26) strike(level,3.25,4,.15);
+            if (procession!=null) defendCaptive(level);
             if (age%72==12) playSound(RipperSounds.Cue.FLUTTER_SHORT.sound,1,.7f);
             return;
         }
@@ -603,7 +666,7 @@ final class Regent extends Ripper {
             prey=null;
             if (tickCount%5==0)
                 prey=level.getEntitiesOfClass(LivingEntity.class,getBoundingBox().inflate(26),this::detects).stream()
-                        .min(Comparator.comparingDouble(e->distanceToSqr(e)+(e instanceof ServerPlayer ? 0 : 300))).orElse(null);
+                        .min(Comparator.comparingDouble(e->distanceToSqr(e)+(e instanceof ServerPlayer || exposedSpirit(e) ? 0 : 300))).orElse(null);
             if (prey!=null) sounds.notice(level,this);
         }
         if (prey==null) {

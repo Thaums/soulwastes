@@ -242,6 +242,7 @@ final class HostControl {
     static void clearForm(ServerPlayer p) {
         p.removeAttached(HOST);
         p.removeAttached(WastesMobs.ACTION);
+        p.removeAttached(WastesMobs.FEEDING);
         p.removeAttached(AMMO);
         p.removeAttached(PROFILE);
         p.removeAttached(LOOK);

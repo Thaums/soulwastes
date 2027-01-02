@@ -386,6 +386,7 @@ class Ripper extends Monster {
         if (this instanceof RipperQueen) flight.tickQueen(position(),getYRot(),getAttachedOrElse(WastesMobs.POSE,IDLE));
         else if (flight != null) flight.tick(position(), getYRot(), getAttachedOrElse(WastesMobs.POSE, IDLE), this instanceof Regent || this instanceof Collector);
         if (level() instanceof ServerLevel server) {
+            SoulFeast.expire(this);
             // Empty hosts keep NoAI even when a Lost Soul takes over. Check
             // occupancy separately, including after a save or a pilot exit.
             if (hasAttached(SoulWastes.EMPTY)) pose(SoulWastes.occupied(this) ? IDLE : STUNNED);
@@ -576,7 +577,7 @@ class Ripper extends Monster {
                         sounds.strike(level, this);
                     }
                     prey = null;
-                } else if (prey.hurtServer(level, damageSources().mobAttack(this), 5)) {
+                } else if (hitSpirit(level,prey,5)) {
                     sounds.strike(level, this);
                 }
                 cooldown = 12;
@@ -693,13 +694,32 @@ class Ripper extends Monster {
         }
     }
 
+    static boolean exposedSpirit(LivingEntity e) {
+        return e instanceof LostSoul || SoulWastes.ghost(e);
+    }
+
+    boolean hitSpirit(ServerLevel level, LivingEntity victim, float damage) {
+        if (!victim.isAlive() || !exposedSpirit(victim)) return false;
+        if (!(victim instanceof ServerPlayer)) return ripSoul(victim,this);
+        // The death callback clears the player's spirit form and may move them.
+        var center=victim.getEyePosition();
+        boolean hit=victim.hurtServer(level,damageSources().mobAttack(this),damage);
+        if (hit && victim.isDeadOrDying()) SoulFeast.eaten(this,center);
+        return hit;
+    }
+
     static boolean ripSoul(LivingEntity victim, LivingEntity attacker) {
-        if (SoulWastes.form(victim)==SoulWastes.LOOSE) return LooseSouls.consume(victim);
-        if (victim instanceof LostSoul) {
-            Spirits.burst(victim);
+        if (!victim.isAlive()) return false;
+        var center=victim.getBoundingBox().getCenter();
+        if (SoulWastes.form(victim)==SoulWastes.LOOSE) {
+            if (!LooseSouls.consume(victim)) return false;
+        } else if (victim instanceof LostSoul) {
+            if (SoulFeast.feeds(attacker)) victim.playSound(net.minecraft.sounds.SoundEvents.SOUL_ESCAPE,.8f,1.2f);
+            else Spirits.burst(victim);
             victim.discard();
         } else if (LostSouls.occupied(victim)) return LostSouls.eject(victim,attacker);
         else return victim instanceof Mob mob && hasSoul(mob) && LooseSouls.eject(mob,attacker,true);
+        SoulFeast.eaten(attacker,center);
         return true;
     }
 

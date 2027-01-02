@@ -121,6 +121,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         }
         Regent.Move move=Regent.Move.REST;
         float elapsed, gather, thrust, pursuit, cutAge;
+        float swatAge, swatYaw, swatPitch;
         int claw;
         int motionSeed;
         NobleRipper.Sift gesture=NobleRipper.Sift.RAKE;
@@ -221,10 +222,22 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         state.royalAttack=false;
         state.move=Regent.Move.REST;
         int action=ripper.getAttachedOrElse(WastesMobs.ACTION,0);
+        state.swatAge=-1;
         if (state.elite) {
             state.move=Regent.Move.ALL[action&15];
             state.elapsed=elapsed(ripper,action,delta);
-            if (state.move==Regent.Move.CARRY) state.bodyRot=bearing(ripper,delta);
+            if (state.move==Regent.Move.CARRY) {
+                state.bodyRot=bearing(ripper,delta);
+                Integer swat=ripper.getAttached(WastesMobs.SWAT);
+                if (swat!=null) {
+                    int ticks=((int)ripper.level().getGameTime()-(swat>>>8))&0xffffff;
+                    if (ticks<Regent.SWAT_END) {
+                        state.swatAge=ticks+delta;
+                        state.swatYaw=(((swat+16)&31)-15.5f)*Mth.PI/16;
+                        state.swatPitch=(((swat>>>5)&7)-4)/3f;
+                    }
+                }
+            }
         }
         state.wild = ripper instanceof Collector c ? c.infested() : !state.elite && !ripper.isGuard();
         state.motionSeed = ripper.getUUID().hashCode();

@@ -211,6 +211,7 @@ public final class SoulWastes implements ModInitializer {
                     if (ward!=null) p.setAttached(NEARBY_WARD,ward);
                     else p.removeAttached(NEARBY_WARD);
                 }
+                SoulFeast.expire(p);
                 PhaseEffect.wear(p);
                 SpoulGhoul.checkGrip(p);
                 PossessedSand.tick(p);

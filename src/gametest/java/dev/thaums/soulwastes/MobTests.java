@@ -1209,7 +1209,8 @@ public class MobTests {
                 "Spirit did not escape the initial strike");
         r.snapTo(spirit.position());
         for (int i=0;i<20 && spirit.isAlive();i++) r.customServerAiStep(level);
-        h.assertTrue(spirit.isRemoved() && mob.hasAttached(EMPTY),"Hunter did not consume the loose spirit");
+        h.assertTrue(spirit.isRemoved() && mob.hasAttached(EMPTY) && r.hasAttached(WastesMobs.FEEDING),
+                "Hunter did not feed on the loose spirit");
         r.snapTo(pos);
         for (int i=0;i<45;i++) r.customServerAiStep(level);
         h.assertTrue(!undead.hasAttached(EMPTY) && r.getAttachedOrElse(WastesMobs.POSE,0)==Ripper.IDLE,

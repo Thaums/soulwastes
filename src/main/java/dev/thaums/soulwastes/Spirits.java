@@ -413,6 +413,10 @@ final class Spirits {
         boolean scythe = weapon != null && weapon.getItem() instanceof SoulScythe;
         var attacker = source.getDirectEntity();
         if (source.is(DamageTypes.PLAYER_ATTACK) && attacker instanceof ServerPlayer p && ghost(p)) return true;
+        if (target instanceof LostSoul && melee && attacker instanceof Ripper r && SoulFeast.feeds(r)) {
+            Ripper.ripSoul(target,r);
+            return false;
+        }
         if (target instanceof LostSoul && melee && (scythe || attacker instanceof Ripper || attacker instanceof SoulLarva)) {
             burst(target);
             target.discard();

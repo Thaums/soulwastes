@@ -188,6 +188,7 @@ final class FuneralProcession {
             // Restore the normal hitbox in place. Travel now handles the fall.
             body.setBoundingBox(body.getDimensions(body.getPose()).makeBoundingBox(body.position()));
         }
+        regent.stopSwat();
         regent.procession=null;
         regent.brake();
         if (owner!=null) {

@@ -126,6 +126,11 @@ final class EliteRipperModel {
         hood.z-=.72f*rest;
         hood.xRot=state.hoodPitch-.72f*body.xRot+.08f*rest-.12f*state.windup;
         hood.yRot=state.hoodYaw+.08f*rest*sin(t);
+        if (cradle!=null && state.swatAge>=0) {
+            float look=RipperRush.smooth(state.swatAge/3)*(1-RipperRush.smooth((state.swatAge-Regent.SWAT_CONTACT)/6));
+            hood.yRot=Mth.lerp(look,hood.yRot,-Math.clamp(state.swatYaw,-1.15f,1.15f));
+            hood.xRot=Mth.lerp(look,hood.xRot,-.5f*state.swatPitch);
+        }
         float wave=.069f+.105f*state.speed;
         back.xRot=state.backPitch-.88f*rest+wave*sin(t-.45f);
         train.xRot=state.trainPitch-.14f-.74f*rest+wave*sin(t-1.35f);
@@ -236,6 +241,34 @@ final class EliteRipperModel {
             blade.yRot+=strength*side*(.33f+.36f*sin(beat-.72f));
         }
 
+        // Wind the near arm up and out, flick the sickle across the
+        // bearing at contact, then fold it back. The lower pair never
+        // enters this path and the opposite shoulder counterbalances.
+        void swat(WastesRenderer.State state) {
+            float t=state.swatAge;
+            if (t<0) return;
+            float cut=t-(Regent.SWAT_CONTACT-Ripper.CUT_TICKS);
+            float swing=RipperRush.smooth(cut/Ripper.CUT_TICKS);
+            float follow=RipperRush.smooth((t-Regent.SWAT_CONTACT)/2);
+            float w=RipperRush.smooth(t/3)*(1-RipperRush.smooth((t-Regent.SWAT_CONTACT-2)/5));
+            if (side*state.swatYaw<0) {
+                upper.zRot-=side*.24f*w;
+                forearm.xRot-=.32f*w;
+                return;
+            }
+            float bearing=Math.abs(state.swatYaw);
+            float arc=Math.min(Mth.PI+.16f,bearing+.95f);
+            float curl=RipperRush.smooth((cut-.7f)/Ripper.CUT_TICKS);
+            upper.xRot=Mth.lerp(w,upper.xRot,-1.94f+.41f*swing-state.swatPitch*swing+.25f*follow);
+            upper.yRot=Mth.lerp(w,upper.yRot,-side*(Mth.lerp(swing,arc,bearing-.17f)-.48f*follow));
+            upper.zRot=Mth.lerp(w,upper.zRot,-side*.12f*(1-swing));
+            forearm.xRot=Mth.lerp(w,forearm.xRot,-1.12f+1.27f*swing-.44f*follow);
+            forearm.yRot=Mth.lerp(w,forearm.yRot,side*.15f*swing);
+            wrist.xRot=Mth.lerp(w,wrist.xRot,1.47f-1.8f*curl+.33f*follow);
+            blade.yRot=Mth.lerp(w,blade.yRot,-side*(.40f+1.07f*curl-.66f*follow));
+            blade.zRot=Mth.lerp(w,blade.zRot,side*(.12f+1.15f*curl));
+        }
+
         // Four lanes across the target. The long arms cut high and the
         // short hooks scoop underneath. Let one pair lead by a fraction of
         // the stroke so the grasp and the broad sweep read differently.
@@ -338,7 +371,7 @@ final class EliteRipperModel {
                         strike=pulse(age,24,10);
                     }
                 }
-                case CARRY -> strike=pulse(age%36,26,8);
+                case CARRY -> { swat(state); return; }
                 case DIVE -> {
                     upper.zRot-=side*weight*.36f;
                     strike=weight*Math.clamp((age-16)/5,0,1);

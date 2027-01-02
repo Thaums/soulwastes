@@ -148,6 +148,23 @@ final class RipperModel extends EntityModel<WastesRenderer.State> implements Arm
 
     private static float sin(float angle) { return (float)Math.sin(angle); }
 
+    record Mouth(Vec3 origin, Vec3 direction) {}
+
+    Mouth mouth(LivingEntity wearer,WastesRenderer.State state) {
+        var stack=new PoseStack();
+        var torso=state.elite ? regent.flight : flight;
+        var mantle=torso.getChild("mantle");
+        torso.translateAndRotate(stack);
+        mantle.translateAndRotate(stack);
+        mantle.getChild("hood").translateAndRotate(stack);
+        var pose=stack.last().pose();
+        var p=pose.transformPosition(new Vector3f(0,3.3f/16,-9.9f/16));
+        var d=pose.transformDirection(new Vector3f(0,0,-1));
+        float yaw=(float)-Math.toRadians(state.bodyRot);
+        return new Mouth(wearer.position().add(new Vec3(p.x,1.501-p.y,-p.z)
+                .yRot(yaw).scale(wearer.getScale())),new Vec3(d.x,-d.y,-d.z).yRot(yaw));
+    }
+
     Vec3 clasp(LivingEntity wearer,float heading,boolean isLeft) {
         var arm=isLeft ? left : right;
         var stack=new PoseStack();

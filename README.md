@@ -227,7 +227,9 @@ The Regent has 120 health and 10 armour. It circles the graves and listens withi
 
 **Alpha.132** disables the captive’s hitbox during transport. Walls and low arches still stop the Regent itself. If the chosen tomb becomes occupied, obstructed, broken or unloaded, the Regent continues toward it. On arrival it lays the body inside if there is room again, or drops it beside the tomb. The normal hitbox returns on release.
 
-The Regent cradles its captive across its lower arms. Watch for swipes from its free upper claws. Any physical hit that deals damage makes the Regent drop the body immediately, even an arrow from a dispenser. The body falls from the claws and can take fall damage. The Regent can fight back immediately. Right-clicking its back does nothing. A bell stun, killing the Regent or the return of a soul extracted by a scythe also frees the body.
+**Alpha.133** lets the Regent swat nearby spirits with its free upper claws while the lower arms hold the captive. It keeps flying toward the sarcophagus and can strike to either side or behind it. Dodge out of reach or break line of sight before the claw lands. Regents hunt free players, loose mob spirits and Lost Souls. They spare Soul Maggots.
+
+Any physical hit that deals damage makes the Regent drop the body immediately, even an arrow from a dispenser. The body falls from the claws and can take fall damage. The Regent can fight back immediately. Right-clicking its back does nothing. A bell stun, killing the Regent or the return of a soul extracted by a scythe also frees the body.
 
 **Alpha.131** fixes soulless mobs and slumped Draugr hanging in midair after a drop. Bodies already suspended in a saved world fall when their chunks start ticking again. They keep their equipment and remain available for possession.
 
@@ -375,6 +377,8 @@ Rippers listen for activity within 16 blocks. Repeated footsteps build up attent
 Rippers ignore noises from empty bodies and unoccupied undead, including Spoul Ghoul footsteps and skeleton arrows. Once a player or Lost Soul takes control, the host can give itself away by making noise. Alarm bells still call Rippers regardless of who sets them off.
 
 **Alpha.132** gives Rippers, Regents and the Queen a shared soul extraction attack. The victim’s spirit flies out in the shape of the mob. A Lost Soul possessing a host comes out in its own form. Nearby Rippers that see the exposed spirit enter a rage and give chase. If they catch it, the body stays empty. A surviving mob spirit can return, but a spirit torn out by claws waits 2.4 seconds after the Regent puts the body down before flying back.
+
+When a Ripper or Regent consumes a spirit, a burst of ectoplasm marks where it vanished. A thinning trail spills from the hunter’s mouth for 2.4 seconds. Tearing a soul out of a body starts the chase. Only catching and killing it produces the trail.
 
 Loose mob spirits glow like Lost Souls and Soul Maggots. In third person, a free player spirit has a Lost Soul’s floating shape with the player’s own head and visible skin overlay. The face and trailing wisp both glow.
 

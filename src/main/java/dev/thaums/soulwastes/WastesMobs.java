@@ -25,6 +25,8 @@ final class WastesMobs {
     static final AttachmentType<BlockPos> TOMB = AttachmentRegistry.create(id("resting_place"),
             b -> b.persistent(BlockPos.CODEC).syncWith(BlockPos.STREAM_CODEC, AttachmentSyncPredicate.all()));
     static final AttachmentType<Integer> BEARER = synced("regent_bearer");
+    static final AttachmentType<Integer> SWAT = synced("regent_swat");
+    static final AttachmentType<Integer> FEEDING = synced("spirit_meal");
     static final AttachmentType<Integer> ACTION = synced("regent_action");
     static final AttachmentType<Integer> BROOD_SLOT = AttachmentRegistry.create(id("brood_slot"),
             b -> b.persistent(Codec.INT).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
