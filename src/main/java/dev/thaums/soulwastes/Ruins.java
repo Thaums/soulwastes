@@ -96,11 +96,17 @@ final class Ruins extends Structure {
             long seed = ctx.random().nextLong();
             int sink=kind==Kind.MAUSOLEUM && Mausoleum.style(seed)==Mausoleum.Style.SUNKEN ? 2 : 0;
             var entrance=cp.getMiddleBlockPosition(y-sink);
-            int levels = kind==Kind.CATACOMBS ? RuinSite.levels(seed,y,rock,footprint) : kind==Kind.MAUSOLEUM ? 1 : 0;
-            if (kind==Kind.CATACOMBS && levels==0) continue;
-            int extra = levels>=3 ? y + RuinBuilder.FLOOR - RuinSite.base(y) - DeepPlan.top(levels)
-                    : RuinSite.descent(kind, y-sink, rock);
-            if (extra < 0) continue;
+            int levels, extra;
+            if (kind==Kind.CATACOMBS) {
+                var depth=RuinSite.depth(seed,y,generator.getSeaLevel(),generator.getMinY(),rock,footprint);
+                if (depth==null) continue;
+                levels=depth.levels();
+                extra=depth.extra();
+            } else {
+                levels=kind==Kind.MAUSOLEUM ? 1 : 0;
+                extra=RuinSite.descent(kind,y-sink,rock);
+                if (extra<0) continue;
+            }
             return Optional.of(new GenerationStub(entrance, builder ->
                     builder.addPiece(new Piece(kind, entrance, seed, extra, levels, axes))));
         }

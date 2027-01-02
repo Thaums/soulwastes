@@ -49,13 +49,15 @@ final class DeepCatacomb {
             int r=s.room().radius+1;
             if (!b.intersects(p.getX(),p.getZ(),r)) continue;
             if ((s.room()==Room.SHAFT || s.room()==Room.GRAND) && p.getY()!=0) continue;
-            int roof=switch (s.room()) {
-                case SHAFT -> 21;
-                case GRAND -> 23;
-                case STAIR, NEST, CRYPT, VAULT -> 8;
-                default -> s.height()+1;
+            int packTop=switch (s.room()) {
+                // The Grand Shaft has a solid cap. Stop its wider backfill
+                // below that cap, where it meets the Queen's Ward roof.
+                case GRAND -> GrandShaft.ROOF-1;
+                case SHAFT -> 22;
+                case STAIR, NEST, CRYPT, VAULT -> 9;
+                default -> s.height()+2;
             };
-            b.at(p).pack(-r,r,-r,r,-5,roof+1);
+            b.at(p).pack(-r,r,-r,r,-5,packTop);
         }
         for (var l : plan.links) {
             if (!near(l)) continue;

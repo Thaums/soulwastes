@@ -73,26 +73,27 @@ final class RuinSite {
         boolean solid(int radius, int bottom, int top);
     }
 
-    static int base(int surface) { return 8 + (surface & 1); }
+    record Depth(int levels, int extra) {}
 
-    static int levels(long seed, int surface, Rock rock) {
-        return levels(seed,surface,rock,rock);
-    }
-
-    static int levels(long seed,int surface,Rock rock,Rock footprint) {
-        int bottom = base(surface);
-        if (!rock.solid(6,surface-6,surface-3)) return 0;
-        // Preserve the rock under the entire footprint. Higher up, only the
-        // central stairs can reach above the lava sea. The builder seals the
-        // submerged galleries individually before hollowing them out.
-        if (!footprint.solid(CryptMaze.RADIUS,bottom-5,bottom+10)) return 0;
+    // The Grand Shaft is one block taller than the sealed roofs of the Queen's
+    // Ward. Keep a full lava source above the shaft and two over the ward.
+    // The switchbacks require an even descent, so round down, never up.
+    static Depth depth(long seed, int surface, int seaLevel, int minY, Rock stairs, Rock footprint) {
+        int highest = Math.min(9, seaLevel - 2 - GrandShaft.ROOF);
+        int bottom = highest - ((highest - surface) & 1);
+        // The gold and bone beds are lined five blocks below the paving.
+        if (bottom-5 <= minY || !stairs.solid(6,surface-6,surface-3)) return null;
+        if (!footprint.solid(CryptMaze.RADIUS,bottom-5,bottom+10)) return null;
         for (int count=3+Math.floorMod(seed,3); count>=3; count--) {
             int landing = bottom+DeepPlan.top(count);
             int extra = surface+FLOOR-landing;
             if (extra<0 || extra>0 && extra<8) continue;
-            if (rock.solid(7,Math.min(31,landing+8),surface-6)) return count;
+            // Only the entrance may break the surface. Reserve rock for its
+            // entire casing, including the outer course of the stair room.
+            if (stairs.solid(DeepPlan.Room.STAIR.radius+1,Math.min(seaLevel-1,landing+8),surface-6))
+                return new Depth(count,extra);
         }
-        return 0;
+        return null;
     }
 
     // Additional stair depth. A negative result rejects this entrance entirely.

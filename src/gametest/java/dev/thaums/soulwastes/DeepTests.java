@@ -43,8 +43,10 @@ import static dev.thaums.soulwastes.DeepPlan.*;
 public class DeepTests {
     @GameTest public void storeysAndConnections(GameTestHelper h) {
         var ctx=StructurePieceSerializationContext.fromLevel(h.getLevel());
+        RuinSite.Rock solid=(r,low,high)->true;
         for (int i=0; i<300; i++) {
-            int levels=RuinSite.levels(i,64,(r,low,high)->true);
+            var depth=RuinSite.depth(i,64,32,0,solid,solid);
+            int levels=depth.levels();
             h.assertTrue(levels==3+i%3,"missing an eligible floor");
             var plan=new DeepPlan(i,levels);
             var occupied=new HashSet<BlockPos>();
@@ -78,7 +80,7 @@ public class DeepTests {
             h.assertTrue(seen.equals(plan.sites.keySet()) && kinds.size()==Passage.values().length,"incomplete plan");
             if (i>=3) continue;
             var entrance=new BlockPos(8,64,8);
-            int extra=64+RuinBuilder.FLOOR-RuinSite.base(64)-top(levels);
+            int extra=depth.extra();
             var piece=new Ruins.Piece(Ruins.Kind.CATACOMBS,entrance,i,extra,levels);
             var copy=(Ruins.Piece)Ruins.PIECE.load(ctx,piece.createTag(ctx));
             h.assertTrue(copy.spiral && copy.alignVault && copy.nurseryHeight==QueenChamber.HEIGHT && copy.levels==levels && copy.extraDescent()==extra && copy.getLocatorPosition().equals(entrance)

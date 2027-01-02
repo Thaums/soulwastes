@@ -12,8 +12,8 @@ import static dev.thaums.soulwastes.RuinBuilder.*;
 import static net.minecraft.world.level.block.Blocks.*;
 
 /** Local west opens into the maze and local east faces the royal gate.
- * A sunken floor gives 25 clear blocks without lifting the crown far out
- * of the lava sea. The central column is also an existing patrol lane. */
+ * A sunken floor gives 25 clear blocks below the lava sea.
+ * The central column is also an existing patrol lane. */
 final class GrandShaft {
     static final int RADIUS=9, FLOOR_Y=-3, ROOF=23;
     static final BlockPos[] BERTHS={new BlockPos(-6,20,3),new BlockPos(6,20,3)};

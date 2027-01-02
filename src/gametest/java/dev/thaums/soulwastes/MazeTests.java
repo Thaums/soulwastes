@@ -16,6 +16,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import java.lang.reflect.Proxy;
 
 import java.util.*;
@@ -37,6 +39,57 @@ public class MazeTests {
         queen.kill(level);
         h.assertFalse(CatacombSpawns.protectedAt(level,a,edge),"Queen's death left crypt sealed");
         h.assertTrue(CatacombSpawns.protectedAt(level,b,b.paving().above()),"Released another Queen's crypt");
+        h.succeed();
+    }
+
+    @GameTest public void submergedQueenWard(GameTestHelper h) {
+        var level=h.getLevel();
+        var ctx=StructurePieceSerializationContext.fromLevel(level);
+        RuinSite.Rock solid=(radius,low,high)->true;
+        int sea=32;
+        h.assertTrue(RuinSite.depth(2,64,30,0,solid,solid)==null,"Hoard would cut through bedrock");
+        // Clip to the uppermost courses. Simulate a lava ocean everywhere
+        // outside the rock supporting the surface stair, including the shaft.
+        for (int surface : new int[]{64,65}) for (int seed=0;seed<3;seed++) {
+            var entrance=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(surface);
+            var axes=CryptLayout.choose(seed,ChunkPos.containing(entrance));
+            var depth=RuinSite.depth(seed,surface,sea,0,solid,solid);
+            h.assertTrue(depth!=null && depth.levels()==3+seed && depth.extra()%2==0,"Bad switchback depth");
+            var original=new Ruins.Piece(Ruins.Kind.CATACOMBS,entrance,seed,depth.extra(),depth.levels(),axes);
+            var piece=(Ruins.Piece)Ruins.PIECE.load(ctx,original.createTag(ctx));
+            var base=piece.paving();
+            h.assertTrue(base.equals(original.paving()) && piece.getBoundingBox().minY()>0,"Unsafe or shifted hoard");
+            var blocks=new HashMap<BlockPos,BlockState>();
+            var ocean=(WorldGenLevel)Proxy.newProxyInstance(getClass().getClassLoader(),
+                    new Class<?>[]{WorldGenLevel.class},(proxy,method,args)->{
+                        if (method.getName().equals("getBlockState")) {
+                            var p=(BlockPos)args[0];
+                            return blocks.getOrDefault(p,(p.getY()<sea ? Blocks.LAVA : Blocks.AIR).defaultBlockState());
+                        }
+                        if (method.getName().equals("setBlock")) {
+                            var p=(BlockPos)args[0];
+                            if (p.getY()>=sea-1 && (Math.abs(p.getX()-entrance.getX())>8 || Math.abs(p.getZ()-entrance.getZ())>8))
+                                throw new AssertionError("Exposed roof or fill at "+p+" for "+surface);
+                            blocks.put(p.immutable(),(BlockState)args[1]);
+                            return true;
+                        }
+                        return method.invoke(level,args);
+                    });
+            int r=CryptMaze.RADIUS;
+            var clip=new BoundingBox(base.getX()-r,base.getY()+22,base.getZ()-r,base.getX()+r,sea+1,base.getZ()+r);
+            piece.postProcess(ocean,level.structureManager(),level.getChunkSource().getGenerator(),
+                    net.minecraft.util.RandomSource.create(42),clip,ChunkPos.containing(entrance),entrance);
+            for (var v:QueenWing.Vault.SANCTUM) {
+                var roof=base.offset(v.x,22,v.z);
+                for (var p:BlockPos.betweenClosed(roof.offset(-11,0,-11),roof.offset(11,0,11))) {
+                    if (blocks.get(p)!=SoulBlocks.WARD_STONE.defaultBlockState())
+                        throw new AssertionError("Broken royal seal at "+p);
+                    if (blocks.containsKey(p.atY(sea-2))) throw new AssertionError("Shallow ward at "+p);
+                }
+            }
+            var cap=base.offset(axes.throne()).above(GrandShaft.ROOF);
+            h.assertTrue(blocks.get(cap)==SoulBlocks.CHISELED.defaultBlockState(),"Missing Regent shaft roof");
+        }
         h.succeed();
     }
 

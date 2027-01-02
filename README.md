@@ -10,6 +10,8 @@ While a **player** controls a mob or a stolen body, ordinary attacks damage that
 
 ## The royal catacombs
 
+**Alpha.119** keeps the nine sealed roofs of the Queen’s Ward and the Regent’s Grand Burial Shaft below the lava surface in newly generated catacombs. Existing catacombs keep their original elevation, including any sections that have yet to generate.
+
 New catacombs span **173 × 173 blocks**. The entrance and the Regent’s Grand Burial Shaft each generate on a random side of the Queen’s sanctum. All 16 combinations are possible, including both on the same side. The stairs descend to the upper gallery 32 blocks to either side of its midpoint. The Queen occupies the middle of nine great chambers, surrounded by three to five floors of crypts. Each floor takes a different route through the burial shafts. The highest and lowest floors carry the long Ripper patrols.
 
 **Alpha.101** gives the Regent a four-armed version of the Ripper’s claw sweep. It spreads all four hooks as it closes in and holds them until it can see you in the attack’s reach and arc. Each swish gives you four ticks to dodge. The Regent can follow you between cuts, even in permanent rage, but commits to one direction during each swing.
