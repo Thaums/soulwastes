@@ -44,6 +44,20 @@ public class NobleTests {
         r.customServerAiStep((net.minecraft.server.level.ServerLevel)r.level());
     }
 
+    @GameTest public void goldenSkullBounds(GameTestHelper h) {
+        var pos=h.absolutePos(BlockPos.ZERO);
+        for (var face:Direction.Plane.HORIZONTAL) {
+            var state=GOLDEN_SKULL.facing(face);
+            var box=state.getShape(h.getLevel(),pos).bounds();
+            boolean side=face.getAxis()==Direction.Axis.X;
+            h.assertTrue(box.minY==0 && box.maxY==10.0/16
+                    && box.minX==(side ? 3.5 : 3)/16 && box.maxX==1-box.minX
+                    && box.minZ==(side ? 3 : 3.5)/16 && box.maxZ==1-box.minZ,
+                    "Golden skull bounds do not fit the jaw facing "+face);
+        }
+        h.succeed();
+    }
+
     @GameTest public void nobleRetaliates(GameTestHelper h) {
         var level=h.getLevel();
         var p=SpiritTests.player(h,1.5);

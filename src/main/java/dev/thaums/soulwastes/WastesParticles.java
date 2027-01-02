@@ -14,7 +14,7 @@ public final class WastesParticles {
         var player=Minecraft.getInstance().player;
         var ward=player==null ? null : player.getAttached(SoulWastes.NEARBY_WARD);
         if (ward!=null && ward.contains(pos)) {
-            if (random.nextInt(650)==0 && level.isEmptyBlock(pos))
+            if (random.nextInt(260)==0 && level.isEmptyBlock(pos))
                 level.addParticle(SoulWastes.ECTOPLASM,pos.getX()+random.nextDouble(),
                         pos.getY()+random.nextDouble(),pos.getZ()+random.nextDouble(),0,0,0);
             return true;

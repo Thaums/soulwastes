@@ -2,52 +2,13 @@
   "variants": {
     "": [
       {
-        "model": "soulwastes:block/gold_coin_pile",
-        "y": 0
+        "model": "soulwastes:block/gold_coin_pile"
       },
       {
-        "model": "soulwastes:block/gold_coin_pile",
-        "y": 90
+        "model": "soulwastes:block/gold_coin_pile_2"
       },
       {
-        "model": "soulwastes:block/gold_coin_pile",
-        "y": 180
-      },
-      {
-        "model": "soulwastes:block/gold_coin_pile",
-        "y": 270
-      },
-      {
-        "model": "soulwastes:block/gold_coin_pile_2",
-        "y": 0
-      },
-      {
-        "model": "soulwastes:block/gold_coin_pile_2",
-        "y": 90
-      },
-      {
-        "model": "soulwastes:block/gold_coin_pile_2",
-        "y": 180
-      },
-      {
-        "model": "soulwastes:block/gold_coin_pile_2",
-        "y": 270
-      },
-      {
-        "model": "soulwastes:block/gold_coin_pile_3",
-        "y": 0
-      },
-      {
-        "model": "soulwastes:block/gold_coin_pile_3",
-        "y": 90
-      },
-      {
-        "model": "soulwastes:block/gold_coin_pile_3",
-        "y": 180
-      },
-      {
-        "model": "soulwastes:block/gold_coin_pile_3",
-        "y": 270
+        "model": "soulwastes:block/gold_coin_pile_3"
       }
     ]
   }

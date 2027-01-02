@@ -96,6 +96,9 @@ public class ParticlesClientTest implements FabricClientGameTest {
                     System.out.println("Ward motes at "+point+" = "+motes.size());
                     if (motes.isEmpty() || !motes.stream().allMatch(EctoplasmMote.class::isInstance))
                         throw new AssertionError("Biome particles in the Ward at "+point+": "+motes.size());
+                    // These same 4096 seeded samples produced eight grains at the old density.
+                    if (motes.size()<10 || motes.size()>32)
+                        throw new AssertionError("Unexpected Ward dust density: "+motes.size());
                     for (var mote:motes) {
                         var start=mote.getBoundingBox().getCenter();
                         for (int i=0;i<20;i++) mote.tick();
