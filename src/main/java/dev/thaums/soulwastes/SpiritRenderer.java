@@ -17,6 +17,9 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.monster.illager.AbstractIllager.IllagerArmPose;
@@ -42,6 +45,9 @@ public final class SpiritRenderer {
             int action=bearer.getAttachedOrElse(WastesMobs.ACTION,0);
             if ((action&15)!=Regent.Move.CARRY.ordinal()) return;
             cradle=RegentCradle.at(WastesRenderer.elapsed(bearer,action,delta));
+            // The captive's upright eye position can be inside a low ceiling.
+            // Sample the same light as the claws holding it.
+            state.lightCoords=Minecraft.getInstance().getEntityRenderDispatcher().getPackedLightCoords(bearer,delta);
             // Evaluate from the interpolated root used by the lower claws.
             state.bodyRot=WastesRenderer.bearing(bearer,delta);
             var center=cradle.center(bearer.getPosition(delta),state.bodyRot);
@@ -88,17 +94,59 @@ public final class SpiritRenderer {
         stack.translate(0,-pose.halfHeight,0);
     }
 
+    private static final RenderStateDataKey<Boolean> LOOSE=RenderStateDataKey.create();
+
+    public static boolean loose(LivingEntityRenderState state) {
+        return Boolean.TRUE.equals(state.getData(LOOSE));
+    }
+
+    public static RenderType additive(Identifier texture) {
+        return LostSoulRenderType.TEXTURED.apply(texture);
+    }
+
+    private static EntityRenderState playerSoul(AvatarRenderState avatar) {
+        var soul=new WastesRenderer.State();
+        soul.entityType=WastesMobs.SOUL;
+        soul.pose=LostSouls.Nature.NEUTRAL.ordinal();
+        soul.playerSkin=avatar.skin.body().texturePath();
+        soul.showHat=avatar.showHat;
+        soul.ageInTicks=avatar.ageInTicks;
+        soul.bodyRot=avatar.bodyRot;
+        soul.yRot=avatar.yRot;
+        soul.xRot=avatar.xRot;
+        // Center the floating head at the player's view, even in flight.
+        soul.eyeHeight=.75f;
+        float lift=avatar.eyeHeight-soul.eyeHeight;
+        soul.x=avatar.x;
+        soul.y=avatar.y+lift;
+        soul.z=avatar.z;
+        soul.distanceToCameraSq=avatar.distanceToCameraSq;
+        soul.lightCoords=LightCoordsUtil.FULL_BRIGHT;
+        soul.outlineColor=avatar.outlineColor;
+        soul.nameTag=avatar.nameTag;
+        soul.scoreText=avatar.scoreText;
+        soul.nameTagAttachment=avatar.nameTagAttachment==null ? null : avatar.nameTagAttachment.add(0,-lift,0);
+        return soul;
+    }
+
     public static EntityRenderState appearance(Entity entity, float delta, EntityRenderState vanilla) {
         if (!(vanilla instanceof LivingEntityRenderState original)) return vanilla;
         captive(entity,original,delta);
-        if (SoulWastes.ghost(entity) || PhaseEffect.tier(entity) > 0 && !entity.isInvisible()) {
-            // A loose Ripper already has an additive pass. Vanilla spectator
-            // translucency would apply another 15% alpha multiplier to it.
-            original.isInvisible = !(original instanceof WastesRenderer.State mob && mob.looseRipper);
+        if (SoulWastes.ghost(entity) && entity instanceof Player && original instanceof AvatarRenderState avatar)
+            return playerSoul(avatar);
+        boolean loose=SoulWastes.form(entity)==SoulWastes.LOOSE;
+        if (loose || PhaseEffect.tier(entity) > 0 && !entity.isInvisible()) {
+            // Vanilla spectator translucency would attenuate additive light twice.
+            original.isInvisible = !loose;
             original.isInvisibleToPlayer = false;
             original.shadowPieces.clear();
             original.shadowRadius = 0;
-            if (SoulWastes.ghost(entity)) return original;
+            if (loose) {
+                original.setData(LOOSE,Boolean.TRUE);
+                original.lightCoords=LightCoordsUtil.FULL_BRIGHT;
+                original.displayFireAnimation=false;
+                return original;
+            }
         }
         if (!(entity instanceof Player player) || !player.hasAttached(SoulWastes.HOST)
                 || player.hasAttached(SoulWastes.PROFILE)) return original;

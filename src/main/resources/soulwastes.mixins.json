@@ -3,6 +3,6 @@
   "package": "dev.thaums.soulwastes.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": ["PlayerMixin", "ExperienceOrbMixin", "BodyExperienceMixin", "FoodDataMixin", "HoardMenuMixin", "HoardBreakMixin", "DetachedEntity", "EntityMixin", "LivingMixin", "BuriedMobMixin", "ArmorStandMixin", "MannequinMixin", "FortressChestMixin", "AlarmBellMixin", "RuinChunkMixin", "RuinRegionMixin", "CatacombSpawnMixin", "WardMiningMixin", "WardExplosionMixin"],
-  "client": ["AmbientParticlesMixin", "AvatarPoseAccessor", "CarriedBodyMixin", "SpiritRendererMixin", "HostPortraitMixin", "BorrowedSkinMixin", "HostInputMixin", "ClawFlightMixin", "ClawHandsMixin", "SoulSightMixin", "BeaconGlassMixin", "ChestRendererRegistryMixin", "ChestTextureMixin", "AlarmBellRendererMixin", "MobRenderersMixin", "PhaseFogMixin", "PhasePlayerMixin", "MusicVolume", "WardMusicMixin"],
+  "client": ["AmbientParticlesMixin", "AvatarPoseAccessor", "CarriedBodyMixin", "LooseSoulMixin", "SpiritRendererMixin", "HostPortraitMixin", "BorrowedSkinMixin", "HostInputMixin", "ClawFlightMixin", "ClawHandsMixin", "SoulSightMixin", "BeaconGlassMixin", "ChestRendererRegistryMixin", "ChestTextureMixin", "AlarmBellRendererMixin", "MobRenderersMixin", "PhaseFogMixin", "PhasePlayerMixin", "MusicVolume", "WardMusicMixin"],
   "injectors": {"defaultRequire": 1}
 }

@@ -114,7 +114,7 @@ public final class NobleRipper {
     boolean sees(Ripper mob,LivingEntity entity) {
         // An ongoing chase may outlast the Queen's arrival sweep. A theft
         // alone never gives permission to switch to a passing bystander.
-        if (!defending(mob) && !offenders.containsKey(entity.getUUID()) && mob.prey!=entity) return false;
+        if (!defending(mob) && !offenders.containsKey(entity.getUUID()) && mob.prey!=entity && !Ripper.looseSpirit(entity)) return false;
         if (!inside(entity.blockPosition()) || mob.distanceToSqr(entity)>RANGE*RANGE) return false;
         if (defending(mob) && entity!=mob.prey && !(entity instanceof ServerPlayer)
                 && entity.distanceToSqr(mob.alarmPost)>100) return false;

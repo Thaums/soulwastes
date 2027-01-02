@@ -16,16 +16,19 @@ import static dev.thaums.soulwastes.SoulWastes.*;
 final class LooseSouls {
     private static final Map<LivingEntity, LooseSouls> FLYING = new HashMap<>();
     final Mob soul, body;
-    final boolean silent, noAi;
+    final boolean silent, noAi, claws;
     final Vec3 impulse;
-    int age;
+    int age, freeTicks;
 
-    private LooseSouls(Mob soul, Mob body, ServerPlayer attacker) {
+    private LooseSouls(Mob soul, Mob body, LivingEntity attacker, boolean claws) {
         this.soul = soul;
         this.body = body;
         silent = body.isSilent();
         noAi = body.isNoAi();
-        impulse = body.position().subtract(attacker.position()).horizontal().normalize().scale(0.75).add(0, 0.19, 0);
+        this.claws = claws;
+        var away = body.position().subtract(attacker.position()).horizontal();
+        if (away.lengthSqr() < .01) away = Vec3.directionFromRotation(0, attacker.getYRot());
+        impulse = away.normalize().scale(claws ? .42 : .75).add(0, claws ? .10 : .19, 0);
     }
 
     static boolean hasSoul(Mob body) {
@@ -35,14 +38,19 @@ final class LooseSouls {
     }
 
     static boolean rip(Mob body, ServerPlayer attacker) {
-        if (!(body.level() instanceof ServerLevel level) || !hasSoul(body) || body.isPassenger() || body.isVehicle())
-            return false;
+        return !body.isPassenger() && !body.isVehicle() && eject(body, attacker, false);
+    }
+
+    static boolean eject(Mob body, LivingEntity attacker, boolean claws) {
+        if (!(body.level() instanceof ServerLevel level) || !hasSoul(body)) return false;
         if (body instanceof Ripper ripper && !ripper.vulnerable()) return false;
         Entity copy = body.getType().create(level, EntitySpawnReason.TRIGGERED);
         if (!(copy instanceof Mob soul)) return false;
         soul.setAttached(FORM, LOOSE);
         if (body instanceof Ripper r && soul instanceof Ripper spirit) r.copySpiritAppearance(spirit);
         soul.snapTo(body.position(), body.getYRot(), body.getXRot());
+        soul.setYHeadRot(body.getYHeadRot());
+        soul.setYBodyRot(body.yBodyRot);
         soul.setBaby(body.isBaby());
         soul.setNoAi(true);
         soul.setNoGravity(true);
@@ -51,14 +59,14 @@ final class LooseSouls {
         soul.noPhysics = true;
         soul.setCustomName(body.getCustomName());
         if (!level.addFreshEntity(soul)) return false;
-        FLYING.put(soul, new LooseSouls(soul, body, attacker));
+        FLYING.put(soul, new LooseSouls(soul, body, attacker, claws));
         empty(body);
         Spirits.burst(soul);
+        Ripper.noticeSoul(level, soul, attacker);
         return true;
     }
 
-    // A Ripper eats the spirit at extraction. Only a scythe creates a
-    // returning copy. Both leave the very same mob and equipment in place.
+    // The original body keeps its inventory. The loose copy receives no gear.
     static void empty(Mob body) {
         if (body instanceof Ripper ripper) {
             ripper.standDown();
@@ -108,23 +116,37 @@ final class LooseSouls {
 
     private void step() {
         ++age;
+        // Do not spend the return delay in the Regent's hands. On release
+        // the body has time to fall before the spirit can take control.
+        if (claws && Spirits.carried(body)) freeTicks=0;
+        else ++freeTicks;
         var current = Spirits.physical(body);
         if (age % 20 == 1 && body.isAlive() && current.level() instanceof ServerLevel level) {
             level.getChunkSource().addTicketWithRadius(ANCHOR, current.chunkPosition(), 2);
             level.getChunkSource().addTicketWithRadius(ANCHOR, soul.chunkPosition(), 2);
         }
-        if (!soul.isAlive() || age > 400 || current.level() != soul.level()) { end(true); return; }
+        if (!soul.isAlive() || freeTicks > 400 || current.level() != soul.level()) { end(true); return; }
         if (!body.isAlive()) {
             if (body.isRemoved() && !body.isDeadOrDying()) { end(true); return; }
             if (age > 100) { end(false); return; }
         }
-        Vec3 move = age <= 16 ? impulse : age <= 48 ? Vec3.ZERO :
-                current.position().subtract(soul.position()).normalize().scale(0.16);
+        // A claw strike should expose the soul in the room, not launch it
+        // through a low ceiling. Keep the scythe's longer flight unchanged.
+        boolean returning = freeTicks > 48;
+        Vec3 move = returning ? current.position().subtract(soul.position()).normalize().scale(.16)
+                : age <= (claws ? 12 : 16) ? impulse : Vec3.ZERO;
+        if (claws && age <= 12 && !soul.level().noCollision(soul, soul.getBoundingBox().move(move))) {
+            move = move.horizontal();
+            if (!soul.level().noCollision(soul, soul.getBoundingBox().move(move))) {
+                move = new Vec3(0, impulse.y, 0);
+                if (!soul.level().noCollision(soul, soul.getBoundingBox().move(move))) move = Vec3.ZERO;
+            }
+        }
         soul.setDeltaMovement(Vec3.ZERO);
         soul.setPos(soul.position().add(move));
         if (age % 3 == 0) ((ServerLevel)soul.level()).sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
-                soul.getX(), soul.getY() + soul.getBbHeight() * 0.5, soul.getZ(), 3, 0.2, 0.3, 0.2, 0);
-        if (age > 48 && body.isAlive() && soul.distanceToSqr(current) < 0.65) end(true);
+                soul.getX(), soul.getY() + soul.getBbHeight() * 0.5, soul.getZ(), claws ? 1 : 3, 0.2, 0.3, 0.2, 0);
+        if (returning && body.isAlive() && soul.distanceToSqr(current) < 0.65) end(true);
     }
 
     static void reclaim(LivingEntity target) {

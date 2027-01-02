@@ -349,16 +349,8 @@ final class Regent extends Ripper {
             Phasing.launch(p,p.position().subtract(position()));
             // Ejecting a pilot leaves the host here, not their distant body.
             empty=host==null ? Spirits.of(p).body : host.target;
-        } else if (prey instanceof LostSoul soul) {
-            Spirits.burst(soul);
-            soul.discard();
-        } else if (SoulWastes.form(prey)==SoulWastes.LOOSE) LooseSouls.consume(prey);
-        else if (LostSouls.occupied(prey)) {
-            LostSouls.consume(prey);
+        } else if (ripSoul(prey,this) && prey.isAlive()) {
             empty=prey;
-        } else if (prey instanceof Mob mob) {
-            LooseSouls.empty(mob);
-            empty=mob;
         }
         if (prey==aggressor) forgetAttacker();
         procession=FuneralProcession.begin(this,empty);

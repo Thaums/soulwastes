@@ -423,6 +423,7 @@ final class Spirits {
 
     static boolean damage(LivingEntity target, DamageSource source, float amount) {
         if (source.is(DamageTypes.GENERIC_KILL)) return true;
+        if (carried(target)) return false;
         if (spectralMob(target)) return soulDamage(target, source);
         ServerPlayer attacker = source.getDirectEntity() instanceof ServerPlayer p ? p : null;
         boolean scythe = attacker != null && attacker.getMainHandItem().getItem() instanceof SoulScythe;

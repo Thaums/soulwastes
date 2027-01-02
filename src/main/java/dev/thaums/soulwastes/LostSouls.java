@@ -64,7 +64,7 @@ final class LostSouls {
 
                 @Override public InteractionResult use(Level level, Player p, InteractionHand hand) {
                     if (p instanceof ServerPlayer sp) {
-                        if (!LostSoul.spawn(sp.level(), p.getEyePosition().add(p.getLookAngle()), n, true))
+                        if (LostSoul.spawn(sp.level(), p.getEyePosition().add(p.getLookAngle()), n, true)==null)
                             return InteractionResult.FAIL;
                         exchange(sp, hand, Items.GLASS_BOTTLE);
                         // ItemStack.use otherwise writes the spent stack back over the bottle.
@@ -216,6 +216,19 @@ final class LostSouls {
     }
 
     static void consume(LivingEntity e) { detach(e); }
+
+    static boolean eject(LivingEntity host, LivingEntity attacker) {
+        var s=souls.get(host);
+        if (s==null || s.mother!=null || !(host.level() instanceof ServerLevel level)) return false;
+        // This soul entered the host from outside. It keeps its nature and
+        // bottle persistence instead of becoming a copy of the borrowed mob.
+        var soul=LostSoul.spawn(level,host.getEyePosition(),s.nature,s.pet);
+        if (soul==null) return false;
+        soul.ejected=true;
+        detach(host);
+        Ripper.noticeSoul(level,soul,attacker);
+        return true;
+    }
 
     static void release(LivingEntity e) {
         var s = detach(e);

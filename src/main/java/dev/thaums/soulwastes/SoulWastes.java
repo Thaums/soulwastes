@@ -95,7 +95,7 @@ public final class SoulWastes implements ModInitializer {
 
     // Physical contact only. Keep targeting, soul attacks and possession separate.
     public static boolean incorporeal(Entity e) {
-        return spectralMob(e) || e instanceof LivingEntity && ghost(e);
+        return spectralMob(e) || e instanceof LivingEntity body && (ghost(e) || Spirits.carried(body));
     }
 
     public static boolean undeadHost(Player p) {

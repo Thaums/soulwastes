@@ -19,7 +19,7 @@ final class FuneralProcession {
     private final Spirits owner;
     private final Berth berth;
     private int ticks;
-    private float beforeTurn;
+    private final boolean wasNoPhysics;
 
     private FuneralProcession(Regent regent,LivingEntity body,Berth berth) {
         this.regent=regent;
@@ -27,8 +27,11 @@ final class FuneralProcession {
         this.berth=berth;
         var player=Spirits.owner(body);
         owner=player==null ? null : Spirits.of(player);
+        wasNoPhysics=body.noPhysics;
         Burial.still(body);
+        body.noPhysics=true;
         body.setAttached(WastesMobs.BEARER,regent.getId());
+        body.setBoundingBox(AABB.ofSize(body.position(),0,0,0));
         if (owner!=null) {
             owner.procession=this;
             owner.player.sendOverlayMessage(Component.translatable("soulwastes.procession"));
@@ -135,35 +138,20 @@ final class FuneralProcession {
                     body.typeHolder().is(EntityTypeTags.UNDEAD) : owner.body==body && owner.procession==this);
     }
 
-    private AABB carryBounds() {
-        var pose=RegentCradle.at(ticks);
-        var box=pose.bounds(regent.position(),regent.getYRot());
-        // A diagonal turn can swing the captive into a bridge in the shaft.
-        // Leave room for the arms to sway, waiting to turn until clear.
-        if (ticks>0 && beforeTurn!=regent.getYRot()) {
-            if (clear(body,box.inflate(.08,0,.08))) return box;
-            var straight=pose.bounds(regent.position(),beforeTurn);
-            if (clear(body,straight)) {
-                regent.carryYaw(beforeTurn);
-                return straight;
-            }
-        }
-        return clear(body,box) ? box : null;
-    }
-
     void follow() {
         if (!valid()) { release(); return; }
-        var box=carryBounds();
-        if (box==null) { failed(); return; }
-        body.setPos(box.getCenter().x,box.minY,box.getCenter().z);
-        body.setBoundingBox(box);
+        // Only the Regent navigates. The arms may sweep through a door frame
+        // without making the captive collide or intercept a projectile.
+        var center=RegentCradle.at(ticks).center(regent.position(),regent.getYRot());
+        body.setPos(center.x,center.y-RegentCradle.HALF_HEIGHT,center.z);
+        body.setBoundingBox(AABB.ofSize(center,0,0,0));
         body.setDeltaMovement(Vec3.ZERO);
         body.resetFallDistance();
     }
 
     void tick() {
         if (!valid()) { release(); return; }
-        if (++ticks>400 || !berth.empty(regent,body)) { failed(); return; }
+        if (++ticks>400) { failed(); return; }
         var approach=berth.approach(regent);
         var p=regent.position();
         Vec3 goal=approach;
@@ -173,9 +161,11 @@ final class FuneralProcession {
             boolean inColumn=p.subtract(center).horizontalDistanceSqr()<1;
             goal=new Vec3(center.x,inColumn ? berth.head.getY()+.3 : Math.max(p.y,center.y+1),center.z);
         }
-        beforeTurn=regent.getYRot();
         regent.glide(goal,.13);
         if (ticks>32 && p.distanceToSqr(approach)<.45) {
+            // Keep the chosen destination even if the tomb changes en route.
+            // If it is still unusable, put the host down beside it.
+            if (!berth.empty(regent,body)) { failed(); return; }
             Burial.lay(body,berth.head,berth.face);
             Spirits.burst(body);
             release();
@@ -190,11 +180,12 @@ final class FuneralProcession {
     void release() {
         if (regent.procession!=this) return;
         body.removeAttached(WastesMobs.BEARER);
+        body.noPhysics=wasNoPhysics;
         boolean arrived=Burial.resting(body);
         if (!arrived) {
             HostControl.recover(body);
             if (body instanceof Draugr d) d.rest();
-            // Undo the horizontal cradle hitbox in place. Travel now handles the fall.
+            // Restore the normal hitbox in place. Travel now handles the fall.
             body.setBoundingBox(body.getDimensions(body.getPose()).makeBoundingBox(body.position()));
         }
         regent.procession=null;

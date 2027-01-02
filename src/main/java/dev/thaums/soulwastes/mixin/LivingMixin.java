@@ -29,6 +29,11 @@ abstract class LivingMixin {
         if (SoulWastes.ghost((LivingEntity)(Object)this)) cir.setReturnValue(false);
     }
 
+    @Inject(method = "isPickable", at = @At("HEAD"), cancellable = true)
+    private void soulwastes$cradled(CallbackInfoReturnable<Boolean> cir) {
+        if (Burial.carried((LivingEntity)(Object)this)) cir.setReturnValue(false);
+    }
+
     // isPushable only excludes a soul as a candidate in someone else's scan.
     @Inject(method = "pushEntities", at = @At("HEAD"), cancellable = true)
     private void soulwastes$skipContact(CallbackInfo ci) {

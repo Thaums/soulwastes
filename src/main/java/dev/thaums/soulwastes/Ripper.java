@@ -476,6 +476,10 @@ class Ripper extends Monster {
 
     boolean hunts() { return noble==null || noble.alert(this); }
 
+    static boolean looseSpirit(LivingEntity e) {
+        return SoulWastes.form(e)==SoulWastes.LOOSE || e instanceof LostSoul soul && soul.ejected;
+    }
+
     boolean sees(LivingEntity e) {
         if (e==null || e==this || !e.isAlive() || e.level()!=level() || !targetable(e)) return false;
         if (e==aggressor) return distanceToSqr(e)<=48*48 && hasLineOfSight(e);
@@ -485,7 +489,7 @@ class Ripper extends Monster {
         double distance = distanceToSqr(e);
         double range = 24 * PhaseEffect.visibility(e);
         if (distance>range*range) return false;
-        if (alarm!=null && alarm.kind!=RipperAlarm.Kind.NOISE && !alarm.arrived() && !(e instanceof ServerPlayer))
+        if (alarm!=null && alarm.kind!=RipperAlarm.Kind.NOISE && !alarm.arrived() && !(e instanceof ServerPlayer) && !looseSpirit(e))
             return false;
         if (e!=prey && !(e instanceof LostSoul) && SoulWastes.form(e)!=SoulWastes.LOOSE) {
             double sense = (SoulWastes.ghost(e) ? 10 : 6) * PhaseEffect.visibility(e);
@@ -531,7 +535,7 @@ class Ripper extends Monster {
                 || windup>=attack.contact && cutAt==0 && !sees(prey))) windup=0;
         boolean committed=windup>0;
         boolean searching = !committed && !sees(prey);
-        if (!committed && aggressor!=null && sees(aggressor)) {
+        if (!committed && aggressor!=null && sees(aggressor) && (searching || !looseSpirit(prey))) {
             prey=aggressor;
         } else if (searching) {
             prey = null;
@@ -559,15 +563,15 @@ class Ripper extends Monster {
         if (alarm!=null && !alarm.defer(this)) endInvestigation();
         if (patrol != null) patrol.chase(position());
         var aim = prey.getEyePosition().add(0, -1.25, 0);
-        boolean exposed = SoulWastes.ghost(prey);
+        boolean exposed = SoulWastes.ghost(prey) || looseSpirit(prey);
         double distance=position().distanceToSqr(aim);
         if (exposed) {
             glide(approach(level,aim,false),.51);
             pose(RAGE);
             windup = 0;
             if (cooldown == 0 && getBoundingBox().inflate(0.23).intersects(prey.getBoundingBox())) {
-                if (SoulWastes.form(prey)==SoulWastes.LOOSE) {
-                    if (LooseSouls.consume(prey)) {
+                if (looseSpirit(prey)) {
+                    if (ripSoul(prey,this)) {
                         heal(4);
                         sounds.strike(level, this);
                     }
@@ -676,18 +680,26 @@ class Ripper extends Monster {
         glide(roam, 0.095);
     }
 
-    // Both the AI and a pilot consume the soul immediately. A Soul Scythe
-    // alone creates a loose copy that can return and reclaim the host.
-    static boolean consumeSoul(LivingEntity victim) {
+    static void noticeSoul(ServerLevel level, Mob soul, LivingEntity attacker) {
+        for (var r : level.getEntitiesOfClass(Ripper.class, soul.getBoundingBox().inflate(24))) {
+            if (r.getType()!=WastesMobs.RIPPER || !r.isAlive() || r.isNoAi() || SoulWastes.occupied(r)
+                    || r.stunTicks>0 || r.soothed>0 || r.fleeing>0) continue;
+            if (r!=attacker && (r.windup>0 || !r.sees(soul))) continue;
+            r.prey=soul;
+            r.pose(RAGE);
+            // Give the spirit time to separate even if a second hunter
+            // already overlaps the host when the claws land.
+            r.cooldown=Math.max(r.cooldown,10);
+        }
+    }
+
+    static boolean ripSoul(LivingEntity victim, LivingEntity attacker) {
         if (SoulWastes.form(victim)==SoulWastes.LOOSE) return LooseSouls.consume(victim);
         if (victim instanceof LostSoul) {
             Spirits.burst(victim);
             victim.discard();
-        } else if (LostSouls.occupied(victim)) LostSouls.consume(victim);
-        else if (victim instanceof Mob mob && hasSoul(mob)) {
-            LooseSouls.empty(mob);
-            Spirits.burst(mob);
-        } else return false;
+        } else if (LostSouls.occupied(victim)) return LostSouls.eject(victim,attacker);
+        else return victim instanceof Mob mob && hasSoul(mob) && LooseSouls.eject(mob,attacker,true);
         return true;
     }
 
@@ -709,9 +721,12 @@ class Ripper extends Monster {
             sounds.strike(level, this);
             pose(RAGE);
         } else {
-            if (consumeSoul(prey)) heal(4);
+            var victim = prey;
             prey = null;
             pose(IDLE);
+            // An ordinary extraction sets prey to the escaping spirit.
+            // Heal only once, when it is actually caught.
+            if (ripSoul(victim,this) && prey==null) heal(4);
             sounds.strike(level, this);
         }
     }

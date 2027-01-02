@@ -1198,15 +1198,30 @@ public class MobTests {
         h.assertTrue(mob.isAlive() && mob.getHealth()==hp && mob.isNoAi() && mob.isSilent() && !mob.isPassenger()
                 && mob.hasAttached(EMPTY) && HostControl.available(mob) && mob.getMainHandItem().is(Items.CROSSBOW),
                 "Ripper destroyed the body or its gear");
+        var loose=level.getEntitiesOfClass(Mob.class,mob.getBoundingBox().inflate(2),e->form(e)==LOOSE);
+        h.assertTrue(loose.size()==1 && r.prey==loose.getFirst() && r.prey.getType()==mob.getType()
+                && r.prey.getMainHandItem().isEmpty() && r.getAttached(WastesMobs.POSE)==Ripper.RAGE,
+                "Claws failed to eject a single unarmed spirit and start a chase");
+        var spirit=loose.getFirst();
+        var start=spirit.position();
+        for (int i=0;i<6;i++) { LooseSouls.tick(); r.customServerAiStep(level); }
+        h.assertTrue(spirit.isAlive() && spirit.position().distanceToSqr(start)>1 && r.prey==spirit,
+                "Spirit did not escape the initial strike");
+        r.snapTo(spirit.position());
+        for (int i=0;i<20 && spirit.isAlive();i++) r.customServerAiStep(level);
+        h.assertTrue(spirit.isRemoved() && mob.hasAttached(EMPTY),"Hunter did not consume the loose spirit");
+        r.snapTo(pos);
         for (int i=0;i<45;i++) r.customServerAiStep(level);
         h.assertTrue(!undead.hasAttached(EMPTY) && r.getAttachedOrElse(WastesMobs.POSE,0)==Ripper.IDLE,
                 "Ripper kept hunting an empty body or undead");
         var soul = h.spawn(WastesMobs.SOUL,1,2,1);
+        soul.setNature(LostSouls.Nature.TIMID);
         LostSouls.invade(soul,undead);
         for (int i=0;i<24;i++) r.customServerAiStep(level);
-        h.assertTrue(!Spirits.occupied(undead) && undead.isAlive()
-                && level.getEntitiesOfClass(LostSoul.class,undead.getBoundingBox().inflate(3)).isEmpty(),
-                "Ripper failed to consume the occupying soul");
+        h.assertTrue(!Spirits.occupied(undead) && undead.isAlive() && r.prey instanceof LostSoul lost
+                && lost.nature()==LostSouls.Nature.TIMID && r.getAttached(WastesMobs.POSE)==Ripper.RAGE,
+                "Ripper failed to eject the occupying Lost Soul");
+        r.prey.discard();
         r.discard();
         boat.discard();
         var p = SpiritTests.player(h,1.5);

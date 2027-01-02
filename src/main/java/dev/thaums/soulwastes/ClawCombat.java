@@ -93,7 +93,7 @@ final class ClawCombat {
             var away = other.position().subtract(p.position());
             if (!Spirits.tearOut(other)) return;
             Phasing.launch(other,away);
-        } else if (Ripper.consumeSoul(e)) {
+        } else if (Ripper.ripSoul(e,p)) {
             p.heal(4);
         } else return;
         p.playSound(RipperSounds.Cue.STRIKE.sound,1,host instanceof Regent ? .72f : 1);

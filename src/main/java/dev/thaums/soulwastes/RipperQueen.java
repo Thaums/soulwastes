@@ -464,7 +464,7 @@ final class RipperQueen extends Ripper {
         if (++reach>=REACH_TICKS) {
             if (intruder instanceof ServerPlayer p) {
                 if (Spirits.tearOut(p)) Phasing.launch(p,p.position().subtract(position()));
-            } else consumeSoul(intruder);
+            } else ripSoul(intruder,this);
             sounds.strike(level,this);
             reach=0;
             recovery=90;

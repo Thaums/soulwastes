@@ -35,6 +35,8 @@ public final class Burial {
 
     public static boolean resting(LivingEntity body) { return body.hasAttached(WastesMobs.TOMB); }
 
+    public static boolean carried(LivingEntity body) { return Spirits.carried(body); }
+
     public static boolean inCustody(LivingEntity body) {
         return resting(body) || Spirits.carried(body);
     }

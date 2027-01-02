@@ -6,6 +6,7 @@ import net.minecraft.world.phys.Vec3;
 /** Shared lower-arm pose in model pixels. Both forearms have the same pitch,
  * so their midpoint is the same joint chain evaluated on the midline. */
 record RegentCradle(float rootY, float roll, float shoulder, float elbow, float wrist) {
+    static final double HALF_HEIGHT=.34;
     static final float SHOULDER_X=6.75f, SHOULDER_Y=3.2f, SHOULDER_Z=-2.65f;
     static final float UPPER=9.5f, LOWER=9.15f;
     private static final float SUPPORT=LOWER-3, BACK=4.1f;
@@ -32,6 +33,6 @@ record RegentCradle(float rootY, float roll, float shoulder, float elbow, float 
 
     AABB bounds(Vec3 origin,float yaw) {
         double c=Math.abs(Math.cos(Math.toRadians(yaw))), s=Math.abs(Math.sin(Math.toRadians(yaw)));
-        return AABB.ofSize(center(origin,yaw),1.9*c+.94*s,.68,1.9*s+.94*c);
+        return AABB.ofSize(center(origin,yaw),1.9*c+.94*s,2*HALF_HEIGHT,1.9*s+.94*c);
     }
 }

@@ -6,22 +6,29 @@ import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.util.Mth;
 
 final class LostSoulModel extends EntityModel<WastesRenderer.State> {
-    private final ModelPart soul, head, scream, fringe;
+    private final ModelPart soul, head, scream, fringe, hat;
 
     LostSoulModel() {
-        super(make(), LostSoulRenderType.TEXTURED);
+        this(false);
+    }
+
+    LostSoulModel(boolean skin) {
+        super(make(skin), LostSoulRenderType.TEXTURED);
         soul = root.getChild("soul");
         head = soul.getChild("head");
+        hat = skin ? head.getChild("hat") : null;
         scream = soul.getChild("scream");
         fringe = soul.getChild("fringe");
     }
 
-    private static ModelPart make() {
+    private static ModelPart make(boolean skin) {
         var mesh = new MeshDefinition();
         var soul = mesh.getRoot().addOrReplaceChild("soul", CubeListBuilder.create(), PartPose.offset(0, 16, 0));
         // One head at a time. The scream has a taller face with its own texel grid.
-        soul.addOrReplaceChild("head", CubeListBuilder.create()
+        var head = soul.addOrReplaceChild("head", CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-4, -8, -4, 8, 8, 8), PartPose.ZERO);
+        if (skin) head.addOrReplaceChild("hat", CubeListBuilder.create()
+                .texOffs(32, 0).addBox(-4, -8, -4, 8, 8, 8, new CubeDeformation(.5f)), PartPose.ZERO);
         soul.addOrReplaceChild("scream", CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-5, -12, -5, 10, 12, 10), PartPose.ZERO);
         // The hanging strands are cut into four faces of a single translucent box.
@@ -35,7 +42,11 @@ final class LostSoulModel extends EntityModel<WastesRenderer.State> {
     @Override public void setupAnim(WastesRenderer.State state) {
         super.setupAnim(state);
         boolean scare = state.pose == LostSoul.SCARE;
-        head.visible = !scare;
+        // Player spirits share the fringe and motion. Draw the head only
+        // in the skin pass so two additive faces never overlap.
+        head.visible = !scare && (hat != null) == (state.playerSkin != null);
+        fringe.visible = hat == null;
+        if (hat != null) hat.visible = state.showHat;
         scream.visible = scare;
 
         float phase = state.ageInTicks * 0.12f + state.swayPhase;

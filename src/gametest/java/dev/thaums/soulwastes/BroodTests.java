@@ -916,6 +916,29 @@ public class BroodTests {
         h.succeed();
     }
 
+    @GameTest public void queenEjectsMobSoulAndAlertsHunters(GameTestHelper h) {
+        var level=h.getLevel();
+        var spot=stage(h,271);
+        var q=mother(level,spot);
+        var mob=h.spawn(EntityTypes.PILLAGER,1,2,1);
+        mob.snapTo(Vec3.atBottomCenterOf(spot.east(2)));
+        var r=h.spawn(WastesMobs.RIPPER,1,2,1);
+        r.snapTo(mob.position().add(0,0,4));
+        r.setNoAi(false);
+        q.hurtServer(level,q.damageSources().mobAttack(mob),1);
+        for (int i=0;i<RipperQueen.REACH_TICKS;i++) q.customServerAiStep(level);
+        h.assertTrue(mob.isAlive() && mob.hasAttached(SoulWastes.EMPTY),"Queen did not empty the pillager");
+        r.customServerAiStep(level);
+        h.assertTrue(r.prey!=null && SoulWastes.form(r.prey)==SoulWastes.LOOSE && r.prey.getType()==mob.getType()
+                && r.getAttached(WastesMobs.POSE)==Ripper.RAGE,"Queen failed to expose the attacker's soul");
+        LooseSouls.reclaim(mob);
+        h.assertTrue(!mob.hasAttached(SoulWastes.EMPTY),"Surviving soul could not reclaim the body");
+        r.discard();
+        mob.discard();
+        q.discard();
+        h.succeed();
+    }
+
     @GameTest public void soulOnlyBite(GameTestHelper h) {
         var level=h.getLevel();
         var spot=stage(h,277);

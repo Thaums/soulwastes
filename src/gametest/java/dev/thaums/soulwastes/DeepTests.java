@@ -458,7 +458,14 @@ public class DeepTests {
         LostSouls.invade(soul,ghoul);
         watchGrave(level,guard);
         h.assertTrue(!Spirits.occupied(ghoul) && ghoul.isAlive() && !ghoul.isNoAi()
-                && !ghoul.hasAttached(SoulWastes.EMPTY),"Patrol failed to consume just the occupying soul");
+                && !ghoul.hasAttached(SoulWastes.EMPTY) && guard.prey instanceof LostSoul
+                && guard.getAttached(WastesMobs.POSE)==Ripper.RAGE,"Patrol failed to eject the occupying soul");
+        // watchGrave ticks intent but holds both mobs still. Let the guard
+        // catch the fleeing spirit before introducing a second occupant.
+        var escaped=guard.prey;
+        escaped.snapTo(guard.position());
+        watchGrave(level,guard);
+        h.assertTrue(escaped.isRemoved() && guard.prey==null,"Patrol kept chasing a caught soul");
         var player=SpiritTests.player(h,1.5);
         player.snapTo(Vec3.atBottomCenterOf(grave.east(2)));
         h.assertTrue(!LooseSouls.rip(ghoul,player),"Scythe found a native Ghoul soul");

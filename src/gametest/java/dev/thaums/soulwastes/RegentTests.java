@@ -665,7 +665,7 @@ public class RegentTests {
         h.succeed();
     }
 
-    @GameTest public void failedCarryDoesNotMonopolizeRegent(GameTestHelper h) {
+    @GameTest public void blockedCarryFinishesAtTheChosenTomb(GameTestHelper h) {
         var level=h.getLevel();
         var at=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(215);
         var r=h.spawn(WastesMobs.REGENT,1,2,1);
@@ -681,19 +681,76 @@ public class RegentTests {
         level.setBlockAndUpdate(head.north(),OPEN.part(Direction.NORTH,Sarcophagus.Section.FOOT));
         r.customServerAiStep(level);
         h.assertTrue(r.procession!=null && r.procession.body==near,"Did not approach the nearest vacant Draugr");
-        // A new obstruction between the AI step and travel forces an actual drop.
+        // The arms can swing through solid blocks while the Regent stays clear.
         var block=BlockPos.containing(RegentCradle.at(0).center(r.position(),r.getYRot()));
         level.setBlockAndUpdate(block,Blocks.NETHER_BRICKS.defaultBlockState());
         r.procession.follow();
+        h.assertTrue(r.procession!=null && near.noPhysics && near.getBoundingBox().getSize()==0
+                && !near.isPickable() && !near.canBeHitByProjectile(),"Cradle retained a hitbox or dropped the body");
         level.removeBlock(block,false);
+        level.removeBlock(head,false);
+        r.customServerAiStep(level);
+        h.assertTrue(Spirits.carried(near),"Abandoned the trip when the sarcophagus broke");
+        for (int i=0;i<180 && r.procession!=null;i++) {
+            r.tickCount++;
+            r.customServerAiStep(level);
+            r.move(MoverType.SELF,r.getDeltaMovement());
+            if (r.procession!=null) r.procession.follow();
+        }
         h.assertTrue(r.procession==null && near.posture()==Draugr.SLUMPED && !near.isNoGravity()
-                && HostControl.vacant(near),"Dropped Draugr remained in custody");
+                && !near.noPhysics && near.isPickable() && near.getBoundingBox().getSize()>0
+                && HostControl.vacant(near) && r.distanceToSqr(Vec3.atCenterOf(head))<8
+                && !Burial.resting(near),"Did not release beside the broken tomb "+r.position());
+        level.setBlockAndUpdate(head,OPEN.part(Direction.NORTH,Sarcophagus.Section.HEAD));
+        level.setBlockAndUpdate(head.north(),OPEN.part(Direction.NORTH,Sarcophagus.Section.FOOT));
         h.assertTrue(FuneralProcession.findBody(r)==other,"Regent immediately selected the same failed pickup");
         carryToTomb(h,r,other);
         h.assertTrue(!Burial.inCustody(near) && r.deferred(near),"Grabbed the first body again");
         near.discard();
         other.discard();
         r.discard();
+        h.succeed();
+    }
+
+    @GameTest public void occupiedTombDropsBodyBeforeItsSpiritReturns(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(188);
+        var head=at.east(5);
+        level.setBlockAndUpdate(head,OPEN.part(Direction.NORTH,Sarcophagus.Section.HEAD));
+        level.setBlockAndUpdate(head.north(),OPEN.part(Direction.NORTH,Sarcophagus.Section.FOOT));
+        var r=h.spawn(WastesMobs.REGENT,1,2,1);
+        r.setNoAi(false);
+        r.bind(at.below(2));
+        r.snapTo(Vec3.atBottomCenterOf(at),0,0);
+        var mob=h.spawn(EntityTypes.PILLAGER,1,2,2);
+        mob.snapTo(r.position().add(0,0,1.5));
+        mob.setNoAi(false);
+        h.assertTrue(Ripper.ripSoul(mob,r),"No extraction");
+        r.procession=FuneralProcession.begin(r,mob);
+        h.assertTrue(r.procession!=null,"No pickup");
+        r.start(Regent.Move.CARRY);
+        r.procession.follow();
+        var occupant=h.spawn(WastesMobs.DRAUGR,1,2,3);
+        Burial.still(occupant);
+        Burial.lay(occupant,head,Direction.NORTH);
+        for (int i=0;i<100;i++) LooseSouls.tick();
+        h.assertTrue(Spirits.carried(mob),"Soul interrupted the procession");
+        for (int i=0;i<150 && r.procession!=null;i++) {
+            r.tickCount++;
+            r.procession.tick();
+            r.move(MoverType.SELF,r.getDeltaMovement());
+            if (r.procession!=null) r.procession.follow();
+            LooseSouls.tick();
+        }
+        h.assertTrue(!Burial.inCustody(mob) && mob.distanceToSqr(Vec3.atCenterOf(head))<10
+                && Burial.resting(occupant) && mob.isPickable() && !mob.noPhysics,"Displaced a tomb occupant or dropped early");
+        for (int i=0;i<40;i++) LooseSouls.tick();
+        h.assertTrue(mob.hasAttached(SoulWastes.EMPTY),"Spirit returned during the drop");
+        for (int i=0;i<100;i++) LooseSouls.tick();
+        h.assertTrue(!mob.hasAttached(SoulWastes.EMPTY) && !mob.isNoAi(),"Failed to restore the surviving spirit");
+        r.discard();
+        mob.discard();
+        occupant.discard();
         h.succeed();
     }
 
@@ -746,6 +803,9 @@ public class RegentTests {
         carryToTomb(h,a.boss,victim);
         h.assertTrue(victim.hasAttached(SoulWastes.EMPTY) && victim.isAlive() && victim.isNoAi(),
                 "Grasp failed to bury its own victim");
+        var loose=h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class,
+                new AABB(a.base).inflate(12),e->SoulWastes.form(e)==SoulWastes.LOOSE && e.getType()==victim.getType());
+        h.assertTrue(loose.size()==1 && LooseSouls.consume(loose.getFirst()),"Grasp lost the villager's soul");
         victim.discard();
         a.boss.discard();
         h.succeed();

@@ -230,7 +230,7 @@ public class ClawTests {
         ClawCombat.begin(p);
         advance(p,24);
         h.assertTrue(cow.isNoAi() && cow.hasAttached(EMPTY) && cow.isAlive() && p.getHealth()==14
-                && p.getMainHandItem().is(Items.IRON_AXE),"Failed to consume mob soul with a tool equipped");
+                && p.getMainHandItem().is(Items.IRON_AXE),"Failed to extract mob soul with a tool equipped");
         advance(p,18);
         ClawCombat.begin(p);
         h.assertTrue(!p.hasAttached(WastesMobs.ACTION),"Drained a body twice");
@@ -271,7 +271,7 @@ public class ClawTests {
         LostSouls.invade(h.spawn(WastesMobs.SOUL,1,1,1),zombie);
         ClawCombat.begin(p);
         advance(p,24);
-        h.assertTrue(!LostSouls.occupied(zombie) && zombie.isAlive(),"Did not consume the occupant");
+        h.assertTrue(!LostSouls.occupied(zombie) && zombie.isAlive(),"Did not eject the occupant");
         float health=zombie.getHealth();
         Spirits.ability(p);
         h.assertTrue(zombie.getHealth()==health,"Sweep bypassed grasp recovery");

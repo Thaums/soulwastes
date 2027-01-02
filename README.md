@@ -223,9 +223,11 @@ The Regent has 120 health and 10 armour. It circles the graves and listens withi
 
 **Funeral Procession.** The Regent can carry off the body it just emptied. On patrol it also looks for visible, vacant bodies nearby, including undead, abandoned player bodies and creatures emptied by a scythe or another Ripper. If the Regent ejects you from a host, it can take that host while your original body stays where you left it. It leaves occupied hosts and bodies already at rest alone.
 
-**Alpha.120** lets a Regent back away from a wall or approach from the side to lift a seated Draugr. If the Regent cannot reach a body or the carry is obstructed, it leaves that body alone for 30 seconds and can collect another. Other Regents and spirits can still reach the body.
+**Alpha.120** lets a Regent back away from a wall or approach from the side to lift a seated Draugr. If the Regent cannot reach a body or complete a delivery, it leaves that body alone for 30 seconds and can collect another. Other Regents and spirits can still reach the body.
 
-The Regent cradles its captive across its lower arms. Watch for swipes from its free upper claws. Any physical hit that deals damage makes the Regent drop the body immediately, even an arrow from a dispenser. The body falls from the claws and can take fall damage. The Regent can fight back immediately. Right-clicking its back does nothing. A bell stun, killing the Regent or the return of the captive’s loose soul also frees the body.
+**Alpha.132** disables the captive’s hitbox during transport. Walls and low arches still stop the Regent itself. If the chosen tomb becomes occupied, obstructed, broken or unloaded, the Regent continues toward it. On arrival it lays the body inside if there is room again, or drops it beside the tomb. The normal hitbox returns on release.
+
+The Regent cradles its captive across its lower arms. Watch for swipes from its free upper claws. Any physical hit that deals damage makes the Regent drop the body immediately, even an arrow from a dispenser. The body falls from the claws and can take fall damage. The Regent can fight back immediately. Right-clicking its back does nothing. A bell stun, killing the Regent or the return of a soul extracted by a scythe also frees the body.
 
 **Alpha.131** fixes soulless mobs and slumped Draugr hanging in midair after a drop. Bodies already suspended in a saved world fall when their chunks start ticking again. They keep their equipment and remain available for possession.
 
@@ -372,7 +374,11 @@ Rippers listen for activity within 16 blocks. Repeated footsteps build up attent
 
 Rippers ignore noises from empty bodies and unoccupied undead, including Spoul Ghoul footsteps and skeleton arrows. Once a player or Lost Soul takes control, the host can give itself away by making noise. Alarm bells still call Rippers regardless of who sets them off.
 
-Rippers consume stray Lost Souls, loose mob spirits and Lost Souls occupying bodies. They also wind up a claw strike against mobs with souls, sparing other Rippers and the Ender Dragon. The strike separates riders from mounts and leaves the original body alive, silent and available for possession with its equipment intact. Empty bodies and ordinary undead are safe until a soul moves in.
+**Alpha.132** gives Rippers, Regents and the Queen a shared soul extraction attack. The victim’s spirit flies out in the shape of the mob. A Lost Soul possessing a host comes out in its own form. Nearby Rippers that see the exposed spirit enter a rage and give chase. If they catch it, the body stays empty. A surviving mob spirit can return, but a spirit torn out by claws waits 2.4 seconds after the Regent puts the body down before flying back.
+
+Loose mob spirits glow like Lost Souls and Soul Maggots. In third person, a free player spirit has a Lost Soul’s floating shape with the player’s own head and visible skin overlay. The face and trailing wisp both glow.
+
+Rippers consume stray Lost Souls and loose mob spirits. They spare other Rippers and the Ender Dragon. The strike separates riders from mounts and leaves the original body alive, silent and available for possession with its equipment intact. Empty bodies and ordinary undead are safe until a soul moves in.
 
 A strike against you sends your spirit flying, leaving the inventory with the body. A Ripper chasing an exposed spirit swings continuously and can damage it on contact. Fly back and use your body to reclaim it. If a Lost Soul or a Soul Larva gets there first, **punch your body once**, then use it. Player invaders follow the PvP rules above.
 
@@ -490,8 +496,8 @@ In **Alpha.47**, items sit in the middle of the curved claws in third person. In
 
 Aim at a creature within **3¼ blocks** and press **R** once to rip its soul, even with both hands full. Rebind “Rip Soul” under Miscellaneous. Keep the target in front of you and in sight through the **1.2-second windup**. The attack has a further **0.9 seconds of recovery**.
 
-- On a successful grasp, a living mob loses its soul. You recover two hearts and the vacant body keeps its gear. No loose soul comes back.
-- An unoccupied undead mob has no soul to take. A Lost Soul inhabiting a host is consumed, and a player inhabiting one is ejected.
+- On a successful grasp, a living mob’s soul flies free. You recover two hearts and the vacant body keeps its gear. Catch the spirit before it returns to keep the body empty.
+- An unoccupied undead mob has no soul to take. A Lost Soul or player inhabiting a host is ejected.
 - A player in their own body becomes a free spirit and can reclaim their body and inventory. PvP and team protections apply. Creative players, spectators and free spirits are immune.
 - To use the Regent’s sweep, empty both hands and right-click the air. The sweep and grasp share recovery time. Commands, Funeral Procession and the remaining boss attacks stay with the AI.
 

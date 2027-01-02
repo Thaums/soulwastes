@@ -22,6 +22,7 @@ final class LostSoul extends PathfinderMob {
     static final AttachmentType<Long> SCARED_UNTIL = AttachmentRegistry.createPersistent(id("scared_until"), Codec.LONG);
     private Nature nature;
     private int lived, scare, grace;
+    boolean ejected;
     private ServerPlayer victim;
     private Vec3 roam, orbit;
     private BlockPos restingPlace, hidingPlace;
@@ -43,14 +44,14 @@ final class LostSoul extends PathfinderMob {
 
     Nature nature() { return nature; }
 
-    static boolean spawn(ServerLevel level, Vec3 pos, Nature nature, boolean permanent) {
+    static LostSoul spawn(ServerLevel level, Vec3 pos, Nature nature, boolean permanent) {
         var soul = WastesMobs.SOUL.create(level, EntitySpawnReason.TRIGGERED);
-        if (soul == null) return false;
+        if (soul == null) return null;
         soul.setNature(nature);
         soul.setPos(pos);
         soul.grace = 100;
         if (permanent) soul.setPersistenceRequired();
-        return level.addFreshEntity(soul);
+        return level.addFreshEntity(soul) ? soul : null;
     }
 
     @Override public boolean checkSpawnRules(LevelAccessor level, EntitySpawnReason reason) {

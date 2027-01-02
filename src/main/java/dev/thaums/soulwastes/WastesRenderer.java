@@ -4,6 +4,7 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.entity.*;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
@@ -59,6 +60,16 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         items = context.getItemModelResolver();
         if (model instanceof RipperModel || model instanceof QueenModel)
             addLayer(new RipperEyesLayer(this, kind == Kind.QUEEN));
+        if (kind==Kind.SOUL) addLayer(new RenderLayer<>(this) {
+            private final LostSoulModel playerHead=new LostSoulModel(true);
+
+            @Override public void submit(PoseStack stack, SubmitNodeCollector nodes, int light,
+                                         State state, float yaw, float pitch) {
+                if (state.playerSkin!=null) nodes.submitModel(playerHead,state,stack,
+                        LostSoulRenderType.TEXTURED.apply(state.playerSkin),LightCoordsUtil.FULL_BRIGHT,
+                        OverlayTexture.NO_OVERLAY,0xc982bcff,null,state.outlineColor);
+            }
+        });
         if (model instanceof QueenModel) addLayer(new QueenFractures(this));
         if (model instanceof RipperModel ripper) {
             hands(ripper);
@@ -79,6 +90,8 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
 
     static final class State extends ArmedEntityRenderState {
         int pose;
+        Identifier playerSkin;
+        boolean showHat;
         boolean clinging;
         float crawl;
         org.joml.Quaternionf grip;
@@ -343,6 +356,7 @@ public final class WastesRenderer extends MobRenderer<Mob, WastesRenderer.State,
         // Clinging larvae overlap edge-on and their glow adds together.
         if (kind == Kind.LARVA) return state.clinging ? 0x72b7bdd6 : 0xc5b7bdd6;
         if (kind != Kind.SOUL) return -1;
+        if (state.playerSkin!=null) return 0xff9feaff;
         // Keep the same cool tint while an angry or passing soul fades out.
         int alpha = state.pose == LostSoul.FADE || state.pose == LostSoul.PASSING ? 0x56 : 0xdb;
         return (alpha << 24) | 0x94a3c1;
