@@ -243,7 +243,7 @@ Sarcophagi are full-width and two blocks long. Place one with a clear block ahea
 
 **Alpha.126** added six three-block statues of the court before its transformation. All three figures come in stone and gold.
 
-**Alpha.128** dresses the human figures in the same regalia as their transformed counterparts. Look for the Noble Ripper’s jewelled circlet and long stole, the Regent’s broad scalloped mantle, and the Queen’s high ruby crown. Each figure uses six cuboids including its plinth. Existing statues take on the new designs automatically.
+**Alpha.129** carves the clothing, jewellery and armour from the same stone or gold as the figure. The Noble wears a circlet and long stole, the Regent rests both hands on a sword beneath a scalloped mantle, and the Queen wears a high crown. The stone Draugr sentry shares their proportions and plinth, with a ridged helmet, breastplate and long bracers. Existing statues take on these designs automatically.
 
 In newly generated mausoleums, look for the stone Regent beside the burial chamber, the Ripper at grand entrances and the Queen in noble tombs. In the Queen’s Ward, golden human figures line the outer galleries. Look up in the central vault to see the human Queen above the clawed Rippers and four-armed Regents. The original stone guardians still stand at sealed crypts and the Regent’s landing. Existing statues keep their forms.
 
