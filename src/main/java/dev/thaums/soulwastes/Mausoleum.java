@@ -37,7 +37,7 @@ final class Mausoleum {
             crypt.sleeper(1,1,0);
         }
         for (int s : new int[]{-1,1}) {
-            crypt.statue(s*2,2,0,REGENT_STATUE,Direction.NORTH);
+            crypt.statue(s*2,2,0,HUMAN_REGENT_STATUE,Direction.NORTH);
             crypt.put(s*3,1,2,BONES);
             crypt.put(s*3,2,5,OSSUARY);
             b.put(s*3,1,-4,CHISELED);
@@ -62,7 +62,7 @@ final class Mausoleum {
                 for (int x : new int[]{-3,3}) {
                     b.put(x,0,1,SMOOTH);
                     b.put(x,1,1,CHISELED);
-                    b.statue(x,2,1,REGENT_STATUE,x>0 ? Direction.WEST : Direction.EAST);
+                    b.statue(x,2,1,HUMAN_QUEEN_STATUE,x>0 ? Direction.WEST : Direction.EAST);
                 }
             }
             case GRAND -> {
@@ -79,7 +79,7 @@ final class Mausoleum {
                     }
                     b.put(s*5,4,0,fringe(true));
                     b.put(s*5,1,-4,CHISELED);
-                    b.statue(s*5,2,-4,RIPPER_STATUE,Direction.NORTH);
+                    b.statue(s*5,2,-4,HUMAN_RIPPER_STATUE,Direction.NORTH);
                 }
                 for (int x=-4; x<=4; x++) for (int z=-4; z<=4; z++) {
                     b.put(x,6,z,Math.abs(x)==4 ? CUT : SMOOTH);

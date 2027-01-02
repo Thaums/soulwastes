@@ -34,6 +34,12 @@
     "soulwastes:golden_ripper_statue",
     "soulwastes:regent_statue",
     "soulwastes:golden_regent_statue",
+    "soulwastes:human_ripper_statue",
+    "soulwastes:human_regent_statue",
+    "soulwastes:human_queen_statue",
+    "soulwastes:golden_human_ripper_statue",
+    "soulwastes:golden_human_regent_statue",
+    "soulwastes:golden_human_queen_statue",
     "soulwastes:weathered_skull"
   ]
 }

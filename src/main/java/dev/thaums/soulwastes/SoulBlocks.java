@@ -54,6 +54,12 @@ public final class SoulBlocks {
     static final FuneraryStatue REGENT_STATUE = block("regent_statue",BUILDING,Blocks.SANDSTONE,FuneraryStatue::new);
     static final FuneraryStatue GOLDEN_RIPPER_STATUE = block("golden_ripper_statue",BUILDING,Blocks.GOLD_BLOCK,FuneraryStatue::new);
     static final FuneraryStatue GOLDEN_REGENT_STATUE = block("golden_regent_statue",BUILDING,Blocks.GOLD_BLOCK,FuneraryStatue::new);
+    static final FuneraryStatue HUMAN_RIPPER_STATUE = block("human_ripper_statue",BUILDING,Blocks.SANDSTONE,FuneraryStatue::new);
+    static final FuneraryStatue HUMAN_REGENT_STATUE = block("human_regent_statue",BUILDING,Blocks.SANDSTONE,FuneraryStatue::new);
+    static final FuneraryStatue HUMAN_QUEEN_STATUE = block("human_queen_statue",BUILDING,Blocks.SANDSTONE,FuneraryStatue::new);
+    static final FuneraryStatue GOLDEN_HUMAN_RIPPER_STATUE = block("golden_human_ripper_statue",BUILDING,Blocks.GOLD_BLOCK,FuneraryStatue::new);
+    static final FuneraryStatue GOLDEN_HUMAN_REGENT_STATUE = block("golden_human_regent_statue",BUILDING,Blocks.GOLD_BLOCK,FuneraryStatue::new);
+    static final FuneraryStatue GOLDEN_HUMAN_QUEEN_STATUE = block("golden_human_queen_statue",BUILDING,Blocks.GOLD_BLOCK,FuneraryStatue::new);
     static final ClosedSarcophagus TOMB = block("sarcophagus",BUILDING,Blocks.SANDSTONE,ClosedSarcophagus::new);
     static final Sarcophagus OPEN = block("open_sarcophagus",BUILDING,Blocks.SANDSTONE,Sarcophagus::new);
     static final FuneraryStone SKULL = block("weathered_skull",BUILDING,Blocks.BONE_BLOCK,

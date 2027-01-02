@@ -106,7 +106,8 @@ public class NobleTests {
         p.gameMode.destroyBlock(plain);
         h.assertTrue(!r.hunts(),"Ordinary stone counted as treasure");
         for (var block:java.util.List.of(COINS,GOLDEN_SKULL,GILDED_OSSUARY,GOLDEN_RIPPER_STATUE,
-                GOLDEN_REGENT_STATUE,Blocks.GOLD_BLOCK,Blocks.NETHER_GOLD_ORE,Blocks.RAW_GOLD_BLOCK,Blocks.GILDED_BLACKSTONE)) {
+                GOLDEN_REGENT_STATUE,GOLDEN_HUMAN_RIPPER_STATUE,GOLDEN_HUMAN_REGENT_STATUE,GOLDEN_HUMAN_QUEEN_STATUE,
+                Blocks.GOLD_BLOCK,Blocks.NETHER_GOLD_ORE,Blocks.RAW_GOLD_BLOCK,Blocks.GILDED_BLACKSTONE)) {
             level.setBlockAndUpdate(at,block.defaultBlockState());
             h.assertTrue(!r.hunts(),"Placement alerted a noble");
             h.assertTrue(p.gameMode.destroyBlock(at) && level.isEmptyBlock(at),"Could not break "+block);

@@ -1,0 +1,7 @@
+{
+  "parent": "soulwastes:block/human_ripper_statue_body",
+  "textures": {
+    "particle": "soulwastes:block/gold_coin_pile",
+    "figure": "soulwastes:block/crypt/golden_human_statues"
+  }
+}

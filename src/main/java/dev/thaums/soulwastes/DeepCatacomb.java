@@ -228,7 +228,7 @@ final class DeepCatacomb {
                         local.put(x,y+1,z,CHISELED);
                         var face=z<0 ? Direction.SOUTH : Direction.NORTH;
                         // The helix puts its corner supports above the lower balconies.
-                        if (x*z<0 && i==plan.decks.length-1) local.statue(x,y+2,z,RIPPER_STATUE,face);
+                        if (x*z<0 && i==plan.decks.length-1) local.statue(x,y+2,z,HUMAN_RIPPER_STATUE,face);
                         else local.put(x,y+2,z,OSSUARY);
                     }
                 }

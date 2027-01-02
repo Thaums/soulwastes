@@ -161,7 +161,7 @@ final class BurialRooms {
         if (vault) {
             for (int side : new int[]{-1,1}) {
                 b.put(side*4,0,3,CHISELED);
-                b.statue(side*4,1,3,REGENT_STATUE,Direction.NORTH);
+                b.statue(side*4,1,3,HUMAN_REGENT_STATUE,Direction.NORTH);
             }
         } else {
             // The original treasure and observer circuits occupy the central

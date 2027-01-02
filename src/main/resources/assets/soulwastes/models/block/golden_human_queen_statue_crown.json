@@ -1,0 +1,7 @@
+{
+  "parent": "soulwastes:block/human_queen_statue_crown",
+  "textures": {
+    "particle": "soulwastes:block/gold_coin_pile",
+    "figure": "soulwastes:block/crypt/golden_human_statues"
+  }
+}

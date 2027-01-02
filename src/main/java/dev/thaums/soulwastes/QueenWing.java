@@ -203,6 +203,15 @@ final class QueenWing {
         }
     }
 
+    // The outer galleries show the human court. In the heart, the Queen looks down
+    // on the transformed guardians. Keep the older four-room wing as built.
+    private static FuneraryStatue galleryFigure(Vault v,int tier) {
+        if (tier==0 && reliquary(v)) return DRAUGR_STATUE;
+        if (!v.central()) return GOLDEN_RIPPER_STATUE;
+        if (v==Vault.HEART) return tier==0 ? GOLDEN_RIPPER_STATUE : GOLDEN_HUMAN_QUEEN_STATUE;
+        return tier%2==0 ? GOLDEN_HUMAN_RIPPER_STATUE : GOLDEN_HUMAN_REGENT_STATUE;
+    }
+
     private static void vault(RuinBuilder room,Vault v,int floor,int crown,Direction shaft) {
         var hoard=v.central() ? new Hoard(room,v) : null;
         for (int x=-RADIUS;x<=RADIUS;x++) for (int z=-RADIUS;z<=RADIUS;z++) {
@@ -237,14 +246,14 @@ final class QueenWing {
             }
             if (d==7 && t==5) {
                 room.put(x,floor+1,z,CHISELED);
-                room.statue(x,floor+2,z,reliquary(v) ? DRAUGR_STATUE : GOLDEN_RIPPER_STATUE,face);
+                room.statue(x,floor+2,z,galleryFigure(v,0),face);
 
-                if (choir(v)) for (int y=floor+6;y<roof-3;y+=5) {
+                if (choir(v)) for (int y=floor+6,tier=1;y<roof-3;y+=5,tier++) {
                     // The central vault has a single four-armed Regent in each corner on these tiers.
                     if (v==Vault.HEART && (y==6 || y==11)) continue;
                     room.put(x,y-1,z,CUT);
                     room.put(x,y,z,CHISELED);
-                    room.statue(x,y+1,z,GOLDEN_RIPPER_STATUE,face);
+                    room.statue(x,y+1,z,galleryFigure(v,tier),face);
                 }
             }
             // A ring of hanging lights frames the open vertical flight lane.

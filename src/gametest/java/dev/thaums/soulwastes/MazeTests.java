@@ -335,22 +335,30 @@ public class MazeTests {
                 peak=Math.max(peak,bones+gold-5);
             }
             h.assertTrue(low<0 && peak>0 && thin<thick,"Flat hoard in "+v);
-            int eggs=0,goldRippers=0,goldRegents=0;
+            int eggs=0,goldRippers=0,goldRegents=0,humanRippers=0,humanRegents=0,queenStatues=0;
             for (var pos : BlockPos.betweenClosed(center.offset(-10,0,-10),center.offset(10,21,10))) {
                 var state=level.getBlockState(pos);
                 if (state.is(SoulBlocks.GOLDEN_SKULL)) skulls++;
                 if (state.getBlock() instanceof FuneraryStatue && state.getValue(FuneraryStatue.PART)==FuneraryStatue.Part.PLINTH) {
                     if (state.is(SoulBlocks.GOLDEN_RIPPER_STATUE)) goldRippers++;
                     else if (state.is(SoulBlocks.GOLDEN_REGENT_STATUE)) goldRegents++;
-                    else h.assertTrue(state.is(SoulBlocks.DRAUGR_STATUE),"Stone Ripper or Regent in the ward at "+pos);
+                    else if (state.is(SoulBlocks.GOLDEN_HUMAN_RIPPER_STATUE)) humanRippers++;
+                    else if (state.is(SoulBlocks.GOLDEN_HUMAN_REGENT_STATUE)) humanRegents++;
+                    else if (state.is(SoulBlocks.GOLDEN_HUMAN_QUEEN_STATUE)) queenStatues++;
+                    else h.assertTrue(state.is(SoulBlocks.DRAUGR_STATUE),"Unexpected stone figure in the ward at "+pos);
                 }
                 if (!state.is(SoulBlocks.EGG)) continue;
                 h.assertTrue(state.canSurvive(level,pos),"Unsupported clutch in "+v+" at "+pos.subtract(center));
                 eggs++;
             }
             h.assertTrue(skulls>0,"Missing golden skulls "+v);
-            if (v==QueenWing.Vault.HEART)
-                h.assertTrue(goldRippers>0 && goldRegents==8,"Missing gold statues in the heart: "+goldRippers+" / "+goldRegents);
+            if (v==QueenWing.Vault.HEART) {
+                h.assertTrue(goldRippers>0 && goldRegents==8 && queenStatues==8,"Missing guardians or upper Queen portraits");
+            } else {
+                h.assertTrue(goldRippers==0 && goldRegents==0 && queenStatues==0,"Inner guardians in "+v);
+                if (v==QueenWing.Vault.NE || v==QueenWing.Vault.WEST)
+                    h.assertTrue(humanRippers>0 && humanRegents>0,"Missing human court in "+v);
+            }
             h.assertTrue(eggs>=65,"Bare vault "+v);
             for (var exit : v.exits()) {
                 var start=v.lane(queen.position(),exit);

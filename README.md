@@ -241,6 +241,10 @@ Newly generated closed sarcophagi contain burial offerings. Opening either end r
 
 Sarcophagi are full-width and two blocks long. Place one with a clear block ahead. Use either end of a **closed sarcophagus** to reach the 54 slots beneath its carved effigy. Breaking either end drops the contents and one sarcophagus. **Open sarcophagi** hold bodies, including the Regent’s captives.
 
+**Alpha.126** adds six three-block statues of the court before its transformation. The Human Ripper folds its arms beneath a hood, the Human Regent rests both hands on a sword, and the Human Queen cradles a carved soul. All three come in stone and gold.
+
+In newly generated mausoleums, look for the stone Regent beside the burial chamber, the Ripper at grand entrances and the Queen in noble tombs. In the Queen’s Ward, golden human figures line the outer galleries. Look up in the central vault to see the human Queen above the clawed Rippers and four-armed Regents. The original stone guardians still stand at sealed crypts and the Regent’s landing. Existing statues keep their forms.
+
 The three-block statues depict the crypt’s defenders. As of **Alpha.79**, the Draugr stands upright as a human sentry in intact armor, before the fungal growth took hold. The Ripper leans forward in a hover and the Regent raises four claws beneath its gilded mantle. Give each statue three blocks of headroom. Leave a block of space around the figure for its claws and cloak. Breaking any section recovers one statue.
 
 Both stone and golden Ripper statues wear the ceremonial cloak in **Alpha.88**. A circlet frames the eyes, and matching bands on the shoulders and wrists flank a long embroidered stole. The golden statue has ruby inlays. The statues in existing worlds also wear the cloak.

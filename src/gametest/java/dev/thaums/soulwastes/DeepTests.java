@@ -396,6 +396,16 @@ public class DeepTests {
             new RuinBuilder(level,box,entrance,seed).build(Ruins.Kind.MAUSOLEUM,0,false,true,1);
             RegentTests.checkPairs(level,box);
             var center=entrance.below(16);
+            for (int side : new int[]{-1,1}) {
+                h.assertTrue(level.getBlockState(center.offset(side*2,2,0)).is(SoulBlocks.HUMAN_REGENT_STATUE),
+                        "Missing human Regents in crypt "+seed);
+                if (Mausoleum.style(seed)==Mausoleum.Style.NOBLE)
+                    h.assertTrue(level.getBlockState(entrance.offset(side*3,2,1)).is(SoulBlocks.HUMAN_QUEEN_STATUE),
+                            "Missing human Queen in noble mausoleum");
+                if (Mausoleum.style(seed)==Mausoleum.Style.GRAND)
+                    h.assertTrue(level.getBlockState(entrance.offset(side*5,2,-4)).is(SoulBlocks.HUMAN_RIPPER_STATUE),
+                            "Missing human Ripper at grand entrance");
+            }
             h.assertTrue(level.getBlockState(center.offset(-5,6,0)).is(SoulBlocks.ROOTS)
                     && level.getBlockState(center.offset(-5,1,1)).is(SoulBlocks.STEM)==(seed>=3),
                     "wrong degree of mausoleum decay for "+seed);
