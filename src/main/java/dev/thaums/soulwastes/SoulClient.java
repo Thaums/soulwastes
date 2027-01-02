@@ -42,6 +42,7 @@ public final class SoulClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        EctoplasmMote.register();
         RuinHardware.register();
         WastesArmorModel.register();
         KeyMappingHelper.registerKeyMapping(LEAVE);

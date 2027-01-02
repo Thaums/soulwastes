@@ -42,7 +42,11 @@ final class QueenWing {
         }
         Vault next() { return around(1); }
         Vault previous() { return around(-1); }
-        List<Vault> exits() {
+        // Ward ambience probes hundreds of points per tick. Reuse the
+        // connections instead of rebuilding a list for each tunnel check.
+        private static final List<List<Vault>> EXITS=java.util.Arrays.stream(values()).map(Vault::connections).toList();
+        List<Vault> exits() { return EXITS.get(ordinal()); }
+        private List<Vault> connections() {
             if (this==HEART) return List.of(WEST,NORTH,EAST,SOUTH);
             if (central() && (x==0 || z==0)) return List.of(next(),previous(),HEART);
             return List.of(next(),previous());

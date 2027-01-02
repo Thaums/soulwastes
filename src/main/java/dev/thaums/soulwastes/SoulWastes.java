@@ -3,12 +3,14 @@ package dev.thaums.soulwastes;
 import com.mojang.serialization.Codec;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.attachment.v1.*;
+import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.*;
 import net.fabricmc.fabric.api.event.player.*;
 import net.minecraft.core.Registry;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -38,8 +40,10 @@ public final class SoulWastes implements ModInitializer {
     // Synced state also tells the client which interactions to predict.
     public static final int NORMAL = 0, FREE = 1, MOB = 2, ZOMBIE = 3, VILLAGER = 4,
             BORROWED = 5, AFTERLIFE = 6, LOOSE = 7, BODY = 8, EQUIPPED = 9;
-    public static final AttachmentType<Boolean> WARD_MUSIC = AttachmentRegistry.create(id("ward_music"),
-            b -> b.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.targetOnly()));
+    static final SimpleParticleType ECTOPLASM = Registry.register(BuiltInRegistries.PARTICLE_TYPE,
+            id("ectoplasm"), FabricParticleTypes.simple());
+    static final AttachmentType<QueenWard> NEARBY_WARD = AttachmentRegistry.create(id("nearby_ward"),
+            b -> b.syncWith(QueenWard.CODEC, AttachmentSyncPredicate.targetOnly()));
     static final AttachmentType<Integer> FORM = synced("form");
     public static final AttachmentType<EntityType<?>> HOST = AttachmentRegistry.create(id("host_type"),
             b -> b.syncWith(EntityType.STREAM_CODEC, AttachmentSyncPredicate.all()));
@@ -193,16 +197,19 @@ public final class SoulWastes implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             Spirits.tick();
             for (var p : server.getPlayerList().getPlayers()) {
-                boolean ward=false;
+                // Send the shape once on approach. The client can test both the
+                // listener and individual particle positions without tracking the boss.
+                QueenWard ward=null;
                 for (var q : queens) {
-                    if (q.level()==p.level() && q.isAlive() && q.inWard(p.blockPosition())) {
-                        ward=true;
-                        break;
+                    if (q.level()!=p.level() || !q.isAlive() || q.ward()==null) continue;
+                    if (q.ward().nearby(p.blockPosition())) {
+                        ward=q.ward();
+                        if (ward.contains(p.blockPosition())) break;
                     }
                 }
-                if (ward!=p.hasAttached(WARD_MUSIC)) {
-                    if (ward) p.setAttached(WARD_MUSIC,true);
-                    else p.removeAttached(WARD_MUSIC);
+                if (!java.util.Objects.equals(ward,p.getAttached(NEARBY_WARD))) {
+                    if (ward!=null) p.setAttached(NEARBY_WARD,ward);
+                    else p.removeAttached(NEARBY_WARD);
                 }
                 PhaseEffect.wear(p);
                 SpoulGhoul.checkGrip(p);

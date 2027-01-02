@@ -157,6 +157,23 @@ public class BroodTests {
         h.succeed();
     }
 
+    @GameTest public void olderWardBoundaries(GameTestHelper h) {
+        var q=h.spawn(WastesMobs.QUEEN,2,2,2);
+        var p=stage(h,225);
+        q.snapTo(p.above(2),0,0);
+        for (int height:new int[]{QueenChamber.LEGACY,QueenChamber.SINGLE}) {
+            q.bind(p.below(6),height);
+            h.assertTrue(q.inWard(p.offset(7,height-1,7)) && !q.inWard(p.above(height))
+                    && !q.inWard(p.east(8).above()) && !q.inWard(p),"Wrong single-room bounds");
+        }
+        q.bind(p.below(6),QueenChamber.HEIGHT);
+        var annex=p.east(QueenWing.WIDTH).north(QueenWing.DEPTH);
+        h.assertTrue(q.inWard(annex.below(7)) && !q.inWard(annex.below(8))
+                && !q.inWard(p.below()) && q.ward().nearby(annex.north(31)),"Wrong sunken annex bounds");
+        q.discard();
+        h.succeed();
+    }
+
     @GameTest public void sentryExploresBelowCeiling(GameTestHelper h) {
         var level=h.getLevel();
         var p=stage(h,288);

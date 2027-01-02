@@ -74,6 +74,8 @@ The Draugr helmet, chestplate, leggings and boots are four separate pieces with 
 
 ## The Queen’s chambers
 
+**Alpha.121** replaces biome particles inside the living Queen’s chambers and connecting passages with drifting cyan motes of ectoplasm. The effect ends at the walls. When the Queen dies, normal biome particles return as the remaining motes fade. Torches, attacks and spell effects continue throughout.
+
 Find the Grand Burial Shaft midway along one of the four sides of the sanctum. Look for the four-eyed mural on the wall facing the Queen at the first gallery above the lowest crossing. Defeat the Regent and use its **Regent’s Seal** on any of the nine panels. A circle of soul fire and pale sparks breaks across the mural. The doorway stays open. Opening it consumes one seal in Survival, so finish any business with the guards first.
 
 The Queen’s purple health bar follows her between chambers. At the killing blow the brood scatters, her shell cracks and cyan-white rays shine from her chest. The rays follow her as she reels from side to side, slumps, then rears up with all six claws spread. Her shell dissolves pixel by pixel as the light intensifies. She bursts into souls 5½ seconds after the blow. Her death immediately releases the seals and Warded Soul Sandstone in that Catacomb, including rooms you visit later. You can then break the panels and mine the lining with a pickaxe for ordinary Soul Sandstone. Other Catacombs keep their own protection.
@@ -132,6 +134,8 @@ The Infested Collector takes bottled souls. Keep them bottled while you shop. It
 Stock is shared between players and replenishes when you next open the shop at least 24,000 game ticks after the first purchase. Each trader wears a real chest-slot item. A helmet takes the place of the hood on a humanoid. The **Traveller’s Robe** carries satchels and charms. The **Tattered Robe** carries six glass bottles on a Collector or Regent and two on a humanoid. Each holds a miniature animated Lost Soul. These are decorative and do not count as nearby spirits. On a Collector or Regent, pale sparks and tiny soul wisps drift from their corks. The Minimal particle setting hides this effect. Like the Regent’s Mantle, each robe drops if still equipped on death. You can also ring a bell up close, use a charged Soul Scythe during the stun, then possess the empty trader and move its robe. The infestation stays with the body. Both robes can be worn by players, Collectors and Regents.
 
 ## Finding the [Soul Wastes](https://imgur.com/a/U8oatjJ)
+
+**Alpha.121** thins the ash in the Soul Wastes. Watch for the occasional ghostly face rising from exposed Soul Sand, Possessed Soul Sand, Soul Soil or Soul Sandstone. These use Minecraft’s `soul` particle.
 
 Explore **new Nether chunks** with the standard Nether generator and **Generate Structures** enabled. Since **Alpha.33**, catacombs, mausoleums and shrines protect their masonry and carved spaces from later terrain decoration, including basalt columns from neighbouring chunks. Single-entrance vaults face the doorway. Existing chunks keep their blocks and partially generated vaults keep their original orientation. For a complete new maze, look for a catacomb entrance at least 144 blocks from previously generated chunks.
 

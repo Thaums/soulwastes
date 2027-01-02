@@ -32,6 +32,7 @@ final class RipperQueen extends Ripper {
     private boolean collectingLoot;
     private BroodPatch[] brood;
     private BlockPos catacomb;
+    private QueenWard ward;
     BlockPos royalGate;
     private Vec3 nest, lastHit;
     private Entity attacker;
@@ -64,21 +65,20 @@ final class RipperQueen extends Ripper {
         nest=position();
         lowVault=height<=QueenChamber.LEGACY;
         retreat=height==QueenChamber.HEIGHT ? new QueenRetreat(central) : null;
+        ward=wardBounds();
     }
 
     boolean belongsTo(BlockPos floor) { return floor.equals(catacomb); }
 
-    // Measure from the original nursery floor, even while fleeing through a shaft.
-    boolean inWard(BlockPos pos) {
-        if (catacomb==null || nest==null) return false;
-        int x=pos.getX()-Mth.floor(nest.x), z=pos.getZ()-Mth.floor(nest.z);
-        int floor=Mth.floor(nest.y)-2, y=pos.getY()-floor;
-        if (Math.abs(x)>QueenWing.WIDTH+QueenWing.RADIUS || Math.abs(z)>QueenWing.DEPTH+QueenWing.RADIUS)
-            return false;
-        if (retreat==null) return Math.abs(x)<8 && Math.abs(z)<8 && y>0
-                && y<(lowVault ? QueenChamber.LEGACY : QueenChamber.SINGLE);
-        return QueenWing.contains(retreat.central(),floor-catacomb.getY(),x,y,z);
+    private QueenWard wardBounds() {
+        if (catacomb==null || nest==null) return null;
+        var floor=BlockPos.containing(nest).below(2);
+        int height=retreat!=null ? QueenChamber.HEIGHT : lowVault ? QueenChamber.LEGACY : QueenChamber.SINGLE;
+        return new QueenWard(floor,floor.getY()-catacomb.getY(),height,retreat!=null && retreat.central());
     }
+
+    QueenWard ward() { return ward; }
+    boolean inWard(BlockPos pos) { return ward!=null && ward.contains(pos); }
 
     boolean ownsEgg(Vec3 at) {
         if (nest==null) return distanceToSqr(at)<=14*14;
@@ -138,6 +138,7 @@ final class RipperQueen extends Ripper {
         nest=in.read("Nest",Vec3.CODEC).orElse(null);
         lowVault=in.getBooleanOr("LowVault",catacomb!=null);
         retreat=nest==null ? null : QueenRetreat.load(in);
+        ward=wardBounds();
         phase=in.getDoubleOr("FlightPhase",0);
         // Older queens already hatched six. Only add the new seats once,
         // even when some of the original brood are dead or out defending her.

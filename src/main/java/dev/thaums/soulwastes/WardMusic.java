@@ -19,7 +19,8 @@ public final class WardMusic {
     private int progress, retry;
 
     public static boolean inside(Player player) {
-        return player.isAlive() && player.hasAttached(SoulWastes.WARD_MUSIC);
+        var ward=player.getAttached(SoulWastes.NEARBY_WARD);
+        return player.isAlive() && ward!=null && ward.contains(player.blockPosition());
     }
 
     public SoundInstance current() { return boss!=null ? boss : background; }

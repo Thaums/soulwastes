@@ -25,7 +25,7 @@
           "particle": {
             "type": "minecraft:ash"
           },
-          "probability": 0.0075
+          "probability": 0.00015
         }
       ]
     },
