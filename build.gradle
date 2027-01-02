@@ -2,7 +2,7 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.19.7'
 }
 
-version = '0.1.0-alpha.129'
+version = '0.1.0-alpha.130'
 group = 'dev.thaums'
 
 dependencies {

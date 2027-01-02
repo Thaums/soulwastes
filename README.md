@@ -245,6 +245,8 @@ Sarcophagi are full-width and two blocks long. Place one with a clear block ahea
 
 **Alpha.129** carves the clothing, jewellery and armour from the same stone or gold as the figure. The Noble wears a circlet and long stole, the Regent rests both hands on a sword beneath a scalloped mantle, and the Queen wears a high crown. The stone Draugr sentry shares their proportions and plinth, with a ridged helmet, breastplate and long bracers. Existing statues take on these designs automatically.
 
+**Alpha.130** gives the stone court and Draugr the grain and carved edges of Soul Sandstone. The golden court has polished highlights on the faces, hands and regalia, with ruby eyes and inlays like those of the golden Ripper and Regent. Both finishes appear on existing statues, busts and inventory items.
+
 In newly generated mausoleums, look for the stone Regent beside the burial chamber, the Ripper at grand entrances and the Queen in noble tombs. In the Queen’s Ward, golden human figures line the outer galleries. Look up in the central vault to see the human Queen above the clawed Rippers and four-armed Regents. The original stone guardians still stand at sealed crypts and the Regent’s landing. Existing statues keep their forms.
 
 The three-block statues depict the crypt’s defenders. As of **Alpha.79**, the Draugr stands upright as a human sentry in intact armor, before the fungal growth took hold. The Ripper leans forward in a hover and the Regent raises four claws beneath its gilded mantle. Give each statue three blocks of headroom. Leave a block of space around the figure for its claws and cloak. Breaking any section recovers one statue.
