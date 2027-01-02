@@ -74,6 +74,8 @@ The Draugr helmet, chestplate, leggings and boots are four separate pieces with 
 
 ## The Queen’s chambers
 
+**Alpha.125** gives the Golden Draugr Skull a broad brow, recessed ruby eyes and a straight jaw inspired by the skeleton skull. Its gold finish catches the light along the brow and cheeks. The block and inventory item share one cuboid.
+
 **Alpha.124** brings back the three original gold pile tops from Alpha.122. Only the borders have changed so adjacent piles meet without a dark line.
 
 **Alpha.123** increases the Ward’s dust density by 2.5× while preserving the size and speed of each grain. Golden Draugr Skulls have their lower jaws back in the same single cuboid. The three coin surfaces share a continuous pattern at the edges. Warded Soul Sandstone now carries a carved amber eye in the same courses as Cut Soul Sandstone.
