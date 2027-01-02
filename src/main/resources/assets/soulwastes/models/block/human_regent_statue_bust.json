@@ -7,27 +7,27 @@
   },
   "elements": [
     {
-      "from": [2.04, 0, 3.53],
-      "to": [13.96, 4.0975, 12.47],
+      "from": [2.82, 0, 3.56],
+      "to": [13.18, 3.7, 12.44],
       "faces": {
-        "north": { "uv": [2.75, 5.75, 4.75, 6.4375], "texture": "#figure" },
-        "east": { "uv": [0, 5, 1.5, 5.6875], "texture": "#figure" },
-        "south": { "uv": [2.75, 5.75, 4.75, 6.4375], "texture": "#figure" },
-        "west": { "uv": [0, 5, 1.5, 5.6875], "texture": "#figure" },
-        "up": { "uv": [9, 1.75, 11, 3.25], "texture": "#figure" },
-        "down": { "uv": [11, 1.75, 13, 3.25], "texture": "#figure" }
+        "north": { "uv": [2.75, 7.25, 4.5, 7.875], "texture": "#figure" },
+        "east": { "uv": [4.5, 7.375, 6, 8], "texture": "#figure" },
+        "south": { "uv": [2.75, 7.25, 4.5, 7.875], "texture": "#figure" },
+        "west": { "uv": [4.5, 7.375, 6, 8], "texture": "#figure" },
+        "up": { "uv": [13.625, 1.75, 15.375, 3.25], "texture": "#figure" },
+        "down": { "uv": [13.625, 1.75, 15.375, 3.25], "texture": "#figure" }
       }
     },
     {
-      "from": [4.275, 4.0975, 4.275],
-      "to": [11.725, 12.2925, 11.725],
+      "from": [3.93, 3.7, 4.3],
+      "to": [12.07, 12.58, 11.7],
       "faces": {
-        "north": { "uv": [1.5, 3.5, 2.75, 4.875], "texture": "#figure" },
-        "east": { "uv": [2.75, 3.5, 4, 4.875], "texture": "#figure" },
-        "south": { "uv": [2.75, 3.5, 4, 4.875], "texture": "#figure" },
-        "west": { "uv": [2.75, 3.5, 4, 4.875], "texture": "#figure" },
-        "up": { "uv": [4, 3.5, 5.25, 4.75], "texture": "#figure" },
-        "down": { "uv": [5.25, 3.5, 6.5, 4.75], "texture": "#figure" }
+        "north": { "uv": [1.75, 3, 3.125, 4.5], "texture": "#figure" },
+        "east": { "uv": [5.875, 3, 7.125, 4.5], "texture": "#figure" },
+        "south": { "uv": [3.125, 3, 4.5, 4.5], "texture": "#figure" },
+        "west": { "uv": [5.875, 3, 7.125, 4.5], "texture": "#figure" },
+        "up": { "uv": [7.125, 4.375, 8.5, 5.625], "texture": "#figure" },
+        "down": { "uv": [0, 4.5, 1.375, 5.75], "texture": "#figure" }
       }
     }
   ]
