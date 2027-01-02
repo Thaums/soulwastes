@@ -54,6 +54,8 @@ Nobles ignore passing players, free spirits, ordinary noises and patrol alarms. 
 
 ## Draugr and hall sentries
 
+**Alpha.118** keeps the standard humanoid animations and bends the Draugr’s long arms at the elbows for archery. The drawing hand follows the bowstring. When loading a crossbow, the free hand pulls the string back and then supports the stock. Both poses work left- and right-handed.
+
 **Alpha.117** uses Minecraft’s humanoid model and renderer for active Draugr, including player and mob possession. Walking, swimming, crouching, riding, attacking and using items follow the standard animation code. Vacant Draugr still slump against walls or lie in their sarcophagi.
 
 **Alpha.70** adds Draugr to newly generated catacombs and mausoleums. Look in open sarcophagi and along the walls. A vacant Draugr stays where it fell. A free player can right-click it to take control and use its inventory. A Lost Soul brings its own temperament. Rippers ignore empty Draugr and their own brood, but can detect a player or Lost Soul inside.

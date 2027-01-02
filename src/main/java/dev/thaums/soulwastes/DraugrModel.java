@@ -40,10 +40,12 @@ final class DraugrModel extends HumanoidModel<DraugrRenderer.State> {
 
     @Override public void translateToHand(HumanoidRenderState state,HumanoidArm arm,PoseStack stack) {
         super.translateToHand(state,arm,stack);
-        getArm(arm).getChild("limb").translateAndRotate(stack);
+        var limb=getArm(arm).getChild("limb");
+        var forearm=limb.getChild("forearm");
+        limb.translateAndRotate(stack);
+        forearm.translateAndRotate(stack);
+        forearm.getChild("hand").translateAndRotate(stack);
         boolean r=arm==HumanoidArm.RIGHT;
-        // Move the vanilla item grip to the end of the longer forearm.
-        stack.translate(0,18/16f,0);
         if (state instanceof DraugrRenderer.State d && restingSword(d,arm)) {
             stack.rotateDegrees(Axis.XP,80);
             stack.rotateDegrees(Axis.YP,r ? -61 : 61);
@@ -66,6 +68,7 @@ final class DraugrModel extends HumanoidModel<DraugrRenderer.State> {
         head.getChild("crown").visible=(!s.crowned || s.helmet) && !s.queenCrown && !s.queenHood;
         chest.getChild("armor").visible=chest.getChild("pall").visible=s.cuirass;
         left.getChild("armor").visible=right.getChild("armor").visible=s.cuirass;
+        left.getChild("forearm").getChild("bracer").visible=right.getChild("forearm").getChild("bracer").visible=s.cuirass;
         right.getChild("shoulder_spouls").visible=s.cuirass && !s.noble;
         left.getChild("sleeve").visible=right.getChild("sleeve").visible=s.noble && !s.cuirass && !s.queenMantle;
         chest.getChild("quiver").visible=s.marksman;
@@ -83,6 +86,7 @@ final class DraugrModel extends HumanoidModel<DraugrRenderer.State> {
         if (s.posture==Draugr.ACTIVE) {
             jaw.xRot=.4f+.04f*(float)Math.sin(s.ageInTicks*.14f);
             hips.getChild("tabard").xRot+=Math.min(0,Math.min(leftLeg.xRot,rightLeg.xRot))*.55f;
+            DraugrAim.apply(this,s);
         } else rest(s);
         hips.getChild("regalia").xRot=hips.getChild("tabard").xRot;
     }
@@ -127,6 +131,21 @@ final class DraugrModel extends HumanoidModel<DraugrRenderer.State> {
                 .getEulerAnglesZYX(new Vector3f());
         part.setPos(pos.x,pos.y,pos.z);
         part.setRotation(angles.x,angles.y,angles.z);
+    }
+
+    private static PartDefinition arm(PartDefinition root,String name,float sign,int bracerU) {
+        // Split the existing 20-pixel texture strip at the elbow. Preserve
+        // the hand's original end cap and all the straight bind positions.
+        var limb=root.addOrReplaceChild(name,CubeListBuilder.create(),PartPose.offset(sign*5,-1,0))
+                .addOrReplaceChild("limb",CubeListBuilder.create()
+                        .texOffs(0,38).addBox(-1,-1,-1,2,10,2),PartPose.offset(sign*.86f,0,0));
+        var forearm=limb.addOrReplaceChild("forearm",CubeListBuilder.create()
+                .texOffs(0,48).addBox(-1,0,-1,2,10,2,java.util.EnumSet.complementOf(java.util.EnumSet.of(Direction.DOWN)))
+                .texOffs(0,38).addBox(-1,0,-1,2,10,2,Set.of(Direction.DOWN)),PartPose.offset(0,DraugrAim.BONE,0));
+        forearm.addOrReplaceChild("bracer",CubeListBuilder.create()
+                .texOffs(bracerU,118).addBox(-1.5f,.85f,-1.5f,3,6,3),PartPose.ZERO);
+        forearm.addOrReplaceChild("hand",CubeListBuilder.create(),PartPose.offset(0,DraugrAim.BONE,0));
+        return limb;
     }
 
     // Box UVs and pivots in model pixels. Armour is a separate child of
@@ -190,22 +209,14 @@ final class DraugrModel extends HumanoidModel<DraugrRenderer.State> {
         pall.addOrReplaceChild("armor", CubeListBuilder.create()
                 .texOffs(32,105).addBox(-4f, 0f, 0f, 8f, 13f, 0f, back),
                 PartPose.ZERO);
-        var leftArm = root.addOrReplaceChild("left_arm",CubeListBuilder.create(),PartPose.offset(5,-1,0))
-                .addOrReplaceChild("limb", CubeListBuilder.create()
-                .texOffs(0,38).addBox(-1f, -1f, -1f, 2f, 20f, 2f),
-                PartPose.offset(.86f,0,0));
+        var leftArm=arm(root,"left_arm",1,44);
         leftArm.addOrReplaceChild("armor", CubeListBuilder.create()
-                .texOffs(22,80).addBox(-2.08f, -2.36f, -3f, 5f, 5f, 6f)
-                .texOffs(44,118).addBox(-1.5f, 9.85f, -1.5f, 3f, 6f, 3f),
+                .texOffs(22,80).addBox(-2.08f, -2.36f, -3f, 5f, 5f, 6f),
                 PartPose.ZERO);
-        var rightArm = root.addOrReplaceChild("right_arm",CubeListBuilder.create(),PartPose.offset(-5,-1,0))
-                .addOrReplaceChild("limb", CubeListBuilder.create()
-                .texOffs(0,38).addBox(-1f, -1f, -1f, 2f, 20f, 2f),
-                PartPose.offset(-.86f,0,0));
+        var rightArm=arm(root,"right_arm",-1,32);
         rightArm.addOrReplaceChild("armor", CubeListBuilder.create()
                 .texOffs(0,80).addBox(-2.92f, -2.36f, -3f, 5f, 5f, 6f)
-                .texOffs(33,54).addBox(-5.49f, 0.95f, -2.2f, 3f, 0f, 4f, shelf)
-                .texOffs(32,118).addBox(-1.5f, 9.85f, -1.5f, 3f, 6f, 3f),
+                .texOffs(33,54).addBox(-5.49f, 0.95f, -2.2f, 3f, 0f, 4f, shelf),
                 PartPose.ZERO);
         var shoulderSpouls = rightArm.addOrReplaceChild("shoulder_spouls", CubeListBuilder.create(),
                 PartPose.offset(-1.23f, -2.11f, 0.33f));

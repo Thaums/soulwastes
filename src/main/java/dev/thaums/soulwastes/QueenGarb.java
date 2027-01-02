@@ -276,8 +276,12 @@ final class QueenGarb extends RenderLayer<WastesRenderer.State, EntityModel<Wast
                     pose.pushPose();
                     model.translateToShoulder(side,pose);
                     draw("sleeve",pose,nodes,light);
-                    var rotation=new Quaternionf().rotationZYX(root.zRot,root.yRot,root.xRot)
-                            .rotateZYX(arm.zRot,arm.yRot,arm.xRot);
+                    var limb=arm.getChild("limb");
+                    var forearm=limb.getChild("forearm");
+                    forearm.translateAndRotate(pose);
+                    pose.translate(0,-DraugrAim.BONE/16,0);
+                    var rotation=DraugrAim.rotation(root).mul(DraugrAim.rotation(arm))
+                            .mul(DraugrAim.rotation(limb)).mul(DraugrAim.rotation(forearm));
                     cuffs(parts,FITTED_TEXTURE,pose,nodes,light,rotation,state.ageInTicks,i);
                     pose.popPose();
                 }
