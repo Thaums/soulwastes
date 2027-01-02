@@ -241,7 +241,9 @@ Newly generated closed sarcophagi contain burial offerings. Opening either end r
 
 Sarcophagi are full-width and two blocks long. Place one with a clear block ahead. Use either end of a **closed sarcophagus** to reach the 54 slots beneath its carved effigy. Breaking either end drops the contents and one sarcophagus. **Open sarcophagi** hold bodies, including the Regent’s captives.
 
-**Alpha.126** adds six three-block statues of the court before its transformation. The Human Ripper folds its arms beneath a hood, the Human Regent rests both hands on a sword, and the Human Queen cradles a carved soul. All three come in stone and gold.
+**Alpha.126** added six three-block statues of the court before its transformation. All three figures come in stone and gold.
+
+**Alpha.127** simplifies the carvings, including those already placed. The hooded Human Ripper and the sword-bearing Human Regent each use five cuboids, including the plinth. The Human Queen uses a sixth for her crown. The folds, cuffs, blade and cupped soul are part of the textures.
 
 In newly generated mausoleums, look for the stone Regent beside the burial chamber, the Ripper at grand entrances and the Queen in noble tombs. In the Queen’s Ward, golden human figures line the outer galleries. Look up in the central vault to see the human Queen above the clawed Rippers and four-armed Regents. The original stone guardians still stand at sealed crypts and the Regent’s landing. Existing statues keep their forms.
 
