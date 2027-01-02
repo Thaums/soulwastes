@@ -7,7 +7,7 @@ import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.util.LightCoordsUtil;
 
 final class EctoplasmMote extends SingleQuadParticle {
-    private final float phase, drift;
+    private final float phase, drift, lift, opacity;
 
     static void register() {
         ParticleProviderRegistry.getInstance().register(SoulWastes.ECTOPLASM,
@@ -16,24 +16,27 @@ final class EctoplasmMote extends SingleQuadParticle {
 
     private EctoplasmMote(ClientLevel level,double x,double y,double z,SpriteSet sprites) {
         super(level,x,y,z,sprites.first());
-        setSprite(sprites.get(random));
-        lifetime=64+random.nextInt(57);
+        lifetime=160+random.nextInt(81);
         phase=random.nextFloat()*(float)(Math.PI*2);
-        drift=.005f+random.nextFloat()*.009f;
-        quadSize=.08f+random.nextFloat()*.09f;
-        setColor(.31f+random.nextFloat()*.39f,.96f,1);
+        drift=.0009f+random.nextFloat()*.00085f;
+        lift=(random.nextFloat()-.5f)*.0016f;
+        opacity=.4f+random.nextFloat()*.2f;
+        // Only one texel of the 8x8 ash sprite is visible.
+        quadSize=.075f+random.nextFloat()*.075f;
+        setColor(.48f+random.nextFloat()*.2f,.88f,.94f);
         setAlpha(0);
-        setSize(.08f,.08f);
+        setSize(quadSize*.25f,quadSize*.25f);
     }
 
     @Override public void tick() {
-        double angle=phase+age*.058;
+        // A gentle cross-current, with some grains settling and others rising.
+        double angle=phase+age*.009;
         xd=drift*Math.cos(angle);
         zd=drift*Math.sin(angle);
-        yd=.006+.011*Math.sin(angle*1.6);
+        yd=lift+.00065*Math.sin(phase+age*.018);
         super.tick();
-        float fade=Math.clamp(Math.min(age,lifetime-age)/16f,0,1);
-        setAlpha(fade*(.75f+.18f*(float)Math.sin(angle*2)));
+        float fade=Math.clamp(Math.min(age,lifetime-age)/40f,0,1);
+        setAlpha(opacity*fade);
     }
 
     @Override protected int getLightCoords(float delta) { return LightCoordsUtil.FULL_BRIGHT; }

@@ -96,13 +96,16 @@ public class ParticlesClientTest implements FabricClientGameTest {
                     System.out.println("Ward motes at "+point+" = "+motes.size());
                     if (motes.isEmpty() || !motes.stream().allMatch(EctoplasmMote.class::isInstance))
                         throw new AssertionError("Biome particles in the Ward at "+point+": "+motes.size());
-                    var mote=motes.getFirst();
-                    var start=mote.getBoundingBox().getCenter();
-                    for (int i=0;i<12;i++) mote.tick();
-                    if (mote.getBoundingBox().getCenter().distanceToSqr(start)<.001)
-                        throw new AssertionError("Stationary ectoplasm");
-                    for (int i=12;i<=mote.getLifetime();i++) mote.tick();
-                    if (mote.isAlive()) throw new AssertionError("Mote outlived its fade");
+                    for (var mote:motes) {
+                        var start=mote.getBoundingBox().getCenter();
+                        for (int i=0;i<20;i++) mote.tick();
+                        double distance=mote.getBoundingBox().getCenter().distanceTo(start);
+                        if (distance<.01 || distance>.05)
+                            throw new AssertionError("Unexpected dust drift in one second: "+distance);
+                        if (mote.getLifetime()<160) throw new AssertionError("Short-lived dust");
+                        for (int i=20;i<=mote.getLifetime();i++) mote.tick();
+                        if (mote.isAlive()) throw new AssertionError("Mote outlived its fade");
+                    }
                 }
                 if (sample(mc,OUTSIDE).size()<200) throw new AssertionError("Suppressed ash outside the wall");
                 mc.particleEngine.clearParticles();
