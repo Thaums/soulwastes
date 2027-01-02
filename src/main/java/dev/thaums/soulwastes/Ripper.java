@@ -598,10 +598,10 @@ class Ripper extends Monster {
             pose(DETECTED);
             windup = 0;
         } else if (prey instanceof LostSoul soul) {
-            Spirits.burst(soul);
-            sounds.strike(level, this);
-            soul.discard();
-            heal(4);
+            if (ripSoul(soul,this)) {
+                sounds.strike(level, this);
+                heal(4);
+            }
             cooldown = 20;
             prey = null;
         } else {

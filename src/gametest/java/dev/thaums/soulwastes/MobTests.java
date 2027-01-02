@@ -27,6 +27,21 @@ import net.minecraft.world.phys.Vec3;
 import static dev.thaums.soulwastes.SoulWastes.*;
 
 public class MobTests {
+    @GameTest public void ripperFeedsOnNaturalLostSoul(GameTestHelper h) {
+        var at=Vec3.atBottomCenterOf(h.absolutePos(BlockPos.ZERO).above(242));
+        var r=h.spawn(WastesMobs.RIPPER,1,1,1);
+        r.snapTo(at);
+        r.setNoAi(false);
+        var soul=h.spawn(WastesMobs.SOUL,1,1,1);
+        soul.snapTo(at.add(0,1,1));
+        r.prey=soul;
+        r.customServerAiStep(h.getLevel());
+        h.assertTrue(soul.isRemoved() && r.hasAttached(WastesMobs.FEEDING),
+                "A naturally spawned Lost Soul bypassed the feeding effect");
+        r.discard();
+        h.succeed();
+    }
+
     @GameTest public void ripperAppearanceOnReload(GameTestHelper h) {
         var level = h.getLevel();
         var ripper = WastesMobs.RIPPER.create(level, EntitySpawnReason.NATURAL);
