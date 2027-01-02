@@ -22,7 +22,10 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 final class Regent extends Ripper {
     private static final TagKey<DamageType> NON_PHYSICAL =
@@ -68,6 +71,8 @@ final class Regent extends Ripper {
     Rotation shaftTurn=Rotation.NONE;
     FuneralProcession procession;
     private LivingEntity collection;
+    private final Map<UUID,Integer> failedPickups=new HashMap<>();
+    private Vec3 pickupPoint;
     private int searchDelay,approachTicks;
     private Move move=Move.REST;
     private int age, delay, nextCommand, combo, respite;
@@ -196,11 +201,14 @@ final class Regent extends Ripper {
         super.glide(goal,patrolling && !furious ? speed*.73 : speed);
         if (move==Move.CARRY) {
             // Turn the burden gradually, including at the top of the shaft.
-            float yaw=previous+Math.clamp(Mth.wrapDegrees(getYRot()-previous),-6,6);
-            setYRot(yaw);
-            setYHeadRot(yaw);
-            setYBodyRot(yaw);
+            carryYaw(previous+Math.clamp(Mth.wrapDegrees(getYRot()-previous),-6,6));
         }
+    }
+
+    void carryYaw(float yaw) {
+        setYRot(yaw);
+        setYHeadRot(yaw);
+        setYBodyRot(yaw);
     }
 
     float pursuitWeight(float delta) { return Mth.lerp(delta,oldPursuitWeight,pursuitWeight); }
@@ -501,33 +509,62 @@ final class Regent extends Ripper {
         }
     }
 
-    // Approach on patrol, never teleport a distant body into the claws.
-    // Recheck occupancy and the destination at pickup and throughout transit.
+    // A failed approach or blocked carry should not monopolize the patrol.
+    // Keep this local to the Regent, leaving possession and combat unaffected.
+    void defer(LivingEntity body) {
+        failedPickups.put(body.getUUID(),tickCount+600);
+    }
+
+    boolean deferred(LivingEntity body) {
+        return failedPickups.getOrDefault(body.getUUID(),0)>tickCount;
+    }
+
+    private boolean skipPickup() {
+        defer(collection);
+        collection=null;
+        searchDelay=5;
+        return false;
+    }
+
     private boolean collect() {
         if (collection==null) {
             if (searchDelay>0) return false;
             searchDelay=20;
+            failedPickups.values().removeIf(until->until<=tickCount);
             collection=FuneralProcession.findBody(this);
             if (collection==null) return false;
             approachTicks=0;
+            pickupPoint=null;
         }
         var body=collection;
-        if (!FuneralProcession.available(body) || body.level()!=level() || distanceToSqr(body)>28*28
-                || ++approachTicks>160) {
+        if (!FuneralProcession.available(body) || body.level()!=level() || distanceToSqr(body)>28*28) {
             collection=null;
-            searchDelay=40;
             return false;
         }
+        if (++approachTicks>160) return skipPickup();
         patrol.chase(position());
+        if (pickupPoint!=null && position().distanceToSqr(pickupPoint)>.04) {
+            glide(pickupPoint,.28);
+            return true;
+        }
         if (distanceToSqr(body)>6.25 || !hasLineOfSight(body)) {
+            if (pickupPoint!=null) return skipPickup();
             glide(body.position().add(0,.18,0),.35);
             return true;
         }
-        collection=null;
-        procession=FuneralProcession.begin(this,body);
-        if (procession==null) { searchDelay=100; return false; }
         WastesMobs.face(this,body.position().subtract(position()));
+        procession=FuneralProcession.begin(this,body);
+        if (procession==null) {
+            if (pickupPoint!=null || FuneralProcession.canLift(body,position(),getYRot())) return skipPickup();
+            pickupPoint=FuneralProcession.pickupPoint(this,body);
+            if (pickupPoint==null) return skipPickup();
+            glide(pickupPoint,.28);
+            return true;
+        }
+        // Travel runs before follow(). Do not coast into the wall after
+        // checking the lift at this position.
         brake();
+        setDeltaMovement(Vec3.ZERO);
         change(Move.CARRY);
         return true;
     }

@@ -213,6 +213,8 @@ The Regent has 120 health and 10 armour. It circles the graves and listens withi
 
 **Funeral Procession.** The Regent can carry off the body it just emptied. On patrol it also looks for visible, vacant bodies nearby, including undead, abandoned player bodies and creatures emptied by a scythe or another Ripper. If the Regent ejects you from a host, it can take that host while your original body stays where you left it. It leaves occupied hosts and bodies already at rest alone.
 
+**Alpha.120** lets a Regent back away from a wall or approach from the side to lift a seated Draugr. If the Regent cannot reach a body or the carry is obstructed, it leaves that body alone for 30 seconds and can collect another. Other Regents and spirits can still reach the body.
+
 The Regent cradles its captive across its lower arms. Watch for swipes from its free upper claws. Any physical hit that deals damage makes the Regent drop the body immediately, even an arrow from a dispenser. The body falls from the claws and can take fall damage. The Regent can fight back immediately. Right-clicking its back does nothing. A bell stun, killing the Regent or the return of the captive’s loose soul also frees the body.
 
 Check the two open sarcophagi on the highest balcony first. If neither is available, the Regent can use another nearby open sarcophagus. The body lies face up with its head at the carved head end and keeps its equipment. Right-click your released body to recover your inventory. The usual preservation timer still applies. Possessing a host or breaking the tomb ends its resting pose.

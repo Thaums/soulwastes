@@ -549,10 +549,106 @@ public class RegentTests {
                 h.assertTrue(r.procession.body==body && Spirits.carried(body) && !HostControl.vacant(body),
                         "Wrong or possessable captive");
                 r.procession.follow();
+                h.assertTrue(Spirits.carried(body),"Dropped the captive in transit");
             }
         }
         h.assertTrue(pickedUp && Burial.resting(body) && !Spirits.carried(body) && HostControl.vacant(body),
                 "No delivery, picked up="+pickedUp+" Regent "+r.position()+" body "+body.position());
+    }
+
+    @GameTest public void liftDraugrAwayFromWall(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(105);
+        var r=h.spawn(WastesMobs.REGENT,1,2,1);
+        r.setNoAi(false);
+        r.bind(at.below(2));
+        var body=h.spawn(WastesMobs.DRAUGR,1,2,2);
+        var head=at.north(5);
+        level.setBlockAndUpdate(head,OPEN.part(Direction.EAST,Sarcophagus.Section.HEAD));
+        level.setBlockAndUpdate(head.east(),OPEN.part(Direction.EAST,Sarcophagus.Section.FOOT));
+        for (int x=-3;x<=3;x++) for (int y=0;y<4;y++)
+            level.setBlockAndUpdate(at.offset(x,y,1),Blocks.NETHER_BRICKS.defaultBlockState());
+        level.setBlockAndUpdate(at.below(),Blocks.NETHER_BRICKS.defaultBlockState());
+        var seat=Vec3.atBottomCenterOf(at);
+        body.snapTo(seat,180,0);
+        body.rest();
+        body.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.IRON_SWORD));
+        r.snapTo(seat.add(0,0,-.5),0,0);
+        h.assertTrue(body.posture()==Draugr.SLUMPED && r.hasLineOfSight(body)
+                && level.noCollision(r,r.getBoundingBox())
+                && !level.noCollision(body,RegentCradle.at(0).bounds(r.position(),0)),"Expected a blocked first lift");
+        r.customServerAiStep(level);
+        h.assertTrue(r.procession==null && !Spirits.carried(body) && body.posture()==Draugr.SLUMPED
+                && !body.isNoGravity() && body.position().equals(seat),"Grabbed a seated Draugr through the wall");
+        carryToTomb(h,r,body);
+        h.assertTrue(body.posture()==Draugr.INTERRED && body.getAttachedOrThrow(WastesMobs.TOMB).equals(head)
+                && body.getMainHandItem().is(Items.IRON_SWORD),"Lost the Draugr or its equipment");
+        r.discard();
+        body.discard();
+        h.succeed();
+    }
+
+    @GameTest public void skipBoxedInDraugr(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(120);
+        var r=h.spawn(WastesMobs.REGENT,1,2,1);
+        r.setNoAi(false);
+        r.bind(at.below(2));
+        var body=h.spawn(WastesMobs.DRAUGR,1,2,2);
+        var head=at.north(5);
+        level.setBlockAndUpdate(head,OPEN.part(Direction.EAST,Sarcophagus.Section.HEAD));
+        level.setBlockAndUpdate(head.east(),OPEN.part(Direction.EAST,Sarcophagus.Section.FOOT));
+        for (int x=-2;x<=2;x++) for (int z=-2;z<=1;z++) for (int y=0;y<4;y++)
+            if (Math.abs(x)==2 || z==-2 || z==1)
+                level.setBlockAndUpdate(at.offset(x,y,z),Blocks.NETHER_BRICKS.defaultBlockState());
+        var seat=Vec3.atBottomCenterOf(at);
+        body.snapTo(seat,180,0);
+        body.rest();
+        r.snapTo(seat.add(0,0,-.5),0,0);
+        h.assertTrue(FuneralProcession.findBody(r)==body && level.noCollision(r,r.getBoundingBox()),
+                "Expected the seated Draugr to be a visible candidate");
+        r.customServerAiStep(level);
+        h.assertTrue(r.procession==null && body.posture()==Draugr.SLUMPED && body.position().equals(seat)
+                && HostControl.vacant(body),"Disturbed a body with no room to lift it");
+        r.tickCount+=599;
+        h.assertTrue(FuneralProcession.findBody(r)==null,"Repeated an impossible pickup");
+        r.tickCount++;
+        h.assertTrue(FuneralProcession.findBody(r)==body,"Never reconsidered the skipped Draugr");
+        r.discard();
+        body.discard();
+        h.succeed();
+    }
+
+    @GameTest public void failedCarryDoesNotMonopolizeRegent(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(215);
+        var r=h.spawn(WastesMobs.REGENT,1,2,1);
+        r.setNoAi(false);
+        r.bind(at.below(2));
+        r.snapTo(Vec3.atBottomCenterOf(at),0,0);
+        var near=h.spawn(WastesMobs.DRAUGR,1,2,2);
+        var other=h.spawn(WastesMobs.DRAUGR,1,2,3);
+        near.snapTo(r.position().add(0,0,1.5));
+        other.snapTo(r.position().add(0,0,-2));
+        var head=at.east(5);
+        level.setBlockAndUpdate(head,OPEN.part(Direction.NORTH,Sarcophagus.Section.HEAD));
+        level.setBlockAndUpdate(head.north(),OPEN.part(Direction.NORTH,Sarcophagus.Section.FOOT));
+        r.customServerAiStep(level);
+        h.assertTrue(r.procession!=null && r.procession.body==near,"Did not approach the nearest vacant Draugr");
+        // A new obstruction between the AI step and travel forces an actual drop.
+        var block=BlockPos.containing(RegentCradle.at(0).center(r.position(),r.getYRot()));
+        level.setBlockAndUpdate(block,Blocks.NETHER_BRICKS.defaultBlockState());
+        r.procession.follow();
+        level.removeBlock(block,false);
+        h.assertTrue(r.procession==null && near.posture()==Draugr.SLUMPED && !near.isNoGravity()
+                && HostControl.vacant(near),"Dropped Draugr remained in custody");
+        h.assertTrue(FuneralProcession.findBody(r)==other,"Regent immediately selected the same failed pickup");
+        carryToTomb(h,r,other);
+        h.assertTrue(!Burial.inCustody(near) && r.deferred(near),"Grabbed the first body again");
+        near.discard();
+        other.discard();
+        r.discard();
+        h.succeed();
     }
 
     @GameTest public void retrieveEmptyHost(GameTestHelper h) {

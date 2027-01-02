@@ -6,6 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
@@ -18,6 +19,7 @@ final class FuneralProcession {
     private final Spirits owner;
     private final Berth berth;
     private int ticks;
+    private float beforeTurn;
 
     private FuneralProcession(Regent regent,LivingEntity body,Berth berth) {
         this.regent=regent;
@@ -42,13 +44,44 @@ final class FuneralProcession {
 
     static LivingEntity findBody(Regent r) {
         var body=r.level().getEntitiesOfClass(LivingEntity.class,r.getBoundingBox().inflate(22),
-                e->e!=r && available(e) && r.hasLineOfSight(e)).stream()
+                e->e!=r && available(e) && !r.deferred(e) && r.hasLineOfSight(e)).stream()
                 .min(Comparator.comparingDouble(r::distanceToSqr)).orElse(null);
         return body!=null && Berth.find(r,body)!=null ? body : null;
     }
 
+    private static boolean clear(LivingEntity body,AABB box) {
+        var level=body.level();
+        return level.hasChunksAt(BlockPos.containing(box.minX,box.minY,box.minZ),BlockPos.containing(box.maxX,box.maxY,box.maxZ))
+                && level.noCollision(body,box) && !level.containsAnyLiquid(box);
+    }
+
+    // The seated hitbox fits closer to a wall than a horizontal captive.
+    // Check the sweep of the lower arms before changing the body's posture.
+    static boolean canLift(LivingEntity body,Vec3 feet,float yaw) {
+        var low=RegentCradle.at(0).bounds(feet,yaw);
+        var high=RegentCradle.at(10).bounds(feet,yaw);
+        return clear(body,low.minmax(high).inflate(.04));
+    }
+
+    // Back out first, then try the sides. Only choose a spot that the
+    // Regent can fly to directly, without crossing a wall or loading terrain.
+    static Vec3 pickupPoint(Regent r,LivingEntity body) {
+        var away=r.position().subtract(body.position()).horizontal().normalize();
+        if (away.lengthSqr()<.5) away=new Vec3(0,0,-1);
+        for (int turn:new int[]{0,1,-1,2,-2,3,-3,4}) {
+            var offset=away.yRot((float)(turn*Math.PI/4)).scale(2);
+            var feet=body.position().add(offset).add(0,.18,0);
+            var swept=r.getBoundingBox().deflate(.00001).expandTowards(feet.subtract(r.position()));
+            float yaw=(float)Math.toDegrees(Math.atan2(offset.x,-offset.z));
+            if (FlightSteering.clear(r.level(),r,swept) && !r.level().containsAnyLiquid(swept)
+                    && canLift(body,feet,yaw)) return feet;
+        }
+        return null;
+    }
+
     static FuneralProcession begin(Regent r,LivingEntity body) {
         if (body==null || body==r || body.level()!=r.level() || !available(body)) return null;
+        if (!canLift(body,r.position(),r.getYRot())) return null;
         var berth=Berth.find(r,body);
         return berth==null ? null : new FuneralProcession(r,body,berth);
     }
@@ -102,15 +135,26 @@ final class FuneralProcession {
                     body.typeHolder().is(EntityTypeTags.UNDEAD) : owner.body==body && owner.procession==this);
     }
 
+    private AABB carryBounds() {
+        var pose=RegentCradle.at(ticks);
+        var box=pose.bounds(regent.position(),regent.getYRot());
+        // A diagonal turn can swing the captive into a bridge in the shaft.
+        // Leave room for the arms to sway, waiting to turn until clear.
+        if (ticks>0 && beforeTurn!=regent.getYRot()) {
+            if (clear(body,box.inflate(.08,0,.08))) return box;
+            var straight=pose.bounds(regent.position(),beforeTurn);
+            if (clear(body,straight)) {
+                regent.carryYaw(beforeTurn);
+                return straight;
+            }
+        }
+        return clear(body,box) ? box : null;
+    }
+
     void follow() {
         if (!valid()) { release(); return; }
-        var level=body.level();
-        var box=RegentCradle.at(ticks).bounds(regent.position(),regent.getYRot());
-        if (!level.hasChunksAt(BlockPos.containing(box.minX,box.minY,box.minZ),BlockPos.containing(box.maxX,box.maxY,box.maxZ))
-                || !level.noCollision(body,box) || level.containsAnyLiquid(box)) {
-            release();
-            return;
-        }
+        var box=carryBounds();
+        if (box==null) { failed(); return; }
         body.setPos(box.getCenter().x,box.minY,box.getCenter().z);
         body.setBoundingBox(box);
         body.setDeltaMovement(Vec3.ZERO);
@@ -118,7 +162,8 @@ final class FuneralProcession {
     }
 
     void tick() {
-        if (!valid() || ++ticks>400 || !berth.empty(regent,body)) { release(); return; }
+        if (!valid()) { release(); return; }
+        if (++ticks>400 || !berth.empty(regent,body)) { failed(); return; }
         var approach=berth.approach(regent);
         var p=regent.position();
         Vec3 goal=approach;
@@ -128,12 +173,18 @@ final class FuneralProcession {
             boolean inColumn=p.subtract(center).horizontalDistanceSqr()<1;
             goal=new Vec3(center.x,inColumn ? berth.head.getY()+.3 : Math.max(p.y,center.y+1),center.z);
         }
+        beforeTurn=regent.getYRot();
         regent.glide(goal,.13);
         if (ticks>32 && p.distanceToSqr(approach)<.45) {
             Burial.lay(body,berth.head,berth.face);
             Spirits.burst(body);
             release();
         }
+    }
+
+    private void failed() {
+        regent.defer(body);
+        release();
     }
 
     void release() {
