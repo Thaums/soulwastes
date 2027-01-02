@@ -227,6 +227,8 @@ The Regent has 120 health and 10 armour. It circles the graves and listens withi
 
 The Regent cradles its captive across its lower arms. Watch for swipes from its free upper claws. Any physical hit that deals damage makes the Regent drop the body immediately, even an arrow from a dispenser. The body falls from the claws and can take fall damage. The Regent can fight back immediately. Right-clicking its back does nothing. A bell stun, killing the Regent or the return of the captive’s loose soul also frees the body.
 
+**Alpha.131** fixes soulless mobs and slumped Draugr hanging in midair after a drop. Bodies already suspended in a saved world fall when their chunks start ticking again. They keep their equipment and remain available for possession.
+
 Check the two open sarcophagi on the highest balcony first. If neither is available, the Regent can use another nearby open sarcophagus. The body lies face up with its head at the carved head end and keeps its equipment. Right-click your released body to recover your inventory. The usual preservation timer still applies. Possessing a host or breaking the tomb ends its resting pose.
 
 At **48 health or less**, the Regent shrieks, spreads its lower arms and chains attacks. To take its body, stun it in this phase and land a charged Soul Scythe hit. Slay its loose soul with the scythe before it returns, then enter the vacant body as a free spirit. A possessed Regent can fly and use a close-range claw sweep every two seconds.

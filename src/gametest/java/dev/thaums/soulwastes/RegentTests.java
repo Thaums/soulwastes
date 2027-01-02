@@ -147,6 +147,52 @@ public class RegentTests {
         h.succeed();
     }
 
+    @GameTest public void droppedBodiesSettle(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(267);
+        for (int x=-1;x<=1;x++) for (int z=-1;z<=2;z++) {
+            level.setBlockAndUpdate(at.offset(x,-1,z),Blocks.NETHER_BRICKS.defaultBlockState());
+            level.setBlockAndUpdate(at.offset(x,3,z),Blocks.NETHER_BRICKS.defaultBlockState());
+        }
+        var head=at.east(5);
+        level.setBlockAndUpdate(head,OPEN.part(Direction.NORTH,Sarcophagus.Section.HEAD));
+        level.setBlockAndUpdate(head.north(),OPEN.part(Direction.NORTH,Sarcophagus.Section.FOOT));
+        var r=h.spawn(WastesMobs.REGENT,1,2,1);
+        r.setNoAi(false);
+        r.bind(at.below(2));
+        r.snapTo(Vec3.atBottomCenterOf(at),0,0);
+        var pillager=h.spawn(EntityTypes.PILLAGER,1,2,2);
+        pillager.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.CROSSBOW));
+        LooseSouls.empty(pillager);
+        var draugr=h.spawn(WastesMobs.DRAUGR,1,2,3);
+        for (var body:List.of(pillager,draugr)) {
+            body.setNoGravity(false);
+            body.snapTo(r.position().add(0,0,1.5));
+            r.procession=FuneralProcession.begin(r,body);
+            h.assertTrue(r.procession!=null,"Could not pick up "+body);
+            r.start(Regent.Move.CARRY);
+            r.procession.follow();
+            var drop=body.position();
+            body.tick();
+            h.assertTrue(Spirits.carried(body) && drop.y>at.getY()+.5 && body.position().equals(drop),
+                    "Captive fell through the claws");
+            r.damageCooldownTime=0;
+            r.hurtServer(level,r.damageSources().cactus(),1);
+            h.assertTrue(!Burial.inCustody(body) && body.position().equals(drop),"Did not release in place");
+            for (int i=0;i<3;i++) body.tick();
+            h.assertTrue(body.getY()<drop.y && body.getY()>at.getY(),"Body hung in the air or snapped to the floor: "+body);
+            for (int i=0;i<12;i++) body.tick();
+            h.assertTrue(body.onGround() && body.position().equals(drop.with(Direction.Axis.Y,at.getY()))
+                    && body.isNoAi() && HostControl.vacant(body),"Body did not settle below the claws: "+body);
+        }
+        h.assertTrue(pillager.isSilent() && pillager.getMainHandItem().is(Items.CROSSBOW)
+                && draugr.posture()==Draugr.SLUMPED,"Lost the weapon or restored autonomy");
+        pillager.discard();
+        draugr.discard();
+        r.discard();
+        h.succeed();
+    }
+
     @GameTest public void physicalImpactsDropCaptive(GameTestHelper h) {
         var level=h.getLevel();
         var at=ChunkPos.containing(h.absolutePos(BlockPos.ZERO)).getMiddleBlockPosition(235);

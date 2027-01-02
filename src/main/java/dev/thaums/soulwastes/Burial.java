@@ -97,7 +97,16 @@ public final class Burial {
 
     public static void tick(LivingEntity body) {
         var head=body.getAttached(WastesMobs.TOMB);
-        if (head==null) return;
+        if (head==null) {
+            // NoAI also skips vanilla travel. Give vacant bodies one passive
+            // physics step, including those saved midair by older versions.
+            // LostSouls already supplies travel for occupied hosts.
+            if (!body.level().isClientSide() && body instanceof Mob mob && mob.isNoAi()
+                    && (mob instanceof Draugr d ? d.posture()==Draugr.SLUMPED : mob.hasAttached(SoulWastes.EMPTY))
+                    && mob.isAlive() && !mob.isNoGravity() && !mob.isPassenger()
+                    && !Spirits.carried(mob) && !Spirits.occupied(mob)) mob.travel(Vec3.ZERO);
+            return;
+        }
         var face=facing(body.level(),head);
         if (face==null || !body.isAlive() || body.distanceToSqr(Vec3.atCenterOf(head))>4) {
             if (!body.level().isClientSide()) wake(body);
